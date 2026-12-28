@@ -99,27 +99,21 @@ function measureSprite(img) {
 function applyFit(img, fit) {
   img.style.setProperty('--fit-x', ((fit ? fit.dx : 0) * 100).toFixed(2) + '%');
   img.style.setProperty('--fit-y', ((fit ? fit.dy : 0) * 100).toFixed(2) + '%');
-  const f = floatFit(img, fit);
-  img.style.setProperty('--lift', (f.lift * 100).toFixed(2) + '%');
-  img.style.setProperty('--fscale', f.scale.toFixed(3));
+  img.style.setProperty('--lift', (floatLift(img, fit) * 100).toFixed(2) + '%');
 }
 // How far a floating Pokémon rises, as a share of its sprite's height. A
-// Pokémon too tall to rise fully rises less, and below MIN_LIFT it shrinks a
-// little instead, so its head and wings never leave the top of the screen.
-const FLOAT_LIFT = 0.15, MIN_LIFT = 0.09, FLOAT_BOB = 0.03, TOP_GAP = 0.02;
-function floatFit(img, fit) {
-  const none = { lift: 0, scale: 1 };
+// Pokémon too tall to rise fully rises only as far as the top of the screen
+// allows, so its head and wings are never cut off.
+const FLOAT_LIFT = 0.15, FLOAT_BOB = 0.03, TOP_GAP = 0.02;
+function floatLift(img, fit) {
   const pad = img.closest('.pad'), wrap = img.closest('.spr-wrap'), arena = $id('arena');
-  if (!fit || !pad || !pad.classList.contains('floating') || !wrap || !arena) return none;
+  if (!fit || !pad || !pad.classList.contains('floating') || !wrap || !arena) return 0;
   const h = img.offsetHeight;
-  if (!h) return { lift: FLOAT_LIFT, scale: 1 };
+  if (!h) return FLOAT_LIFT;
   const w = wrap.getBoundingClientRect();
-  const feet = w.bottom;                        // feet sit on the wrap's bottom edge
-  const visH = (1 - fit.dy - fit.top) * h;      // height of the Pokémon itself
-  const room = (feet - arena.getBoundingClientRect().top - FLOAT_BOB * w.height) / h - TOP_GAP;
-  const spare = room - visH / h;                // headroom above the Pokémon, in sprite heights
-  if (spare >= MIN_LIFT) return { lift: Math.min(FLOAT_LIFT, spare), scale: 1 };
-  return { lift: MIN_LIFT, scale: Math.max(0.6, (room - MIN_LIFT) * h / visH) };
+  const visH = (1 - fit.dy - fit.top) * h;      // height of the Pokémon itself (feet sit on the wrap's bottom)
+  const spare = (w.bottom - arena.getBoundingClientRect().top - FLOAT_BOB * w.height - visH) / h - TOP_GAP;
+  return Math.max(0, Math.min(FLOAT_LIFT, spare));
 }
 function fitSprite(img) {
   const key = img.currentSrc || img.src;
