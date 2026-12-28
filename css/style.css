@@ -73,7 +73,7 @@ p { margin: .4em 0 .7em; }
 .hprow { display: flex; align-items: center; gap: 6px; }
 
 /* ---------- Sprites ---------- */
-.sprite { image-rendering: pixelated; width: 96px; height: 96px; object-fit: contain; object-position: 50% 100%; }
+.sprite { image-rendering: pixelated; width: 96px; height: 96px; object-fit: contain; object-position: 50% 100%; scale: var(--size, 1); transform-origin: 50% 100%; } /* --size: menuScale */
 .sprite.mini { width: 48px; height: 48px; }
 .sprite.med { width: 80px; height: 80px; }
 .sprite.big { width: 140px; height: 140px; }
@@ -250,7 +250,7 @@ button.movechip:focus-visible, .dm-name:focus-visible { outline: 2px solid var(-
 .evo-scene .modal { text-align: center; }
 .evo-stage { position: relative; height: 260px; overflow: hidden; border-radius: 14px; background: radial-gradient(circle at 50% 50%, #2b3f78, #0a1026 70%); }
 .evo-stage > * { position: absolute; left: 50%; top: 50%; }
-.evo-stage .sprite { translate: -50% -50%; object-position: 50% 50%; }
+.evo-stage .sprite { translate: -50% -50%; object-position: 50% 50%; transform-origin: 50% 50%; }
 .evo-old { animation: evoOld 3.2s ease-in forwards, evoGone .01s linear 3.7s forwards; }
 .evo-new { opacity: 0; animation: evoNew 1.2s ease-out 3.7s forwards; }
 .evo-orb { width: 210px; height: 210px; border-radius: 50%; translate: -50% -50%; scale: 0; background: radial-gradient(closest-side, #fff 45%, rgba(190,225,255,.9) 70%, rgba(120,180,255,0));

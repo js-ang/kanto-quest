@@ -99,14 +99,16 @@ const money = (n) => `₽${n.toLocaleString()}`;
 const STATUS_LABEL = { brn: 'BRN', psn: 'PSN', tox: 'PSN', par: 'PAR', slp: 'SLP', frz: 'FRZ' }; // tox = badly poisoned
 const statusChip = (s) => (s ? `<span class="status st-${s}">${T(STATUS_LABEL[s])}</span>` : '');
 
-function spriteImg(id, { back = false, cls = '', silhouette = false, still = false } = {}) {
-  return `<img class="sprite ${cls}${silhouette ? ' silhouette' : ''}" src="${spriteUrl(id, back)}" alt="${esc(POKEMON[id].name)}" loading="lazy" onerror="this.classList.add('broken')"${still ? ' onload="freezeSprite(this)"' : ''}>`;
+// Sized by the Pokémon's height (menuScale); `full` fills the box instead.
+function spriteImg(id, { back = false, cls = '', silhouette = false, still = false, full = false } = {}) {
+  return `<img class="sprite ${cls}${silhouette ? ' silhouette' : ''}" src="${spriteUrl(id, back)}" alt="${esc(POKEMON[id].name)}" loading="lazy" onerror="this.classList.add('broken')"${full ? '' : ` style="--size:${menuScale(id).toFixed(3)}"`}${still ? ' onload="freezeSprite(this)"' : ''}>`;
 }
 // Swaps an animated sprite for a still picture of it.
 function freezeSprite(img) {
   const c = document.createElement('canvas');
   c.width = img.naturalWidth; c.height = img.naturalHeight;
   c.className = img.className;
+  c.style.cssText = img.style.cssText;
   c.setAttribute('role', 'img'); c.setAttribute('aria-label', img.alt);
   c.getContext('2d').drawImage(img, 0, 0);
   img.replaceWith(c);

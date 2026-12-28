@@ -15,7 +15,7 @@ const langButton = () => `<button class="btn ghost langbtn" data-act="lang" titl
 function titleScreen() {
   const can = hasSave();
   return `<div class="title-screen">
-    <div class="title-sprites">${[25, 6, 9, 3].map((id) => spriteImg(id, { cls: 'big' })).join('')}</div>
+    <div class="title-sprites">${[25, 6, 9, 3].map((id) => spriteImg(id, { cls: 'big', full: true })).join('')}</div>
     <h1 class="logo">${T('Kanto Quest')}</h1>
     <p class="tagline">${T('Catch all 151. Earn 8 badges. Become Champion.')}</p>
     <div class="title-buttons">
@@ -38,7 +38,7 @@ function starterScreen() {
     <div class="starter-cards">${[1, 4, 7].map((id) => {
       const p = POKEMON[id];
       return `<button class="starter-card" data-act="pickstarter" data-id="${id}" style="--c:${TYPE_COLORS[p.types[0]]}">
-        ${spriteImg(id, { cls: 'big' })}<h3>${p.name}</h3><div>${typeBadges(p.types)}</div><p>${T(STARTER_BLURB[id])}</p></button>`;
+        ${spriteImg(id, { cls: 'big', full: true })}<h3>${p.name}</h3><div>${typeBadges(p.types)}</div><p>${T(STARTER_BLURB[id])}</p></button>`;
     }).join('')}</div>
   </div>`;
 }
@@ -403,7 +403,7 @@ const ACT = {
   },
   async pickstarter(d) {
     const id = +d.id;
-    const ok = await confirmModal(T`Choose ${POKEMON[id].name}?`, `<div class="evo">${spriteImg(id, { cls: 'big' })}</div><p>${T`So, you want the ${typeName(POKEMON[id].types[0])}-type Pokémon, ${POKEMON[id].name}?`}</p>`);
+    const ok = await confirmModal(T`Choose ${POKEMON[id].name}?`, `<div class="evo">${spriteImg(id, { cls: 'big', full: true })}</div><p>${T`So, you want the ${typeName(POKEMON[id].types[0])}-type Pokémon, ${POKEMON[id].name}?`}</p>`);
     if (!ok) return;
     S = newGameState(id);
     ui.tab = 'explore'; ui.loc = 'route1'; ui.screen = 'hub';

@@ -67,7 +67,11 @@ Contents:
   - Legendaries are always labelled Legendary.
 - **Abilities and gender:** `SPECIES_ABILITIES[id] = [[regular1, regular2?], hidden|null, femaleEighths]`. The last value is the female share in eighths, or −1 for genderless (see §13).
 - **Sprites:** the animated Black/White sprites from PokeAPI (`versions/generation-v/black-white/animated/`, `spriteUrl`) are used everywhere: title screen, menus and battles (§17).
-  - **Calm sprites** (`CALM_SPRITES`, files in `img/sprites`): sprites that flashed too much are replaced by calmer copies. Gigantamax Butterfree's wings strobed between white and black; the copy keeps one coloring and the same motion, at 90 ms per frame. Venomoth (front and back) and the back sprites of Beedrill, Aerodactyl, Mega Aerodactyl and Mega Starmie have the original pictures at half speed.
+  - **Sizes** follow the official heights (`SPRITE_SIZES` in `js/data/sprite-sizes.js`), so an evolution is drawn bigger than what it evolved from, unless its official height is smaller (Gengar 1.5 m, Haunter 1.6 m).
+    - `drawnSize` = √(height ÷ 2 m), at least 0.35 and at most 1. It sets the longer side of the Pokémon's body, not of its picture, because many pictures have empty space for their movement.
+    - **Menus** (`menuScale`, in `spriteImg`): the share of the box the Pokémon fills. Used in the evolution scene, Pokédex, Party, PC, Hall of Fame and all lists. The title screen and the starter choice show everyone at full size (`full: true`).
+    - **Battles** (`battleScale`): a 2 m Pokémon's body is `BATTLE_BODY` (80) sprite pixels long. Mega forms use their own official height (Mega Alakazam, Mega Gengar and Mega Mewtwo Y are a little smaller than before they evolve). Gigantamax forms aren't scaled.
+  - **Calm sprites** (`CALM_SPRITES`, files in `img/sprites`): sprites that flashed too much are replaced by calmer copies. Gigantamax Butterfree's wings strobed between white and black; the copy keeps one coloring and the same motion, at 90 ms per frame. Venomoth (front and back) and the back sprites of Beedrill, Seadra, Starmie, Aerodactyl, Mega Aerodactyl and Mega Starmie have the original pictures at half speed.
   - **Limit:** no sprite may flash more than 3 times a second over more than 21,824 screen pixels, at the size the game draws it (the web accessibility rule, WCAG 2.3.1). All 151 species, Megas, Gigantamax forms and crystal versions were measured.
 
 ---
@@ -909,7 +913,7 @@ Every trainer except the Training Grounds coach carries one healing item, set fr
   - Sizes in the scene use `--u`, which follows the scene's smaller side, so everything fits on short screens too.
   - Moves are four big buttons in two columns. Every move name and description fits without scrolling from 320×568 upright and 667×320 sideways, in both languages. Check this again when you add longer names or descriptions.
 - **Battle sprites** are the animated Black/White GIFs from PokeAPI (`versions/generation-v/black-white/animated/`, `back/` for your side). All 151 Pokémon and all 21 Mega forms have front and back GIFs; Megas use their PokeAPI form id.
-  - **Size:** each GIF is cropped tight around the Pokémon, so it is drawn at a fixed size per pixel: `--fpx` for the foe and `--bpx` for your back sprite, set on `.arena`. Desktop uses .23cqw and .36cqw; small windows (≤ 720px wide) use .27cqw and .46cqw. Full-screen phone battles use .42 and .5 of `--u` upright, and .36 and .4 of `--u` sideways.
+  - **Size:** each GIF is cropped tight around the Pokémon, so it is drawn at a size per pixel (`--fpx` for the foe and `--bpx` for your back sprite, set on `.arena`) times its `battleScale` (its official height, §2). Desktop uses .23cqw and .36cqw; small windows (≤ 720px wide) use .27cqw and .46cqw. Full-screen phone battles use .42 and .5 of `--u` upright, and .36 and .4 of `--u` sideways.
   - **The foe** stands with the GIF's bottom on the middle of its platform. Its sprite is clipped at the platform when it faints. A foe too tall to fit under the top of the scene (Mega Dragonite, and Pidgeotto slightly) sinks into its platform just enough to keep its top in view (`floatLift`).
   - **Your Pokémon** is drawn about twice as big in the bottom-left. Its cut-off bottom hangs `BACK_SINK` (10% of its height) below the bottom edge of the scene, and your platform is mostly off-screen, like in Black 2. A sprite so tall it would reach the foe's HP box (like Fearow) sinks further instead of shrinking.
   - **On phones** your Pokémon stands on its platform like the foe does. One that would reach the foe's HP box is drawn smaller (`--fit`).
@@ -998,7 +1002,7 @@ Scripts are plain classic `<script>` globals. They load in this order (index.htm
 | `js/i18n/zh-names.js` | `ZH_NAMES`: Chinese names by id (Pokémon, moves, abilities, items, trainers, cities, badges…) |
 | `js/i18n/zh-moves.js` | `ZH_MOVE_DESC`: the Chinese description of each move |
 | `js/data/types.js` | `TYPE_CHART`, `TYPE_COLORS`, `TYPES`, `typeEffectiveness` |
-| `js/data/pokemon.js` | `POKEMON_RAW` → `POKEMON` (base stats, BST, evolutions, preEvo, legendary, rare, catch rate), `WEIGHTS` (kg, for weight moves), `rarityOf`, `spriteUrl`, `CALM_SPRITES` |
+| `js/data/pokemon.js` | `POKEMON_RAW` → `POKEMON` (base stats, BST, evolutions, preEvo, legendary, rare, catch rate), `WEIGHTS` (kg, for weight moves), `rarityOf`, `spriteUrl`, `CALM_SPRITES`, `drawnSize`, `menuScale`, `battleScale` |
 | `js/data/moves.js` | `MOVES` (475 moves, every field documented in its header) |
 | `js/data/move-desc.js` | `MOVE_DESC` (the English description of each move), `moveDesc` (the full text shown to the player), `itemDesc` |
 | `js/data/learnsets.js` | `LEARNSETS`, `learnsetOf`, `evolutionMoves`, `evoMoveLevel`, `TM_LIST`, `TM_COMPAT`, `tmNumbersOf`, `tmId`, `TM_MOVE`, `canLearnTm` |
@@ -1016,6 +1020,7 @@ Scripts are plain classic `<script>` globals. They load in this order (index.htm
 | `js/ui/battle-ui.js` | `BATTLE_BG`, `startBattle`, battle sprites (`battleSpriteUrl`, `fitSprite`, `FLOATING_IDS`), the pixel balls (`ballSvg`) and catch animation, event playback (`play`), animations, the controls, `finishBattle` (catching, money, Pickup, evolution) |
 | `js/ui/screens.js` | title, starter and hub tabs, `ACT` (every hub action: explore, trainer, gym, league, challenge, give, use item, teach a TM, buy…), `bossTeam`, `leagueBattle` |
 | `css/style.css` | all styling, including the battle scene, banners and gimmick effects; the night city look for the title and menus is the last block |
+| `js/data/sprite-sizes.js` | `SPRITE_SIZES`: official heights and measured sprite sizes. Made by `node tools/sprite-sizes.js` |
 | `img/sprites` | the calm sprites (§2), named like the PokeAPI files |
 | `tools/stamp-assets.js`, `.githooks/pre-commit` | stamps each CSS/JS link in `index.html` with `?v=` and a short hash of the file, so browsers fetch a changed file instead of an old cached copy. The hook runs it before every commit; a new clone needs `git config core.hooksPath .githooks` once |
 | `tests/engine-test.js` | the data and engine test |
@@ -1037,6 +1042,7 @@ Scripts are plain classic `<script>` globals. They load in this order (index.htm
   - Dynamax HP: events carry the right HP and max HP when it starts, ends or the Pokémon faints
   - Gigantamax: all 12 forms, their G-Max Moves and effects, only after Max Soup and only for moves of the form's type
   - Terastallized sprites: a jewel for every type, the GIF reader and writer agree, and the jewel follows the head
+  - sizes: every species and Mega form has one, and taller evolutions are never drawn smaller
   - calm sprites: every listed one has its file, and Gigantamax Butterfree doesn't strobe
   - trainer AI: set situations (switching to a counter, healing, Quick Attack to finish a faster foe, no set-up when about to faint, smart send-outs, ignoring moves it hasn't seen), and trainers must switch and heal in the random battles
   - move mechanics: bad poison, Outrage, Hyper Beam, Fly, U-turn, Stealth Rock, Substitute, Protect, Taunt, Encore, Baton Pass, Leech Seed, snow, variable power, Pay Day and the crit rate
@@ -1094,6 +1100,7 @@ Go through this list every time a region is added. **Ask the user about every op
 - [ ] **Z-Crystals:** add any new exclusive Z-Crystals to `Z_EXCLUSIVE` and make sure their base move is in the species' learnset.
 - [ ] **Sprites:**
   - Check that the animated Black/White path has the new ids, front and back, including any new Mega forms. If any are missing, ask the user which sprites to use.
+  - Run `node tools/sprite-sizes.js` after adding species or Mega forms, so they get their size (§2).
   - Watch each new sprite for strobing colors or very fast wing beats, and add a calmer copy to `img/sprites` and `CALM_SPRITES` if it's over the limit in §2.
   - Add hovering and flying species to `FLOATING_IDS`.
   - Look at each new species Terastallized, and add its head to `HEAD_BACK` (and `HEAD_FRONT` for bosses that Terastallize) if the guess is off.

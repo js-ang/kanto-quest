@@ -208,10 +208,20 @@ const SPRITE_BASE = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sp
 // Sprites that flashed too much, as calmer copies in img/sprites (the same file names as at PokeAPI):
 // Gigantamax Butterfree keeps one wing color, the others play at half speed.
 const CALM_SPRITE_BASE = 'img/sprites/';
-const CALM_SPRITES = new Set(['10198', 'back/10198', '49', 'back/49', 'back/15', 'back/142', 'back/10042', 'back/10280']);
+const CALM_SPRITES = new Set(['10198', 'back/10198', '49', 'back/49', 'back/15', 'back/117', 'back/121', 'back/142', 'back/10042', 'back/10280']);
 function spriteUrl(id, back) {
   return `${CALM_SPRITES.has((back ? 'back/' : '') + id) ? CALM_SPRITE_BASE : SPRITE_BASE}${back ? 'back/' : ''}${id}.gif`;
 }
+// How big a Pokémon is drawn, from its official height (SPRITE_SIZES, js/data/sprite-sizes.js): 1 for 2 m and taller,
+// less for smaller ones, but never under .35 so they stay easy to see. The square root softens the differences.
+const drawnSize = (id) => Math.max(0.35, Math.min(1, Math.sqrt(SPRITE_SIZES[id][0] / 2)));
+// In menus: how much to scale a picture that fills its box, so the Pokémon's body has its drawnSize. Pictures with
+// a lot of empty space around the body may grow past the box a little.
+const menuScale = (id) => Math.min(1.25, drawnSize(id) * SPRITE_SIZES[id][2] / SPRITE_SIZES[id][1]);
+// In battles: how much to scale a sprite whose body would be BATTLE_BODY sprite pixels long at 2 m.
+// Gigantamax forms have no entry and keep their own size.
+const BATTLE_BODY = 80;
+const battleScale = (id, back) => (SPRITE_SIZES[id] ? BATTLE_BODY * drawnSize(id) / SPRITE_SIZES[id][back ? 3 : 1] : 1);
 // The official art of a gym's badge (i = index in GYMS), from the same repository.
 const badgeUrl = (i) => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/badges/${i + 1}.png`;
 

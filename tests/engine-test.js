@@ -4,7 +4,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ctx = vm.createContext({ console, Math, Date, JSON, Set, Map });
-for (const f of ['i18n/lang.js', 'i18n/zh-text.js', 'i18n/zh-names.js', 'i18n/zh-moves.js', 'data/types.js', 'data/pokemon.js', 'data/moves.js', 'data/move-desc.js', 'data/learnsets.js', 'data/gimmicks.js', 'data/abilities.js', 'data/world.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'i18n/zh-data.js', 'ui/tera-sprite.js']) {
+for (const f of ['i18n/lang.js', 'i18n/zh-text.js', 'i18n/zh-names.js', 'i18n/zh-moves.js', 'data/types.js', 'data/pokemon.js', 'data/sprite-sizes.js', 'data/moves.js', 'data/move-desc.js', 'data/learnsets.js', 'data/gimmicks.js', 'data/abilities.js', 'data/world.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'i18n/zh-data.js', 'ui/tera-sprite.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
 }
 const run = (code) => vm.runInContext(code, ctx);
@@ -241,6 +241,20 @@ const result = run(`(() => {
     if (!(made.top > 10)) out.problems.push('the jewel is not above the head');
     const first = (px, W) => { let x = W; px.forEach((c, i) => { if (c && i / W < 5) x = Math.min(x, i % W); }); return x; };
     eq(first(tera.frames[2].px, tera.w) - first(tera.frames[0].px, tera.w), 4, 'the jewel follows the head');
+  }
+  // Sizes: every species and Mega form has one, and evolving never makes a Pokémon smaller unless its official height does.
+  {
+    const ids = [...POKEMON.slice(1).map((p) => p.id), ...Object.values(MEGA_FORMS).map((f) => f.form)];
+    for (const id of ids) {
+      const s = SPRITE_SIZES[id];
+      if (!s || s.length !== 4 || s.some((x) => !(x > 0))) { out.problems.push('no sprite size for ' + id); continue; }
+      if (!(menuScale(id) > 0.3 && menuScale(id) <= 1.25)) out.problems.push('odd menu size for ' + id);
+    }
+    for (const p of POKEMON.slice(1)) for (const e of p.evolutions) {
+      if (SPRITE_SIZES[e.to][0] > SPRITE_SIZES[p.id][0] && drawnSize(e.to) < drawnSize(p.id)) out.problems.push(p.name + ' is drawn bigger than ' + POKEMON[e.to].name);
+    }
+    if (!(drawnSize(1) < drawnSize(2) && drawnSize(2) < drawnSize(3))) out.problems.push('Bulbasaur, Ivysaur and Venusaur do not grow');
+    eq(battleScale(10196, false), 1, 'Gigantamax forms keep their own size');
   }
   // Data for rewards, challenges and boss gimmicks
   for (const g of [...GYMS, ...ELITE_FOUR]) {

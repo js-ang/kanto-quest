@@ -77,8 +77,9 @@ function renderBattle() {
 
 // ---------- Sprites ----------
 // Battles use the animated Black/White sprites (Mega forms included). Each GIF is cropped
-// tight around the Pokémon, so it is drawn at a fixed size per pixel (--fpx for the foe,
-// --bpx for your Pokémon's back sprite, set on .arena) with its bottom on the platform.
+// tight around the Pokémon, and is drawn at a size per pixel (--fpx for the foe, --bpx for
+// your Pokémon's back sprite, set on .arena) times its battleScale, which sizes it by its
+// official height, with its bottom on the platform.
 // Your Pokémon is drawn big, like in Black 2, and its cut-off bottom runs past the bottom
 // edge of the scene. On phones (--stand: 1 on .arena) it stands on its platform instead, like the foe.
 function battleSpriteUrl(id, back, form = null) { return spriteUrl(form || id, back); }
@@ -103,7 +104,7 @@ function floatLift(img) {
 }
 function fitSprite(img) {
   if (!img.naturalWidth) return;
-  img.style.setProperty('--nw', img.naturalWidth);
+  img.style.setProperty('--nw', img.naturalWidth * (img._sprite ? img._sprite.scale : 1));
   if (img.closest('.pad.player')) {
     const arena = $id('arena'), wrap = img.closest('.spr-wrap');
     if (!arena || !wrap) return;
@@ -147,7 +148,7 @@ function setSprite(img, id, back, form = null) {
   const pad = img.closest('.pad');
   if (pad) pad.classList.toggle('floating', FLOATING_IDS.has(id));
   const url = battleSpriteUrl(id, back, form);
-  img._sprite = { url, head: (back ? HEAD_BACK : HEAD_FRONT)[form || id] };
+  img._sprite = { url, head: (back ? HEAD_BACK : HEAD_FRONT)[form || id], scale: battleScale(form || id, back) };
   img.dataset.top = 0; // rows a Tera jewel adds above the Pokémon
   img.src = url;
   if (img.complete) fitSprite(img);
