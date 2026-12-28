@@ -51,6 +51,7 @@ const Z_EXCLUSIVE = {
 };
 // Base power → Z-Move power.
 function zPower(move) {
+  if (move.zpow) return move.zpow;
   if (move.fixed) return 100;
   if (move.id === 'megadrain') return 120;
   const p = move.pow;
@@ -66,7 +67,7 @@ const Z_STATUS_EFFECTS = {
   willowisp: { stat: { atk: 1 } }, withdraw: { stat: { def: 1 } }, sleeppowder: { stat: { spe: 1 } },
   thunderwave: { stat: { spd: 1 } }, haze: { heal: true }, bulkup: { stat: { atk: 1 } }, toxic: { stat: { def: 1 } },
   agility: { reset: true }, hypnosis: { stat: { spe: 1 } }, amnesia: { reset: true }, calmmind: { reset: true },
-  stringshot: { stat: { spe: 1 } }, irondefense: { reset: true }, dragondance: { reset: true }, charm: { stat: { def: 1 } },
+  stringshot: { stat: { spe: 1 } }, irondefense: { reset: true }, dragondance: { reset: true }, charm: { stat: { def: 1 } }, supersonic: { stat: { spd: 1 } }, confuseray: { stat: { spa: 1 } },
 };
 
 // ---------- Dynamax / Max Moves ----------
@@ -94,6 +95,7 @@ const MAX_MOVES = {
 };
 // Base power → Max Move power (Fighting and Poison moves use the lower table).
 function maxPower(move) {
+  if (move.maxpow) return move.maxpow;
   if (move.fixed) return 100;
   const low = move.type === 'Fighting' || move.type === 'Poison';
   const p = move.pow;

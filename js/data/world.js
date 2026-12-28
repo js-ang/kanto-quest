@@ -116,9 +116,41 @@ for (const [id, z] of Object.entries(Z_EXCLUSIVE)) {
 ITEMS.normaliumz.price = 10000; ITEMS.normaliumz.badges = 4;
 for (const id of ['venusaurite', 'charizarditex', 'charizarditey', 'blastoisinite']) { ITEMS[id].price = 30000; ITEMS[id].badges = 8; }
 
+// ---------- Berries (held; eaten once in battle) ----------
+// heal: HP restored at half HP or less (healFrac = fraction of max HP). cure: status cured ('conf' = confusion, 'any' = all).
+// pinch: stat raised at 1/4 HP or less. resist: halves one super-effective hit of that type (Chilan: any Normal hit).
+const BERRY_LIST = [
+  ['oranberry', 'Oran Berry', 200, 0, { heal: 10 }, 'Restores 10 HP when the holder drops to half HP.'],
+  ['sitrusberry', 'Sitrus Berry', 600, 2, { healFrac: 0.25 }, 'Restores 1/4 of max HP when the holder drops to half HP.'],
+  ['cheriberry', 'Cheri Berry', 300, 0, { cure: 'par' }, 'Cures paralysis.'],
+  ['chestoberry', 'Chesto Berry', 300, 0, { cure: 'slp' }, 'Wakes the holder up.'],
+  ['pechaberry', 'Pecha Berry', 300, 0, { cure: 'psn' }, 'Cures poison.'],
+  ['rawstberry', 'Rawst Berry', 300, 0, { cure: 'brn' }, 'Heals a burn.'],
+  ['aspearberry', 'Aspear Berry', 300, 0, { cure: 'frz' }, 'Thaws the holder out.'],
+  ['persimberry', 'Persim Berry', 300, 0, { cure: 'conf' }, 'Snaps the holder out of confusion.'],
+  ['lumberry', 'Lum Berry', 1000, 4, { cure: 'any' }, 'Cures any status problem or confusion.'],
+  ['liechiberry', 'Liechi Berry', 2000, 6, { pinch: 'atk' }, 'Raises Attack when the holder drops to 1/4 HP.'],
+  ['ganlonberry', 'Ganlon Berry', 2000, 6, { pinch: 'def' }, 'Raises Defense when the holder drops to 1/4 HP.'],
+  ['salacberry', 'Salac Berry', 2000, 6, { pinch: 'spe' }, 'Raises Speed when the holder drops to 1/4 HP.'],
+  ['petayaberry', 'Petaya Berry', 2000, 6, { pinch: 'spa' }, 'Raises Sp. Atk when the holder drops to 1/4 HP.'],
+  ['apicotberry', 'Apicot Berry', 2000, 6, { pinch: 'spd' }, 'Raises Sp. Def when the holder drops to 1/4 HP.'],
+];
+for (const [id, type] of Object.entries({ occa: 'Fire', passho: 'Water', wacan: 'Electric', rindo: 'Grass', yache: 'Ice',
+  chople: 'Fighting', kebia: 'Poison', shuca: 'Ground', coba: 'Flying', payapa: 'Psychic', tanga: 'Bug', charti: 'Rock',
+  kasib: 'Ghost', haban: 'Dragon', colbur: 'Dark', babiri: 'Steel', chilan: 'Normal', roseli: 'Fairy' })) {
+  const name = id[0].toUpperCase() + id.slice(1) + ' Berry';
+  BERRY_LIST.push([id + 'berry', name, 1000, 3, { resist: type },
+    type === 'Normal' ? 'Halves the damage from one Normal-type hit.' : `Halves the damage from one super-effective ${type}-type hit.`]);
+}
+for (const [id, name, price, badges, fx, desc] of BERRY_LIST) ITEMS[id] = { name, price, badges, kind: 'berry', ...fx, desc };
+
+ITEMS.abilitycapsule = { name: 'Ability Capsule', price: 20000, badges: 5, kind: 'capsule', desc: 'Switches a Pokémon between its two regular abilities.' };
+ITEMS.abilitypatch = { name: 'Ability Patch', price: 50000, badges: 8, kind: 'patch', desc: 'Gives a Pokémon its hidden ability.' };
+
 const SHOP_ORDER = ['pokeball', 'greatball', 'ultraball', 'potion', 'superpotion', 'hyperpotion', 'fullheal', 'revive',
   'firestone', 'waterstone', 'thunderstone', 'leafstone', 'moonstone', 'normaliumz', 'terashard',
-  'venusaurite', 'charizarditex', 'charizarditey', 'blastoisinite'];
+  'venusaurite', 'charizarditex', 'charizarditey', 'blastoisinite', 'abilitycapsule', 'abilitypatch',
+  ...BERRY_LIST.map((b) => b[0])];
 // Your own starter's Mega Stones come from Misty, so the Mart only sells the other starters' stones.
 function shopOrder(starterId) {
   const own = STARTER_STONES[starterId] || [];

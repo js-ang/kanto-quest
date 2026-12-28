@@ -58,7 +58,8 @@ function defaultMoves(id, level) {
 function createPokemon(id, level, opts = {}) {
   const ivs = {};
   for (const k of STAT_KEYS) ivs[k] = opts.strong ? RNG.int(20, 31) : RNG.int(0, 31);
-  const mon = { uid: ++_uid, id, level, xp: xpForLevel(level), ivs, moves: defaultMoves(id, level), status: null, slp: 0, item: null };
+  const mon = { uid: ++_uid, id, level, xp: xpForLevel(level), ivs, moves: defaultMoves(id, level), status: null, slp: 0, item: null,
+    ability: opts.ability != null ? opts.ability : opts.noHidden ? rollAbilitySlot(id, 0) : rollAbilitySlot(id), gender: rollGender(id) };
   mon.stats = calcStats(mon);
   mon.hp = mon.stats.hp;
   return mon;
@@ -169,15 +170,25 @@ function legendaryChance(loc) {
   return Math.max(0.1, rarest * 50); // percent
 }
 
-function rollEncounter(loc, caught) {
+// leadAbility: the lead's ability. Static, Magnet Pull and Flash Fire draw their type half the time;
+// Hustle, Pressure and Vital Spirit make the area's top level more likely.
+const MAGNET_TYPE = { static: 'Electric', magnetpull: 'Steel', flashfire: 'Fire' };
+function rollEncounter(loc, caught, leadAbility = null) {
   for (const key of ['legendary', 'legendary2']) {
     const leg = loc[key];
     if (leg && !caught.has(leg.id) && RNG.chance(legendaryChance(loc))) {
       return createPokemon(leg.id, leg.level, { strong: true });
     }
   }
-  const p = RNG.weighted(locationPool(loc), encounterWeight);
-  const level = Math.min(100, fitLevel(p, RNG.int(loc.levels[0], loc.levels[1])));
+  let pool = locationPool(loc);
+  const magnet = MAGNET_TYPE[leadAbility];
+  if (magnet && RNG.chance(50)) {
+    const typed = pool.filter((x) => x.types.includes(magnet));
+    if (typed.length) pool = typed;
+  }
+  const p = RNG.weighted(pool, encounterWeight);
+  const top = ['hustle', 'pressure', 'vitalspirit'].includes(leadAbility) && RNG.chance(50);
+  const level = Math.min(100, fitLevel(p, top ? loc.levels[1] : RNG.int(loc.levels[0], loc.levels[1])));
   return createPokemon(p.id, level);
 }
 
@@ -198,8 +209,12 @@ function locationTrainers(loc) {
   });
 }
 
-function buildTeam(spec, strong) {
-  return spec.map(([id, lv]) => createPokemon(id, lv, { strong }));
+// boss: gym leaders, the Elite Four and the Champion use the abilities in BOSS_ABILITY.
+function buildTeam(spec, strong, boss = false) {
+  return spec.map(([id, lv]) => {
+    const slot = boss && BOSS_ABILITY[id] ? abilitySlotFor(id, BOSS_ABILITY[id]) : null;
+    return createPokemon(id, lv, { strong, ability: slot });
+  });
 }
 
 // Catch check (simplified modern formula). Returns true if caught.

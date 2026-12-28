@@ -166,11 +166,12 @@ function monCard(m, i) {
   const next = m.level >= 100 ? '—' : `${xpForLevel(m.level + 1) - m.xp} to next level`;
   return `<div class="moncard ${m.hp <= 0 ? 'fainted' : ''}">
     <div class="mc-head">${spriteImg(m.id, { cls: 'med' })}
-      <div class="mc-id"><h3>${p.name} <span class="lv">Lv${m.level}</span></h3>
+      <div class="mc-id"><h3>${p.name} ${genderSign(m)} <span class="lv">Lv${m.level}</span></h3>
         <div>${typeBadges(p.types)} ${statusChip(m.status)}${m.hp <= 0 ? '<span class="status st-fnt">FNT</span>' : ''}</div>
         <div class="hprow">${hpBar(m.hp, m.stats.hp)}<small>${m.hp}/${m.stats.hp}</small></div>
         <div class="bar xp"><div class="fill" style="width:${(xpFrac(m) * 100).toFixed(1)}%"></div></div><small class="muted">${next}</small>
       </div></div>
+    ${abilityLine(m)}
     <div class="mc-stats">${STAT_KEYS.slice(1).map((k) => `<span><small>${STAT_NAMES[k]}</small><b>${m.stats[k]}</b></span>`).join('')}</div>
     <div class="movegrid">${m.moves.map(moveChip).join('')}</div>
     <div class="mc-extra"><span>Holds: ${m.item ? `<b>${ITEMS[m.item].name}</b> <button class="btn small ghost" data-act="take" data-idx="${i}">Take</button>` : '<span class="muted">nothing</span>'}</span>
@@ -188,12 +189,12 @@ function bagTab() {
   const keys = Object.keys(S.bag).filter((k) => S.bag[k] > 0);
   if (!keys.length) return '<p class="muted">Your bag is empty. Visit the Poké Mart!</p>';
   const row = (k, action) => `<div class="bag-row"><div><b>${ITEMS[k].name}</b>${ITEMS[k].unique || ITEMS[k].kind === 'key' ? '' : ` <span class="muted">×${S.bag[k]}</span>`}<br><small class="muted">${ITEMS[k].desc}</small></div>${action}</div>`;
-  const items = keys.filter((k) => !['key', 'mega', 'zcrystal'].includes(ITEMS[k].kind));
+  const items = keys.filter((k) => !['key', 'mega', 'zcrystal', 'berry'].includes(ITEMS[k].kind));
   const held = keys.filter(isHoldable);
   const key = keys.filter((k) => ITEMS[k].kind === 'key');
   const section = (title, list, note, fn) => (list.length ? `<h3>${title}</h3>${note ? `<p class="muted">${note}</p>` : ''}<div class="bag-list">${list.map(fn).join('')}</div>` : '');
   return section('Items', items, '', (k) => row(k, ITEMS[k].kind !== 'ball' ? `<button class="btn small" data-act="useitem" data-item="${k}">Use</button>` : '<small class="muted">Use in battle</small>'))
-    + section('Mega Stones & Z-Crystals', held, 'Give one to a Pokémon to hold. A Pokémon can hold one item.', (k) => row(k, `<button class="btn small" data-act="give" data-item="${k}">Give</button>`))
+    + section('Held items', held, 'Give one to a Pokémon to hold. A Pokémon can hold one item. Berries are eaten in battle when needed.', (k) => row(k, `<button class="btn small" data-act="give" data-item="${k}">Give</button>`))
     + section('Key items', key, 'Only one gimmick can be used per battle.', (k) => row(k, '<small class="muted">Use in battle</small>'));
 }
 
@@ -237,8 +238,15 @@ function dexInfo(id) {
 
 // ----- Mart
 function martTab() {
+  const all = shopOrder(S.starter);
+  const berries = all.filter((k) => ITEMS[k].kind === 'berry');
   return `<p class="muted">You have ${money(S.money)}. More items unlock as you earn badges.</p>
-  <div class="bag-list">${shopOrder(S.starter).map((k) => {
+  ${martList(all.filter((k) => ITEMS[k].kind !== 'berry'))}
+  <h3>Berries</h3><p class="muted">Give a berry to a Pokémon to hold; it eats the berry in battle when it's needed.</p>
+  ${martList(berries)}`;
+}
+function martList(list) {
+  return `<div class="bag-list">${list.map((k) => {
     const it = ITEMS[k];
     const locked = (it.badges || 0) > S.badges;
     if (it.unique) {
@@ -280,7 +288,10 @@ const ACT = {
   async explore() {
     const loc = LOCATIONS.find((l) => l.id === ui.loc);
     if (firstAlive() < 0) { toast('Your Pokémon need rest! Visit the Pokémon Center.'); return; }
-    if (RNG.chance(10)) { // found an item instead of a Pokémon
+    const lead = S.party[firstAlive()], leadAb = abilityOf(lead);
+    // Stench makes finding items more likely; Illuminate and Arena Trap make it less likely.
+    const itemPct = leadAb === 'stench' ? 20 : leadAb === 'illuminate' || leadAb === 'arenatrap' ? 5 : 10;
+    if (RNG.chance(itemPct)) { // found an item instead of a Pokémon
       const finds = ['potion', 'pokeball'];
       if (S.badges >= 1) finds.push('superpotion');
       if (S.badges >= 2) finds.push('greatball', 'revive');
@@ -294,7 +305,12 @@ const ACT = {
       }
       saveGame(); render(); return;
     }
-    const wild = rollEncounter(loc, caughtSet());
+    const wild = rollEncounter(loc, caughtSet(), leadAb);
+    // Intimidate and Keen Eye: weak wild Pokémon often run away instead.
+    if ((leadAb === 'intimidate' || leadAb === 'keeneye') && !POKEMON[wild.id].legendary && wild.level <= lead.level - 5 && RNG.chance(50)) {
+      toast(`A weak wild ${POKEMON[wild.id].name} ran away from your ${monName(lead)}'s ${ABILITIES[leadAb].name}.`);
+      return;
+    }
     startBattle({ kind: 'wild', enemy: [wild], bg: loc.id });
   },
 
@@ -413,6 +429,21 @@ const ACT = {
 
   async useitem(d) {
     const id = d.item, it = ITEMS[id];
+    if (it.kind === 'capsule' || it.kind === 'patch') {
+      const capsule = it.kind === 'capsule';
+      const ok = (m) => (capsule ? SPECIES_ABILITIES[m.id][0].length > 1 && m.ability !== 'H' : !!SPECIES_ABILITIES[m.id][1] && m.ability !== 'H');
+      const idx = await pickPartyMember(`Use the ${it.name} on…`, ok,
+        capsule ? 'Only Pokémon with two regular abilities can use it (not ones with their hidden ability).' : "Only Pokémon that have a hidden ability they don't already have.");
+      if (idx === null) return;
+      const mon = S.party[idx];
+      const before = ABILITIES[abilityOf(mon)].name;
+      mon.ability = capsule ? (mon.ability === 1 ? 0 : 1) : 'H';
+      S.bag[id]--;
+      saveGame(); render();
+      await alertModal('Ability changed!', `<p>${monName(mon)}'s ability changed from <b>${before}</b> to <b>${ABILITIES[abilityOf(mon)].name}</b>!</p>
+        <p class="muted">${ABILITIES[abilityOf(mon)].desc}</p>`);
+      return;
+    }
     if (it.kind === 'terashard') {
       const idx = await pickPartyMember('Change whose Tera type?', () => true);
       if (idx === null) return;
@@ -460,7 +491,7 @@ const ACT = {
 
 // A boss team: the gimmick Pokémon holds its Mega Stone or Z-Crystal.
 function bossTeam(team, gimmick, strong) {
-  const mons = buildTeam(team, strong);
+  const mons = buildTeam(team, strong, true);
   if (gimmick && gimmick.item) mons[gimmick.slot].item = gimmick.item;
   return mons;
 }

@@ -6,7 +6,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ctx = vm.createContext({ console, Math, Date, JSON, Set, Map });
-for (const f of ['data/types.js', 'data/pokemon.js', 'data/moves.js', 'data/gimmicks.js', 'data/world.js', 'engine/core.js', 'engine/battle.js']) {
+for (const f of ['data/types.js', 'data/pokemon.js', 'data/moves.js', 'data/gimmicks.js', 'data/abilities.js', 'data/world.js', 'engine/core.js', 'engine/battle.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
 }
 const RUNS = +(process.argv[2] || 12);
@@ -37,6 +37,7 @@ const out = vm.runInContext(`(() => {
     if (!party.some(m => m.hp > 0)) return 'lose';
     if (gimmick && gimmick.item) enemy[gimmick.slot].item = gimmick.item;
     const b = new Battle({ kind, playerParty: party, enemyParty: enemy, trainer: { title: 'T', gimmick }, bag: st.bag, keys: keysFor(st.badges) });
+    b.start();
     let n = 0;
     while (b.state !== 'over' && n++ < 300) {
       if (b.state === 'forceSwitch') { b.turn({ type: 'switch', idx: bestSwitch(b, party) }); continue; }
@@ -101,7 +102,7 @@ const out = vm.runInContext(`(() => {
           const strong = !stage.league && stage.i >= 4;
           let won = true;
           for (const [t, gim] of teams) {
-            if (fight(trial, buildTeam(t, strong), 'trainer', st, gim || null) !== 'win') { won = false; break; }
+            if (fight(trial, buildTeam(t, strong, true), 'trainer', st, gim || null) !== 'win') { won = false; break; }
             if (stage.league) trial.forEach(healMon);
           }
           if (won) {

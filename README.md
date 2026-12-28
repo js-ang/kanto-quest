@@ -17,11 +17,13 @@ Or open `index.html` in a browser. You need an internet connection, because spri
 - Route trainers, 8 gym leaders, the Elite Four, and the Champion
 - XP and leveling, move learning, a move reminder, Pokédex, PC storage and a Poké Mart
 - Battle gimmicks, one per battle: Mega Evolution, Z-Moves, Dynamax and Terastallization. Gym leaders hand out the key items (Misty, Erika, Sabrina, Giovanni), Mega Stones and Z-Crystals come from gyms, the Elite Four, the Poké Mart and special challenge trainers in each area, and bosses use gimmicks against you once you've unlocked them
+- Abilities: all 119 abilities of the Kanto Pokémon and their Mega forms, from the latest games, with hidden abilities in 1 of 50 wild Pokémon. Some abilities also work outside battle (Pickup, Static, Intimidate and more). The Ability Capsule and Ability Patch change them
+- Genders, 32 held berries, confusion, infatuation, multi-hit moves and Disable
 - Weather (sun, rain, sandstorm, hail) and terrains (Electric, Grassy, Psychic, Misty), set by Max Moves and Z-Moves
 - FireRed-style battle scenes: Gen 3 sprites, drawn backdrops for each area, trainer intros, Poké Ball send-outs and catches, and type-based move effects
 
 ## Code layout
-- `js/data/`: type chart, Pokémon, moves and learnset generator, gimmicks (Mega forms, Z-Moves, Max Moves, weather, terrain), world data (locations, gyms, challenges, items)
+- `js/data/`: type chart, Pokémon, moves and learnset generator, gimmicks (Mega forms, Z-Moves, Max Moves, weather, terrain), abilities and genders, world data (locations, gyms, challenges, items)
 - `js/engine/`: core helpers (stats, XP, encounters, catching) and the battle engine
 - `js/ui/`: shared UI and modals, battle screen, hub screens
 

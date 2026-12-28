@@ -9,6 +9,10 @@
 //   flinch    percent chance to flinch (only if the user moves first)
 //   fixed     'level' = deals damage equal to the user's level
 //   special   'transform' | 'splash' | 'haze' | 'lastresort' (fails until every other move has been used)
+//   confuse   percent chance to confuse the target (100 for pure confusion moves)
+//   hits      2 = always hits twice, 5 = hits 2-5 times
+//   zpow / maxpow   official Z-Move / Max Move power where the usual table doesn't apply (multi-hit moves)
+//   contact, punch, sound, pulse, powder   move flags used by abilities (set from MOVE_FLAGS below)
 const MOVES = {};
 function M(id, name, type, cat, pow, acc, pp, extra = {}) {
   MOVES[id] = { id, name, type, cat, pow, acc, pp, prio: 0, ...extra };
@@ -30,6 +34,8 @@ M('sing', 'Sing', 'Normal', 'X', 0, 55, 15, { status: { s: 'slp', chance: 100 } 
 M('swordsdance', 'Swords Dance', 'Normal', 'X', 0, 0, 20, { stat: { who: 'self', ch: { atk: 2 }, chance: 100 } });
 M('harden', 'Harden', 'Normal', 'X', 0, 0, 30, { stat: { who: 'self', ch: { def: 1 }, chance: 100 } });
 M('defensecurl', 'Defense Curl', 'Normal', 'X', 0, 0, 40, { stat: { who: 'self', ch: { def: 1 }, chance: 100 } });
+M('furyattack', 'Fury Attack', 'Normal', 'P', 15, 85, 20, { hits: 5, zpow: 100, maxpow: 90 });
+M('supersonic', 'Supersonic', 'Normal', 'X', 0, 55, 20, { confuse: 100 });
 M('splash', 'Splash', 'Normal', 'X', 0, 0, 40, { special: 'splash' });
 M('transform', 'Transform', 'Normal', 'X', 0, 0, 10, { special: 'transform' });
 M('struggle', 'Struggle', 'Normal', 'P', 50, 0, 1, { recoil: 0.25, typeless: true });
@@ -53,6 +59,7 @@ M('crabhammer', 'Crabhammer', 'Water', 'P', 100, 90, 10, { crit: true });
 M('hydropump', 'Hydro Pump', 'Water', 'S', 110, 80, 5);
 M('withdraw', 'Withdraw', 'Water', 'X', 0, 0, 40, { stat: { who: 'self', ch: { def: 1 }, chance: 100 } });
 // --- Grass
+M('bulletseed', 'Bullet Seed', 'Grass', 'P', 25, 100, 30, { hits: 5, zpow: 140, maxpow: 130 });
 M('vinewhip', 'Vine Whip', 'Grass', 'P', 45, 100, 25);
 M('megadrain', 'Mega Drain', 'Grass', 'S', 40, 100, 15, { drain: 0.5 });
 M('razorleaf', 'Razor Leaf', 'Grass', 'P', 55, 95, 25, { crit: true });
@@ -72,6 +79,7 @@ M('wildcharge', 'Wild Charge', 'Electric', 'P', 90, 100, 15, { recoil: 0.25 });
 M('thunder', 'Thunder', 'Electric', 'S', 110, 70, 10, { status: { s: 'par', chance: 30 } });
 M('thunderwave', 'Thunder Wave', 'Electric', 'X', 0, 90, 20, { status: { s: 'par', chance: 100 } });
 // --- Ice
+M('iciclespear', 'Icicle Spear', 'Ice', 'P', 25, 100, 30, { hits: 5, zpow: 140, maxpow: 130 });
 M('iceshard', 'Ice Shard', 'Ice', 'P', 40, 100, 30, { prio: 1 });
 M('powdersnow', 'Powder Snow', 'Ice', 'S', 40, 100, 25, { status: { s: 'frz', chance: 10 } });
 M('icefang', 'Ice Fang', 'Ice', 'P', 65, 95, 15, { status: { s: 'frz', chance: 10 } });
@@ -82,6 +90,7 @@ M('iciclecrash', 'Icicle Crash', 'Ice', 'P', 85, 90, 10, { flinch: 30 });
 M('blizzard', 'Blizzard', 'Ice', 'S', 110, 70, 5, { status: { s: 'frz', chance: 10 } });
 M('haze', 'Haze', 'Ice', 'X', 0, 0, 30, { special: 'haze' });
 // --- Fighting
+M('doublekick', 'Double Kick', 'Fighting', 'P', 30, 100, 30, { hits: 2, zpow: 100, maxpow: 80 });
 M('rocksmash', 'Rock Smash', 'Fighting', 'P', 40, 100, 15, { stat: { who: 'foe', ch: { def: -1 }, chance: 50 } });
 M('vacuumwave', 'Vacuum Wave', 'Fighting', 'S', 40, 100, 30, { prio: 1 });
 M('lowsweep', 'Low Sweep', 'Fighting', 'P', 65, 100, 20, { stat: { who: 'foe', ch: { spe: -1 }, chance: 100 } });
@@ -119,9 +128,9 @@ M('bravebird', 'Brave Bird', 'Flying', 'P', 120, 100, 15, { recoil: 0.33 });
 M('hurricane', 'Hurricane', 'Flying', 'S', 110, 70, 10);
 M('agility', 'Agility', 'Psychic', 'X', 0, 0, 30, { stat: { who: 'self', ch: { spe: 2 }, chance: 100 } });
 // --- Psychic
-M('confusion', 'Confusion', 'Psychic', 'S', 50, 100, 25);
+M('confusion', 'Confusion', 'Psychic', 'S', 50, 100, 25, { confuse: 10 });
 M('psychocut', 'Psycho Cut', 'Psychic', 'P', 70, 100, 20, { crit: true });
-M('psybeam', 'Psybeam', 'Psychic', 'S', 65, 100, 20);
+M('psybeam', 'Psybeam', 'Psychic', 'S', 65, 100, 20, { confuse: 10 });
 M('zenheadbutt', 'Zen Headbutt', 'Psychic', 'P', 80, 90, 15, { flinch: 20 });
 M('psyshock', 'Psyshock', 'Psychic', 'S', 80, 100, 10);
 M('psychic', 'Psychic', 'Psychic', 'S', 90, 100, 10, { stat: { who: 'foe', ch: { spd: -1 }, chance: 10 } });
@@ -130,6 +139,7 @@ M('hypnosis', 'Hypnosis', 'Psychic', 'X', 0, 60, 20, { status: { s: 'slp', chanc
 M('amnesia', 'Amnesia', 'Psychic', 'X', 0, 0, 20, { stat: { who: 'self', ch: { spd: 2 }, chance: 100 } });
 M('calmmind', 'Calm Mind', 'Psychic', 'X', 0, 0, 20, { stat: { who: 'self', ch: { spa: 1, spd: 1 }, chance: 100 } });
 // --- Bug
+M('pinmissile', 'Pin Missile', 'Bug', 'P', 25, 95, 20, { hits: 5, zpow: 140, maxpow: 130 });
 M('furycutter', 'Fury Cutter', 'Bug', 'P', 40, 95, 20);
 M('strugglebug', 'Struggle Bug', 'Bug', 'S', 50, 100, 20, { stat: { who: 'foe', ch: { spa: -1 }, chance: 100 } });
 M('bugbite', 'Bug Bite', 'Bug', 'P', 60, 100, 20);
@@ -139,6 +149,7 @@ M('bugbuzz', 'Bug Buzz', 'Bug', 'S', 90, 100, 10, { stat: { who: 'foe', ch: { sp
 M('megahorn', 'Megahorn', 'Bug', 'P', 120, 85, 10);
 M('stringshot', 'String Shot', 'Bug', 'X', 0, 95, 40, { stat: { who: 'foe', ch: { spe: -2 }, chance: 100 } });
 // --- Rock
+M('rockblast', 'Rock Blast', 'Rock', 'P', 25, 90, 10, { hits: 5, zpow: 140, maxpow: 130 });
 M('rockthrow', 'Rock Throw', 'Rock', 'P', 50, 90, 15);
 M('rocktomb', 'Rock Tomb', 'Rock', 'P', 60, 95, 15, { stat: { who: 'foe', ch: { spe: -1 }, chance: 100 } });
 M('ancientpower', 'Ancient Power', 'Rock', 'S', 60, 100, 5);
@@ -146,6 +157,7 @@ M('rockslide', 'Rock Slide', 'Rock', 'P', 75, 90, 10, { flinch: 30 });
 M('powergem', 'Power Gem', 'Rock', 'S', 80, 100, 20);
 M('stoneedge', 'Stone Edge', 'Rock', 'P', 100, 80, 5, { crit: true });
 // --- Ghost
+M('confuseray', 'Confuse Ray', 'Ghost', 'X', 0, 100, 10, { confuse: 100 });
 M('lick', 'Lick', 'Ghost', 'P', 30, 100, 30, { status: { s: 'par', chance: 30 } });
 M('shadowsneak', 'Shadow Sneak', 'Ghost', 'P', 40, 100, 30, { prio: 1 });
 M('nightshade', 'Night Shade', 'Ghost', 'S', 1, 100, 15, { fixed: 'level' });
@@ -190,6 +202,16 @@ M('charm', 'Charm', 'Fairy', 'X', 0, 100, 20, { stat: { who: 'foe', ch: { atk: -
 M('volttackle', 'Volt Tackle', 'Electric', 'P', 120, 100, 15, { recoil: 0.33, status: { s: 'par', chance: 10 } });
 M('gigaimpact', 'Giga Impact', 'Normal', 'P', 150, 90, 5);
 M('lastresort', 'Last Resort', 'Normal', 'P', 140, 100, 5, { special: 'lastresort' });
+
+// Move flags from the official move data (contact, punching, sound, aura/pulse and powder moves).
+const MOVE_FLAGS = {
+  contact: ['aquajet', 'bite', 'bodyslam', 'bravebird', 'brickbreak', 'bugbite', 'closecombat', 'crabhammer', 'crosschop', 'crunch', 'dig', 'doubleedge', 'doublekick', 'dragonclaw', 'dragontail', 'drainingkiss', 'drillpeck', 'feintattack', 'firefang', 'firepunch', 'flareblitz', 'furyattack', 'furycutter', 'gigaimpact', 'headbutt', 'icefang', 'icepunch', 'ironhead', 'irontail', 'lastresort', 'lick', 'lowsweep', 'megahorn', 'metalclaw', 'nightslash', 'outrage', 'peck', 'phantomforce', 'playrough', 'poisonjab', 'poisontail', 'powerwhip', 'quickattack', 'razorshell', 'rocksmash', 'shadowclaw', 'shadowpunch', 'shadowsneak', 'spark', 'spiritbreak', 'steelwing', 'struggle', 'tackle', 'thunderpunch', 'vinewhip', 'volttackle', 'waterfall', 'wildcharge', 'wingattack', 'xscissor', 'zenheadbutt'],
+  powder: ['sleeppowder'],
+  pulse: ['aurasphere', 'darkpulse', 'dragonpulse'],
+  punch: ['firepunch', 'icepunch', 'shadowpunch', 'thunderpunch'],
+  sound: ['bugbuzz', 'growl', 'hypervoice', 'sing', 'snarl', 'supersonic'],
+};
+for (const [flag, ids] of Object.entries(MOVE_FLAGS)) for (const id of ids) MOVES[id][flag] = true;
 
 // Damaging moves each type teaches, by tier: [physical, special].
 const TYPE_MOVES = {
@@ -237,6 +259,20 @@ const EXTRA_MOVES = {
   150: [[60, 'psystrike']],
   25: [[30, 'volttackle']], 143: [[38, 'gigaimpact']], 133: [[25, 'lastresort']], // moves for exclusive Z-Crystals
 };
+
+// The confusion and multi-hit moves, at the levels the latest games teach them.
+const REAL_EXTRA_MOVES = {
+  12: [[4, 'supersonic']], 15: [[11, 'furyattack'], [32, 'pinmissile']], 21: [[11, 'furyattack']], 22: [[11, 'furyattack']], 29: [[25, 'doublekick']],
+  30: [[29, 'doublekick']], 31: [[1, 'doublekick']], 32: [[25, 'doublekick'], [15, 'furyattack']], 33: [[29, 'doublekick'], [15, 'furyattack']], 34: [[1, 'doublekick'], [1, 'furyattack']],
+  37: [[20, 'confuseray']], 41: [[1, 'supersonic'], [45, 'confuseray']], 42: [[1, 'supersonic'], [55, 'confuseray']], 48: [[5, 'supersonic']], 49: [[1, 'supersonic']],
+  72: [[12, 'supersonic']], 73: [[12, 'supersonic']], 74: [[30, 'rockblast']], 75: [[34, 'rockblast']], 76: [[34, 'rockblast']],
+  81: [[4, 'supersonic']], 82: [[1, 'supersonic']], 84: [[9, 'furyattack']], 85: [[12, 'furyattack']], 90: [[20, 'supersonic']],
+  91: [[1, 'supersonic'], [1, 'iciclespear']], 92: [[1, 'confuseray']], 93: [[1, 'confuseray']], 94: [[1, 'confuseray']], 102: [[30, 'bulletseed']],
+  103: [[1, 'bulletseed']], 106: [[4, 'doublekick']], 108: [[12, 'supersonic']], 111: [[30, 'rockblast']], 112: [[30, 'rockblast']],
+  118: [[5, 'supersonic']], 119: [[1, 'supersonic']], 120: [[8, 'confuseray']], 121: [[1, 'confuseray']], 126: [[20, 'confuseray']],
+  131: [[25, 'confuseray']], 135: [[25, 'doublekick'], [35, 'pinmissile']], 138: [[45, 'rockblast']], 139: [[49, 'rockblast']], 142: [[5, 'supersonic']],
+};
+for (const [id, list] of Object.entries(REAL_EXTRA_MOVES)) EXTRA_MOVES[id] = [...(EXTRA_MOVES[id] || []), ...list];
 
 const TIER_LEVELS = [7, 18, 30, 44];
 

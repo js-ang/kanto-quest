@@ -5,9 +5,9 @@ let S = null; // the saved game state
 const ui = { screen: 'title', tab: 'explore', loc: 'route1', battle: null };
 
 function newGameState(starterId) {
-  const starter = createPokemon(starterId, 5, { strong: true });
+  const starter = createPokemon(starterId, 5, { strong: true, noHidden: true });
   return {
-    version: 2, starter: starterId, party: [starter], pc: [],
+    version: 3, starter: starterId, party: [starter], pc: [],
     bag: { pokeball: 5, potion: 3 }, money: 3000, badges: 0, champion: false,
     dex: { seen: { [starterId]: 1 }, caught: { [starterId]: 1 } }, beaten: {},
   };
@@ -25,11 +25,13 @@ function loadGame() {
     for (const m of [...st.party, ...st.pc]) {
       _uid = Math.max(_uid, m.uid);
       if (m.item === undefined) m.item = null; // saves from before held items
-      delete m._mega; delete m._dmax; delete m._tera;
+      if (m.ability === undefined) m.ability = rollAbilitySlot(m.id, 0); // saves from before abilities
+      if (m.gender === undefined) m.gender = rollGender(m.id);
+      delete m._mega; delete m._dmax; delete m._tera; delete m._eaten;
       m.stats = calcStats(m);
       m.hp = Math.min(m.hp, m.stats.hp);
     }
-    st.version = 2;
+    st.version = 3;
     return st;
   } catch (e) { return null; }
 }
@@ -50,7 +52,21 @@ function playerKeys() {
 // Owned = in the bag or held by any Pokémon.
 function ownsItem(id) { return (S.bag[id] || 0) > 0 || [...S.party, ...S.pc].some((m) => m.item === id); }
 function giveItem(id) { if (!ownsItem(id) || !ITEMS[id].unique) S.bag[id] = (S.bag[id] || 0) + 1; }
-const isHoldable = (id) => ['mega', 'zcrystal'].includes(ITEMS[id].kind);
+const isHoldable = (id) => ['mega', 'zcrystal', 'berry'].includes(ITEMS[id].kind);
+const genderSign = (m) => (m.gender ? `<span class="gender g-${m.gender}">${GENDER_SIGN[m.gender]}</span>` : '');
+function abilityLine(m) {
+  const a = abilityOf(m);
+  return `<div class="mc-ability"><b>${ABILITIES[a].name}</b>${m.ability === 'H' ? ' <span class="hidden-tag">Hidden</span>' : ''}
+    <small class="muted">${ABILITIES[a].desc}</small></div>`;
+}
+// Items a Pokémon with Pickup can find after a battle, by badges.
+function pickupPool() {
+  const pool = ['potion', 'pokeball', 'oranberry', 'cheriberry', 'pechaberry', 'rawstberry'];
+  if (S.badges >= 2) pool.push('superpotion', 'greatball', 'sitrusberry', 'chestoberry', 'aspearberry', 'persimberry');
+  if (S.badges >= 4) pool.push('hyperpotion', 'ultraball', 'revive', 'lumberry');
+  if (S.badges >= 6) pool.push('liechiberry', 'ganlonberry', 'salacberry', 'petayaberry', 'apicotberry');
+  return pool;
+}
 // One line on what a reward item does, for reward pop-ups.
 function rewardHtml(ids) {
   return ids.map((id) => `<li><b>${ITEMS[id].name}</b> — <small>${ITEMS[id].desc}</small></li>`).join('');

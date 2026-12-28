@@ -32,7 +32,7 @@ function startBattle(opts) {
   }
   intro.push({ t: 'msg', text: `Go! ${monName(lead)}!`, hold: 150 });
   intro.push({ t: 'send', side: 'p', mon: lead });
-  play(intro).then(afterEvents);
+  play(intro).then(() => play(b.start())).then(afterEvents); // then abilities like Intimidate and Drought
 }
 
 function renderBattle() {
@@ -190,7 +190,7 @@ function updateInfo(side) {
   const dmax = mon._dmax ? '<span class="dmax-chip">DYNAMAX</span>' : '';
   const caught = side === 'e' && ui.battle.opts.kind === 'wild' && S.dex.caught[mon.id] ? '<span class="caught-icon" title="Caught before"></span>' : '';
   el.innerHTML = `
-    <div class="ib-name"><span>${name}</span>${caught}<span class="ib-lv">Lv${mon.level}</span></div>
+    <div class="ib-name"><span>${name}${v.tfId ? '' : genderSign(mon)}</span>${caught}<span class="ib-lv">Lv${mon.level}</span></div>
     <div class="ib-sub">${types} ${dmax} ${statusChip(mon.status)}</div>
     <div class="ib-hp"><span class="hp-tag">HP</span><div class="bar hp"><div class="fill"></div></div></div>
     ${side === 'p' ? `<div class="ib-num"></div>
@@ -418,6 +418,20 @@ function showField(weather, terrain) {
   chip.classList.toggle('on', parts.length > 0);
 }
 
+// Newer-game style ability banner that slides out from the Pokémon's side.
+async function abilityBanner(side, who, name) {
+  const arena = $id('arena');
+  if (!arena) return;
+  arena.querySelectorAll('.ab-banner.' + side).forEach((x) => x.remove());
+  const el = document.createElement('div');
+  el.className = 'ab-banner ' + side;
+  el.innerHTML = `<small>${who}'s</small><b>${name}</b>`;
+  arena.appendChild(el);
+  await sleep(ui.battle && ui.battle.fast ? 300 : 750);
+  el.classList.add('out');
+  setTimeout(() => el.remove(), 400);
+}
+
 async function play(events) {
   const view = ui.battle.view;
   for (const e of events) {
@@ -510,6 +524,7 @@ async function play(events) {
       case 'zpower': fxBurst(e.side, 'fx-aura z', 1000); await sleep(500); break;
       case 'protect': fxBurst(e.side, 'fx-shield', 900); await sleep(450); break;
       case 'field': showField(e.weather, e.terrain); await sleep(300); break;
+      case 'ability': await abilityBanner(e.side, e.who, e.name); break;
       case 'stat': statFx(e.side, e.up); await sleep(550); break;
       case 'statusfx': {
         const type = { brn: 'Fire', psn: 'Poison', par: 'Electric', frz: 'Ice', slp: 'sleep' }[e.s];
@@ -581,7 +596,7 @@ function renderControls() {
   } else if (menu === 'fight') {
     setMode('fight');
     const moves = b.movesOf('p');
-    const anyPP = moves.some((m) => m.pp > 0);
+    const anyPP = b.usableMoves('p').length > 0; // otherwise the only choice is Struggle
     const gims = anyPP ? b.gimmicksFor('p') : [];
     if (!gims.includes(ui.battle.gimmick)) ui.battle.gimmick = null;
     const sel = ui.battle.gimmick;
@@ -591,10 +606,11 @@ function renderControls() {
     el.innerHTML = `<div class="move-box ${sel ? 'sel-' + sel : ''}">${anyPP ? moves.map((slot, i) => {
       const mv = shownMove(i);
       const noZ = sel === 'z' && !mv.z;
-      return `<button class="gba-btn move ${mv.z || mv.max ? 'power' : ''}" style="--c:${TYPE_COLORS[mv.type]}" data-bact="move" data-idx="${i}" ${slot.pp <= 0 || noZ ? 'disabled' : ''}>${mv.name.toUpperCase()}</button>`;
+      const off = b.isDisabled('p', i);
+      return `<button class="gba-btn move ${mv.z || mv.max ? 'power' : ''}" style="--c:${TYPE_COLORS[mv.type]}" data-bact="move" data-idx="${i}" ${slot.pp <= 0 || noZ || off ? 'disabled' : ''} ${off ? 'title="Disabled"' : ''}>${mv.name.toUpperCase()}${off ? ' ✕' : ''}</button>`;
     }).join('')
       : `<button class="gba-btn move" style="--c:#888" data-bact="move" data-idx="-1">STRUGGLE</button>`}<div class="gim-row">${back}${gimBtns}</div></div>
-      <div class="move-info" id="move-info">${anyPP ? moveInfoHtml(hover) : '<div class="mi-sub">No PP left!</div>'}</div>`;
+      <div class="move-info" id="move-info">${anyPP ? moveInfoHtml(hover) : '<div class="mi-sub">No moves left to use!</div>'}</div>`;
   } else if (menu === 'bag') {
     setMode('list');
     const usable = Object.keys(S.bag).filter((k) => S.bag[k] > 0 && ['ball', 'heal', 'cure', 'revive'].includes(ITEMS[k].kind) &&
@@ -605,9 +621,10 @@ function renderControls() {
   } else if (menu === 'party') {
     setMode('list');
     const forced = b.state === 'forceSwitch';
-    el.innerHTML = `<div class="list-box party">${S.party.map((m, i) => {
+    const trapped = !forced && b.trapped('p');
+    el.innerHTML = `${trapped ? `<p class="trap-note">${monName(b.active('p'))} can't switch out because of the foe's ${ABILITIES[b.ab('e')].name}!</p>` : ''}<div class="list-box party">${S.party.map((m, i) => {
       const isActive = i === b.sides.p.active;
-      const ok = m.hp > 0 && !isActive;
+      const ok = m.hp > 0 && !isActive && !trapped;
       return `<button class="gba-btn item partyrow" data-bact="switch" data-idx="${i}" ${ok ? '' : 'disabled'}>
         ${spriteImg(m.id, { cls: 'mini' })}<span class="pr-main"><b>${monName(m)}</b> <small>Lv${m.level}</small> ${statusChip(m.status)}${isActive ? ' <em>in battle</em>' : ''}
         ${hpBar(m.hp, m.stats.hp)}<small>HP ${m.hp}/${m.stats.hp}</small></span></button>`;
@@ -670,9 +687,18 @@ async function finishBattle() {
     lines.push(`You blacked out and dropped ${money(lost)}...`);
     lines.push('You rushed back to the Pokémon Center. Your team is healed.');
   }
+  b.revertAll(); // Mega forms, Dynamax and Tera end with the battle
+  // Pickup: a Pokémon holding nothing may find an item after a battle (10%).
+  if (result !== 'lose') {
+    for (const mon of S.party) {
+      if (abilityOf(mon) === 'pickup' && !mon.item && RNG.chance(10)) {
+        mon.item = RNG.pick(pickupPool());
+        lines.push(`${monName(mon)} picked up a ${ITEMS[mon.item].name}!`);
+      }
+    }
+  }
   setMode('busy');
   for (const text of lines) { await typeText(text); showMore(true); await wait(1100); }
-  b.revertAll(); // Mega forms, Dynamax and Tera end with the battle
 
   // Moves that need a choice, then evolutions for anything that leveled up.
   if (result !== 'lose') {

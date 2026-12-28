@@ -4,7 +4,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ctx = vm.createContext({ console, Math, Date, JSON, Set, Map });
-for (const f of ['data/types.js', 'data/pokemon.js', 'data/moves.js', 'data/gimmicks.js', 'data/world.js', 'engine/core.js', 'engine/battle.js']) {
+for (const f of ['data/types.js', 'data/pokemon.js', 'data/moves.js', 'data/gimmicks.js', 'data/abilities.js', 'data/world.js', 'engine/core.js', 'engine/battle.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
 }
 const run = (code) => vm.runInContext(code, ctx);
@@ -189,6 +189,162 @@ const result = run(`(() => {
   const rewarded = new Set([...CHALLENGES.map(c => c.reward), ...[...GYMS, ...ELITE_FOUR].flatMap(g => rewardItems(g.rewards, 4)), ...shopOrder(4), ...STARTER_STONES[1], ...STARTER_STONES[7]]);
   for (const k of Object.keys(ITEMS)) if (['mega', 'zcrystal', 'key'].includes(ITEMS[k].kind) && !rewarded.has(k)) out.problems.push('no way to get ' + ITEMS[k].name);
   for (const z of Object.values(Z_EXCLUSIVE)) if (!learnsetOf(z.species).some(([, m]) => m === z.from)) out.problems.push(POKEMON[z.species].name + " can't learn " + z.from);
+
+  // 4d. Abilities, genders, berries, confusion, infatuation, multi-hit moves, Disable
+  for (let id = 1; id <= 151; id++) {
+    const [reg, h] = SPECIES_ABILITIES[id] || [[]];
+    if (!reg.length) out.problems.push('no abilities for ' + id);
+    for (const a of [...reg, h].filter(Boolean)) if (!ABILITIES[a]) out.problems.push('unknown ability ' + a);
+  }
+  for (const m of Object.values(MEGA_FORMS)) if (!ABILITIES[MEGA_ABILITY[m.form]]) out.problems.push('no ability for ' + m.name);
+  for (const [id, a] of Object.entries(BOSS_ABILITY)) if (abilitySlotFor(+id, a) === null) out.problems.push(POKEMON[id].name + " can't have boss ability " + a);
+  eq(BERRY_LIST.length, 32, 'number of berries');
+  for (const id of Object.keys(MOVES)) { const mv = MOVES[id]; if (mv.hits && ![2, 5].includes(mv.hits)) out.problems.push('bad hits on ' + id); }
+  let hidden = 0; for (let i = 0; i < 5000; i++) if (createPokemon(37, 10).ability === 'H') hidden++;
+  if (hidden < 60 || hidden > 150) out.problems.push('hidden ability rate off: ' + hidden + '/5000');
+  if (createPokemon(1, 5, { noHidden: true }).ability === 'H') out.problems.push('noHidden gave a hidden ability');
+  eq(createPokemon(32, 5).gender, 'M', 'Nidoran♂ gender'); eq(createPokemon(113, 5).gender, 'F', 'Chansey gender'); eq(createPokemon(81, 5).gender, null, 'Magnemite gender');
+  const mkAb = (id, lv, ability, moves) => {
+    const m = createPokemon(id, lv, { ability: abilitySlotFor(id, ability) });
+    if (abilityOf(m) !== ability) out.problems.push(POKEMON[id].name + ' did not get ' + ability);
+    if (moves) m.moves = moves.map(x => ({ id: x, pp: MOVES[x].pp }));
+    return m;
+  };
+  const duel = (p, e, opts = {}) => new Battle({ kind: opts.kind || 'trainer', playerParty: Array.isArray(p) ? p : [p], enemyParty: Array.isArray(e) ? e : [e], trainer: { title: 'T' }, bag: {}, keys: {} });
+  const texts = (b) => b.events.filter(e => e.t === 'msg').map(e => e.text).join(' | ');
+  const always = (fn) => withRng(() => 0, fn); // every chance succeeds, lowest damage roll
+  const never = (fn) => withRng(() => 0.999, fn);
+  {
+    const b = duel(mkAb(25, 30, 'static'), mkAb(130, 30, 'intimidate'));
+    b.start(); eq(b.sides.p.vol.stages.atk, -1, 'Intimidate lowers Attack');
+    if (!b.events.some(e => e.t === 'ability' && e.name === 'Intimidate')) out.problems.push('no Intimidate banner');
+    const b2 = duel(mkAb(72, 30, 'clearbody'), mkAb(130, 30, 'intimidate')); b2.start(); eq(b2.sides.p.vol.stages.atk, 0, 'Clear Body blocks Intimidate');
+    const b3 = duel(mkAb(56, 30, 'defiant'), mkAb(130, 30, 'intimidate')); b3.start(); eq(b3.sides.p.vol.stages.atk, 1, 'Defiant after Intimidate');
+    const b4 = duel(mkAb(37, 30, 'drought'), mkAb(1, 30, 'overgrow')); b4.start(); eq(b4.field.weather, 'sun', 'Drought sets sun');
+    const b5 = duel(mkAb(110, 40, 'neutralizinggas'), mkAb(130, 30, 'intimidate')); b5.start(); eq(b5.sides.p.vol.stages.atk, 0, 'Neutralizing Gas stops Intimidate');
+  }
+  {
+    const quake = mkAb(111, 50, 'rockhead', ['earthquake']);
+    const b = duel(quake, mkAb(92, 50, 'levitate', ['lick']));
+    const hp = b.active('e').hp; never(() => b.turn({ type: 'move', idx: 0 }));
+    eq(b.active('e').hp, hp, 'Levitate dodges Earthquake');
+    const pinsir = mkAb(127, 50, 'moldbreaker', ['earthquake']);
+    const b2 = duel(pinsir, mkAb(92, 50, 'levitate', ['lick']));
+    const hp2 = b2.active('e').hp; never(() => b2.turn({ type: 'move', idx: 0 }));
+    if (!(b2.active('e').hp < hp2)) out.problems.push('Mold Breaker should hit through Levitate');
+    const jolt = mkAb(135, 50, 'voltabsorb', ['tackle']); jolt.hp = 50;
+    const b3 = duel(mkAb(25, 50, 'static', ['thunderbolt']), jolt);
+    never(() => b3.turn({ type: 'move', idx: 0 }));
+    if (!(jolt.hp > 50)) out.problems.push('Volt Absorb should heal: ' + jolt.hp);
+    const vul = mkAb(37, 40, 'flashfire', ['ember']);
+    const b4 = duel(mkAb(4, 40, 'blaze', ['ember']), vul);
+    never(() => b4.turn({ type: 'move', idx: 0 })); eq(b4.sides.e.vol.flashFire, true, 'Flash Fire activates');
+    const geo = mkAb(74, 5, 'sturdy', ['tackle']);
+    const b5 = duel(createPokemon(9, 80), geo); b5.sides.p.party[0].moves = [{ id: 'surf', pp: 15 }];
+    never(() => b5.turn({ type: 'move', idx: 0 })); eq(geo.hp, 1, 'Sturdy survives from full HP');
+  }
+  {
+    const fat = mkAb(143, 50, 'thickfat'), imm = mkAb(143, 50, 'immunity');
+    const zard = createPokemon(6, 50);
+    const d1 = duel(zard, fat).calcDamage('p', 'e', MOVES.flamethrower, { roll: 1 }).dmg;
+    const d2 = duel(zard, imm).calcDamage('p', 'e', MOVES.flamethrower, { roll: 1 }).dmg;
+    if (!(d1 < d2 * 0.6)) out.problems.push('Thick Fat should halve Fire damage ' + d1 + ' vs ' + d2);
+    const eevee = mkAb(133, 50, 'adaptability'); eq(duel(eevee, createPokemon(1, 50)).stab('p', MOVES.tackle), 2, 'Adaptability STAB');
+    const sc = mkAb(123, 50, 'technician'), sw = mkAb(123, 50, 'swarm'); sc.ivs = sw.ivs; sc.stats = calcStats(sc); sw.stats = sc.stats;
+    const t1 = duel(sc, createPokemon(1, 50)).calcDamage('p', 'e', MOVES.quickattack, { roll: 1 }).dmg;
+    const t2 = duel(sw, createPokemon(1, 50)).calcDamage('p', 'e', MOVES.quickattack, { roll: 1 }).dmg;
+    if (!(t1 > t2 * 1.2)) out.problems.push('Technician boost missing ' + t1 + ' vs ' + t2);
+  }
+  {
+    const clo = mkAb(91, 100, 'skilllink', ['iciclespear']);
+    const b = duel(clo, createPokemon(143, 100));
+    never(() => b.turn({ type: 'move', idx: 0 }));
+    if (!texts(b).includes('hit 5 times')) out.problems.push('Skill Link should hit 5 times: ' + texts(b));
+    const k = createPokemon(115, 100); k.item = 'kangaskhanite'; k.moves = [{ id: 'tackle', pp: 35 }];
+    const b2 = new Battle({ kind: 'trainer', playerParty: [k], enemyParty: [createPokemon(143, 100)], trainer: { title: 'T' }, bag: {}, keys: allKeys });
+    never(() => b2.turn({ type: 'move', idx: 0, gimmick: 'mega' }));
+    eq(b2.ab('p'), 'parentalbond', 'Mega Kangaskhan ability');
+    if (!texts(b2).includes('hit 2 times')) out.problems.push('Parental Bond should hit twice: ' + texts(b2));
+  }
+  {
+    const zubat = mkAb(41, 30, 'innerfocus', ['supersonic']);
+    const b = duel(zubat, mkAb(1, 30, 'overgrow', ['growl']));
+    always(() => b.turn({ type: 'move', idx: 0 }));
+    if (!(b.sides.e.vol.confused > 0 || texts(b).includes('snapped out'))) out.problems.push('Supersonic should confuse: ' + texts(b));
+    const b2 = duel(mkAb(41, 30, 'innerfocus', ['supersonic']), mkAb(79, 30, 'owntempo', ['growl']));
+    always(() => b2.turn({ type: 'move', idx: 0 })); eq(b2.sides.e.vol.confused, 0, 'Own Tempo blocks confusion');
+    const per = mkAb(1, 30, 'overgrow', ['growl']); per.item = 'persimberry';
+    const b3 = duel(mkAb(41, 30, 'innerfocus', ['supersonic']), per);
+    always(() => b3.turn({ type: 'move', idx: 0 })); eq(b3.sides.e.vol.confused, 0, 'Persim Berry cures confusion'); eq(per.item, null, 'Persim Berry eaten');
+  }
+  {
+    const sit = mkAb(1, 50, 'overgrow', ['growl']); sit.item = 'sitrusberry'; sit.hp = Math.ceil(sit.stats.hp * 0.55);
+    const b = duel(createPokemon(6, 50), sit); b.sides.p.party[0].moves = [{ id: 'tackle', pp: 35 }];
+    never(() => b.turn({ type: 'move', idx: 0 }));
+    if (sit.item || !texts(b).includes('Sitrus')) out.problems.push('Sitrus Berry not eaten: ' + texts(b));
+    const sit2 = mkAb(1, 50, 'overgrow', ['growl']); sit2.item = 'sitrusberry';
+    const b2 = duel(mkAb(23, 50, 'unnerve', ['tackle']), sit2); sit2.hp = 10; b2.berryCheck('e'); eq(sit2.item, 'sitrusberry', 'Unnerve stops berries');
+    const oc = mkAb(1, 50, 'overgrow'); oc.item = 'occaberry';
+    const bo = duel(createPokemon(6, 50), oc);
+    const full = bo.calcDamage('p', 'e', MOVES.flamethrower, { roll: 1 }).dmg, half = bo.calcDamage('p', 'e', MOVES.flamethrower, { roll: 1, resist: true }).dmg;
+    if (!(half <= Math.ceil(full / 2))) out.problems.push('resist berry should halve');
+    eq(bo.resistBerry('e', MOVES.flamethrower, 2), true, 'Occa Berry eaten on a super-effective Fire hit');
+    const gl = mkAb(143, 50, 'gluttony'); gl.item = 'liechiberry'; gl.hp = Math.floor(gl.stats.hp * 0.45);
+    const bg = duel(createPokemon(1, 50), gl); bg.berryCheck('e'); eq(bg.sides.e.vol.stages.atk, 1, 'Gluttony eats a pinch berry at half HP');
+  }
+  {
+    const f = mkAb(35, 30, 'cutecharm'); f.gender = 'F';
+    const m = createPokemon(19, 30); m.gender = 'M'; m.moves = [{ id: 'tackle', pp: 35 }];
+    const b = duel(m, f); always(() => b.turn({ type: 'move', idx: 0 }));
+    eq(b.sides.p.vol.attract, true, 'Cute Charm infatuates the opposite gender');
+    const m2 = createPokemon(19, 30); m2.gender = 'F'; m2.moves = [{ id: 'tackle', pp: 35 }];
+    const b2 = duel(m2, f); always(() => b2.turn({ type: 'move', idx: 0 })); eq(b2.sides.p.vol.attract, false, 'Cute Charm needs opposite genders');
+    const gengar = mkAb(94, 50, 'cursedbody'); const hitter = createPokemon(143, 50); hitter.moves = [{ id: 'bite', pp: 25 }];
+    const b3 = duel(hitter, gengar); always(() => b3.turn({ type: 'move', idx: 0 }));
+    eq(b3.isDisabled('p', 0), true, 'Cursed Body disables the move'); eq(b3.usableMoves('p').length, 0, 'disabled move not usable');
+  }
+  {
+    const g = createPokemon(94, 50); g.item = 'gengarite';
+    const b = new Battle({ kind: 'wild', playerParty: [createPokemon(1, 50), createPokemon(4, 50)], enemyParty: [g], bag: {}, keys: allKeys });
+    g._mega = 'gengarite'; g.stats = calcStats(g);
+    eq(b.trapped('p'), true, 'Shadow Tag traps'); b.turn({ type: 'switch', idx: 1 }); eq(b.sides.p.active, 0, "can't switch out of Shadow Tag");
+    const b2 = new Battle({ kind: 'wild', playerParty: [createPokemon(92, 50)], enemyParty: [g], bag: {}, keys: {} }); eq(b2.trapped('p'), false, 'Ghosts escape Shadow Tag');
+    delete g._mega;
+    const run = mkAb(19, 5, 'runaway'); const b3 = duel(run, createPokemon(150, 90), { kind: 'wild' });
+    let fled = 0; for (let i = 0; i < 20; i++) if (b3.tryRun()) fled++; eq(fled, 20, 'Run Away always escapes');
+    const ab = mkAb(63, 30, 'synchronize', ['growl']); const thw = createPokemon(25, 30); thw.moves = [{ id: 'thunderwave', pp: 20 }];
+    const b4 = duel(thw, ab); always(() => b4.turn({ type: 'move', idx: 0 }));
+    eq(ab.status, 'par', 'Thunder Wave paralyzes'); eq(thw.status, null, 'Electric types are immune to Synchronize paralysis');
+    const ab2 = mkAb(63, 30, 'synchronize', ['growl']); const tox = createPokemon(19, 30); tox.moves = [{ id: 'toxic', pp: 10 }];
+    const b5 = duel(tox, ab2); always(() => b5.turn({ type: 'move', idx: 0 })); eq(tox.status, 'psn', 'Synchronize passes poison back');
+  }
+  // Random battles with random abilities and berries.
+  const berryIds = BERRY_LIST.map(x => x[0]);
+  const abilitySeen = new Set();
+  for (let i = 0; i < 600; i++) {
+    const mk = () => { const m = createPokemon(1 + Math.floor(Math.random() * 151), 20 + Math.floor(Math.random() * 50));
+      const [reg, h] = SPECIES_ABILITIES[m.id]; m.ability = Math.random() < 0.3 && h ? 'H' : Math.floor(Math.random() * reg.length);
+      if (Math.random() < 0.5) m.item = berryIds[Math.floor(Math.random() * berryIds.length)]; return m; };
+    const party = [mk(), mk(), mk()], enemy = [mk(), mk(), mk()];
+    const b = new Battle({ kind: Math.random() < 0.5 ? 'wild' : 'trainer', playerParty: party, enemyParty: enemy, trainer: { title: 'T' }, bag: {}, keys: {} });
+    b.start();
+    let n = 0;
+    while (b.state !== 'over' && n < 400) {
+      n++;
+      if (b.state === 'forceSwitch') { b.turn({ type: 'switch', idx: party.findIndex(m => m.hp > 0) }); continue; }
+      const usable = b.usableMoves('p');
+      if (Math.random() < 0.05) { const s2 = party.findIndex((m, j) => m.hp > 0 && j !== b.sides.p.active); if (s2 >= 0) { b.turn({ type: 'switch', idx: s2 }); continue; } }
+      b.turn({ type: 'move', idx: usable.length ? usable[Math.floor(Math.random() * usable.length)] : -1 });
+      for (const e of b.events) {
+        if (e.t === 'msg' && /undefined|NaN|null|\\[object/.test(e.text)) out.problems.push('bad ability text: ' + e.text);
+        if (e.t === 'ability') abilitySeen.add(e.name);
+      }
+      for (const side of ['p', 'e']) { const m = b.active(side); if (!(m.hp >= 0 && m.hp <= m.stats.hp)) out.problems.push('ability hp out of range ' + monName(m) + ' ' + m.hp + '/' + m.stats.hp); }
+    }
+    if (b.state !== 'over' && b.result !== 'run') out.problems.push('ability battle did not finish');
+  }
+  out.abilityBanners = abilitySeen.size;
+  if (abilitySeen.size < 25) out.problems.push('few abilities activated in random battles: ' + abilitySeen.size);
 
   // 5. Damage sanity: L50 Charizard Flamethrower vs L50 Venusaur
   const c = createPokemon(6, 50), v = createPokemon(3, 50);
