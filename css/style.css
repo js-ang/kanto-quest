@@ -633,7 +633,9 @@ h2, h3 { color: #fff; }
 .sprite.silhouette { filter: brightness(0) invert(1); opacity: .28; }
 .title-screen { padding: 70px 0 60px; }
 .title-screen .logo, .starter-screen .logo { color: #fff; text-shadow: 0 0 20px rgba(255,74,90,.9), 0 0 40px rgba(255,74,90,.5), 4px 4px 0 #000; }
-.title-sprites { position: relative; gap: 18px; align-items: flex-end; }
+.title-sprites { position: relative; display: grid; grid-template-columns: repeat(4, auto); justify-content: center; gap: 18px; align-items: end; }
+/* Four in a row when they fit, otherwise two and two (never three and one). */
+@media (max-width: 660px) { .title-sprites { grid-template-columns: repeat(2, auto); } }
 .title-sprites .sprite { filter: drop-shadow(0 0 12px rgba(140,180,255,.5)); }
 .trainer-card .reward { color: #ffd25a; }
 .gimmick-note { background: rgba(255,210,90,.1); border: 1px solid rgba(255,210,90,.5); }

@@ -788,7 +788,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 - **Title screen and menus** have a "night city" look to match the battles (the last block of `css/style.css`):
   - A starry night sky over a city skyline, with a red glow low on the right.
   - See-through glass panels with slanted corners (top bar, page, cards, pop-ups), slanted tabs, and red glows on the active tab, the selected area and main buttons. The tall-grass button glows green, and caught Pokémon tiles glow green.
-  - The title Pokémon stand on a glowing platform above the logo.
+  - The title Pokémon stand on a glowing platform above the logo. They sit four in a row when there's room, otherwise two and two (below 660px wide).
   - Menu sprites are scaled to fill their box (so small Pokémon are as easy to see as big ones) and stand on its bottom edge. Unseen Pokémon show as light silhouettes.
 
 ---
