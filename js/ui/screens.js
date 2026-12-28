@@ -75,7 +75,7 @@ function exploreTab() {
       <b>Training Grounds</b><small>2× Exp. Points</small></button>` + LOCATIONS.map((l) => {
     const open = locUnlocked(l);
     const req = l.champion ? 'Champion only' : `${l.badges} badge${l.badges === 1 ? '' : 's'}`;
-    return `<button class="loc ${l.id === loc.id ? 'active' : ''} ${open ? '' : 'locked'}" data-act="loc" data-id="${l.id}">
+    return `<button class="loc ${!training && l.id === loc.id ? 'active' : ''} ${open ? '' : 'locked'}" data-act="loc" data-id="${l.id}">
       <b>${open ? '' : '🔒 '}${l.name}</b><small>${open ? `Lv ${l.levels[0]}–${l.levels[1]}` : `Needs ${req}`}</small></button>`;
   }).join('');
   return `<div class="explore">
