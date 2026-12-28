@@ -738,7 +738,7 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
 // 14. Chinese: every text in the code and every name in the data has a translation, and battles show no English.
 {
   const { textKeys } = require('./text-keys');
-  const keys = textKeys(['data/move-desc.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'ui/common.js', 'ui/screens.js', 'ui/battle-ui.js']);
+  const keys = textKeys(['data/move-desc.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'ui/common.js', 'ui/account.js', 'ui/screens.js', 'ui/battle-ui.js']);
   check(keys.length > 500, 'text-keys.js found only ' + keys.length + ' texts');
   const zhText = run('ZH_TEXT');
   for (const { key, file } of keys) check(key in zhText, `no Chinese text in zh-text.js for "${key}" (${file})`);

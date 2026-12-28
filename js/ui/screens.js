@@ -22,7 +22,8 @@ function titleScreen() {
       ${can ? `<button class="btn primary big" data-act="continue">${T('Continue')}</button>` : ''}
       <button class="btn ${can ? '' : 'primary'} big" data-act="newgame">${T('New Game')}</button>
     </div>
-    <div class="title-lang">${langButton()}</div>
+    <div class="title-lang">${accountButton()} ${langButton()}</div>
+    ${account ? `<p class="muted title-sync">${T`Logged in as ${`<b>${esc(account.email)}</b>`}.`} <span id="sync-line" role="status">${syncText()}</span></p>` : ''}
   </div>`;
 }
 
@@ -76,6 +77,7 @@ function hubScreen() {
         <button class="btn ${S.fastXp ? 'primary' : 'ghost'} fastxp" data-act="fastxp" title="${T("Doubles all Exp. Points while it's on.")}">${T`Fast XP: ${S.fastXp ? T('On') : T('Off')}`}</button>
         <button class="btn heal" data-act="heal">${T('Pokémon Center')}</button>
         <button class="btn ghost" data-act="save">${T('Save')}</button>
+        ${accountButton()}
         ${langButton()}
       </div>
     </header>
@@ -396,9 +398,15 @@ function martList(list) {
 
 // ---------- Actions ----------
 const ACT = {
-  continue() { S = loadGame(); if (!S) { toast(T('Could not load the save.')); return; } ui.screen = 'hub'; render(); },
+  async continue() {
+    if (syncState === 'busy') toast(syncText());
+    await accountReady; // the account's save may be newer
+    if (ui.screen !== 'title') return;
+    S = loadGame(); if (!S) { toast(T('Could not load the save.')); return; } ui.screen = 'hub'; render();
+  },
   async newgame() {
-    if (hasSave() && !(await confirmModal(T('Start over?'), T('<p>This will erase your current save.</p>'), T('Erase and start'), T('Cancel')))) return;
+    await accountReady;
+    if (hasSave() && !(await confirmModal(T('Start over?'), loggedIn() ? T('<p>This will erase your current save, on this device and in your account.</p>') : T('<p>This will erase your current save.</p>'), T('Erase and start'), T('Cancel')))) return;
     ui.screen = 'starter'; render();
   },
   async pickstarter(d) {
@@ -442,7 +450,11 @@ const ACT = {
     });
   },
   lang() { setLang(LANG === 'zh' ? 'en' : 'zh'); render(); },
-  save() { saveGame(); toast(T('Game saved.')); },
+  async save() {
+    saveGame();
+    toast(!loggedIn() ? T('Game saved.') : (await uploadSave()) ? T('Game saved to your account.') : syncText());
+  },
+  account() { openAccount(); },
   dexinfo(d) { dexInfo(+d.id); },
   dexjump(d, el) { el.closest('.modal-wrap').remove(); dexInfo(+d.id); }, // from one Pokédex page to another
 
@@ -752,4 +764,5 @@ document.addEventListener('click', (e) => {
 });
 
 applyLang();
+startAccount();
 render();

@@ -184,6 +184,23 @@ const ZH_TEXT = {
   'Weaken wild Pokémon, then throw a ball to catch them. Strong Pokémon are rarer and harder to catch — legendaries most of all.': '先削弱野生宝可梦，再投球捕捉它们。越强的宝可梦越稀有，也越难捕捉，传说的宝可梦更是如此。',
   "Pewter City's gym leader, Brock, is waiting. Good luck!": '深灰市的道馆馆主小刚正在等着你。祝你好运！',
 
+  // ---------- Accounts ----------
+  'Log in': '登录', 'Sign up': '注册', Account: '账号', 'Log out': '退出登录', 'Log out?': '要退出登录吗？', Email: '电子邮箱', Password: '密码', 'Password again': '再次输入密码',
+  'Forgot password?': '忘记密码？', 'Reset password': '重设密码', 'Send link': '发送链接', Back: '返回',
+  'Log in on any device to continue your progress there.': '在任何设备上登录，都能继续你的冒险。', 'Your email is only used to log in and to reset your password.': '你的邮箱只用于登录和重设密码。',
+  "Enter your email and we'll send you a link to choose a new password.": '请输入你的邮箱，我们会发送一个链接，让你设定新密码。',
+  'If {0} has an account, an email with a link is on its way. Check your spam folder too.': '如果{0}已注册账号，含有链接的邮件很快就会送达。也请查看垃圾邮件。',
+  "The passwords aren't the same.": '两次输入的密码不一致。', 'This email already has an account. Log in instead.': '这个邮箱已注册过账号，请直接登录。', 'Wrong email or password.': '邮箱或密码错误。',
+  "That doesn't look like an email address.": '邮箱格式不正确。', 'The password needs at least 6 characters.': '密码至少需要6个字符。', 'Too many tries. Wait a few minutes and try again.': '尝试次数过多，请过几分钟再试。',
+  'This account has been turned off.': '这个账号已被停用。', "Can't reach the server. Check your internet connection.": '无法连接服务器，请检查网络连接。', 'Something went wrong. Please try again later.': '出现了问题，请稍后再试。',
+  'Syncing…': '正在同步……', 'Your progress is saved in your account.': '你的进度已保存到账号。', "You're offline. Your progress is saved on this device and syncs when you're back online.": '当前处于离线状态。进度已保存在这台设备上，恢复联网后会自动同步。',
+  'Please log in again to keep syncing.': '请重新登录以继续同步。', 'Your account has progress from a newer version of the game. Refresh the page.': '你的账号中有新版本游戏的进度，请刷新页面。', "Your progress couldn't be synced. It's safe on this device.": '进度未能同步，但已安全保存在这台设备上。',
+  'Logged in as {0}.': '已登录：{0}。', 'Logged in. Your progress is synced.': '登录成功，进度已同步。', 'You are logged out.': '已退出登录。', 'Game saved to your account.': '游戏已保存到账号。',
+  'Your progress is saved in your account and will be removed from this device. Log in to continue it, here or on another device.': '你的进度已保存到账号，并会从这台设备上移除。在这里或其他设备上登录后即可继续。',
+  "Your latest progress couldn't be sent to your account. It stays on this device.": '最新的进度未能发送到账号，会保留在这台设备上。', '<p>This will erase your current save, on this device and in your account.</p>': '<p>这台设备上和账号中的现有记录都将被删除。</p>',
+  'Which progress do you want to keep?': '要保留哪一份进度？', 'This device and your account have different progress. The one you don\'t pick is erased.': '这台设备和账号中的进度不同。未选择的那一份将会被删除。',
+  'This device': '这台设备', 'Your account': '账号', 'Keep this device': '保留这台设备的', 'Keep account': '保留账号的', 'Badges: {0}': '徽章：{0}', 'Pokédex: {0}': '图鉴：{0}', 'Strongest: {0}': '最强：{0}', 'Last played: {0}': '上次游玩：{0}', unknown: '未知',
+
   // ---------- Top bar and tabs ----------
   Explore: '探索', Gyms: '道馆', Party: '同行', Bag: '包包', PC: '电脑', 'Pokédex': '图鉴', 'Poké Mart': '友好商店', ' (not earned)': '（未获得）', ' <span class="champ">★ Champion</span>': ' <span class="champ">★ 冠军</span>',
   'Pokédex {0}/151': '图鉴 {0}/151', 'Level cap {0}': '等级上限 {0}', "Your Pokémon can't level past this until you earn the next badge.": '在获得下一枚徽章之前，宝可梦的等级无法超过这个上限。',

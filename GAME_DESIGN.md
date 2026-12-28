@@ -28,7 +28,7 @@ Contents:
 
 ## 1. Game flow
 
-1. **Title screen.** Continue (if a save exists) or New Game. New Game asks before erasing an existing save. An **English / 中文** button switches the language (§17).
+1. **Title screen.** Continue (if a save exists) or New Game. New Game asks before erasing an existing save. An **English / 中文** button switches the language (§17). **Log in** opens the account window (§16); playing without an account always works.
 2. **Starter.** Bulbasaur, Charmander or Squirtle at Lv 5. The starter has strong IVs (20–31) and never gets its hidden ability. Professor Oak also gives **5 Poké Balls, 3 Potions and ₽3,000**.
 3. **The hub.** Everything else happens from the hub, which has these tabs:
    - **Explore**: pick an unlocked location, then walk through the grass (a wild battle or a found item), fight the route trainers, or take on the special challenges.
@@ -42,7 +42,7 @@ Contents:
      - **Habitat** (`dexHabitat`): each location where it appears, with its normal encounter chance (no lead-ability effects; uncaught legendaries roll first, as in `rollEncounter`) and its level range there (after `fitLevel`). Locked places show what opens them. Legendaries show their own chance and fixed level.
      - **Evolution** (`dexEvolution`): the whole family as a tree with sprites, arrows and how each step happens (level or stone). Caught members show in full, seen ones as a silhouette with their name, unseen ones as a silhouette with "???". Tapping a seen member opens its page.
    - **Explore** also lists the **Training Grounds** first (§5).
-   - The top bar has **Fast XP** (an on/off switch, §3), **Pokémon Center** (a free full heal at any time), **Save** and the **English / 中文** button. It also shows the current **level cap**.
+   - The top bar has **Fast XP** (an on/off switch, §3), **Pokémon Center** (a free full heal at any time), **Save**, the account button (§16) and the **English / 中文** button. It also shows the current **level cap**.
 4. **Progress.** Each badge unlocks new locations, Mart items and Pickup items. Gym rewards hand out the gimmick key items.
 5. **The Pokémon League** opens at 8 badges: the Elite Four plus the Champion, 5 battles in a row. Your team is fully healed between battles, and one loss sends you back to the start. After a win you can "Defend your title" again.
 6. **After the Champion.** The first win gives a **Master Ball** and opens **Cerulean Cave** (champion-only), home of Mewtwo and Mew.
@@ -885,6 +885,7 @@ Every trainer except the Training Grounds coach carries one healing item, set fr
   - `dex.seen` and `dex.caught`
   - `beaten` (route trainer and challenge keys)
   - `fastXp` and `expShare` (switches; missing means off, so older saves need no migration)
+  - `playedAt` (when it was last saved, shown when the player picks between two saves; may be missing)
 - **Each Pokémon stores:**
   - `uid`, `id`, `level`, `xp`, `ivs`
   - `moves` (with PP), `status`, `slp`
@@ -896,7 +897,25 @@ Every trainer except the Training Grounds coach carries one healing item, set fr
   - recalculates stats and caps HP
   - refunds any XP Candies left in the Bag at their old Mart price (₽500 / ₽1,500 / ₽4,000) and removes them; they were taken out of the game
   - **version 4** (real movesets): every Pokémon's moves are reset to the last 4 level-up moves up to its level (`defaultMoves`), and the TMs of gyms already beaten are added to the Bag
-- **Old saves:** bump the version and add a migration whenever the save format changes.
+- **Old saves:** bump the version (`SAVE_VERSION`) and add a migration whenever the save format changes.
+
+### Accounts (`js/ui/account.js`)
+
+Players can sign up with an email and a password to continue on other devices. It's optional: a guest's save stays on their device only.
+
+- **Service:** Firebase, called through its web addresses (no library to load). Authentication holds the logins; Firestore holds one document per player, `saves/{user id}`, with the save's text in one field, `save`. `firestore.rules` lets each player read and write only their own. It has to be pasted into the Firebase console after every change.
+- **Setup:** `js/data/cloud-config.js` holds the project's web API key and project id. Both are public by design. While they're empty, the game shows no account buttons.
+- **Free limits** (December 2026): 3,000 players a day, 150 password-reset emails a day, 50,000 reads and 20,000 writes a day, 1 MB per save. A save with 1,000 Pokémon takes about 0.36 MB.
+- **The device's copy leads.** The game always plays from `localStorage`. Logged in, each save is sent 5 seconds later, at most every 30 seconds (`UPLOAD_DELAY`, `UPLOAD_GAP`), when the page is left, and at once with the Save button.
+- **Comparing** (`syncPlan`): at log-in, when the game opens, when the player comes back to the page after a minute, and when an upload finds that another device saved in the meantime.
+  - Only one copy has new progress: it wins, without a question.
+  - Both do: the player sees both (badges, Pokédex, strongest Pokémon, last played) and picks one. The other is erased.
+  - This never happens during a battle or while a window is open; it waits (`calmMoment`).
+- **Each upload names the version it replaces**, so two devices can't silently overwrite each other.
+- **Logging out** sends the save and removes it from the device. If it can't be sent, it stays.
+- **Offline**, the game goes on and syncs later. A login that stops working (a changed password, for example) keeps the progress and asks the player to log in again.
+- **A save from a newer version** of the game is never overwritten: the player is asked to refresh.
+- **Login on the device:** `localStorage` key `kanto-quest-account` (email and login tokens, never the password).
 
 ---
 
@@ -1009,12 +1028,14 @@ Scripts are plain classic `<script>` globals. They load in this order (index.htm
 | `js/data/gimmicks.js` | `MEGA_FORMS`, `STARTER_STONES`, the Z-Move tables (`Z_MOVE_NAMES`, `Z_CRYSTAL_OF_TYPE`, `Z_EXCLUSIVE`, `zPower`, `Z_STATUS_EFFECTS`), `MAX_MOVES`, `maxPower`, `DYNAMAX_TURNS`, `GMAX_FORMS`, `gmaxOf`, `WEATHER`, `TERRAIN`, `FIELD_TURNS`, `GIMMICK_KEY`, `teraTypeOf` |
 | `js/data/abilities.js` | `ABILITIES`, `SPECIES_ABILITIES`, `MEGA_ABILITY`, `BREAKABLE`, `UNTRACEABLE`, `HIDDEN_ABILITY_PCT`, `abilityOf`, `rollAbilitySlot`, `rollGender`, `BOSS_ABILITY`, `abilitySlotFor` |
 | `js/data/world.js` | `LOCATIONS`, `TRAINER_NAMES`, `GYMS`, `ELITE_FOUR`, `championTeam`, `CHAMPION_GIMMICK`, `ITEMS`, `BERRY_LIST`, `GYM_TMS`, `tmPrice`, `SHOP_ORDER`, `shopOrder`, `rewardItems`, `CHALLENGES`, `TRAINER_SPRITES` |
+| `js/data/cloud-config.js` | `FIREBASE`: which project keeps the accounts (§16) |
 | `js/engine/core.js` | `RNG`, `seededRng`, `withRng`, `calcStats`, `createPokemon`, XP, evolution, the encounter functions (`encounterWeight`, `locationPool`, `fitLevel`, `legendaryChance`, `rollEncounter`, `MAGNET_TYPE`), `locationTrainers`, `buildTeam`, `tryCatch` |
 | `js/engine/battle.js` | `class Battle`: state, turn order, damage and power (`calcDamage`, `movePower`, `fixedDamage`), switching, hazards, end of turn, items, status and stat changes (§9–14) |
 | `js/engine/battle-moves.js` | adds move use to `Battle`: `useMove`, `executeMove`, accuracy, `doDamage`, added effects, `afterDamage` (moves with item and other side effects) and `STATUS_MOVES` (status moves with their own rules) |
 | `js/engine/battle-ai.js` | adds the trainer AI to `Battle` (§15) |
 | `js/i18n/zh-data.js` | the Chinese descriptions (items, abilities, locations, weather, terrain), and the getters that put Chinese on the data tables. Loads after the data and the engine |
 | `js/ui/common.js` | the save state `S`, save/load and migration, `ownsItem`/`giveItem`, `pickupPool`, HTML helpers, modals, the learn-move and evolution flows |
+| `js/ui/account.js` | accounts (§16): sign up, log in, `syncSave`, `uploadSave`, `syncPlan`, the account windows |
 | `js/ui/backdrops.js` | `BACKDROPS`, `PLATFORMS` (SVG for each biome) |
 | `js/ui/tera-sprite.js` | the crystal sprites with a jewel for Terastallized Pokémon (§17): `TERA_JEWEL_ART`, `HEAD_BACK`, `HEAD_FRONT`, reading and writing GIFs, `teraSpriteUrl` |
 | `js/ui/battle-ui.js` | `BATTLE_BG`, `startBattle`, battle sprites (`battleSpriteUrl`, `fitSprite`, `FLOATING_IDS`), the pixel balls (`ballSvg`) and catch animation, event playback (`play`), animations, the controls, `finishBattle` (catching, money, Pickup, evolution) |
@@ -1024,6 +1045,9 @@ Scripts are plain classic `<script>` globals. They load in this order (index.htm
 | `img/sprites` | the calm sprites (§2), named like the PokeAPI files |
 | `tools/stamp-assets.js`, `.githooks/pre-commit` | stamps each CSS/JS link in `index.html` with `?v=` and a short hash of the file, so browsers fetch a changed file instead of an old cached copy. The hook runs it before every commit; a new clone needs `git config core.hooksPath .githooks` once |
 | `tests/engine-test.js` | the data and engine test |
+| `firestore.rules` | who can read and write the saves in Firestore. Paste it into the Firebase console after a change |
+| `tests/account-test.js` | tests accounts and syncing with several devices |
+| `tests/fake-firebase.js` | a stand-in for Firebase for that test. `node tests/fake-firebase.js 8766` serves the game with accounts that only last until it stops |
 | `tests/text-keys.js` | finds every text sent through `T()`, for the translation check in `engine-test.js` |
 | `tests/balance-sim.js` | full-playthrough pacing simulation |
 | `.claude/launch.json` | the dev server (`python -m http.server 8765`) |

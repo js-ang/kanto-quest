@@ -5,7 +5,7 @@ A turn-based Pokémon game in the browser with all 151 Kanto Pokémon.
 ## Play
 **Play online: https://js-ang.github.io/kanto-quest/**
 
-Or open `index.html` in a browser. You need an internet connection, because sprites load from PokeAPI and the fonts come from Google Fonts. Progress saves automatically to your browser's localStorage.
+Or open `index.html` in a browser. You need an internet connection, because sprites load from PokeAPI and the fonts come from Google Fonts. Progress saves automatically in your browser. Sign up or log in to continue it on another device.
 
 ## Features
 - All 151 Kanto Pokémon with real base stats, types and evolutions (by level, by stone, and by level 36–40 for the four trade evolutions)
@@ -33,13 +33,16 @@ Or open `index.html` in a browser. You need an internet connection, because spri
 - Full-screen battles on phones: scene above the buttons when upright, scene beside the buttons when sideways
 - Phone-friendly menus: the tabs sit at the bottom of the screen, and the Party, Bag and Poké Mart pages fold
 - A night city look for the title screen and menus, with animated Black/White sprites everywhere
+- Optional accounts (email and password) that keep your progress in step between devices, and let you choose if two devices have different progress
 - English and Simplified Chinese (简体中文), with a button on the title screen and in the top bar. Pokémon, moves, abilities and items use their official Chinese names
 
 ## Code layout
 - `js/data/`: type chart, Pokémon, moves and their descriptions, learnsets and TMs, gimmicks (Mega forms, Z-Moves, Max Moves, weather, terrain), abilities and genders, world data (locations, gyms, challenges, items)
 - `js/engine/`: core helpers (stats, XP, encounters, catching) and the battle engine (`battle.js`, with move effects in `battle-moves.js` and the trainer AI in `battle-ai.js`)
 - `js/i18n/`: the language switch, and the Chinese texts, names and descriptions
-- `js/ui/`: shared UI and modals, battle screen, hub screens
+- `js/ui/`: shared UI and modals, accounts, battle screen, hub screens
 
 ## Test
 `node tests/engine-test.js` checks the data, move descriptions, encounter rarity, 1,500 random battles and the Chinese translation.
+
+`node tests/account-test.js` checks accounts and syncing between devices, with a stand-in for Firebase.

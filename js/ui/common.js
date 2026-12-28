@@ -1,13 +1,14 @@
 // Shared UI state, saving, HTML helpers, modals, and the move-learning / evolution flows.
 
 const SAVE_KEY = 'kanto-quest-save-v1';
+const SAVE_VERSION = 4;
 let S = null; // the saved game state
 const ui = { screen: 'title', tab: 'explore', loc: 'route1', battle: null, folds: {} };
 
 function newGameState(starterId) {
   const starter = createPokemon(starterId, 5, { strong: true, noHidden: true });
   return {
-    version: 4, starter: starterId, party: [starter], pc: [],
+    version: SAVE_VERSION, starter: starterId, party: [starter], pc: [],
     bag: { pokeball: 5, potion: 3 }, money: 3000, badges: 0, champion: false,
     dex: { seen: { [starterId]: 1 }, caught: { [starterId]: 1 } }, beaten: {},
   };
@@ -15,11 +16,14 @@ function newGameState(starterId) {
 
 function saveGame() {
   if (!S) return;
+  S.playedAt = Date.now();
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* storage unavailable */ }
+  queueUpload(); // to the player's account, if they're logged in (account.js)
 }
-function loadGame() {
+function loadGame() { try { return readSave(localStorage.getItem(SAVE_KEY)); } catch (e) { return null; } }
+// A save's text as a game state, brought up to date. Null if there is none or it can't be read.
+function readSave(raw) {
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return null;
     const st = JSON.parse(raw);
     for (const m of [...st.party, ...st.pc]) {
@@ -43,7 +47,7 @@ function loadGame() {
       if (st.bag[k] > 0) st.money += st.bag[k] * price;
       delete st.bag[k];
     }
-    st.version = 4;
+    st.version = SAVE_VERSION;
     return st;
   } catch (e) { return null; }
 }
