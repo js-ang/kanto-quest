@@ -43,11 +43,11 @@ function renderBattle() {
       <div class="arena" id="arena">
         ${backdropSvg(bg)}
         <div class="pad enemy intro" id="pad-e">${platformSvg(bg)}
-          <div class="spr-wrap"><img id="spr-e" class="bsprite ${wildMon ? 'shadowed' : 'gone'}" alt="" ${wildMon ? `src="${spriteUrl(wildMon.id)}"` : ''}></div>
+          <div class="spr-wrap"><img id="spr-e" class="bsprite ${wildMon ? 'shadowed' : 'gone'}" alt="" crossorigin="anonymous"></div>
           ${opts.kind === 'trainer' && opts.trainer.sprite ? `<img id="trainer-e" class="trainer-spr" src="${opts.trainer.sprite}" alt="" onerror="this.remove()">` : ''}
         </div>
         <div class="pad player intro" id="pad-p">${platformSvg(bg)}
-          <div class="spr-wrap"><img id="spr-p" class="bsprite back gone" alt=""></div>
+          <div class="spr-wrap"><img id="spr-p" class="bsprite back gone" alt="" crossorigin="anonymous"></div>
         </div>
         <div class="infobox enemy hidden" id="info-e"></div>
         <div class="infobox player hidden" id="info-p"></div>
@@ -62,7 +62,47 @@ function renderBattle() {
   const skip = () => ui.battle && ui.battle.skip && ui.battle.skip();
   $id('btext').addEventListener('click', skip);
   $id('arena').addEventListener('click', skip);
-  for (const img of document.querySelectorAll('.bsprite')) img.onerror = () => img.classList.add('broken');
+  for (const img of document.querySelectorAll('.bsprite')) {
+    img.onerror = () => img.classList.add('broken');
+    img.addEventListener('load', () => fitSprite(img));
+  }
+  if (wildMon) setSprite($id('spr-e'), spriteUrl(wildMon.id));
+}
+
+// ---------- Sprite fitting ----------
+// Gen 3 sprites sit in a 64x64 frame with a different amount of empty space
+// around each Pokémon. Measure the visible pixels once per sprite and shift
+// the image so the Pokémon's feet land on the platform and it is centred.
+const spriteFit = new Map();
+function measureSprite(img) {
+  const w = img.naturalWidth, h = img.naturalHeight;
+  if (!w || !h) return null;
+  try {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0);
+    const d = ctx.getImageData(0, 0, w, h).data;
+    let minX = w, maxX = -1, maxY = -1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (d[(y * w + x) * 4 + 3] > 24) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y > maxY) maxY = y; }
+    }
+    if (maxY < 0) return null;
+    return { dx: (w / 2 - (minX + maxX + 1) / 2) / w, dy: (h - 1 - maxY) / h };
+  } catch (err) { return null; } // canvas tainted (no CORS): leave the sprite as is
+}
+function applyFit(img, fit) {
+  img.style.setProperty('--fit-x', ((fit ? fit.dx : 0) * 100).toFixed(2) + '%');
+  img.style.setProperty('--fit-y', ((fit ? fit.dy : 0) * 100).toFixed(2) + '%');
+}
+function fitSprite(img) {
+  const key = img.currentSrc || img.src;
+  if (!spriteFit.has(key)) spriteFit.set(key, measureSprite(img));
+  applyFit(img, spriteFit.get(key));
+}
+function setSprite(img, url) {
+  if (spriteFit.has(url)) applyFit(img, spriteFit.get(url));
+  img.src = url;
 }
 
 // ---------- Text ----------
@@ -274,14 +314,14 @@ async function sendOut(e) {
   if (e.tfId) { // Transform: flash and swap
     restartClass(img, 'flash', 500);
     await sleep(220);
-    img.src = spriteUrl(e.tfId, e.side === 'p');
+    setSprite(img, spriteUrl(e.tfId, e.side === 'p'));
     updateInfo(e.side);
     await sleep(300);
     return;
   }
   img.classList.remove('faint', 'broken', 'appear', 'recall', 'shadowed');
   img.classList.add('gone');
-  img.src = spriteUrl(e.mon.id, e.side === 'p');
+  setSprite(img, spriteUrl(e.mon.id, e.side === 'p'));
   await throwBall(e.side);
   img.classList.remove('gone');
   restartClass(img, 'appear', 450);
