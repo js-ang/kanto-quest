@@ -652,3 +652,32 @@ h2, h3 { color: #fff; }
 /* A glowing platform under the title Pokémon. */
 .title-sprites::after { content: ''; position: absolute; left: 50%; bottom: -12px; width: min(560px, 90%); height: 34px; transform: translateX(-50%);
   border-radius: 50%; background: radial-gradient(ellipse, rgba(120,170,255,.55), transparent 70%); z-index: -1; }
+
+/* Pokédex page: tabs, move and habitat tables, evolution tree. */
+.dex-tabs { margin: 0 0 12px; }
+.dex-tabs .tab { padding: 6px 14px; }
+.dex-hint { margin-top: 12px; }
+.dex-table-wrap { overflow-x: auto; }
+.dex-moves { width: 100%; border-collapse: collapse; font-size: 13px; }
+.dex-moves th { text-align: left; font-size: 11px; opacity: .7; padding: 4px 6px; border-bottom: 1px solid rgba(255,255,255,.18); }
+.dex-moves td { padding: 4px 6px; border-bottom: 1px solid rgba(255,255,255,.07); vertical-align: middle; white-space: nowrap; }
+.dex-moves td:first-child { opacity: .75; font-size: 12px; }
+.dex-moves .type { font-size: 10px; }
+.dex-moves .earned-tag { font-size: 11px; margin-left: 4px; }
+.dex-habitat td:first-child { opacity: 1; font-size: 13px; white-space: normal; }
+.evo-tree { display: flex; overflow-x: auto; padding: 8px 0; }
+.evo-tree > * { margin: 0 auto; } /* centered, but scrolls from the start when it's wider than the window */
+.evo-node, .evo-branch { display: flex; align-items: center; }
+.evo-branches { display: flex; flex-direction: column; gap: 6px; }
+.evo-step { display: flex; flex-direction: column; align-items: center; width: 92px; flex: none; padding: 0 4px; font-size: 18px; opacity: .85; }
+.evo-step small { font-size: 11px; white-space: nowrap; }
+.evo-mon { display: flex; flex-direction: column; align-items: center; gap: 2px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); border-radius: 12px; padding: 6px 8px; color: inherit; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.evo-mon:disabled { cursor: default; }
+.evo-mon.current { border-color: var(--red); box-shadow: 0 0 0 2px rgba(255,90,104,.35); }
+.evo-mon:not(:disabled):hover { background: rgba(255,255,255,.12); }
+@media (max-width: 480px) {
+  .evo-step { width: 58px; font-size: 15px; }
+  .evo-step small { font-size: 10px; white-space: normal; text-align: center; }
+  .evo-mon .sprite.med { width: 56px; height: 56px; }
+  .evo-mon { padding: 4px 5px; font-size: 11px; }
+}

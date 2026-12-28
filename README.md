@@ -18,7 +18,8 @@ Or open `index.html` in a browser. You need an internet connection, because spri
 - Every Pokémon's real level-up moves from its latest game (Scarlet/Violet, else Sword/Shield, else Let's Go), including evolution moves
 - 475 moves that work as in the games: two-turn moves, recharging, Outrage, U-turn and Baton Pass, entry hazards, screens, Substitute, Protect, Taunt, Encore, Leech Seed, Toxic, weight and speed based power, and many more
 - All 229 Scarlet/Violet TMs, reusable: each Gym Leader gives one and the Poké Mart sells the rest
-- XP and leveling, move learning, a move reminder, Pokédex, PC storage and a Poké Mart
+- XP and leveling, move learning, a move reminder, PC storage and a Poké Mart
+- A Pokédex that shows, for each Pokémon you catch, its moves (level-up and TMs), where to find it (chances and levels) and its whole evolution family
 - A level cap 2 levels above each gym leader's ace, plus optional ways to level faster: a Fast XP switch, the Exp. Share, Lucky Eggs, XP Candies, the Training Grounds and rare lucky Chansey
 - Battle gimmicks, one per battle: Mega Evolution (21 forms, including the new Megas for Raichu, Clefable, Victreebel, Starmie and Dragonite), Z-Moves, Dynamax and Terastallization. Gym leaders hand out the key items (Misty, Erika, Sabrina, Giovanni), Mega Stones and Z-Crystals come from gyms, the Elite Four, the Poké Mart and special challenge trainers in each area, and bosses use gimmicks against you once you've unlocked them
 - Forfeit any trainer battle from the battle menu (it counts as a loss)

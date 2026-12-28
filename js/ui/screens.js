@@ -242,20 +242,94 @@ function dexTab() {
   return `<p class="muted">Seen ${seenN} · Caught ${caughtN} of 151</p><div class="dex-grid">${cells}</div>`;
 }
 
+// A Pokédex page. Seen Pokémon show their stats; caught ones also get tabs for their moves,
+// where to find them and their evolution line.
 function dexInfo(id) {
   const p = POKEMON[id];
   if (!S.dex.seen[id]) { alertModal('???', '<p>You haven\'t seen this Pokémon yet.</p>'); return; }
-  const where = LOCATIONS.filter((l) => locationPool(l).includes(p) || (l.legendary && l.legendary.id === id) || (l.legendary2 && l.legendary2.id === id));
-  const evo = p.evolutions.map((e) => `${POKEMON[e.to].name} (${e.level ? 'Lv ' + e.level : e.item})`).join(', ');
+  const caught = !!S.dex.caught[id];
   const maxStat = 160;
   const stats = STAT_KEYS.map((k) => `<div class="statbar"><small>${STAT_NAMES[k]}</small><div class="bar"><div class="fill" style="width:${Math.min(100, (p.base[k] / maxStat) * 100)}%"></div></div><b>${p.base[k]}</b></div>`).join('');
-  alertModal(`#${String(id).padStart(3, '0')} ${p.name}`, `
-    <div class="dex-info"><div class="dex-art">${spriteImg(id, { cls: 'big', silhouette: !S.dex.caught[id] })}</div>
+  const info = `<div class="dex-info"><div class="dex-art">${spriteImg(id, { cls: 'big', silhouette: !caught })}</div>
       <div><div>${typeBadges(p.types)}</div>
-      <p><b>Rarity:</b> ${rarityOf(p)} · <b>Catch rate:</b> ${p.catchRate} · <b>Base total:</b> ${p.bst}</p>
-      ${evo ? `<p><b>Evolves into:</b> ${evo}</p>` : ''}
-      <p><b>Found in:</b> ${where.length ? where.map((l) => l.name).join(', ') : 'Starter only'}</p></div></div>
-    <div class="statbars">${stats}</div>`);
+      <p><b>Rarity:</b> ${rarityOf(p)} · <b>Catch rate:</b> ${p.catchRate} · <b>Base total:</b> ${p.bst}</p></div></div>
+    <div class="statbars">${stats}</div>`;
+  const title = `#${String(id).padStart(3, '0')} ${p.name}`;
+  if (!caught) {
+    alertModal(title, `${info}<p class="muted dex-hint">Catch ${p.name} to see its moves, where it lives and its evolution line.</p>`);
+    return;
+  }
+  const tabs = [['info', 'Info', info], ['moves', 'Moves', dexMoves(id)], ['habitat', 'Habitat', dexHabitat(id)], ['evo', 'Evolution', dexEvolution(id)]];
+  modal({ title, wide: true, body: `<div class="tabs dex-tabs">${tabs.map(([k, label], i) => `<button class="tab ${i ? '' : 'active'}" data-dextab="${k}">${label}</button>`).join('')}</div>
+    ${tabs.map(([k, , html], i) => `<div class="dex-pane" data-pane="${k}" ${i ? 'hidden' : ''}>${html}</div>`).join('')}` });
+  const wrap = document.querySelector('.modal-wrap:last-child');
+  wrap.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-dextab]');
+    if (!t) return;
+    wrap.querySelectorAll('[data-dextab]').forEach((b) => b.classList.toggle('active', b === t));
+    wrap.querySelectorAll('[data-pane]').forEach((pane) => { pane.hidden = pane.dataset.pane !== t.dataset.dextab; });
+  });
+}
+
+// A row of the Pokédex move tables.
+function dexMoveRow(first, id, extra = '') {
+  const mv = MOVES[id];
+  const pow = mv.cat === 'X' ? '—' : mv.fixed ? 'Lv' : mv.pow || 'Varies';
+  return `<tr><td>${first}</td><td><b>${mv.name}</b>${extra}</td><td>${typeBadge(mv.type)}</td><td>${CAT_NAME[mv.cat]}</td><td>${pow}</td><td>${mv.acc ? mv.acc : '—'}</td></tr>`;
+}
+const DEX_MOVE_HEAD = '<tr><th></th><th>Move</th><th>Type</th><th>Category</th><th>Power</th><th>Acc.</th></tr>';
+
+// Moves tab: the level-up list (evolution moves marked "Evo"), then every TM it can learn.
+function dexMoves(id) {
+  const levelUp = learnsetOf(id).map(([lv, m]) => dexMoveRow(lv === 0 ? 'Evo' : `Lv ${lv}`, m)).join('');
+  const tms = TM_LIST.filter(([n]) => tmNumbersOf(id).has(n))
+    .map(([n, m]) => dexMoveRow(`TM${String(n).padStart(3, '0')}`, m, ownsItem(tmId(n)) ? ' <span class="earned-tag">Owned</span>' : '')).join('');
+  const evoNote = evolutionMoves(id).length ? `<p class="muted">"Evo" moves are learned when it evolves into ${POKEMON[id].name}.</p>` : '';
+  return `<h3>By level-up</h3>${evoNote}
+    <div class="dex-table-wrap"><table class="dex-moves">${DEX_MOVE_HEAD}${levelUp}</table></div>
+    <h3>By TM</h3>${tms ? `<div class="dex-table-wrap"><table class="dex-moves">${DEX_MOVE_HEAD}${tms}</table></div>` : '<p class="muted">It can\'t learn any TMs.</p>'}`;
+}
+
+// Habitat tab: each place it appears, with its normal encounter chance (no lead-ability effects) and levels.
+function dexHabitat(id) {
+  const p = POKEMON[id];
+  const caughtIds = caughtSet();
+  const rows = [];
+  for (const loc of LOCATIONS) {
+    const lock = locUnlocked(loc) ? '' : ` <small class="muted">🔒 ${loc.champion ? 'Beat the League' : `${loc.badges} badge${loc.badges === 1 ? '' : 's'}`}</small>`;
+    const legs = ['legendary', 'legendary2'].map((k) => loc[k]).filter(Boolean);
+    const leg = legs.find((l) => l.id === id);
+    if (leg) { rows.push([loc.name + lock, `${legendaryChance(loc).toFixed(1)}%`, `Lv ${leg.level}`, 'Only one exists: it won\'t appear again once caught.']); continue; }
+    const pool = locationPool(loc);
+    if (!pool.includes(p)) continue;
+    // Uncaught legendaries and the lucky swarm roll first, then the regular pool.
+    const legShare = legs.filter((l) => !caughtIds.has(l.id)).reduce((s) => s + legendaryChance(loc) / 100, 0);
+    const total = pool.reduce((s, x) => s + encounterWeight(x), 0);
+    const pct = (1 - legShare) * (1 - SWARM_PCT / 100) * (encounterWeight(p) / total) * 100;
+    const lo = Math.min(100, fitLevel(p, loc.levels[0])), hi = Math.min(100, fitLevel(p, loc.levels[1]));
+    rows.push([loc.name + lock, pct < 0.1 ? '<0.1%' : `${pct.toFixed(1)}%`, lo === hi ? `Lv ${lo}` : `Lv ${lo}–${hi}`, '']);
+  }
+  const swarm = id === SWARM_ID ? `<p><b>Lucky swarm:</b> a ${SWARM_PCT}% chance in every area of a lucky ${p.name} worth triple Exp. Points, at that area's levels.</p>` : '';
+  const table = rows.length ? `<div class="dex-table-wrap"><table class="dex-moves dex-habitat"><tr><th>Place</th><th>Chance</th><th>Levels</th></tr>
+    ${rows.map(([name, pct, lv, note]) => `<tr><td>${name}${note ? `<br><small class="muted">${note}</small>` : ''}</td><td>${pct}</td><td>${lv}</td></tr>`).join('')}</table></div>` : '';
+  return `<p class="muted">How often the wild Pokémon you meet in each place is this one, without help from your lead Pokémon's ability.</p>
+    ${table}${swarm}${!rows.length && !swarm ? `<p>${p.name} doesn't live in the wild.</p>` : ''}`;
+}
+
+// Evolution tab: the whole family as a tree, with how each step happens. Unseen members show as "???".
+function dexEvolution(id) {
+  let root = POKEMON[id];
+  while (root.preEvo) root = POKEMON[root.preEvo.id];
+  const node = (sp) => {
+    const seen = S.dex.seen[sp.id], caught = S.dex.caught[sp.id];
+    const card = `<button class="evo-mon ${sp.id === id ? 'current' : ''}" ${seen && sp.id !== id ? `data-act="dexjump" data-id="${sp.id}"` : 'disabled'}>
+      ${spriteImg(sp.id, { cls: 'med', silhouette: !caught })}<span>${seen ? sp.name : '???'}</span></button>`;
+    if (!sp.evolutions.length) return card;
+    const branches = sp.evolutions.map((e) => `<div class="evo-branch"><div class="evo-step"><span>→</span><small>${e.level ? `Lv ${e.level}` : e.item}</small></div>${node(POKEMON[e.to])}</div>`).join('');
+    return `<div class="evo-node">${card}<div class="evo-branches">${branches}</div></div>`;
+  };
+  if (!root.evolutions.length) return `<p>${POKEMON[id].name} doesn't evolve.</p><div class="evo-tree">${node(root)}</div>`;
+  return `<p class="muted">Tap a Pokémon you've seen to open its page.</p><div class="evo-tree">${node(root)}</div>`;
 }
 
 // ----- Mart
@@ -330,6 +404,7 @@ const ACT = {
   },
   save() { saveGame(); toast('Game saved.'); },
   dexinfo(d) { dexInfo(+d.id); },
+  dexjump(d, el) { el.closest('.modal-wrap').remove(); dexInfo(+d.id); }, // from one Pokédex page to another
 
   async explore() {
     const loc = LOCATIONS.find((l) => l.id === ui.loc);

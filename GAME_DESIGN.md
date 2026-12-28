@@ -34,7 +34,12 @@ Contents:
    - **Explore**: pick an unlocked location, then walk through the grass (a wild battle or a found item), fight the route trainers, or take on the special challenges.
    - **Gyms**: the next gym is the only one you can challenge. Gym *n* (0-based) needs *n* badges.
    - **Party**: up to 6 Pokémon. The first healthy one leads. From here you can reorder, use the Move Reminder (free), take held items, or send a Pokémon to the PC.
-   - **Bag**, **PC** (unlimited storage), **Pokédex** (seen/caught), **Poké Mart**.
+   - **Bag**, **PC** (unlimited storage), **Pokédex** (seen/caught, below), **Poké Mart**.
+   - **Pokédex pages** (`dexInfo` in `screens.js`): unseen Pokémon show "???". A **seen** Pokémon shows its silhouette, types, rarity, catch rate, base total and base stats, plus a hint to catch it. A **caught** Pokémon's page has four tabs:
+     - **Info:** the same stats, with its sprite.
+     - **Moves** (`dexMoves`): its level-up list ("Evo" for evolution moves), then every TM it can learn, with type, category, power and accuracy. TMs you own are marked "Owned".
+     - **Habitat** (`dexHabitat`): each location where it appears, with its normal encounter chance (no lead-ability effects; uncaught legendaries and the lucky swarm roll first, as in `rollEncounter`) and its level range there (after `fitLevel`). Locked places show what opens them. Legendaries show their own chance and fixed level; Chansey also shows the lucky swarm.
+     - **Evolution** (`dexEvolution`): the whole family as a tree with sprites, arrows and how each step happens (level or stone). Caught members show in full, seen ones as a silhouette with their name, unseen ones as a silhouette with "???". Tapping a seen member opens its page.
    - **Explore** also lists the **Training Grounds** first (§5).
    - The top bar has **Fast XP** (an on/off switch, §3), **Pokémon Center** (a free full heal at any time) and **Save**. It also shows the current **level cap**.
 4. **Progress.** Each badge unlocks new locations, Mart items and Pickup items. Gym rewards hand out the gimmick key items.
