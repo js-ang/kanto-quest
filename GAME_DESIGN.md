@@ -28,7 +28,7 @@ Contents:
 
 ## 1. Game flow
 
-1. **Title screen.** Continue (if a save exists) or New Game. New Game asks before erasing an existing save.
+1. **Title screen.** Continue (if a save exists) or New Game. New Game asks before erasing an existing save. An **English / 中文** button switches the language (§17).
 2. **Starter.** Bulbasaur, Charmander or Squirtle at Lv 5. The starter has strong IVs (20–31) and never gets its hidden ability. Professor Oak also gives **5 Poké Balls, 3 Potions and ₽3,000**.
 3. **The hub.** Everything else happens from the hub, which has these tabs:
    - **Explore**: pick an unlocked location, then walk through the grass (a wild battle or a found item), fight the route trainers, or take on the special challenges.
@@ -41,7 +41,7 @@ Contents:
      - **Habitat** (`dexHabitat`): each location where it appears, with its normal encounter chance (no lead-ability effects; uncaught legendaries roll first, as in `rollEncounter`) and its level range there (after `fitLevel`). Locked places show what opens them. Legendaries show their own chance and fixed level.
      - **Evolution** (`dexEvolution`): the whole family as a tree with sprites, arrows and how each step happens (level or stone). Caught members show in full, seen ones as a silhouette with their name, unseen ones as a silhouette with "???". Tapping a seen member opens its page.
    - **Explore** also lists the **Training Grounds** first (§5).
-   - The top bar has **Fast XP** (an on/off switch, §3), **Pokémon Center** (a free full heal at any time) and **Save**. It also shows the current **level cap**.
+   - The top bar has **Fast XP** (an on/off switch, §3), **Pokémon Center** (a free full heal at any time), **Save** and the **English / 中文** button. It also shows the current **level cap**.
 4. **Progress.** Each badge unlocks new locations, Mart items and Pickup items. Gym rewards hand out the gimmick key items.
 5. **The Pokémon League** opens at 8 badges: the Elite Four plus the Champion, 5 battles in a row. Your team is fully healed between battles, and one loss sends you back to the start. After a win you can "Defend your title" again.
 6. **After the Champion.** The first win gives a **Master Ball** and opens **Cerulean Cave** (champion-only), home of Mewtwo and Mew.
@@ -839,6 +839,7 @@ Every trainer carries one healing item, set from your badge count when the battl
 ## 16. Saving
 
 - **Storage:** `localStorage` key `kanto-quest-save-v1`. The save is currently **version 4**.
+- **Language:** kept apart from the save, in the `localStorage` key `kanto-quest-lang` (`en` or `zh`; missing means English). Saves hold only ids, so a save works in both languages.
 - **When it saves:** after almost every hub action and battle, plus the manual Save button.
 - **Saved state:**
   - `starter`, `party`, `pc` and `bag`
@@ -906,6 +907,21 @@ Every trainer carries one healing item, set from your badge count when the battl
 
 ---
 
+### Fonts
+
+- **Baloo 2** (`--display`) for titles, battle text, HP boxes and battle buttons; **Nunito** (`--body`) for the menus. Both come from Google Fonts.
+- **Chinese** uses the device's own font (`--zh`: PingFang SC, Microsoft YaHei, Noto Sans SC). It comes after the Latin fonts in both lists, so digits and Latin letters keep Baloo 2 or Nunito.
+- The shadow behind battle text and buttons is faint (`.1cqw`), so the letters stay clear.
+- The type and status tags in the HP boxes are larger in Chinese (`:lang(zh)`), at least 10px.
+
+### Languages (`js/i18n/`)
+
+- The game is in **English** (the default) and **Simplified Chinese**. The button is on the title screen and in the top bar only, so the language never changes during a battle.
+- **Texts:** all text on screen goes through `T()`: `T('Save')`, or ``T`${name} fainted!` `` with values. The English text is the key, with `{0}`, `{1}`… for the values, and `zh-text.js` holds the Chinese. Write whole sentences, never pieces joined together, because the word order differs.
+- **Names and descriptions** in the data tables stay English in `js/data/`. `zh-data.js` turns them into getters that return the Chinese from `zh-names.js` when `LANG` is `zh`.
+- **Names that are also ids** (types, trainer classes, trainer and leader names) stay English in the code. Show them with `typeName`, `className`, `personName` or `trainerName`. Never compare or save a translated name.
+- **Translations:** Pokémon, moves, abilities, items, types, Mega forms, Z-Moves and Max Moves use the official Simplified Chinese names (from PokeAPI). Places, badges, gym leaders and trainer classes follow 52poke. Texts that exist only in this game (menus, descriptions, route trainers' names) are our own, using the official terms.
+
 ### Move effects on screen
 
 - **Weather icons:** ☀ sun, ☂ rain, ≋ sand, ❄ hail, ❅ snow (`WEATHER_ICON`, CSS `.w-snow` is slower, softer flakes than hail).
@@ -922,6 +938,9 @@ Scripts are plain classic `<script>` globals. They load in this order (index.htm
 
 | File | Holds |
 |---|---|
+| `js/i18n/lang.js` | `LANG`, `setLang`, `T`, `typeName`, `className`, `personName`, `trainerName`. Loads first |
+| `js/i18n/zh-text.js` | `ZH_TEXT`: the Chinese for every text sent through `T()` |
+| `js/i18n/zh-names.js` | `ZH_NAMES`: Chinese names by id (Pokémon, moves, abilities, items, trainers, cities, badges…) |
 | `js/data/types.js` | `TYPE_CHART`, `TYPE_COLORS`, `TYPES`, `typeEffectiveness` |
 | `js/data/pokemon.js` | `POKEMON_RAW` → `POKEMON` (base stats, BST, evolutions, preEvo, legendary, rare, catch rate), `WEIGHTS` (kg, for weight moves), `rarityOf`, `spriteUrl` |
 | `js/data/moves.js` | `MOVES` (475 moves, every field documented in its header) |
@@ -933,6 +952,7 @@ Scripts are plain classic `<script>` globals. They load in this order (index.htm
 | `js/engine/battle.js` | `class Battle`: state, turn order, damage and power (`calcDamage`, `movePower`, `fixedDamage`), switching, hazards, end of turn, items, status and stat changes (§9–14) |
 | `js/engine/battle-moves.js` | adds move use to `Battle`: `useMove`, `executeMove`, accuracy, `doDamage`, added effects, `afterDamage` (moves with item and other side effects) and `STATUS_MOVES` (status moves with their own rules) |
 | `js/engine/battle-ai.js` | adds the trainer AI to `Battle` (§15) |
+| `js/i18n/zh-data.js` | the Chinese descriptions (items, abilities, locations, weather, terrain), and the getters that put Chinese on the data tables. Loads after the data and the engine |
 | `js/ui/common.js` | the save state `S`, save/load and migration, `ownsItem`/`giveItem`, `pickupPool`, HTML helpers, modals, the learn-move and evolution flows |
 | `js/ui/backdrops.js` | `BACKDROPS`, `PLATFORMS` (SVG for each biome) |
 | `js/ui/battle-ui.js` | `BATTLE_BG`, `startBattle`, battle sprites (`battleSpriteUrl`, `fitSprite`, `FLOATING_IDS`), the pixel balls (`ballSvg`) and catch animation, event playback (`play`), animations, the controls, `finishBattle` (catching, money, Pickup, evolution) |
@@ -940,6 +960,7 @@ Scripts are plain classic `<script>` globals. They load in this order (index.htm
 | `css/style.css` | all styling, including the battle scene, banners and gimmick effects; the night city look for the title and menus is the last block |
 | `tools/stamp-assets.js`, `.githooks/pre-commit` | stamps each CSS/JS link in `index.html` with `?v=` and a short hash of the file, so browsers fetch a changed file instead of an old cached copy. The hook runs it before every commit; a new clone needs `git config core.hooksPath .githooks` once |
 | `tests/engine-test.js` | the data and engine test |
+| `tests/text-keys.js` | finds every text sent through `T()`, for the translation check in `engine-test.js` |
 | `tests/balance-sim.js` | full-playthrough pacing simulation |
 | `.claude/launch.json` | the dev server (`python -m http.server 8765`) |
 
@@ -957,6 +978,7 @@ Scripts are plain classic `<script>` globals. They load in this order (index.htm
   - trainer AI: set situations (switching to a counter, healing, Quick Attack to finish a faster foe, no set-up when about to faint, smart send-outs, ignoring moves it hasn't seen), and trainers must switch and heal in the random battles
   - move mechanics: bad poison, Outrage, Hyper Beam, Fly, U-turn, Stealth Rock, Substitute, Protect, Taunt, Encore, Baton Pass, Leech Seed, snow, variable power, Pay Day and the crit rate
   - learnsets and TMs: every TM exists and can be got, gym TMs aren't sold, sample compatibility and prices, the Z-Crystal and Metal Claw extras, and default moves for every species
+  - Chinese: every text, name and description has a translation, and 1,500 random battles in Chinese show no English
 - **`node tests/balance-sim.js [runs]`** simulates greedy playthroughs for each starter and prints wild battles, attempts and levels for each stage. The sim plays without the optional boosts, but with the level cap (ace + 2). The latest numbers (24 runs each, after XP Candies and lucky Chansey swarms were removed; the numbers with swarms are in brackets):
 
   | Stage | Top Lv | Attempts |
@@ -1007,6 +1029,8 @@ Go through this list every time a region is added. **Ask the user about every op
 - [ ] **Sprites:**
   - Check that the animated Black/White path has the new ids, front and back, including any new Mega forms. If any are missing, ask the user which sprites to use.
   - Add hovering and flying species to `FLOATING_IDS`.
+
+- [ ] **Chinese:** add the official Simplified Chinese names of everything new to `zh-names.js`, the descriptions to `zh-data.js`, and any new text to `zh-text.js` (§17). `engine-test.js` lists what is missing.
 
 ### World
 

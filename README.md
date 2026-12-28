@@ -28,11 +28,13 @@ Or open `index.html` in a browser. You need an internet connection, because spri
 - Weather (sun, rain, sandstorm, hail, snow) and terrains (Electric, Grassy, Psychic, Misty), set by moves, abilities, Max Moves and Z-Moves
 - Black 2-style battles: animated Black/White sprites (Mega forms included), your Pokémon drawn big in the bottom-left, glass HP boxes, pixel-art Poké, Great, Ultra and Master Balls, drawn backdrops for each area, trainer intros, send-outs and catches, and type-based move effects
 - A night city look for the title screen and menus, with animated Black/White sprites everywhere
+- English and Simplified Chinese (简体中文), with a button on the title screen and in the top bar. Pokémon, moves, abilities and items use their official Chinese names
 
 ## Code layout
 - `js/data/`: type chart, Pokémon, moves, learnsets and TMs, gimmicks (Mega forms, Z-Moves, Max Moves, weather, terrain), abilities and genders, world data (locations, gyms, challenges, items)
 - `js/engine/`: core helpers (stats, XP, encounters, catching) and the battle engine (`battle.js`, with move effects in `battle-moves.js` and the trainer AI in `battle-ai.js`)
+- `js/i18n/`: the language switch, and the Chinese texts, names and descriptions
 - `js/ui/`: shared UI and modals, battle screen, hub screens
 
 ## Test
-`node tests/engine-test.js` checks the data, encounter rarity and 1,500 random battles.
+`node tests/engine-test.js` checks the data, encounter rarity, 1,500 random battles and the Chinese translation.

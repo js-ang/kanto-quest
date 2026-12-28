@@ -23,14 +23,14 @@ function startBattle(opts) {
   if (opts.kind === 'wild') {
     const p = POKEMON[opts.enemy[0].id];
     intro.push({ t: 'reveal' });
-    intro.push({ t: 'msg', text: p.legendary ? `The legendary ${p.name} appeared!` : `A wild ${p.name} appeared!` });
+    intro.push({ t: 'msg', text: p.legendary ? T`The legendary ${p.name} appeared!` : T`A wild ${p.name} appeared!` });
   } else {
-    intro.push({ t: 'msg', text: opts.trainer.intro || `${opts.trainer.title} would like to battle!` });
+    intro.push({ t: 'msg', text: opts.trainer.intro || T`${opts.trainer.title} would like to battle!` });
     intro.push({ t: 'trainerOut' });
-    intro.push({ t: 'msg', text: `${opts.trainer.title} sent out ${monName(opts.enemy[0])}!`, hold: 150 });
+    intro.push({ t: 'msg', text: T`${opts.trainer.title} sent out ${monName(opts.enemy[0])}!`, hold: 150 });
     intro.push({ t: 'send', side: 'e', mon: opts.enemy[0] });
   }
-  intro.push({ t: 'msg', text: `Go! ${monName(lead)}!`, hold: 150 });
+  intro.push({ t: 'msg', text: T`Go! ${monName(lead)}!`, hold: 150 });
   intro.push({ t: 'send', side: 'p', mon: lead });
   play(intro).then(() => play(b.start())).then(afterEvents); // then abilities like Intimidate and Drought
 }
@@ -181,8 +181,8 @@ function updateInfo(side) {
   const live = b.active(side) === mon;
   const name = v.tfId ? POKEMON[v.tfId].name : monName(mon);
   const types = mon._tera ? teraBadge(mon._tera) : typeBadges(v.tfId ? POKEMON[v.tfId].types : live ? b.baseTypes(side) : POKEMON[mon.id].types);
-  const dmax = mon._dmax ? '<span class="dmax-chip">DYNAMAX</span>' : '';
-  const caught = side === 'e' && ui.battle.opts.kind === 'wild' && S.dex.caught[mon.id] ? `<span class="caught-icon" title="Caught before">${ballSvg()}</span>` : '';
+  const dmax = mon._dmax ? T('<span class="dmax-chip">DYNAMAX</span>') : '';
+  const caught = side === 'e' && ui.battle.opts.kind === 'wild' && S.dex.caught[mon.id] ? `<span class="caught-icon" title="${T('Caught before')}">${ballSvg()}</span>` : '';
   el.style.setProperty('--ty', TYPE_COLORS[mon._tera || (v.tfId ? POKEMON[v.tfId].types : live ? b.baseTypes(side) : POKEMON[mon.id].types)[0]]);
   el.innerHTML = `
     <div class="ib-name"><span>${name}${v.tfId ? '' : genderSign(mon)}</span>${caught}<span class="ib-lv">Lv${mon.level}</span></div>
@@ -494,7 +494,7 @@ async function abilityBanner(side, who, name) {
   arena.querySelectorAll('.ab-banner.' + side).forEach((x) => x.remove());
   const el = document.createElement('div');
   el.className = 'ab-banner ' + side;
-  el.innerHTML = `<small>${who}'s</small><b>${name}</b>`;
+  el.innerHTML = `<small>${T`${who}'s`}</small><b>${name}</b>`;
   arena.appendChild(el);
   await sleep(ui.battle && ui.battle.fast ? 300 : 750);
   el.classList.add('out');
@@ -620,9 +620,9 @@ function afterEvents() {
   if (forced) { doAction(forced); return; }
   const pick = b.state === 'forceSwitch' || b.state === 'pivot';
   ui.battle.menu = pick ? 'party' : 'main';
-  if (b.state === 'forceSwitch') setText('Bring out which Pokémon?');
-  else if (b.state === 'pivot') setText('Switch to which Pokémon?');
-  else setText(`What will ${monName(b.active('p'))} do?`);
+  if (b.state === 'forceSwitch') setText(T('Bring out which Pokémon?'));
+  else if (b.state === 'pivot') setText(T('Switch to which Pokémon?'));
+  else setText(T`What will ${monName(b.active('p'))} do?`);
   renderControls();
 }
 
@@ -648,14 +648,14 @@ function moveInfoHtml(i) {
   const base = MOVES[slot.id];
   const mv = shownMove(i);
   const eff = mv.cat === 'X' ? null : typeEffectiveness(mv.type, b.types('e'));
-  const hint = eff === null ? '' : eff === 0 ? 'No effect' : eff > 1 ? 'Super effective' : eff < 1 ? 'Not very effective' : '';
+  const hint = eff === null ? '' : eff === 0 ? T('No effect') : eff > 1 ? T('Super effective') : eff < 1 ? T('Not very effective') : '';
   const block = b.moveBlock('p', i);
-  const pow = mv.fixed ? 'Lv dmg' : mv.pow ? 'Pow ' + mv.pow : 'Pow varies';
-  const what = mv.id === 'maxguard' ? 'Status · Blocks all moves this turn'
-    : mv.cat === 'X' ? 'Status' : `${mv.cat === 'P' ? 'Physical' : 'Special'} · ${pow}`;
+  const pow = mv.fixed ? T('Lv dmg') : mv.pow ? T`Pow ${mv.pow}` : T('Pow varies');
+  const what = mv.id === 'maxguard' ? T('Status · Blocks all moves this turn')
+    : mv.cat === 'X' ? T('Status') : `${mv.cat === 'P' ? T('Physical') : T('Special')} · ${pow}`;
   return `<div class="mi-row"><span>PP</span><b class="${slot.pp <= base.pp / 4 ? 'low' : ''}">${slot.pp}/${base.pp}</b></div>
-    <div class="mi-row"><span>TYPE/</span><b>${mv.type.toUpperCase()}</b></div>
-    <div class="mi-sub">${what}${hint ? ` · <em>${hint}</em>` : ''}${block && block !== 'pp' ? ` · <b class="low">✕ ${BLOCK_TEXT[block]}</b>` : ''}</div>`;
+    <div class="mi-row"><span>${T('TYPE/')}</span><b>${typeName(mv.type).toUpperCase()}</b></div>
+    <div class="mi-sub">${what}${hint ? ` · <em>${hint}</em>` : ''}${block && block !== 'pp' ? ` · <b class="low">✕ ${T(BLOCK_TEXT[block])}</b>` : ''}</div>`;
 }
 const GIMMICK_LABEL = { mega: 'MEGA EVOLVE', z: 'Z-MOVE', dmax: 'DYNAMAX', tera: 'TERASTALLIZE' };
 
@@ -663,16 +663,16 @@ function renderControls() {
   const el = $id('bctrl');
   if (!el) return;
   const { b, menu } = ui.battle;
-  const back = `<button class="gba-btn back" data-bact="back">Back</button>`;
+  const back = `<button class="gba-btn back" data-bact="back">${T('Back')}</button>`;
   if (menu === 'busy') { setMode('busy'); el.innerHTML = ''; return; }
   if (menu === 'main') {
     setMode('cmd');
     el.innerHTML = `<div class="cmd-box">
-      <button class="gba-btn" data-bact="fight">FIGHT</button>
-      <button class="gba-btn" data-bact="bag">BAG</button>
-      <button class="gba-btn" data-bact="party">POKéMON</button>
-      ${b.kind === 'trainer' ? '<button class="gba-btn" data-bact="forfeit" title="Give up this battle. It counts as a loss.">FORFEIT</button>'
-        : '<button class="gba-btn" data-bact="run">RUN</button>'}
+      <button class="gba-btn" data-bact="fight">${T('FIGHT')}</button>
+      <button class="gba-btn" data-bact="bag">${T('BAG')}</button>
+      <button class="gba-btn" data-bact="party">${T('POKéMON')}</button>
+      ${b.kind === 'trainer' ? T('<button class="gba-btn" data-bact="forfeit" title="Give up this battle. It counts as a loss.">FORFEIT</button>')
+        : T('<button class="gba-btn" data-bact="run">RUN</button>')}
     </div>`;
   } else if (menu === 'fight') {
     setMode('fight');
@@ -683,22 +683,22 @@ function renderControls() {
     const sel = ui.battle.gimmick;
     const hover = Math.min(ui.battle.moveHover, moves.length - 1);
     const gimBtns = gims.map((g) => `<button class="gim-btn g-${g} ${sel === g ? 'on' : ''}" data-bact="gimmick" data-g="${g}"
-      ${g === 'tera' ? `style="--tc:${TYPE_COLORS[teraTypeOf(b.active('p'))]}"` : ''}>${GIMMICK_LABEL[g]}${g === 'tera' ? ` ◆ ${teraTypeOf(b.active('p')).toUpperCase()}` : ''}</button>`).join('');
+      ${g === 'tera' ? `style="--tc:${TYPE_COLORS[teraTypeOf(b.active('p'))]}"` : ''}>${T(GIMMICK_LABEL[g])}${g === 'tera' ? ` ◆ ${typeName(teraTypeOf(b.active('p'))).toUpperCase()}` : ''}</button>`).join('');
     el.innerHTML = `<div class="move-box ${sel ? 'sel-' + sel : ''}">${anyPP ? moves.map((slot, i) => {
       const mv = shownMove(i);
       const noZ = sel === 'z' && !mv.z;
       const block = b.moveBlock('p', i), off = !!block && block !== 'pp';
-      return `<button class="gba-btn move ${mv.z || mv.max ? 'power' : ''}" style="--c:${TYPE_COLORS[mv.type]}" data-bact="move" data-idx="${i}" ${slot.pp <= 0 || noZ || off ? 'disabled' : ''} ${off ? `title="${BLOCK_TEXT[block]}"` : ''}>${mv.name.toUpperCase()}${off ? ' ✕' : ''}</button>`;
+      return `<button class="gba-btn move ${mv.z || mv.max ? 'power' : ''}" style="--c:${TYPE_COLORS[mv.type]}" data-bact="move" data-idx="${i}" ${slot.pp <= 0 || noZ || off ? 'disabled' : ''} ${off ? `title="${T(BLOCK_TEXT[block])}"` : ''}>${mv.name.toUpperCase()}${off ? ' ✕' : ''}</button>`;
     }).join('')
-      : `<button class="gba-btn move" style="--c:#888" data-bact="move" data-idx="-1">STRUGGLE</button>`}<div class="gim-row">${back}${gimBtns}</div></div>
-      <div class="move-info" id="move-info">${anyPP ? moveInfoHtml(hover) : '<div class="mi-sub">No moves left to use!</div>'}</div>`;
+      : `<button class="gba-btn move" style="--c:#888" data-bact="move" data-idx="-1">${T('STRUGGLE')}</button>`}<div class="gim-row">${back}${gimBtns}</div></div>
+      <div class="move-info" id="move-info">${anyPP ? moveInfoHtml(hover) : T('<div class="mi-sub">No moves left to use!</div>')}</div>`;
   } else if (menu === 'bag') {
     setMode('list');
     const usable = Object.keys(S.bag).filter((k) => S.bag[k] > 0 && ['ball', 'heal', 'cure', 'revive'].includes(ITEMS[k].kind) &&
       (ITEMS[k].kind !== 'ball' || b.kind === 'wild'));
     el.innerHTML = `<div class="list-box">${usable.length ? usable.map((k) =>
       `<button class="gba-btn item" data-bact="item" data-item="${k}"><b>${ITEMS[k].name}</b><span>×${S.bag[k]}</span><small>${ITEMS[k].desc}</small></button>`).join('')
-      : '<p class="muted">No usable items.</p>'}</div>${back}`;
+      : T('<p class="muted">No usable items.</p>')}</div>${back}`;
   } else if (menu === 'party') {
     setMode('list');
     const forced = b.state === 'forceSwitch' || b.state === 'pivot';
@@ -707,7 +707,7 @@ function renderControls() {
       const isActive = i === b.sides.p.active;
       const ok = m.hp > 0 && !isActive && !trapped;
       return `<button class="gba-btn item partyrow" data-bact="switch" data-idx="${i}" ${ok ? '' : 'disabled'}>
-        ${spriteImg(m.id, { cls: 'mini' })}<span class="pr-main"><b>${monName(m)}</b> <small>Lv${m.level}</small> ${statusChip(m.status)}${isActive ? ' <em>in battle</em>' : ''}
+        ${spriteImg(m.id, { cls: 'mini' })}<span class="pr-main"><b>${monName(m)}</b> <small>Lv${m.level}</small> ${statusChip(m.status)}${isActive ? T(' <em>in battle</em>') : ''}
         ${hpBar(m.hp, m.stats.hp)}<small>HP ${m.hp}/${m.stats.hp}</small></span></button>`;
     }).join('')}</div>${forced ? '' : back}`;
   }
@@ -716,10 +716,10 @@ function renderControls() {
 // Why your Pokémon can't switch out.
 function trapText(b) {
   const v = b.sides.p.vol, name = monName(b.active('p'));
-  if (v.ingrain) return `${name} has put down roots and can't switch out!`;
-  if (v.bound) return `${name} is trapped and can't switch out!`;
-  if (v.blocked) return `${name} can't escape!`;
-  return `${name} can't switch out because of the foe's ${ABILITIES[b.ab('e')].name}!`;
+  if (v.ingrain) return T`${name} has put down roots and can't switch out!`;
+  if (v.bound) return T`${name} is trapped and can't switch out!`;
+  if (v.blocked) return T`${name} can't escape!`;
+  return T`${name} can't switch out because of the foe's ${ABILITIES[b.ab('e')].name}!`;
 }
 
 document.addEventListener('mouseover', (e) => {
@@ -737,13 +737,13 @@ document.addEventListener('click', async (e) => {
   if (!btn || btn.disabled || !ui.battle || ui.battle.menu === 'busy') return;
   const act = btn.dataset.bact;
   if (act === 'gimmick') { ui.battle.gimmick = ui.battle.gimmick === btn.dataset.g ? null : btn.dataset.g; renderControls(); return; }
-  if (act === 'back') { ui.battle.gimmick = null; ui.battle.menu = 'main'; setText(`What will ${monName(ui.battle.b.active('p'))} do?`); renderControls(); return; }
+  if (act === 'back') { ui.battle.gimmick = null; ui.battle.menu = 'main'; setText(T`What will ${monName(ui.battle.b.active('p'))} do?`); renderControls(); return; }
   if (act === 'fight' || act === 'bag' || act === 'party') { ui.battle.menu = act; renderControls(); return; }
   if (act === 'run') return doAction({ type: 'run' });
   if (act === 'forfeit') {
     const league = ui.battle.opts.bg === 'league';
-    const ok = await confirmModal('Forfeit the battle?', `<p>It counts as a loss: you lose half your money and your team is healed.</p>
-      ${league ? '<p>This also ends your League run.</p>' : ''}`, 'Forfeit', 'Keep battling');
+    const ok = await confirmModal(T('Forfeit the battle?'), `<p>${T('It counts as a loss: you lose half your money and your team is healed.')}</p>
+      ${league ? T('<p>This also ends your League run.</p>') : ''}`, T('Forfeit'), T('Keep battling'));
     if (!ok || !ui.battle || ui.battle.menu === 'busy') return;
     return doAction({ type: 'forfeit' });
   }
@@ -756,7 +756,7 @@ document.addEventListener('click', async (e) => {
     const filter = item.kind === 'revive' ? (m) => m.hp <= 0
       : item.kind === 'cure' ? (m) => m.hp > 0 && !!m.status
       : (m) => m.hp > 0 && m.hp < m.stats.hp;
-    const idx = await pickPartyMember(`Use ${item.name} on…`, filter);
+    const idx = await pickPartyMember(T`Use ${item.name} on…`, filter);
     if (idx === null) return;
     return doAction({ type: 'item', item: id, target: idx });
   }
@@ -771,27 +771,27 @@ async function finishBattle() {
     const mon = b.active('e');
     delete mon._fainted;
     markCaught(mon.id);
-    if (S.party.length < 6) { S.party.push(mon); lines.push(`${monName(mon)} joined your party!`); }
-    else { S.pc.push(mon); lines.push(`Your party is full. ${monName(mon)} was sent to the PC.`); }
+    if (S.party.length < 6) { S.party.push(mon); lines.push(T`${monName(mon)} joined your party!`); }
+    else { S.pc.push(mon); lines.push(T`Your party is full. ${monName(mon)} was sent to the PC.`); }
   } else if (result === 'win' && opts.trainer) {
     S.money += opts.trainer.reward;
-    lines.push(`You defeated ${opts.trainer.title}!`);
-    if (opts.trainer.reward > 0) lines.push(`You got ${money(opts.trainer.reward)} for winning!`);
+    lines.push(T`You defeated ${opts.trainer.title}!`);
+    if (opts.trainer.reward > 0) lines.push(T`You got ${money(opts.trainer.reward)} for winning!`);
   } else if (result === 'lose') {
     const lost = Math.floor(S.money / 2);
     S.money -= lost;
     S.party.forEach(healMon);
-    lines.push(b.forfeited ? `You forfeited and dropped ${money(lost)}...` : `You blacked out and dropped ${money(lost)}...`);
-    lines.push('You rushed back to the Pokémon Center. Your team is healed.');
+    lines.push(b.forfeited ? T`You forfeited and dropped ${money(lost)}...` : T`You blacked out and dropped ${money(lost)}...`);
+    lines.push(T('You rushed back to the Pokémon Center. Your team is healed.'));
   }
-  if (b.payDay && result !== 'lose') { S.money += b.payDay; lines.push(`You picked up ${money(b.payDay)}!`); }
+  if (b.payDay && result !== 'lose') { S.money += b.payDay; lines.push(T`You picked up ${money(b.payDay)}!`); }
   b.revertAll(); // Mega forms, Dynamax and Tera end with the battle
   // Pickup: a Pokémon holding nothing may find an item after a battle (10%).
   if (result !== 'lose') {
     for (const mon of S.party) {
       if (abilityOf(mon) === 'pickup' && !mon.item && RNG.chance(10)) {
         mon.item = RNG.pick(pickupPool());
-        lines.push(`${monName(mon)} picked up a ${ITEMS[mon.item].name}!`);
+        lines.push(T`${monName(mon)} picked up a ${ITEMS[mon.item].name}!`);
       }
     }
   }

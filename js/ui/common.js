@@ -73,7 +73,7 @@ const isHoldable = (id) => ['mega', 'zcrystal', 'berry', 'hold'].includes(ITEMS[
 const genderSign = (m) => (m.gender ? `<span class="gender g-${m.gender}">${GENDER_SIGN[m.gender]}</span>` : '');
 function abilityLine(m) {
   const a = abilityOf(m);
-  return `<div class="mc-ability"><b>${ABILITIES[a].name}</b>${m.ability === 'H' ? ' <span class="hidden-tag">Hidden</span>' : ''}
+  return `<div class="mc-ability"><b>${ABILITIES[a].name}</b>${m.ability === 'H' ? T(' <span class="hidden-tag">Hidden</span>') : ''}
     <small class="muted">${ABILITIES[a].desc}</small></div>`;
 }
 // Items a Pokémon with Pickup can find after a battle, by badges.
@@ -90,13 +90,14 @@ function rewardHtml(ids) {
 }
 
 // ---------- HTML helpers ----------
+const listText = (names) => names.join(T(', '));
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const typeBadge = (t) => `<span class="type" style="--c:${TYPE_COLORS[t]}">${t}</span>`;
+const typeBadge = (t) => `<span class="type" style="--c:${TYPE_COLORS[t]}">${typeName(t)}</span>`;
 const typeBadges = (types) => types.map(typeBadge).join('');
-const teraBadge = (t) => `<span class="type tera-type" style="--c:${TYPE_COLORS[t]}" title="Tera type">◆ ${t}</span>`;
+const teraBadge = (t) => `<span class="type tera-type" style="--c:${TYPE_COLORS[t]}" title="${T('Tera type')}">◆ ${typeName(t)}</span>`;
 const money = (n) => `₽${n.toLocaleString()}`;
 const STATUS_LABEL = { brn: 'BRN', psn: 'PSN', tox: 'PSN', par: 'PAR', slp: 'SLP', frz: 'FRZ' }; // tox = badly poisoned
-const statusChip = (s) => (s ? `<span class="status st-${s}">${STATUS_LABEL[s]}</span>` : '');
+const statusChip = (s) => (s ? `<span class="status st-${s}">${T(STATUS_LABEL[s])}</span>` : '');
 
 function spriteImg(id, { back = false, cls = '', silhouette = false } = {}) {
   return `<img class="sprite ${cls}${silhouette ? ' silhouette' : ''}" src="${spriteUrl(id, back)}" alt="${esc(POKEMON[id].name)}" loading="lazy" onerror="this.classList.add('broken')">`;
@@ -113,8 +114,8 @@ function xpFrac(mon) {
 }
 function moveChip(slot) {
   const mv = MOVES[slot.id];
-  const pow = mv.cat === 'X' ? 'Status' : mv.fixed ? 'Lv dmg' : mv.pow ? `Pow ${mv.pow}` : 'Pow varies';
-  return `<div class="movechip" style="--c:${TYPE_COLORS[mv.type]}"><b>${mv.name}</b><small>${mv.type} · ${pow} · PP ${slot.pp}/${mv.pp}</small></div>`;
+  const pow = mv.cat === 'X' ? T('Status') : mv.fixed ? T('Lv dmg') : mv.pow ? T`Pow ${mv.pow}` : T('Pow varies');
+  return `<div class="movechip" style="--c:${TYPE_COLORS[mv.type]}"><b>${mv.name}</b><small>${typeName(mv.type)} · ${pow} · PP ${slot.pp}/${mv.pp}</small></div>`;
 }
 
 // ---------- Toast ----------
@@ -129,7 +130,7 @@ function toast(text) {
 
 // ---------- Modal ----------
 // buttons: [{ label, value, cls, disabled }]. Resolves with the clicked button's value.
-function modal({ title, body = '', buttons = [{ label: 'OK', value: true }], wide = false, dismissable = false }) {
+function modal({ title, body = '', buttons = [{ label: T('OK'), value: true }], wide = false, dismissable = false }) {
   return new Promise((resolve) => {
     const wrap = document.createElement('div');
     wrap.className = 'modal-wrap';
@@ -149,7 +150,7 @@ function modal({ title, body = '', buttons = [{ label: 'OK', value: true }], wid
   });
 }
 const alertModal = (title, body) => modal({ title, body });
-const confirmModal = (title, body, yes = 'Yes', no = 'No') =>
+const confirmModal = (title, body, yes = T('Yes'), no = T('No')) =>
   modal({ title, body, buttons: [{ label: yes, value: true, cls: 'primary' }, { label: no, value: false }] });
 
 // Pick a party member. filter(mon) → true if selectable. Returns index or null.
@@ -158,10 +159,10 @@ function pickPartyMember(title, filter, note = '') {
     const ok = filter(m);
     return `<button class="pick ${ok ? '' : 'disabled'}" data-pick="${i}" ${ok ? '' : 'disabled'}>
       ${spriteImg(m.id, { cls: 'mini' })}<span><b>${monName(m)}</b> Lv${m.level} ${statusChip(m.status)}<br>
-      <small>HP ${m.hp}/${m.stats.hp}</small></span></button>`;
+      <small>${`HP ${m.hp}/${m.stats.hp}`}</small></span></button>`;
   }).join('')}</div>`;
   return new Promise((resolve) => {
-    modal({ title, body, buttons: [{ label: 'Cancel', value: null }] }).then(resolve);
+    modal({ title, body, buttons: [{ label: T('Cancel'), value: null }] }).then(resolve);
     const wrap = document.querySelector('.modal-wrap:last-child');
     wrap.addEventListener('click', (e) => {
       const b = e.target.closest('[data-pick]');
@@ -176,19 +177,19 @@ async function learnMoveFlow(mon, moveId) {
   if (mon.moves.some((m) => m.id === moveId)) return;
   if (mon.moves.length < 4) {
     mon.moves.push({ id: moveId, pp: mv.pp });
-    await alertModal('New move!', `<p><b>${monName(mon)}</b> learned <b>${mv.name}</b>!</p>`);
+    await alertModal(T('New move!'), `<p>${T`<b>${monName(mon)}</b> learned <b>${mv.name}</b>!`}</p>`);
     return;
   }
-  const buttons = mon.moves.map((m, i) => ({ label: `Forget ${MOVES[m.id].name}`, value: i }));
-  buttons.push({ label: `Don't learn ${mv.name}`, value: -1, cls: 'ghost' });
-  const body = `<p><b>${monName(mon)}</b> wants to learn <b>${mv.name}</b>, but it already knows 4 moves.</p>
-    <div class="movegrid">${moveChip({ id: moveId, pp: mv.pp })}</div><p>Current moves:</p>
+  const buttons = mon.moves.map((m, i) => ({ label: T`Forget ${MOVES[m.id].name}`, value: i }));
+  buttons.push({ label: T`Don't learn ${mv.name}`, value: -1, cls: 'ghost' });
+  const body = `<p>${T`<b>${monName(mon)}</b> wants to learn <b>${mv.name}</b>, but it already knows 4 moves.`}</p>
+    <div class="movegrid">${moveChip({ id: moveId, pp: mv.pp })}</div><p>${T('Current moves:')}</p>
     <div class="movegrid">${mon.moves.map(moveChip).join('')}</div>`;
-  const choice = await modal({ title: 'Learn a new move?', body, buttons, wide: true });
+  const choice = await modal({ title: T('Learn a new move?'), body, buttons, wide: true });
   if (choice >= 0) {
     const old = MOVES[mon.moves[choice].id].name;
     mon.moves[choice] = { id: moveId, pp: mv.pp };
-    await alertModal('1, 2 and… Poof!', `<p>${monName(mon)} forgot ${old} and learned <b>${mv.name}</b>!</p>`);
+    await alertModal(T('1, 2 and… Poof!'), `<p>${T`${monName(mon)} forgot ${old} and learned <b>${mv.name}</b>!`}</p>`);
   }
 }
 
@@ -196,15 +197,15 @@ async function learnMoveFlow(mon, moveId) {
 async function evolveFlow(mon, toId) {
   const from = monName(mon);
   const go = await modal({
-    title: 'What?',
-    body: `<div class="evo">${spriteImg(mon.id, { cls: 'big pulse' })}</div><p><b>${from}</b> is evolving!</p>`,
-    buttons: [{ label: 'Let it evolve', value: true, cls: 'primary' }, { label: 'Stop', value: false }],
+    title: T('What?'),
+    body: `<div class="evo">${spriteImg(mon.id, { cls: 'big pulse' })}</div><p>${T`<b>${from}</b> is evolving!`}</p>`,
+    buttons: [{ label: T('Let it evolve'), value: true, cls: 'primary' }, { label: T('Stop'), value: false }],
   });
-  if (!go) { toast(`${from} did not evolve.`); return false; }
+  if (!go) { toast(T`${from} did not evolve.`); return false; }
   evolve(mon, toId);
   markCaught(toId);
-  await alertModal('Congratulations!', `<div class="evo">${spriteImg(toId, { cls: 'big' })}</div>
-    <p>Your <b>${from}</b> evolved into <b>${POKEMON[toId].name}</b>!</p>`);
+  await alertModal(T('Congratulations!'), `<div class="evo">${spriteImg(toId, { cls: 'big' })}</div>
+    <p>${T`Your <b>${from}</b> evolved into <b>${POKEMON[toId].name}</b>!`}</p>`);
   // Evolution moves first (like the real games); if the species has none, offer its strongest new move.
   const evoMoves = evolutionMoves(toId).filter((m) => !mon.moves.some((x) => x.id === m));
   if (evoMoves.length) for (const m of evoMoves) await learnMoveFlow(mon, m);

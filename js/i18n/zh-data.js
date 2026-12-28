@@ -1,0 +1,125 @@
+// Puts the Chinese names and descriptions on the data tables: from here on, MOVES.tackle.name and the rest read
+// as Chinese or English depending on LANG. Loads after the data, core.js and battle.js.
+// The descriptions are this game's own (they describe its rules), so they are translated here with official terms.
+
+// obj[key] returns zh in Chinese and its original value in English.
+function localize(obj, key, zh) {
+  const en = obj[key];
+  if (zh === undefined || en === undefined) return;
+  Object.defineProperty(obj, key, { get: () => (LANG === 'zh' ? zh : en), enumerable: true, configurable: true });
+}
+
+// id → [name, description]
+const ZH_LOCATIONS = {
+  route1: ['１号道路', '从真新镇延伸出来的青草小路。'],
+  viridian: ['常青森林', '虫宝可梦嗡嗡作响的树林迷宫。'],
+  mtmoon: ['月见山', '一座昏暗的洞窟。据说这里藏着化石和皮皮。'],
+  cerulean: ['黄金桥', '位于华蓝市北边的２４号和２５号道路。'],
+  rocktunnel: ['岩山隧道', '一片漆黑、满是强悍宝可梦的隧道。'],
+  vermilion: ['枯叶港', '在枯叶市的码头抛下钓竿吧。'],
+  celadon: ['玉虹市郊外', '环绕关都最大城市的７号和８号道路。'],
+  tower: ['宝可梦塔', '紫苑镇里一座闹鬼的高塔。'],
+  safari: ['狩猎地带', '稀有的宝可梦在浅红市的自然保护区里漫步。'],
+  powerplant: ['无人发电厂', '电流噼啪作响的废弃发电厂。'],
+  seafoam: ['双子岛', '海流之间的冰冷洞窟。'],
+  cinnabar: ['宝可梦屋', '被烧毁的研究所。复活的化石宝可梦在走廊里徘徊。'],
+  victory: ['冠军之路', '通往宝可梦联盟的最后考验。'],
+  ceruleancave: ['华蓝洞窟', '只有冠军才能进入。关都的所有宝可梦都栖息在这里。'],
+};
+
+const ZH_ITEM_DESC = {
+  pokeball: '用来捕捉野生宝可梦的基本款球。', greatball: '比精灵球更容易捕捉宝可梦的球。', ultraball: '性能非常高的球。', masterball: '必定能捕捉到野生宝可梦。',
+  potion: '回复20点HP。', superpotion: '回复60点HP。', hyperpotion: '回复200点HP。', fullheal: '治愈所有异常状态。', revive: '让濒死的宝可梦复活，并回复一半HP。',
+  firestone: '能让某些宝可梦进化。', waterstone: '能让某些宝可梦进化。', thunderstone: '能让某些宝可梦进化。', leafstone: '能让某些宝可梦进化。', moonstone: '能让某些宝可梦进化。',
+  megabracelet: '让携带对应超级石的宝可梦在对战中超级进化。', zring: '让携带Ｚ纯晶的宝可梦使出Ｚ招式。', dynamaxband: '让宝可梦极巨化，持续3回合。',
+  teraorb: '让宝可梦太晶化，变成自己的太晶属性。', terashard: '将宝可梦的太晶属性改变成你选择的属性。',
+  expshare: '开启后，未参加对战的宝可梦也能获得全部经验值，而不是一半。', luckyegg: '携带后，该宝可梦获得的经验值变成1.5倍。',
+  oranberry: '携带者的HP降到一半时，回复10点HP。', sitrusberry: '携带者的HP降到一半时，回复最大HP的1/4。',
+  cheriberry: '治愈麻痹。', chestoberry: '让携带者从睡眠中醒来。', pechaberry: '治愈中毒。', rawstberry: '治愈灼伤。', aspearberry: '治愈冰冻。', persimberry: '治愈混乱。', lumberry: '治愈任何异常状态或混乱。',
+  liechiberry: '携带者的HP降到1/4时，提高攻击。', ganlonberry: '携带者的HP降到1/4时，提高防御。', salacberry: '携带者的HP降到1/4时，提高速度。',
+  petayaberry: '携带者的HP降到1/4时，提高特攻。', apicotberry: '携带者的HP降到1/4时，提高特防。',
+  abilitycapsule: '在宝可梦的两种普通特性之间切换。', abilitypatch: '让宝可梦拥有隐藏特性。',
+};
+
+const ZH_ABILITY_DESC = {
+  adaptability: '属性一致加成从1.5倍变成2倍。', aerilate: '一般属性的招式变成飞行属性，威力提高20%。', aftermath: '被接触类招式打倒时，对手失去最大HP的1/4。',
+  analytic: '最后行动时，招式威力提高30%。', angerpoint: '被击中要害后，攻击提高到最大。', anticipation: '出场时，如果对手拥有效果绝佳的招式，就会发抖。',
+  arenatrap: '地面上的对手无法替换或逃走。对战外：探索时较难发现道具。', battlearmor: '不会被击中要害。', bigpecks: '不会被对手降低防御。',
+  blaze: 'HP在1/3以下时，火属性招式威力提高50%。', chlorophyll: '大晴天时，速度变成2倍。', clearbody: '不会被对手降低能力。', cloudnine: '在场时，天气的影响会消失。',
+  competitive: '被对手降低能力时，特攻大幅提高。', compoundeyes: '招式的命中率提高30%。', cursedbody: '受到攻击时，有时会封住该招式（30%）。', cutecharm: '被接触时，有时会让异性对手着迷（30%）。',
+  damp: '使对手的诱爆无法发动。', defiant: '被对手降低能力时，攻击大幅提高。', download: '出场时，针对对手较低的防御或特防，提高自己的攻击或特攻。', drought: '出场时，将天气变为大晴天。',
+  dryskin: '水属性招式和下雨会回复HP，但大晴天和火属性招式造成的伤害会增加。', earlybird: '睡眠状态能以2倍的速度醒来。', effectspore: '被接触时，有时会让对手中毒、麻痹或睡眠（30%）。', electricsurge: '出场时，布下电气场地。',
+  filter: '受到的效果绝佳的伤害减少25%。', flamebody: '被接触时，有时会让对手灼伤（30%）。', flashfire: '受到火属性招式攻击时不会受伤，反而会强化自己。对战外：火属性宝可梦更容易出现。',
+  forewarn: '出场时，读取对手最强的招式。', friendguard: '保护同伴。在单打对战中没有效果。', frisk: '出场时，察觉对手携带的道具。', gluttony: 'HP降到1/2时就会食用原本在1/4时才食用的树果。',
+  guts: '处于异常状态时，攻击提高50%，灼伤也不会降低攻击。', harvest: '每回合结束时，有时会重新长出已食用的树果（大晴天时必定）。', healer: '治愈同伴的异常状态。在单打对战中没有效果。', hugepower: '攻击变成2倍。',
+  hustle: '攻击提高50%，但物理招式的命中率降低。对战外：较强的野生宝可梦更容易出现。', hydration: '下雨时，每回合结束时治愈异常状态。', hypercutter: '不会被对手降低攻击。', icebody: '下冰雹时回复HP，且不会受到冰雹的伤害。',
+  illuminate: '命中率不会降低。对战外：探索时较难发现道具。', immunity: '不会中毒。', imposter: '出场时变身成对手。', infiltrator: '可以穿透替身和墙壁进行攻击。',
+  innardsout: '被招式打倒时，给予对手等同于自己剩余HP的伤害。', innerfocus: '不会畏缩，也不受威吓影响。', insomnia: '不会睡着。', intimidate: '出场时降低对手的攻击。对战外：弱小的野生宝可梦较难出现。',
+  ironfist: '拳类招式的威力提高20%。', justified: '受到恶属性招式攻击时，攻击提高。', keeneye: '命中率不会降低。对战外：弱小的野生宝可梦较难出现。', leafguard: '大晴天时，不会陷入异常状态。',
+  levitate: '飘浮在空中，不会受到地面属性招式的攻击。', lightningrod: '受到电属性招式攻击时不会受伤，反而提高特攻。', limber: '不会麻痹。', liquidooze: '吸取它HP的对手反而会受到伤害。', magicbounce: '将变化招式反弹给使用者。',
+  magicguard: '只会受到攻击造成的伤害。', magnetpull: '钢属性的对手无法替换或逃走。对战外：钢属性宝可梦更容易出现。', marvelscale: '处于异常状态时，防御提高50%。', megalauncher: '波动和波导类招式的威力提高50%。',
+  moldbreaker: '使出招式时，无视对手的防御类特性。', moxie: '打倒宝可梦后，攻击提高。', multiscale: 'HP全满时，受到的伤害减半。', naturalcure: '替换下场时，异常状态会治愈。', neutralizinggas: '在场时，对手的特性会失效。',
+  noguard: '双方使出的招式必定命中。', oblivious: '不会着迷，也不受威吓影响。', overcoat: '不会受到天气的伤害，也不受粉末类招式影响。', overgrow: 'HP在1/3以下时，草属性招式威力提高50%。', owntempo: '不会混乱，也不受威吓影响。',
+  parentalbond: '攻击2次，第2次造成1/4的伤害。', pickup: '对战外：没有携带道具时，对战后有时会捡来道具。', poisonpoint: '被接触时，有时会让对手中毒（30%）。', poisontouch: '接触类招式有时会让目标中毒（30%）。',
+  pressure: '对手的招式会消耗2点PP。对战外：较强的野生宝可梦更容易出现。', quickfeet: '处于异常状态时，速度提高50%，麻痹也不会降低速度。', raindish: '下雨时回复HP。', rattled: '受到虫、幽灵或恶属性招式攻击，或受到威吓时，速度提高。',
+  reckless: '会受到反作用力伤害的招式威力提高20%。', regenerator: '替换下场时，回复最大HP的1/3。', rivalry: '对同性造成的伤害增加，对异性造成的伤害减少。', rockhead: '不会受到反作用力伤害。', runaway: '必定能从野生宝可梦面前逃走。',
+  sandforce: '沙暴时，岩石、地面和钢属性招式威力提高30%。不受沙暴伤害。', sandrush: '沙暴时，速度变成2倍。不受沙暴伤害。', sandveil: '沙暴时，较难被击中。不受沙暴伤害。', scrappy: '一般和格斗属性招式能击中幽灵属性，也不受威吓影响。',
+  serenegrace: '招式追加效果的发动几率变成2倍。', shadowtag: '对手无法替换或逃走。', shedskin: '每回合结束时，有时会治愈自己的异常状态（1/3）。', sheerforce: '有追加效果的招式威力提高30%，但追加效果会消失。', shellarmor: '不会被击中要害。',
+  shielddust: '不受对手招式的追加效果影响。', skilllink: '连续攻击招式必定击中5次。', sniper: '击中要害时的伤害更高。', snowcloak: '下冰雹时，较难被击中。不受冰雹伤害。', solarpower: '大晴天时，特攻提高50%，但每回合会损失HP。',
+  soundproof: '不受声音类招式影响。', static: '被接触时，有时会让对手麻痹（30%）。对战外：电属性宝可梦更容易出现。', steadfast: '每次畏缩时，速度提高。', stench: '攻击时有时会让目标畏缩（10%）。对战外：探索时更容易发现道具。',
+  stickyhold: '携带的道具不会被夺走。', sturdy: 'HP全满时，能挺住足以一击打倒自己的攻击。', swarm: 'HP在1/3以下时，虫属性招式威力提高50%。', swiftswim: '下雨时，速度变成2倍。', synchronize: '将灼伤、中毒或麻痹传给造成该状态的对手。',
+  tangledfeet: '混乱时，较难被击中。', technician: '威力60以下的招式威力提高50%。', thickfat: '受到火和冰属性招式的伤害减半。', tintedlens: '“效果不好”的招式造成的伤害变成2倍。', torrent: 'HP在1/3以下时，水属性招式威力提高50%。',
+  toughclaws: '接触类招式的威力提高30%。', trace: '出场时，复制对手的特性。', unaware: '无视对手的能力变化。', unburden: '失去携带的道具后，速度变成2倍。', unnerve: '对手无法食用树果。', vitalspirit: '不会睡着。对战外：较强的野生宝可梦更容易出现。',
+  voltabsorb: '受到电属性招式攻击时不会受伤，反而回复HP。', waterabsorb: '受到水属性招式攻击时不会受伤，反而回复HP。', waterveil: '不会灼伤。', weakarmor: '受到物理招式攻击时，防御降低，速度大幅提高。', wonderskin: '较难被变化招式击中。',
+};
+
+const ZH_WEATHER = {
+  sun: { name: '大晴天', start: '阳光变得强烈了！', end: '阳光恢复了原样。' },
+  rain: { name: '下雨', start: '开始下雨了！', end: '雨停了。' },
+  sand: { name: '沙暴', start: '开始刮沙暴了！', end: '沙暴停止了。', tick: '沙暴吹得正猛烈。' },
+  hail: { name: '冰雹', start: '开始下冰雹了！', end: '冰雹停了。', tick: '冰雹下个不停。' },
+  snow: { name: '下雪', start: '开始下雪了！', end: '雪停了。' },
+};
+const ZH_TERRAIN = {
+  electric: { name: '电气场地', start: '脚下电流飞闪！', end: '脚下的电流消失了。' },
+  grassy: { name: '青草场地', start: '脚下青草如茵！', end: '脚下的青草消失了。' },
+  psychic: { name: '精神场地', start: '脚下传来了奇妙的感觉！', end: '脚下的奇妙感觉消失了！' },
+  misty: { name: '薄雾场地', start: '脚下雾气缭绕！', end: '脚下的雾气消失了。' },
+};
+
+(() => {
+  const N = ZH_NAMES;
+  const zhType = (t) => N.types[t], zhMon = (id) => N.pokemon[id - 1];
+  POKEMON.slice(1).forEach((p) => localize(p, 'name', zhMon(p.id)));
+  for (const [id, m] of Object.entries(MOVES)) localize(m, 'name', N.moves[id]);
+  for (const [id, a] of Object.entries(ABILITIES)) { localize(a, 'name', N.abilities[id]); localize(a, 'desc', ZH_ABILITY_DESC[id]); }
+  for (const [id, m] of Object.entries(MEGA_FORMS)) localize(m, 'name', N.mega[id]);
+  for (const t of TYPES) { localize(Z_MOVE_NAMES, t, N.zMoves[t]); localize(MAX_MOVES[t], 'name', N.maxMoves[t]); }
+  for (const [id, z] of Object.entries(Z_EXCLUSIVE)) localize(z.move, 'name', N.zMoves[id]);
+  for (const k of Object.keys(STAT_NAMES)) localize(STAT_NAMES, k, N.stats[k]);
+  for (const [table, zh] of [[WEATHER, ZH_WEATHER], [TERRAIN, ZH_TERRAIN]]) {
+    for (const [id, texts] of Object.entries(zh)) for (const [k, text] of Object.entries(texts)) localize(table[id], k, text);
+  }
+  for (const l of LOCATIONS) { localize(l, 'name', ZH_LOCATIONS[l.id][0]); localize(l, 'desc', ZH_LOCATIONS[l.id][1]); }
+  for (const g of GYMS) { localize(g, 'city', N.cities[g.city]); localize(g, 'badge', N.badges[g.badge]); }
+
+  // Items. Mega Stones, Z-Crystals, resist berries and TMs have descriptions built from other names, as in world.js.
+  const zhItemDesc = (id, it) => {
+    if (it.kind === 'mega') { const m = MEGA_FORMS[id]; return `让${zhMon(m.species)}携带后，可以超级进化成${N.mega[id]}。`; }
+    if (it.zexclusive) { const z = Z_EXCLUSIVE[id]; return `让${zhMon(z.species)}携带后，可以将${N.moves[z.from]}升级成${N.zMoves[id]}。`; }
+    if (it.kind === 'zcrystal') return `让宝可梦携带后，可以将${zhType(it.ztype)}属性招式升级成${N.zMoves[it.ztype]}。`;
+    if (it.resist) return it.resist === 'Normal' ? '受到一般属性招式攻击时，伤害减半一次。' : `受到效果绝佳的${zhType(it.resist)}属性招式攻击时，伤害减半一次。`;
+    if (it.kind === 'tm') {
+      const mv = MOVES[it.move], cat = ZH_TEXT[CAT_NAME[mv.cat]];
+      const acc = mv.acc ? `命中率${mv.acc}%` : '必定命中';
+      const stats = mv.cat === 'X' ? '' : mv.fixed ? `造成等同于使用者等级的伤害，${acc}。` : `威力${mv.pow || '不定'}，${acc}。`;
+      return `学会${zhType(mv.type)}属性的${cat}招式${N.moves[it.move]}。${stats}`;
+    }
+    return ZH_ITEM_DESC[id];
+  };
+  for (const [id, it] of Object.entries(ITEMS)) {
+    localize(it, 'desc', zhItemDesc(id, it));
+    localize(it, 'name', it.kind === 'tm' ? `招式学习器${id.slice(2)} ${N.moves[it.move]}` : N.items[id]);
+  }
+  for (const [id, it] of Object.entries(TRAINER_HEALS)) localize(it, 'name', N.items[id]);
+})();

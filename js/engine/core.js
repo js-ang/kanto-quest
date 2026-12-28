@@ -111,8 +111,10 @@ function levelEvolution(mon) {
   const e = POKEMON[mon.id].evolutions.find((x) => x.level && mon.level >= x.level);
   return e ? e.to : null;
 }
-function stoneEvolution(mon, itemName) {
-  const e = POKEMON[mon.id].evolutions.find((x) => x.item === itemName);
+// Evolutions name their stone in English ('Fire Stone'); its item id is firestone.
+const stoneId = (name) => name.toLowerCase().replace(' ', '');
+function stoneEvolution(mon, itemId) {
+  const e = POKEMON[mon.id].evolutions.find((x) => x.item && stoneId(x.item) === itemId);
   return e ? e.to : null;
 }
 function evolve(mon, toId) {

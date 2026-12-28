@@ -287,18 +287,18 @@ Object.assign(Battle.prototype, {
   enemyItem() {
     const item = TRAINER_HEALS[this.trainerItem], mon = this.active('e');
     this.trainerItem = null;
-    this.msg(`${this.trainer ? this.trainer.title : 'The foe'} used a ${item.name}!`);
+    this.msg(T`${this.trainer ? this.trainer.title : T('The foe')} used a ${item.name}!`);
     const before = mon.hp;
     mon.hp = Math.min(mon.stats.hp, mon.hp + item.heal);
-    if (mon.hp > before) { this.hpEvent('e'); this.msg(`${this.label('e')} recovered ${mon.hp - before} HP!`); }
+    if (mon.hp > before) { this.hpEvent('e'); this.msg(T`${this.label('e')} recovered ${mon.hp - before} HP!`); }
     if (item.cure && (mon.status || this.sides.e.vol.confused)) {
       mon.status = null; mon.slp = 0; this.sides.e.vol.confused = 0;
-      this.msg(`${this.label('e')} is cured of its status!`);
+      this.msg(T`${this.label('e')} is cured of its status!`);
     }
     this.push({ t: 'refresh' });
   },
   enemySwitch(idx) {
-    this.msg(`${this.trainer ? this.trainer.title : 'The foe'} withdrew ${monName(this.active('e'))}!`);
+    this.msg(T`${this.trainer ? this.trainer.title : T('The foe')} withdrew ${monName(this.active('e'))}!`);
     this.endDynamax('e', true);
     this.switchOut('e');
     this.push({ t: 'recall', side: 'e' });

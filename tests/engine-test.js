@@ -4,7 +4,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ctx = vm.createContext({ console, Math, Date, JSON, Set, Map });
-for (const f of ['data/types.js', 'data/pokemon.js', 'data/moves.js', 'data/learnsets.js', 'data/gimmicks.js', 'data/abilities.js', 'data/world.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js']) {
+for (const f of ['i18n/lang.js', 'i18n/zh-text.js', 'i18n/zh-names.js', 'data/types.js', 'data/pokemon.js', 'data/moves.js', 'data/learnsets.js', 'data/gimmicks.js', 'data/abilities.js', 'data/world.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'i18n/zh-data.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
 }
 const run = (code) => vm.runInContext(code, ctx);
@@ -621,6 +621,69 @@ const result = run(`(() => {
 })()`);
 
 for (const p of result.problems.slice(0, 30)) check(false, p);
+
+// 13. Chinese: every text in the code and every name in the data has a translation, and battles show no English.
+{
+  const { textKeys } = require('./text-keys');
+  const keys = textKeys(['engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'ui/common.js', 'ui/screens.js', 'ui/battle-ui.js']);
+  check(keys.length > 500, 'text-keys.js found only ' + keys.length + ' texts');
+  const zhText = run('ZH_TEXT');
+  for (const { key, file } of keys) check(key in zhText, `no Chinese text in zh-text.js for "${key}" (${file})`);
+  for (const [key, zh] of Object.entries(zhText)) for (const v of zh.match(/\{\d+\}/g) || []) check(key.includes(v), `Chinese text for "${key}" uses ${v}, which it doesn't have`);
+  // Texts kept in tables and passed to T() by name.
+  const { ui, problems, shown } = run(`(() => {
+    const ui = [...Object.values(BLOCK_TEXT), ...Object.values(STATUS_NAME), ...Object.values(GIMMICK_NAME), ...Object.values(CAT_NAME),
+      ...POKEMON.slice(1).map(rarityOf)];
+    const problems = [], shown = new Set();
+    const latin = (s) => /[A-Za-z]{2}/.test(String(s).replace(/HP|PP|Lv/g, ''));
+    const en = MOVES.tackle.name, save = JSON.stringify(createPokemon(25, 20));
+    LANG = 'zh';
+    const need = (what, s) => { if (!s || latin(s)) problems.push('not in Chinese: ' + what + ' = ' + s); };
+    POKEMON.slice(1).forEach((p) => need('Pokémon ' + p.id, p.name));
+    for (const [table, list] of Object.entries({ MOVES, ABILITIES, ITEMS, MEGA_FORMS, MAX_MOVES, WEATHER, TERRAIN, LOCATIONS, TRAINER_HEALS })) {
+      for (const [id, x] of Object.entries(list)) for (const k of ['name', 'desc', 'start', 'end', 'tick']) if (x[k] !== undefined && typeof x[k] === 'string') need(table + '.' + id + '.' + k, x[k]);
+    }
+    for (const t of TYPES) { need('type ' + t, typeName(t)); need('Z-Move ' + t, Z_MOVE_NAMES[t]); }
+    for (const z of Object.values(Z_EXCLUSIVE)) need('Z-Move', z.move.name);
+    for (const k of Object.keys(STAT_NAMES)) if (k !== 'hp') need('stat ' + k, STAT_NAMES[k]);
+    for (const g of GYMS) { need('city', g.city); need('badge', g.badge); }
+    for (const g of [...GYMS, ...ELITE_FOUR]) need('leader', personName(g.leader));
+    for (const n of TRAINER_NAMES) need('trainer', personName(n));
+    for (const c of CHALLENGES) need('challenge', trainerName(c));
+    for (const l of LOCATIONS) for (const c of l.trainers) need('class', className(c));
+    // Battles: every message must be Chinese.
+    const all = Object.keys(MOVES);
+    for (let n = 0; n < 1500; n++) {
+      const side = () => [0, 1, 2].map(() => {
+        const m = createPokemon(RNG.int(1, 151), RNG.int(30, 60));
+        m.moves = [0, 1, 2, 3].map(() => { const id = RNG.pick(all); return { id, pp: MOVES[id].pp }; });
+        m.item = RNG.pick(Object.keys(ITEMS).filter((k) => ['mega', 'zcrystal', 'berry'].includes(ITEMS[k].kind)));
+        return m;
+      });
+      const b = new Battle({ kind: n % 3 ? 'trainer' : 'wild', playerParty: side(), enemyParty: n % 3 ? side() : side().slice(0, 1), bag: { potion: 3, pokeball: 5 },
+        trainer: n % 3 ? { title: trainerName(CHALLENGES[n % CHALLENGES.length]), item: 'fullrestore', gimmick: { type: ['mega', 'z', 'dmax', 'tera'][n % 4], slot: 0 } } : null,
+        keys: { mega: true, z: true, dmax: true, tera: true } });
+      const read = (evs) => { for (const e of evs) { if (e.t === 'msg') shown.add(e.text); if (e.t === 'ability') shown.add(e.name + e.who); } };
+      read(b.start());
+      for (let t = 0; t < 25 && b.state !== 'over'; t++) {
+        if (b.state === 'forceSwitch' || b.state === 'pivot') { read(b.turn({ type: 'switch', idx: b.benched('p')[0] })); continue; }
+        const forced = b.forcedAction('p'), can = b.usableMoves('p'), gims = b.gimmicksFor('p');
+        const idx = can.length ? RNG.pick(can) : -1;
+        let gimmick = gims.length && RNG.chance(40) ? RNG.pick(gims) : null;
+        if (gimmick === 'z' && !(idx >= 0 && b.moveFor('p', idx, 'z').z)) gimmick = null;
+        read(b.turn(forced || (RNG.chance(5) && b.kind === 'wild' ? { type: 'ball', item: 'pokeball' } : { type: 'move', idx, gimmick })));
+      }
+    }
+    for (const s of shown) if (latin(s) || /undefined|\\{\\d/.test(s)) problems.push('battle message not in Chinese: ' + s);
+    LANG = 'en';
+    if (MOVES.tackle.name !== en) problems.push('names did not switch back to English');
+    if (/[\\u4e00-\\u9fff]/.test(save)) problems.push('Chinese text in a saved Pokémon');
+    return { ui, problems, shown: shown.size };
+  })()`);
+  for (const k of new Set(ui)) check(k in zhText, 'no Chinese text in zh-text.js for "' + k + '"');
+  for (const p of problems.slice(0, 30)) check(false, p);
+  console.log(`Chinese: ${keys.length} texts checked, ${shown} different battle messages`);
+}
 check(result.missing.length === 0, 'not obtainable: ' + result.missing.join(', '));
 console.log(JSON.stringify(result, null, 1).slice(0, 4000));
 console.log(failures ? `\n${failures} problem(s)` : '\nAll checks passed');
