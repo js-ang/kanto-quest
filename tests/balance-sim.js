@@ -33,10 +33,10 @@ const out = vm.runInContext(`(() => {
   }
   // Gimmicks unlock with badges (Mega at 2, Z at 4, Dynamax at 6, Tera at 8), like the real game.
   const keysFor = (badges) => ({ mega: badges >= 2, z: badges >= 4, dmax: badges >= 6, tera: badges >= 8 });
-  function fight(party, enemy, kind, st, gimmick = null) {
+  function fight(party, enemy, kind, st, gimmick = null, item = null) {
     if (!party.some(m => m.hp > 0)) return 'lose';
     if (gimmick && gimmick.item) enemy[gimmick.slot].item = gimmick.item;
-    const b = new Battle({ kind, playerParty: party, enemyParty: enemy, trainer: { title: 'T', gimmick }, bag: st.bag, keys: keysFor(st.badges) });
+    const b = new Battle({ kind, playerParty: party, enemyParty: enemy, trainer: { title: 'T', gimmick, item }, bag: st.bag, keys: keysFor(st.badges) });
     b.start();
     let n = 0;
     while (b.state !== 'over' && n++ < 300) {
@@ -90,7 +90,7 @@ const out = vm.runInContext(`(() => {
         for (const t of locationTrainers(loc)) {
           if (st.beaten[t.key]) continue;
           st.party.forEach(healMon);
-          if (fight(st.party, buildTeam(t.team), 'trainer', st) === 'win') { st.beaten[t.key] = 1; st.money += Math.max(...t.team.map(x => x[1])) * 30; }
+          if (fight(st.party, buildTeam(t.team), 'trainer', st, null, trainerHealItem('route', st.badges)) === 'win') { st.beaten[t.key] = 1; st.money += Math.max(...t.team.map(x => x[1])) * 30; }
           st.party.forEach(healMon);
         }
         // Challenge when ready (every 10 wild battles, or immediately the first time)
@@ -102,7 +102,7 @@ const out = vm.runInContext(`(() => {
           const strong = !stage.league && stage.i >= 4;
           let won = true;
           for (const [t, gim] of teams) {
-            if (fight(trial, buildTeam(t, strong, true), 'trainer', st, gim || null) !== 'win') { won = false; break; }
+            if (fight(trial, buildTeam(t, strong, true), 'trainer', st, gim || null, stage.league ? trainerHealItem('league') : trainerHealItem('gym', stage.i)) !== 'win') { won = false; break; }
             if (stage.league) trial.forEach(healMon);
           }
           if (won) {

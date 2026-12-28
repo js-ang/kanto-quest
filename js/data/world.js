@@ -54,13 +54,13 @@ const GYMS = [
 ];
 
 const ELITE_FOUR = [
-  { leader: 'Lorelei', type: 'Ice', team: [[87, 54], [91, 53], [80, 54], [124, 56], [131, 56]],
+  { leader: 'Lorelei', type: 'Ice', team: [[87, 52], [91, 51], [80, 52], [124, 54], [131, 54]],
     rewards: ['iciumz'], gimmick: { type: 'mega', slot: 2, item: 'slowbronite' } },
-  { leader: 'Bruno', type: 'Fighting', team: [[95, 53], [107, 55], [106, 55], [95, 56], [68, 58]],
+  { leader: 'Bruno', type: 'Fighting', team: [[95, 51], [107, 53], [106, 53], [95, 54], [68, 56]],
     rewards: ['fightiniumz'], gimmick: { type: 'z', slot: 4, item: 'fightiniumz' } },
-  { leader: 'Agatha', type: 'Ghost', team: [[94, 56], [42, 56], [93, 55], [24, 58], [94, 60]],
+  { leader: 'Agatha', type: 'Ghost', team: [[94, 54], [42, 54], [93, 53], [24, 56], [94, 58]],
     rewards: ['ghostiumz'], gimmick: { type: 'mega', slot: 4, item: 'gengarite' } },
-  { leader: 'Lance', type: 'Dragon', team: [[130, 58], [148, 56], [148, 56], [142, 60], [149, 62]],
+  { leader: 'Lance', type: 'Dragon', team: [[130, 56], [148, 54], [148, 54], [142, 58], [149, 60]],
     rewards: ['dragoniumz'], gimmick: { type: 'mega', slot: 0, item: 'gyaradosite' } },
 ];
 
@@ -68,7 +68,7 @@ const ELITE_FOUR = [
 function championTeam(starterId) {
   const counter = { 1: 6, 4: 9, 7: 3 }[starterId] || 6;
   const support = { 1: 130, 4: 103, 7: 59 }[starterId] || 130;
-  return [[18, 61], [65, 59], [112, 61], [support, 61], [143, 62], [counter, 65]];
+  return [[18, 59], [65, 57], [112, 59], [support, 59], [143, 60], [counter, 63]];
 }
 // The Champion Terastallizes the starter at the end of the team.
 const CHAMPION_GIMMICK = { type: 'tera', slot: 5 };

@@ -205,20 +205,22 @@ Contents:
 - **IVs:** gyms 5–8 (index ≥ 4) have strong IVs; gyms 1–4 have normal IVs.
 - **Abilities:** fixed for bosses, from `BOSS_ABILITY` (§13).
 - **Unique items:** reward items you already own are skipped.
+- **Healing item:** every trainer, gym leader and League member carries one healing item (§15).
 - The badge popup lists the locations the new badge unlocks.
 
 ### The Pokémon League (`ELITE_FOUR` and `championTeam`)
 
 | Battle | Team | Rewards | Gimmick |
 |---|---|---|---|
-| Lorelei (Ice) | Dewgong 54, Cloyster 53, Slowbro 54, Jynx 56, Lapras 56 | Icium Z | Mega Slowbro |
-| Bruno (Fighting) | Onix 53, Hitmonchan 55, Hitmonlee 55, Onix 56, Machamp 58 | Fightinium Z | Z-Move (Machamp) |
-| Agatha (Ghost) | Gengar 56, Golbat 56, Haunter 55, Arbok 58, Gengar 60 | Ghostium Z | Mega Gengar (the last Gengar) |
-| Lance (Dragon) | Gyarados 58, Dragonair 56, Dragonair 56, Aerodactyl 60, Dragonite 62 | Dragonium Z | Mega Gyarados (the lead) |
-| Champion Blue | Pidgeot 61, Alakazam 59, Rhydon 61, support 61, Snorlax 62, counter-starter 65 | | Tera (the starter) |
+| Lorelei (Ice) | Dewgong 52, Cloyster 51, Slowbro 52, Jynx 54, Lapras 54 | Icium Z | Mega Slowbro |
+| Bruno (Fighting) | Onix 51, Hitmonchan 53, Hitmonlee 53, Onix 54, Machamp 56 | Fightinium Z | Z-Move (Machamp) |
+| Agatha (Ghost) | Gengar 54, Golbat 54, Haunter 53, Arbok 56, Gengar 58 | Ghostium Z | Mega Gengar (the last Gengar) |
+| Lance (Dragon) | Gyarados 56, Dragonair 54, Dragonair 54, Aerodactyl 58, Dragonite 60 | Dragonium Z | Mega Gyarados (the lead) |
+| Champion Blue | Pidgeot 59, Alakazam 57, Rhydon 59, support 59, Snorlax 60, counter-starter 63 | | Tera (the starter) |
 
 - **Champion picks:** the counter-starter beats yours: Charizard if you chose Bulbasaur, Blastoise for Charmander, Venusaur for Squirtle. The support Pokémon is Gyarados, Exeggutor or Arcanine, in the same order.
 - **IVs:** League teams have normal IVs; their abilities are fixed from `BOSS_ABILITY`.
+- **Levels** were lowered by 2 when trainers got smarter (§15), to keep the League's attempts about the same.
 - **Reward money:** `maxLevel × 120` for the Elite Four and `× 200` for the Champion.
 - **Between battles:** the team is fully healed, and a loss ends the run.
 
@@ -326,12 +328,13 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   - `run`
 - **Turn order:**
   1. The player's non-move action (run, ball, item or switch) happens first.
-  2. Mega Evolution, Dynamax and Tera activate: the player first, then the foe.
-  3. Moves happen in order of priority, then speed (`speed()`, which includes abilities), with a random tiebreak.
-  4. Faint checks after each move.
-  5. End of turn, then faint checks again.
+  2. Then a trainer's switch or healing item (§15), which uses up its turn.
+  3. Mega Evolution, Dynamax and Tera activate: the player first, then the foe.
+  4. Moves happen in order of priority, then speed (`speed()`, which includes abilities), with a random tiebreak.
+  5. Faint checks after each move.
+  6. End of turn, then faint checks again.
 - **Faints:**
-  - An enemy that faints gives XP right away, and the next healthy enemy Pokémon comes in.
+  - An enemy that faints gives XP right away. A wild battle ends; a trainer sends in the teammate with the best matchup (§15).
   - If the player's Pokémon faints, the state becomes `forceSwitch`. If none are left, you lose.
 - **Running** (wild battles only):
   - Run Away always escapes.
@@ -710,19 +713,62 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 ## 15. Enemy AI (`chooseEnemyAction`)
 
 - **Wild Pokémon** pick a random usable move.
-- **Trainers** score each usable move and pick the best, with a random ×0.85–1.15 on every score.
-  - **Damaging moves:**
-    - Score = expected damage as a share of the target's HP × accuracy, +0.5 if it would KO.
-    - Multi-hit moves count as 3 hits (5 with Skill Link); `hits: 2` moves count as 2.
-  - **Moves the target's ability would block or absorb** score 0, with Mold Breaker taken into account.
-  - **Status moves:**
-    - 0.3 to inflict a status the target can get, while the target is above 40% HP.
-    - 0.25 to confuse a target that isn't already confused and doesn't have Own Tempo, above 40% HP.
-    - 0.25 for a self-boost below +2, while the user is above 60% HP.
-    - 0.1 to lower a foe stat that is above −2.
-    - Transform scores 1 and Splash 0.01.
-  - **Bosses** use their gimmick as soon as the chosen Pokémon is out. Z options get ×1.5 on their score.
-- **Trainers never switch or use items.**
+- **Trainers** (route trainers, challenges, gyms and the League all use the same AI) look at the situation every turn.
+
+### What a trainer knows (`foeView`)
+
+- **Always visible:** your Pokémon's species, types, level, HP bar, status and stat changes.
+- **Your moves:** only the ones that Pokémon has used in this battle (`battle.seen.moves`, by uid). For moves it hasn't shown, the trainer guesses one attack of each of its types. The guess uses the stronger of its base Attack and Sp. Atk, with power `40 + level` (kept between 50 and 90). While Dynamaxed, guesses are 120-power Max Moves.
+- **Your ability:** only once its banner has shown (`battle.seen.abilities`). Until then it's treated as having none.
+- **Your stats:** estimated with IV 15 in every stat and no held item.
+- **Threat:** the hardest expected hit your Pokémon can land on the trainer's active Pokémon (damage × accuracy, with a fixed 0.92 roll).
+
+### Order of decisions each turn
+
+1. **Finish you first.** If a move knocks your Pokémon out before it can move, use that move.
+2. **Heal** (the trainer's one item, `trainer.item`). Only when all of these hold:
+   - its Pokémon is at 1/3 HP or less;
+   - the item restores at least 20% of max HP, or a Full Restore cures a status;
+   - afterwards the Pokémon would survive your expected hit.
+   Using the item takes the trainer's turn, and the item is used up.
+3. **Switch** to the benched teammate with the best matchup, if it beats the current matchup by more than 0.1. Never on two turns in a row, while trapped (Shadow Tag, Arena Trap, Magnet Pull) or while Dynamaxed. The switch happens after your own switch or item and before any moves, so the new Pokémon takes your attack.
+4. **Otherwise use the best move** (below).
+
+- **Matchup** (`matchup`): best damage it deals (as a share of your HP, capped at 1) minus your threat to it (as a share of its HP, capped at 1). It gets +0.15 if it's faster, and +0.5 if it can knock you out first. A Pokémon switching in takes your hit before it acts, so it loses another half of that threat.
+- **Send-outs** (`pickSendOut`): when a trainer's Pokémon faints, the teammate with the best matchup against your active Pokémon comes out (not the next in party order).
+
+### Move scores (`scoreMove`)
+
+Every score gets a random ×0.85–1.15. Z options also get ×1.5.
+
+- **Turn order:**
+  - The trainer works out whether its move goes before your threatening move, from move priority, then Speed.
+  - If your next hit would knock its Pokémon out and it moves second, every move scores 0.01 (it won't get to use it).
+  - Status and set-up moves score 0.005 when it's about to faint.
+- **Damaging moves:**
+  - Score = expected damage as a share of your HP (capped at your remaining HP) × accuracy.
+  - +1.5 for a knockout before you can move (this is how priority moves like Quick Attack finish a faster foe), +0.5 for a knockout after.
+  - Multi-hit moves count as 3 hits (5 with Skill Link); `hits: 2` moves count as 2.
+- **Moves your shown ability would block or absorb** score 0, with Mold Breaker taken into account.
+- **Status moves:**
+  - 0.3 to inflict a status your Pokémon can get, while it is above 40% HP.
+  - 0.25 to confuse a Pokémon that isn't already confused and doesn't have Own Tempo, above 40% HP.
+  - 0.25 for a self-boost below +2, only if the user would survive two of your hits.
+  - 0.1 to lower one of your stats that is above −2.
+  - Status Z-Moves with a stat effect score 0.6. Transform scores 1, Splash 0.01 and Max Guard 0.05.
+- **Bosses** use their gimmick as soon as the chosen Pokémon is out, on a turn when they attack.
+
+### Trainer items (`trainerHealItem(rank, badges)`, `TRAINER_HEALS`)
+
+Every trainer carries one healing item, set from your badge count when the battle starts.
+
+| Trainer | 0–2 badges | 3–5 badges | 6–8 badges |
+|---|---|---|---|
+| Route trainers and challenges | Potion (20 HP) | Super Potion (60 HP) | Hyper Potion (200 HP) |
+| Gym leaders (gym index = badges) | Super Potion | Hyper Potion | Full Restore |
+| Elite Four and Champion | Full Restore | | |
+
+- **Full Restore** heals all HP and cures status and confusion. It's for trainers only and isn't sold in the Mart.
 
 ---
 
@@ -827,22 +873,23 @@ Scripts are plain classic `<script>` globals. They load in this order (index.htm
   - 1,500 random battles with no `undefined`/`NaN` text, and every battle finishes
   - gimmick battles
   - abilities and berries: unit checks, plus 600 random battles that must show at least 25 different ability banners
-- **`node tests/balance-sim.js [runs]`** simulates greedy playthroughs for each starter and prints wild battles, attempts and levels for each stage. The latest numbers (6 runs each, after abilities were added):
+  - trainer AI: set situations (switching to a counter, healing, Quick Attack to finish a faster foe, no set-up when about to faint, smart send-outs, ignoring moves it hasn't seen), and trainers must switch and heal in the random battles
+- **`node tests/balance-sim.js [runs]`** simulates greedy playthroughs for each starter and prints wild battles, attempts and levels for each stage. The latest numbers (12 runs each, after trainers got smarter):
 
-  | Stage | Avg team Lv | Top Lv |
-  |---|---|---|
-  | Brock | 9.6–12.7 | 10.8–14.3 |
-  | Misty | 16.0–17.8 | 17.8–19.7 |
-  | Lt. Surge | 20.8–22.8 | 24.5–27.2 |
-  | Erika | 24.3–26.3 | 26.5–30.7 |
-  | Koga | 31.2–31.9 | 38.2–38.7 |
-  | Sabrina | 36.4–37.3 | 42.0–43.7 |
-  | Blaine | 38.7–39.1 | 43.8–45.3 |
-  | Giovanni | 42.3–43.4 | 46.8–48.7 |
-  | League | 61.1–62.9 | 66.2–67.8 |
+  | Stage | Avg team Lv | Top Lv | Attempts |
+  |---|---|---|---|
+  | Brock | 10.1–13.6 | 10.9–15.2 | 2.7–6.8 |
+  | Misty | 16.9–18.0 | 18.6–19.3 | 3.5–5.3 |
+  | Lt. Surge | 20.3–22.0 | 23.5–24.0 | 1.5–2.8 |
+  | Erika | 23.8–25.2 | 26.0–27.1 | 1.2–1.8 |
+  | Koga | 30.3–31.2 | 37.0–37.8 | 3.5–4.8 |
+  | Sabrina | 36.6–37.5 | 42.2–43.0 | 7.3–9.8 |
+  | Blaine | 38.7–39.5 | 44.3–45.1 | 1.3–1.5 |
+  | Giovanni | 42.2–42.7 | 46.9–48.3 | 2.5–4.2 |
+  | League | 61.7–62.6 | 65.1–66.4 | 18.6–21.3 |
 
   - Every starter beats the League.
-  - Sabrina and the League take the most attempts: about 4.5–7.8 and 15–19.5 on average.
+  - Sabrina and the League take the most attempts. Before the smarter AI they took about 5.8–8.0 and 16–21.5 (6 runs).
 - **Balance target for a new region:** a run should reach the next gym with an average team level near the gym's middle levels and the top Pokémon near the leader's ace. No stage should get "stuck" (more than 60 attempts).
 
 ---

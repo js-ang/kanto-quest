@@ -322,7 +322,7 @@ const ACT = {
     startBattle({
       kind: 'trainer', enemy: buildTeam(c.team, true), bg: c.loc,
       trainer: { title, sprite: trainerSpriteUrl(c.cls), reward: Math.max(...c.team.map((x) => x[1])) * 60,
-        intro: `${title} wants to battle! They're holding a ${ITEMS[c.reward].name}.` },
+        intro: `${title} wants to battle! They're holding a ${ITEMS[c.reward].name}.`, item: trainerHealItem('route', S.badges) },
       async onEnd(result) {
         if (result !== 'win') return false;
         S.beaten[c.key] = 1;
@@ -345,7 +345,7 @@ const ACT = {
     const title = `${t.cls} ${t.name}`;
     startBattle({
       kind: 'trainer', enemy: buildTeam(t.team), bg: loc.id,
-      trainer: { title, sprite: trainerSpriteUrl(t.cls), reward: Math.floor(maxLv * 30 * (rematch ? 0.5 : 1)) },
+      trainer: { title, sprite: trainerSpriteUrl(t.cls), reward: Math.floor(maxLv * 30 * (rematch ? 0.5 : 1)), item: trainerHealItem('route', S.badges) },
       onEnd(result) { if (result === 'win') S.beaten[t.key] = 1; saveGame(); return false; },
     });
   },
@@ -357,7 +357,7 @@ const ACT = {
     const maxLv = Math.max(...g.team.map((x) => x[1]));
     startBattle({
       kind: 'trainer', enemy: bossTeam(g.team, g.gimmick, i >= 4), bg: 'gym',
-      trainer: { title: `Leader ${g.leader}`, sprite: trainerSpriteUrl(g.leader), reward: maxLv * 100, intro: `${g.city} Gym Leader ${g.leader} wants to battle!`, gimmick: g.gimmick },
+      trainer: { title: `Leader ${g.leader}`, sprite: trainerSpriteUrl(g.leader), reward: maxLv * 100, intro: `${g.city} Gym Leader ${g.leader} wants to battle!`, gimmick: g.gimmick, item: trainerHealItem('gym', i) },
       async onEnd(result) {
         if (result !== 'win') return false;
         S.badges = Math.max(S.badges, i + 1);
@@ -512,6 +512,7 @@ function leagueBattle(stage) {
     kind: 'trainer', enemy: bossTeam(foe.team, foe.gimmick, false), bg: 'league',
     trainer: {
       gimmick: foe.gimmick,
+      item: trainerHealItem('league'),
       title: isChamp ? 'Champion Blue' : `Elite Four ${foe.leader}`,
       sprite: trainerSpriteUrl(foe.leader),
       reward: maxLv * (isChamp ? 200 : 120),

@@ -5,7 +5,7 @@
 //   { t: 'send', side, mon }      a new Pokémon comes out
 //   { t: 'faint', side }          the active Pokémon faints
 //   { t: 'attack', side, move, mtype, mcat, big } / { t: 'hit', side, eff, crit, move, mtype, big }   animation cues
-//   { t: 'stat', side, up } / { t: 'statusfx', side, s } / { t: 'recall', side }
+//   { t: 'stat', side, up } / { t: 'statusfx', side, s } / { t: 'recall', side }   (trainers can recall too)
 //   { t: 'mega', side, form } / { t: 'dmax', side, on } / { t: 'tera', side, type } / { t: 'zpower', side }
 //   { t: 'field', weather, terrain } / { t: 'protect', side }
 //   { t: 'ability', side, who, name }   an ability activates (the UI shows a banner)
@@ -20,6 +20,22 @@
 // same, except during the other side's move when that side has Mold Breaker, which ignores defensive abilities.
 
 const PINCH_ABILITY = { overgrow: 'Grass', blaze: 'Fire', torrent: 'Water', swarm: 'Bug' };
+
+// The one healing item each trainer carries (trainer.item), used when its Pokémon is low on HP.
+const TRAINER_HEALS = {
+  potion:      { name: 'Potion', heal: 20 },
+  superpotion: { name: 'Super Potion', heal: 60 },
+  hyperpotion: { name: 'Hyper Potion', heal: 200 },
+  fullrestore: { name: 'Full Restore', heal: Infinity, cure: true },
+};
+// rank: 'route' (route trainers and challenges), 'gym' or 'league'. badges: the player's badges
+// (for a gym, the gym's index). Potion before 3 badges, Super Potion at 3-5, Hyper Potion at 6+;
+// gym leaders get one tier better, and the Elite Four and Champion a Full Restore.
+function trainerHealItem(rank, badges) {
+  if (rank === 'league') return 'fullrestore';
+  const tier = (badges >= 6 ? 2 : badges >= 3 ? 1 : 0) + (rank === 'gym' ? 1 : 0);
+  return ['potion', 'superpotion', 'hyperpotion', 'fullrestore'][tier];
+}
 
 class Battle {
   constructor({ kind, playerParty, enemyParty, trainer, bag, keys }) {
@@ -40,6 +56,10 @@ class Battle {
     this.participants = new Set([this.active('p').uid]);
     this.moldBreaking = null; // the side whose Mold Breaker move is being used
     this.events = [];
+    // What the trainer AI has seen of your Pokémon this battle: moves used and abilities shown.
+    this.seen = { moves: new Map(), abilities: new Set() };
+    this.trainerItem = (trainer && trainer.item) || null;
+    this.aiSwitched = false; // the trainer switched last turn (it won't switch twice in a row)
   }
 
   freshVol() {
@@ -85,6 +105,7 @@ class Battle {
     return this.moldBreaking && this.moldBreaking !== side && BREAKABLE.has(a) ? null : a;
   }
   showAbility(side, a = this.ab(side)) {
+    if (a && side === 'p' && this.active('p')) this.seen.abilities.add(this.active('p').uid);
     if (a) this.push({ t: 'ability', side, who: monName(this.active(side)), name: ABILITIES[a].name });
   }
 
@@ -430,15 +451,20 @@ class Battle {
       }
     }
 
+    // A trainer's switch or healing item, also before any moves.
+    const enemyMoves = !enemyAction.type;
+    if (enemyAction.type === 'switch') this.enemySwitch(enemyAction.idx);
+    else if (enemyAction.type === 'item') this.enemyItem();
+
     // Mega Evolution, Dynamax and Terastallization happen before anyone moves.
     const pG = action.type === 'move' ? action.gimmick : null;
     if (pG && pG !== 'z' && this.canGimmick('p', pG)) this.activate('p', pG);
-    if (enemyAction.gimmick && enemyAction.gimmick !== 'z' && this.canGimmick('e', enemyAction.gimmick)) this.activate('e', enemyAction.gimmick);
+    if (enemyMoves && enemyAction.gimmick && enemyAction.gimmick !== 'z' && this.canGimmick('e', enemyAction.gimmick)) this.activate('e', enemyAction.gimmick);
 
     // Moves, ordered by priority then speed.
     const queue = [];
     if (action.type === 'move') queue.push({ side: 'p', idx: action.idx, z: pG === 'z' });
-    queue.push({ side: 'e', idx: enemyAction.idx, z: enemyAction.gimmick === 'z' });
+    if (enemyMoves) queue.push({ side: 'e', idx: enemyAction.idx, z: enemyAction.gimmick === 'z' });
     const prio = (q) => this.moveFor(q.side, q.idx, q.z ? 'z' : null).prio || 0;
     queue.sort((a, b) => prio(b) - prio(a) || this.speed(b.side) - this.speed(a.side) || (RNG.next() < 0.5 ? -1 : 1));
     for (const q of queue) {
@@ -561,7 +587,7 @@ class Battle {
       this.msg(`${this.label('e')} fainted!`);
       this.push({ t: 'faint', side: 'e' });
       this.awardXp(e);
-      const next = this.sides.e.party.findIndex((m) => m.hp > 0);
+      const next = this.pickSendOut();
       if (next < 0) { this.end('win'); return true; }
       stop = true;
       this.switchIn('e', next);
@@ -871,6 +897,10 @@ class Battle {
     const lastResortFails = base.special === 'lastresort' && !move.z &&
       !this.movesOf(side).every((m) => m.id === base.id || vol.usedMoves.has(m.id));
     vol.usedMoves.add(base.id);
+    if (side === 'p') {
+      if (!this.seen.moves.has(mon.uid)) this.seen.moves.set(mon.uid, new Set());
+      this.seen.moves.get(mon.uid).add(base.id);
+    }
     if (move.special !== 'maxguard') vol.protectChain = 0;
 
     this.msg(`${this.label(side)} used ${move.name}!`);
@@ -1181,54 +1211,204 @@ class Battle {
   }
 
   // ----- Enemy AI -----
-  scoreMove(raw) {
+  // ----- Trainer AI -----
+  // Wild Pokémon pick a random move. Trainers judge the situation each turn from what they can
+  // see: your Pokémon's species, types, level, HP bar and stat changes, plus the moves and ability
+  // it has shown this battle. Moves it hasn't used yet are guessed from its types.
+
+  // Runs fn with your active Pokémon replaced by the trainer's estimate of it: average IVs, no
+  // held item, and its ability hidden until it has shown. eIdx puts that trainer Pokémon in.
+  foeView(fn) {
+    const sp = this.sides.p, real = this.active('p');
+    const saved = { party: sp.party, vol: sp.vol };
+    const ivs = {};
+    for (const k of STAT_KEYS) ivs[k] = 15;
+    const est = { ...real, ivs, item: null };
+    est.stats = calcStats(est);
+    est.hp = real.hp <= 0 ? 0 : Math.max(1, Math.round((real.hp / real.stats.hp) * est.stats.hp));
+    sp.party = sp.party.slice();
+    sp.party[sp.active] = est;
+    if (!this.seen.abilities.has(real.uid)) sp.vol = { ...sp.vol, ability: 'unknown' };
+    try { return fn(); } finally { sp.party = saved.party; sp.vol = saved.vol; }
+  }
+  // Runs fn as if the trainer's Pokémon at idx were out (fresh, with no stat changes).
+  withEnemy(idx, fn) {
+    const se = this.sides.e;
+    if (idx === se.active) return fn();
+    const saved = { active: se.active, vol: se.vol };
+    se.active = idx; se.vol = this.freshVol();
+    try { return fn(); } finally { se.active = saved.active; se.vol = saved.vol; }
+  }
+  // Damage of one use of a move, and its hit chance (0-1).
+  aiHit(atk, def, mv) {
+    if (mv.cat === 'X' || (this.targetsFoe(mv) && this.abilityBlocks(def, mv))) return { dmg: 0, acc: 1 };
+    let { dmg } = this.calcDamage(atk, def, mv, { roll: 0.92 });
+    if (mv.hits === 5) dmg *= this.ab(atk) === 'skilllink' ? 5 : 3;
+    else if (mv.hits === 2) dmg *= 2;
+    const acc = this.accuracy(atk, mv, def);
+    return { dmg, acc: (acc || 100) / 100 };
+  }
+  // The moves the trainer expects from your Pokémon: those it has used, plus a guessed attack
+  // of each of its types (its stronger attacking stat, power growing with level).
+  foeMoves() {
+    const mon = this.active('p'), v = this.sides.p.vol;
+    const ids = v.tf ? v.tf.moves.map((m) => m.id) : [...(this.seen.moves.get(mon.uid) || [])];
+    const list = ids.map((id) => MOVES[id]);
+    const base = mon._mega ? MEGA_FORMS[mon._mega].base : POKEMON[mon.id].base;
+    const pow = Math.max(50, Math.min(90, 40 + mon.level));
+    for (const type of this.types('p')) {
+      list.push({ id: 'guess', name: type, type, cat: base.atk >= base.spa ? 'P' : 'S', pow, acc: 100, prio: 0 });
+    }
+    return mon._dmax ? list.map((m) => (m.id === 'guess' ? { ...m, pow: 120, max: true } : this.maxMove(m))) : list;
+  }
+  // The hardest hit your Pokémon is expected to land on the trainer's active Pokémon.
+  foeThreat() {
+    let best = { dmg: 0, mv: null };
+    for (const mv of this.foeMoves()) {
+      const { dmg, acc } = this.aiHit('p', 'e', mv);
+      if (dmg * acc > best.dmg) best = { dmg: dmg * acc, mv };
+    }
+    return best;
+  }
+  // Does the trainer's move go before your expected move? Ties count as no.
+  movesFirst(mv, foeMv) {
+    const a = mv.prio || 0, b = (foeMv && foeMv.prio) || 0;
+    return a !== b ? a > b : this.speed('e') > this.speed('p');
+  }
+  // How good a move is right now. threat: foeThreat() for the trainer's active Pokémon.
+  scoreMove(raw, threat) {
     const me = this.active('e'), foe = this.active('p');
     const mv = this.abilityMove('e', raw);
     if (this.targetsFoe(mv) && this.abilityBlocks('p', mv)) return 0;
+    const first = this.movesFirst(mv, threat.mv);
+    const doomed = threat.dmg >= me.hp; // your next hit knocks it out
+    if (doomed && !first) return 0.01; // it would faint before this move happens
     if (mv.cat === 'X') {
       if (mv.special === 'maxguard') return 0.05;
+      if (mv.special === 'transform') return 1;
+      if (mv.special === 'splash') return 0.01;
+      if (doomed) return 0.005; // no time for status or set-up moves
       let score = 0;
       if (mv.status && this.canStatus('p', mv.status.s) && foe.hp > foe.stats.hp * 0.4) score = 0.3;
       if (mv.confuse && !this.sides.p.vol.confused && this.ab('p') !== 'owntempo' && foe.hp > foe.stats.hp * 0.4) score = Math.max(score, 0.25);
-      if (mv.stat && mv.stat.who === 'self' && me.hp > me.stats.hp * 0.6) {
+      // A boost only pays off if the Pokémon will live long enough to use it.
+      if (mv.stat && mv.stat.who === 'self' && threat.dmg * 2 < me.hp) {
         const k = Object.keys(mv.stat.ch)[0];
         if (this.sides.e.vol.stages[k] < 2) score = 0.25;
       }
       if (mv.stat && mv.stat.who === 'foe' && this.sides.p.vol.stages[Object.keys(mv.stat.ch)[0]] > -2) score = Math.max(score, 0.1);
       if (mv.zfx && mv.zfx.stat) score = 0.6;
-      if (mv.special === 'transform') score = 1;
-      if (mv.special === 'splash') score = 0.01;
       return score;
     }
-    let { dmg } = this.calcDamage('e', 'p', mv, { roll: 0.92 });
-    if (mv.hits === 5) dmg *= this.ab('e') === 'skilllink' ? 5 : 3;
-    else if (mv.hits === 2) dmg *= 2;
-    const acc = this.accuracy('e', mv, 'p');
-    let score = Math.min(dmg, foe.hp) / foe.hp * ((acc || 100) / 100);
-    if (dmg >= foe.hp) score += 0.5;
+    const { dmg, acc } = this.aiHit('e', 'p', mv);
+    let score = (Math.min(dmg, foe.hp) / foe.hp) * acc;
+    if (dmg >= foe.hp) score += first ? 1.5 : 0.5; // a knockout before you can hit back is best
     return score;
   }
+  // How well the trainer's active Pokémon does against yours: damage it deals (share of your HP)
+  // minus damage it takes (share of its own), plus bonuses for speed and a first-strike knockout.
+  // entering: it switches in now and takes a hit before it can act.
+  matchup(entering) {
+    const me = this.active('e'), foe = this.active('p');
+    const threat = this.foeThreat();
+    let off = 0, koFirst = false;
+    for (const i of this.usableMoves('e')) {
+      const mv = this.abilityMove('e', this.moveFor('e', i));
+      const { dmg, acc } = this.aiHit('e', 'p', mv);
+      off = Math.max(off, Math.min(1, (dmg * acc) / foe.hp));
+      if (dmg >= foe.hp && this.movesFirst(mv, threat.mv)) koFirst = true;
+    }
+    const taken = Math.min(1, threat.dmg / Math.max(1, me.hp));
+    let v = off - taken + (this.speed('e') > this.speed('p') ? 0.15 : 0) + (koFirst && !entering ? 0.5 : 0);
+    if (entering) v -= taken * 0.5;
+    return v;
+  }
+  // When a trainer's Pokémon faints: send out the teammate that does best against yours.
+  pickSendOut() {
+    const party = this.sides.e.party;
+    const alive = party.map((m, i) => i).filter((i) => party[i].hp > 0);
+    if (alive.length <= 1 || this.kind !== 'trainer' || this.active('p').hp <= 0) return alive.length ? alive[0] : -1;
+    this.moldBreaking = null;
+    return this.foeView(() => {
+      let best = alive[0], bestV = -Infinity;
+      for (const i of alive) {
+        const v = this.withEnemy(i, () => this.matchup(false));
+        if (v > bestV) { bestV = v; best = i; }
+      }
+      return best;
+    });
+  }
+  // Heal now? Only when HP is low, the item makes a real difference, and the Pokémon would
+  // survive your next hit afterwards.
+  wantsHeal(threat) {
+    const me = this.active('e'), item = TRAINER_HEALS[this.trainerItem];
+    if (!item || me.hp <= 0 || me.hp > me.stats.hp / 3) return false;
+    const gain = Math.min(me.stats.hp - me.hp, item.heal);
+    if (gain < me.stats.hp * 0.2 && !(item.cure && me.status)) return false;
+    return me.hp + gain > threat.dmg;
+  }
+  enemyItem() {
+    const item = TRAINER_HEALS[this.trainerItem], mon = this.active('e');
+    this.trainerItem = null;
+    this.msg(`${this.trainer ? this.trainer.title : 'The foe'} used a ${item.name}!`);
+    const before = mon.hp;
+    mon.hp = Math.min(mon.stats.hp, mon.hp + item.heal);
+    if (mon.hp > before) { this.hpEvent('e'); this.msg(`${this.label('e')} recovered ${mon.hp - before} HP!`); }
+    if (item.cure && (mon.status || this.sides.e.vol.confused)) {
+      mon.status = null; mon.slp = 0; this.sides.e.vol.confused = 0;
+      this.msg(`${this.label('e')} is cured of its status!`);
+    }
+    this.push({ t: 'refresh' });
+  }
+  enemySwitch(idx) {
+    this.msg(`${this.trainer ? this.trainer.title : 'The foe'} withdrew ${monName(this.active('e'))}!`);
+    this.switchOut('e');
+    this.push({ t: 'recall', side: 'e' });
+    this.switchIn('e', idx);
+  }
+
+  // The trainer's action this turn: a move ({ idx, gimmick }), { type: 'switch', idx } or
+  // { type: 'item' }. In order: a knockout it can land first, a healing item, a better teammate,
+  // then the best move.
   chooseEnemyAction() {
     const moves = this.movesOf('e');
     const usable = this.usableMoves('e');
-    if (!usable.length) return { idx: -1 };
-    if (this.kind === 'wild') return { idx: RNG.pick(usable) };
-    // Trainers: pick the move with the best expected value, with a little randomness.
-    // A boss uses its gimmick as soon as its chosen Pokémon is out.
+    if (this.kind === 'wild') return usable.length ? { idx: RNG.pick(usable) } : { idx: -1 };
     const g = this.trainer && this.trainer.gimmick;
     const gimmick = g && this.canGimmick('e', g.type) ? g.type : null;
-    let best = usable[0], bestScore = -1, bestZ = false;
+    const switched = this.aiSwitched;
+    this.aiSwitched = false;
     this.moldBreaking = this.ab('e') === 'moldbreaker' ? 'e' : null;
-    for (const i of usable) {
-      const options = [{ mv: this.moveFor('e', i, gimmick === 'dmax' ? 'dmax' : null), z: false }];
-      if (gimmick === 'z') { const zm = this.zMove('e', MOVES[moves[i].id]); if (zm) options.push({ mv: zm, z: true }); }
-      for (const o of options) {
-        const score = this.scoreMove(o.mv) * (0.85 + RNG.next() * 0.3) * (o.z ? 1.5 : 1);
-        if (score > bestScore) { bestScore = score; best = i; bestZ = o.z; }
-      }
-    }
-    this.moldBreaking = null;
-    if (gimmick === 'z') return { idx: best, gimmick: bestZ ? 'z' : null };
-    return { idx: best, gimmick };
+    try {
+      return this.foeView(() => {
+        const threat = this.foeThreat();
+        let best = usable.length ? usable[0] : -1, bestScore = -1, bestZ = false, koFirst = false;
+        for (const i of usable) {
+          const options = [{ mv: this.moveFor('e', i, gimmick === 'dmax' ? 'dmax' : null), z: false }];
+          if (gimmick === 'z') { const zm = this.zMove('e', MOVES[moves[i].id]); if (zm) options.push({ mv: zm, z: true }); }
+          for (const o of options) {
+            const raw = this.scoreMove(o.mv, threat);
+            if (raw >= 1.5) koFirst = true;
+            const score = raw * (0.85 + RNG.next() * 0.3) * (o.z ? 1.5 : 1);
+            if (score > bestScore) { bestScore = score; best = i; bestZ = o.z; }
+          }
+        }
+        const moveAction = { idx: best, gimmick: gimmick === 'z' ? (bestZ ? 'z' : null) : gimmick };
+        if (koFirst) return moveAction;
+        if (this.wantsHeal(threat)) return { type: 'item' };
+        const se = this.sides.e;
+        if (!switched && !this.trapped('e') && !this.active('e')._dmax) {
+          const now = this.matchup(false);
+          let pick = -1, pickV = now + 0.1; // switch whenever a teammate does better
+          se.party.forEach((m, i) => {
+            if (i === se.active || m.hp <= 0) return;
+            const v = this.withEnemy(i, () => this.matchup(true));
+            if (v > pickV) { pickV = v; pick = i; }
+          });
+          if (pick >= 0) { this.aiSwitched = true; return { type: 'switch', idx: pick }; }
+        }
+        return moveAction;
+      });
+    } finally { this.moldBreaking = null; }
   }
 }

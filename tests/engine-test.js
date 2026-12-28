@@ -48,14 +48,15 @@ const result = run(`(() => {
   }
 
   // 4. Random battles: no crashes, always terminate
-  let turns = 0, results = {};
+  let turns = 0, results = {}, aiBattles = 0, aiSwitches = 0, aiItems = 0;
   for (let i = 0; i < 1500; i++) {
     const rid = () => 1 + Math.floor(Math.random() * 151);
     const lv = 5 + Math.floor(Math.random() * 60);
     const party = [createPokemon(rid(), lv), createPokemon(rid(), lv), createPokemon(rid(), lv)];
     const enemy = [createPokemon(rid(), lv), createPokemon(rid(), lv)];
     const kind = i % 2 ? 'wild' : 'trainer';
-    const b = new Battle({ kind, playerParty: party, enemyParty: kind === 'wild' ? [enemy[0]] : enemy, trainer: { title: 'Tester' }, bag: { pokeball: 50, potion: 5 } });
+    const b = new Battle({ kind, playerParty: party, enemyParty: kind === 'wild' ? [enemy[0]] : enemy, trainer: { title: 'Tester', item: ['potion', 'superpotion', 'hyperpotion', 'fullrestore'][i % 4] }, bag: { pokeball: 50, potion: 5 } });
+    if (kind === 'trainer') aiBattles++;
     let n = 0;
     while (b.state !== 'over' && n < 400) {
       n++;
@@ -72,12 +73,15 @@ const result = run(`(() => {
         b.turn({ type: 'move', idx: usable.length ? usable[Math.floor(Math.random() * usable.length)] : -1 });
       }
       for (const e of b.events) if (e.t === 'msg' && /undefined|NaN/.test(e.text)) out.problems.push('bad text: ' + e.text);
+      for (const e of b.events) if (e.t === 'msg' && /withdrew/.test(e.text)) aiSwitches++; else if (e.t === 'msg' && /^Tester used a/.test(e.text)) aiItems++;
     }
     if (b.state !== 'over') out.problems.push('battle did not finish: ' + party.map(monName) + ' vs ' + enemy.map(monName));
     for (const m of [...party, ...enemy]) if (!(m.hp >= 0 && m.hp <= m.stats.hp) || Number.isNaN(m.hp)) out.problems.push('bad hp ' + monName(m) + ' ' + m.hp);
     turns += n; results[b.result] = (results[b.result] || 0) + 1;
   }
   out.avgTurns = (turns / 1500).toFixed(1);
+  out.aiInRandomBattles = aiSwitches + ' switches, ' + aiItems + ' items in ' + aiBattles + ' trainer battles';
+  if (!aiSwitches || !aiItems) out.problems.push('trainers never switched or used items in random battles');
   out.results = results;
 
   // 4b. Gimmicks: random battles where both sides can Mega Evolve, use Z-Moves, Dynamax or Terastallize.
@@ -359,6 +363,65 @@ const result = run(`(() => {
 
   // 7. Catch rates
   out.catchRates = [16, 25, 1, 143, 149, 150].map(id => POKEMON[id].name + ':' + POKEMON[id].catchRate + ' (' + rarityOf(POKEMON[id]) + ')');
+  // 8. Trainer AI: a few clear situations.
+  const aiBattle = (party, enemy, item = null) => new Battle({ kind: 'trainer', playerParty: party, enemyParty: enemy, trainer: { title: 'AI', item }, bag: {}, keys: {} });
+  const withMoves = (mon, ids) => { mon.moves = ids.map(id => ({ id, pp: MOVES[id].pp })); mon.ability = 0; return mon; };
+  const ai = {};
+  {
+    // Switch: Charmander facing a Squirtle that has shown Water Gun, with Bulbasaur on the bench.
+    const b = aiBattle([withMoves(createPokemon(7, 20), ['watergun', 'tackle'])], [withMoves(createPokemon(4, 20), ['ember', 'tackle']), withMoves(createPokemon(1, 20), ['vinewhip', 'tackle'])]);
+    b.seen.moves.set(b.active('p').uid, new Set(['watergun']));
+    const a = b.chooseEnemyAction(); ai.switchOut = JSON.stringify(a);
+    if (!(a.type === 'switch' && a.idx === 1)) out.problems.push('AI did not switch Charmander out to Bulbasaur vs Squirtle: ' + JSON.stringify(a));
+  }
+  {
+    // Heal: a trainer Pokémon at 25% HP with a Hyper Potion, facing a sturdy foe it can't knock out
+    // this turn and that hits weakly.
+    const foe = withMoves(createPokemon(11, 30), ['tackle']), me = withMoves(createPokemon(20, 30), ['tackle']);
+    me.hp = Math.floor(me.stats.hp * 0.25);
+    const b = aiBattle([foe], [me, withMoves(createPokemon(19, 30), ['tackle'])], 'hyperpotion');
+    const a = b.chooseEnemyAction(); ai.heal = JSON.stringify(a);
+    if (a.type !== 'item') out.problems.push('AI did not heal at 25% HP: ' + JSON.stringify(a));
+    b.turn({ type: 'move', idx: 0 });
+    if (!b.events.some(e => e.t === 'msg' && /AI used a Hyper Potion/.test(e.text)) || b.trainerItem) out.problems.push('AI heal did not happen or the item was not used up');
+  }
+  {
+    // Turn order: a slow Rattata can finish a faster, nearly fainted foe only with Quick Attack.
+    const foe = withMoves(createPokemon(101, 30), ['tackle']); foe.hp = 3;
+    const b = aiBattle([foe], [withMoves(createPokemon(19, 20), ['tackle', 'quickattack', 'tailwhip'])]);
+    const a = b.chooseEnemyAction(); ai.priority = JSON.stringify(a);
+    if (a.idx !== 1) out.problems.push('AI did not pick Quick Attack to finish a faster foe: ' + JSON.stringify(a));
+  }
+  {
+    // About to faint but faster: attack instead of a stat move that would never pay off.
+    const foe = withMoves(createPokemon(76, 50), ['rockslide']);
+    const me = withMoves(createPokemon(53, 40), ['swordsdance', 'tackle']); me.hp = 5;
+    const b = aiBattle([foe], [me]);
+    b.seen.moves.set(foe.uid, new Set(['rockslide']));
+    let setup = 0;
+    for (let k = 0; k < 20; k++) if (b.chooseEnemyAction().idx === 0) setup++;
+    ai.doomedSetup = setup + '/20';
+    if (setup) out.problems.push('AI used a stat move while about to faint: ' + setup + '/20');
+  }
+  {
+    // Send-out: when Geodude faints vs Squirtle, Oddish comes out instead of the next in line (Charmander).
+    const foe = withMoves(createPokemon(7, 25), ['watergun']);
+    const b = aiBattle([foe], [withMoves(createPokemon(74, 20), ['tackle']), withMoves(createPokemon(4, 20), ['ember']), withMoves(createPokemon(43, 20), ['megadrain'])]);
+    b.seen.moves.set(foe.uid, new Set(['watergun']));
+    b.active('e').hp = 0;
+    b.events = []; b.checkFaints();
+    ai.sendOut = monName(b.active('e'));
+    if (b.active('e').id !== 43) out.problems.push('AI sent out ' + monName(b.active('e')) + ' instead of Oddish vs Squirtle');
+  }
+  {
+    // Hidden moves: a Pikachu that hasn't used a move is only expected to have Electric attacks,
+    // so a Ground-type trainer Pokémon stays in.
+    const foe = withMoves(createPokemon(25, 30), ['surf', 'thunderbolt']);
+    const b = aiBattle([foe], [withMoves(createPokemon(50, 30), ['dig', 'tackle']), withMoves(createPokemon(60, 30), ['watergun'])]);
+    const a = b.chooseEnemyAction(); ai.hiddenMoves = JSON.stringify(a);
+    if (a.type === 'switch') out.problems.push('AI reacted to a move it has not seen: ' + JSON.stringify(a));
+  }
+  out.ai = ai;
   out.trainers = locationTrainers(LOCATIONS[0]).map(t => t.cls + ' ' + t.name + ' ' + JSON.stringify(t.team));
   return out;
 })()`);
