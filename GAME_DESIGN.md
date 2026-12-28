@@ -59,7 +59,7 @@ Contents:
   - 520 or more: Very Rare
   - Legendaries are always labelled Legendary.
 - **Abilities and gender:** `SPECIES_ABILITIES[id] = [[regular1, regular2?], hidden|null, femaleEighths]`. The last value is the female share in eighths, or −1 for genderless (see §13).
-- **Sprites:** FireRed/LeafGreen sprites from PokeAPI (`versions/generation-iii/firered-leafgreen/`). Mega forms use the PokeAPI form-id sprites.
+- **Sprites:** the hub, Party and Pokédex use the FireRed/LeafGreen sprites from PokeAPI (`versions/generation-iii/firered-leafgreen/`). Battles use the animated Black/White sprites (§17).
 
 ---
 
@@ -750,17 +750,25 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 
 ## 17. Battle presentation (`js/ui/battle-ui.js`, `backdrops.js`, `css/style.css`)
 
-- **Look:** a FireRed-style scene with SVG backdrops and platforms for each biome (grass, forest, cave, water, night, gym, league).
+- **Look:** a Black 2-style layout on FireRed-style SVG backdrops and platforms for each biome (grass, forest, cave, water, night, gym, league).
   - Platforms slide in at the start.
   - Trainer battles show the trainer sprite.
   - Pokémon come out of Poké Balls, and text is typed out like a typewriter.
-- **Sprites** stand on their platforms.
-  - **Hovering and flying species** (`FLOATING_IDS`) float with a gentle bob and a shadow:
-    - Hoverers: 12, 15, 41, 42, 49, 81, 82, 92, 93, 109, 110 and 151.
-    - Flyers: 16, 17, 18, 21, 22, 83, 142, 144, 145, 146 and 149.
-  - The enemy platform sits low enough that tall flyers fit.
-- **Gimmick visuals:** Mega sprites are drawn 1.5× wider (96px frames). Dynamax scales the sprite up, to at most 1.4× for the player's side.
-- **Move effects** are based on the move's type. There are also stat-change, status, catch-shake, Mega, Dynamax, Tera and Z-Power effects.
+- **Battle sprites** are the animated Black/White GIFs from PokeAPI (`versions/generation-v/black-white/animated/`, `back/` for your side). All 151 Pokémon and all 15 Mega forms have front and back GIFs; Megas use their PokeAPI form id. The hub, Party and Pokédex keep the FireRed/LeafGreen sprites.
+  - **Size:** each GIF is cropped tight around the Pokémon, so it is drawn at a fixed size per pixel: `--fpx` for the foe and `--bpx` for your back sprite, set on `.arena`. Desktop uses .23cqw and .36cqw; phones (≤ 720px, a taller scene) use .27cqw and .46cqw.
+  - **The foe** stands with the GIF's bottom on the middle of its platform. Its sprite is clipped at the platform when it faints.
+  - **Your Pokémon** is drawn about twice as big in the bottom-left. Its cut-off bottom hangs `BACK_SINK` (10% of its height) below the bottom edge of the scene, and your platform is mostly off-screen, like in Black 2. A sprite so tall it would reach the foe's HP box (like Fearow) sinks further instead of shrinking.
+- **Hovering and flying species** (`FLOATING_IDS`):
+  - Hoverers: 12, 15, 41, 42, 49, 81, 82, 92, 93, 109, 110 and 151.
+  - Flyers: 16, 17, 18, 21, 22, 83, 142, 144, 145, 146 and 149.
+  - A floating foe rises up to 15% of its height, with a gentle bob and a shadow. It rises less if its head would leave the top of the screen.
+  - Your floating Pokémon bobs gently in place with no shadow, so the cut edge never shows.
+- **HP boxes:** slanted glass panels with a soft glow in the Pokémon's type color (`--ty`, its first type or its Tera type). The level sits in a type-colored tag. The HP bar is glossy and pulses when HP is low. The boxes slide in from the screen edge when a Pokémon comes out.
+- **Poké Balls** are 16×16 pixel art (`BALL_PIXELS`, `BALL_LOOK`, `ballSvg`): Poké, Great, Ultra and Master Ball. The thrown ball matches the ball used. The same drawing is used for the trainer's party row and the "caught before" icon.
+  - **Throws:** the ball flies in an arc while spinning.
+  - **Catching:** the ball hits the Pokémon, then always drops onto the middle of the enemy platform (`platformSpot`), the same spot for every Pokémon. It wobbles there, and stars burst out when the catch clicks.
+- **Gimmick visuals:** Dynamax scales the sprite up, to at most 1.8× for the foe and 1.25× for your (already big) Pokémon.
+- **Move effects** are based on the move's type. There are also stat-change, status, catch, Mega, Dynamax, Tera and Z-Power effects. Effects aim at the visible part of a sprite.
 - **Ability banners** slide out on the side of the Pokémon whose ability triggered.
 - **Field chip:** shows the current weather and terrain.
 - **Fight menu:**
@@ -796,7 +804,7 @@ Scripts are plain classic `<script>` globals. They load in this order (index.htm
 | `js/engine/battle.js` | `class Battle`: the whole battle engine (§9–15) |
 | `js/ui/common.js` | the save state `S`, save/load and migration, `ownsItem`/`giveItem`, `pickupPool`, HTML helpers, modals, the learn-move and evolution flows |
 | `js/ui/backdrops.js` | `BACKDROPS`, `PLATFORMS` (SVG for each biome) |
-| `js/ui/battle-ui.js` | `BATTLE_BG`, `startBattle`, event playback (`play`), animations, `FLOATING_IDS`, the controls, `finishBattle` (catching, money, Pickup, evolution) |
+| `js/ui/battle-ui.js` | `BATTLE_BG`, `startBattle`, battle sprites (`battleSpriteUrl`, `fitSprite`, `FLOATING_IDS`), the pixel balls (`ballSvg`) and catch animation, event playback (`play`), animations, the controls, `finishBattle` (catching, money, Pickup, evolution) |
 | `js/ui/screens.js` | title, starter and hub tabs, `ACT` (every hub action: explore, trainer, gym, league, challenge, give, use item, buy…), `bossTeam`, `leagueBattle` |
 | `css/style.css` | all styling, including the battle scene, banners and gimmick effects |
 | `tests/engine-test.js` | the data and engine test |
@@ -858,7 +866,7 @@ Go through this list every time a region is added. **Ask the user about every op
 - [ ] **Mega forms:** if the region adds any, add a `MEGA_FORMS` entry (base stats, types, PokeAPI form id), a `MEGA_ABILITY` entry, the stone's name in the `ITEMS` name map, and a source for the stone.
 - [ ] **Z-Crystals:** add any new exclusive Z-Crystals to `Z_EXCLUSIVE` and make sure their base move is in the species' learnset.
 - [ ] **Sprites:**
-  - Check that the FireRed/LeafGreen sprite path has the new ids; if not, pick a sprite set and ask the user.
+  - Check that both sprite sets have the new ids: the FireRed/LeafGreen path (hub) and the animated Black/White path, front and back (battles), including any new Mega forms. If one is missing, ask the user which sprites to use.
   - Add hovering and flying species to `FLOATING_IDS`.
 
 ### World
@@ -915,4 +923,4 @@ Go through this list every time a region is added. **Ask the user about every op
 - What level range (a fresh start at Lv 5, or post-Kanto levels)?
 - Which gimmicks, and where are they unlocked in the new region?
 - Any new mechanics needed by that generation's abilities or moves (e.g. new weather, new statuses, double battles)?
-- Sprite style for Pokémon that don't have FireRed/LeafGreen sprites.
+- Sprite style for Pokémon that don't have FireRed/LeafGreen or animated Black/White sprites.

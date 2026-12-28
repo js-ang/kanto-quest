@@ -20,7 +20,7 @@ Or open `index.html` in a browser. You need an internet connection, because spri
 - Abilities: all 119 abilities of the Kanto Pokémon and their Mega forms, from the latest games, with hidden abilities in 1 of 50 wild Pokémon. Some abilities also work outside battle (Pickup, Static, Intimidate and more). The Ability Capsule and Ability Patch change them
 - Genders, 32 held berries, confusion, infatuation, multi-hit moves and Disable
 - Weather (sun, rain, sandstorm, hail) and terrains (Electric, Grassy, Psychic, Misty), set by Max Moves and Z-Moves
-- FireRed-style battle scenes: Gen 3 sprites, drawn backdrops for each area, trainer intros, Poké Ball send-outs and catches, and type-based move effects
+- Black 2-style battles: animated Black/White sprites (Mega forms included), your Pokémon drawn big in the bottom-left, glass HP boxes, pixel-art Poké, Great, Ultra and Master Balls, drawn backdrops for each area, trainer intros, send-outs and catches, and type-based move effects
 
 ## Code layout
 - `js/data/`: type chart, Pokémon, moves and learnset generator, gimmicks (Mega forms, Z-Moves, Max Moves, weather, terrain), abilities and genders, world data (locations, gyms, challenges, items)

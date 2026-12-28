@@ -75,73 +75,65 @@ function renderBattle() {
   if (wildMon) setSprite($id('spr-e'), wildMon.id, false);
 }
 
-// ---------- Sprite fitting ----------
-// Gen 3 sprites sit in a 64x64 frame with a different amount of empty space
-// around each Pokémon. Measure the visible pixels once per sprite and shift
-// the image so the Pokémon's feet land on the platform and it is centred.
-const spriteFit = new Map();
-function measureSprite(img) {
-  const w = img.naturalWidth, h = img.naturalHeight;
-  if (!w || !h) return null;
-  try {
-    const c = document.createElement('canvas');
-    c.width = w; c.height = h;
-    const ctx = c.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(img, 0, 0);
-    const d = ctx.getImageData(0, 0, w, h).data;
-    let minX = w, maxX = -1, minY = h, maxY = -1;
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      if (d[(y * w + x) * 4 + 3] > 24) {
-        if (x < minX) minX = x; if (x > maxX) maxX = x;
-        if (y < minY) minY = y; if (y > maxY) maxY = y;
-      }
-    }
-    if (maxY < 0) return null;
-    return { dx: (w / 2 - (minX + maxX + 1) / 2) / w, dy: (h - 1 - maxY) / h, top: minY / h };
-  } catch (err) { return null; } // canvas tainted (no CORS): leave the sprite as is
-}
-function applyFit(img, fit) {
-  img.style.setProperty('--fit-x', ((fit ? fit.dx : 0) * 100).toFixed(2) + '%');
-  img.style.setProperty('--fit-y', ((fit ? fit.dy : 0) * 100).toFixed(2) + '%');
-  img.style.setProperty('--lift', (floatLift(img, fit) * 100).toFixed(2) + '%');
-}
-// How far a floating Pokémon rises, as a share of its sprite's height. A
-// Pokémon too tall to rise fully rises only as far as the top of the screen
-// allows, so its head and wings are never cut off.
+// ---------- Sprites ----------
+// Battles use the animated Black/White sprites (Mega forms included). Each GIF is cropped
+// tight around the Pokémon, so it is drawn at a fixed size per pixel (--fpx for the foe,
+// --bpx for your Pokémon's back sprite, set on .arena) with its bottom on the platform.
+// Your Pokémon is drawn big, like in Black 2, and its cut-off bottom runs past the bottom
+// edge of the scene.
+const BW_SPRITES = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/';
+function battleSpriteUrl(id, back, form = null) { return `${BW_SPRITES}${back ? 'back/' : ''}${form || id}.gif`; }
+
+// How far a floating foe rises, as a share of its sprite's height. One too tall to rise
+// fully rises only as far as the top of the screen allows, so it is never cut off.
 const FLOAT_LIFT = 0.15, FLOAT_BOB = 0.03, TOP_GAP = 0.02;
-function floatLift(img, fit) {
+// How much of your Pokémon's back sprite hangs below the bottom of the scene (more for a
+// sprite so tall it would reach the foe's HP box).
+const BACK_SINK = 0.1;
+function floatLift(img) {
   const pad = img.closest('.pad'), wrap = img.closest('.spr-wrap'), arena = $id('arena');
-  if (!fit || !pad || !pad.classList.contains('floating') || !wrap || !arena) return 0;
+  if (!pad || !pad.classList.contains('floating') || pad.classList.contains('player') || !wrap || !arena) return 0;
   const h = img.offsetHeight;
   if (!h) return FLOAT_LIFT;
   const w = wrap.getBoundingClientRect();
-  const visH = (1 - fit.dy - fit.top) * h;      // height of the Pokémon itself (feet sit on the wrap's bottom)
-  const spare = (w.bottom - arena.getBoundingClientRect().top - FLOAT_BOB * w.height - visH) / h - TOP_GAP;
+  const spare = (w.bottom - arena.getBoundingClientRect().top - FLOAT_BOB * w.height - h) / h - TOP_GAP;
   return Math.max(0, Math.min(FLOAT_LIFT, spare));
 }
 function fitSprite(img) {
-  const key = img.currentSrc || img.src;
-  if (!spriteFit.has(key)) spriteFit.set(key, measureSprite(img));
-  applyFit(img, spriteFit.get(key));
+  if (!img.naturalWidth) return;
+  img.style.setProperty('--nw', img.naturalWidth);
+  if (img.closest('.pad.player')) {
+    const arena = $id('arena'), wrap = img.closest('.spr-wrap');
+    if (!arena || !wrap) return;
+    const h = img.offsetHeight, wb = wrap.getBoundingClientRect().bottom;
+    let sink = arena.getBoundingClientRect().bottom - wb + BACK_SINK * h;
+    // A very tall sprite (like Fearow's wings) sinks further so it stays below the foe's HP box.
+    const foeBox = $id('info-e');
+    if (foeBox) {
+      const bob = img.closest('.pad').classList.contains('floating') ? FLOAT_BOB * h : 0;
+      sink = Math.max(sink, foeBox.getBoundingClientRect().bottom - wb + h + bob);
+    }
+    img.style.setProperty('--sink', sink.toFixed(1) + 'px');
+  } else {
+    img.style.setProperty('--lift', (floatLift(img) * 100).toFixed(2) + '%');
+  }
 }
 // Layout proportions change at the phone breakpoint, so fit again on resize.
 window.addEventListener('resize', () => {
   for (const img of document.querySelectorAll('.bsprite')) if (img.complete && img.naturalWidth) fitSprite(img);
 });
-// Pokémon that hover or fly: they float above the platform with a gentle bob
-// and cast a shadow on it.
+// Pokémon that hover or fly. A foe floats above its platform with a gentle bob and casts
+// a shadow; your own bobs gently in place.
 const FLOATING_IDS = new Set([
   12, 15, 41, 42, 49, 81, 82, 92, 93, 109, 110, 151, // hoverers
   16, 17, 18, 21, 22, 83, 142, 144, 145, 146, 149,    // flyers
 ]);
-// form: a Mega form's PokeAPI id. Those sprites use the newer 96x96 frame, so they're drawn 1.5x wider.
+// form: a Mega form's PokeAPI id.
 function setSprite(img, id, back, form = null) {
-  const url = form ? megaSpriteUrl(form, back) : spriteUrl(id, back);
   const pad = img.closest('.pad');
-  img.classList.toggle('hires', !!form);
   if (pad) pad.classList.toggle('floating', FLOATING_IDS.has(id));
-  if (spriteFit.has(url)) applyFit(img, spriteFit.get(url));
-  img.src = url;
+  img.src = battleSpriteUrl(id, back, form);
+  if (img.complete) fitSprite(img);
 }
 
 // ---------- Text ----------
@@ -188,7 +180,8 @@ function updateInfo(side) {
   const name = v.tfId ? POKEMON[v.tfId].name : monName(mon);
   const types = mon._tera ? teraBadge(mon._tera) : typeBadges(v.tfId ? POKEMON[v.tfId].types : live ? b.baseTypes(side) : POKEMON[mon.id].types);
   const dmax = mon._dmax ? '<span class="dmax-chip">DYNAMAX</span>' : '';
-  const caught = side === 'e' && ui.battle.opts.kind === 'wild' && S.dex.caught[mon.id] ? '<span class="caught-icon" title="Caught before"></span>' : '';
+  const caught = side === 'e' && ui.battle.opts.kind === 'wild' && S.dex.caught[mon.id] ? `<span class="caught-icon" title="Caught before">${ballSvg()}</span>` : '';
+  el.style.setProperty('--ty', TYPE_COLORS[mon._tera || (v.tfId ? POKEMON[v.tfId].types : live ? b.baseTypes(side) : POKEMON[mon.id].types)[0]]);
   el.innerHTML = `
     <div class="ib-name"><span>${name}${v.tfId ? '' : genderSign(mon)}</span>${caught}<span class="ib-lv">Lv${mon.level}</span></div>
     <div class="ib-sub">${types} ${dmax} ${statusChip(mon.status)}</div>
@@ -235,7 +228,7 @@ function animateHp(side, to) {
 function updateEnemyBalls() {
   const el = $id('balls-e');
   if (!el) return;
-  el.innerHTML = ui.battle.b.sides.e.party.map((m) => `<span class="pball ${m.hp > 0 ? '' : 'out'}"></span>`).join('');
+  el.innerHTML = ui.battle.b.sides.e.party.map((m) => `<span class="pball ${m.hp > 0 ? '' : 'out'}">${ballSvg()}</span>`).join('');
 }
 
 // ---------- Animations ----------
@@ -245,11 +238,18 @@ function restartClass(el, cls, ms) {
   if (ms) setTimeout(() => el.classList.remove(cls), ms);
 }
 
-// Center of a side's Pokémon, as % of the arena.
+// Center of the visible part of a side's Pokémon, as % of the arena.
 function spriteCenter(side) {
   const arena = $id('arena'), img = $id('spr-' + side);
   const a = arena.getBoundingClientRect(), r = img.getBoundingClientRect();
-  return { x: ((r.left + r.width / 2 - a.left) / a.width) * 100, y: ((r.top + r.height * 0.55 - a.top) / a.height) * 100 };
+  const top = Math.max(r.top, a.top), bottom = Math.max(top, Math.min(r.bottom, a.bottom));
+  return { x: ((r.left + r.width / 2 - a.left) / a.width) * 100, y: ((top + (bottom - top) * 0.55 - a.top) / a.height) * 100 };
+}
+// The middle of a side's platform, as % of the arena: where Poké Balls land, the same spot for every Pokémon.
+function platformSpot(side) {
+  const arena = $id('arena'), wrap = $id('pad-' + side).querySelector('.spr-wrap');
+  const a = arena.getBoundingClientRect(), w = wrap.getBoundingClientRect();
+  return { x: ((w.left + w.width / 2 - a.left) / a.width) * 100, y: ((w.bottom - a.top) / a.height) * 100 };
 }
 
 const FX_STYLE = {
@@ -293,60 +293,128 @@ function statFx(side, up) {
   setTimeout(() => box.remove(), 1000);
 }
 
-async function throwBall(side) {
-  const layer = $id('fx');
-  const target = spriteCenter(side);
+// ---------- Poké Balls ----------
+// Pixel-art balls on a 16x16 grid. K outline, R/D/L the top's main, shadow and shine colors,
+// W/w/g the white half and its shading, C/c the button. Each ball adds its own markings on top.
+const BALL_PIXELS = [
+  '....KKKKKKKK....',
+  '..KKLLRRRRRRKK..',
+  '.KLLLRRRRRRRRDK.',
+  '.KLLRRRRRRRRRDK.',
+  'KLLRRRRRRRRRRRDK',
+  'KLRRRRRRRRRRRRDK',
+  'KRRRRRKKKKRRRRDK',
+  'KKKKKKcCCcKKKKKK',
+  'KKKKKKcCCcKKKKKK',
+  'KWWWWWKKKKWWWWgK',
+  'KWWWWWWWWWWWWWgK',
+  'KwWWWWWWWWWWWWgK',
+  '.KwWWWWWWWWWWgK.',
+  '.KgwwWWWWWWwggK.',
+  '..KKggwwwwggKK..',
+  '....KKKKKKKK....',
+];
+const BALL_BASE = { K: '#202020', W: '#f8f8f8', w: '#d8d8dc', g: '#a0a0a8', C: '#ffffff', c: '#c4c4cc' };
+const BALL_LOOK = {
+  pokeball:   { R: '#e83030', D: '#a81818', L: '#ff8a70' },
+  greatball:  { R: '#3070e0', D: '#1a3f98', L: '#86b4ff',
+    marks: [['#e83030', [[2, 4], [2, 5], [3, 3], [3, 4], [4, 2], [4, 3], [5, 2], [2, 11], [2, 10], [3, 12], [3, 11], [4, 13], [4, 12], [5, 13]]]] },
+  ultraball:  { R: '#383838', D: '#181818', L: '#6a6a6a',
+    marks: [['#f8d038', [1, 2, 3, 4, 5, 6].flatMap((r) => [[r, 4], [r, 5], [r, 10], [r, 11]])]] },
+  masterball: { R: '#8838c8', D: '#58188c', L: '#c890f0',
+    marks: [['#f068b0', [[3, 2], [3, 3], [4, 2], [4, 3], [3, 12], [3, 13], [4, 12], [4, 13]]],
+            ['#ffffff', [[2, 6], [2, 9], [3, 6], [3, 7], [3, 8], [3, 9], [4, 6], [4, 9], [5, 6], [5, 9]]]] },
+};
+const _ballSvgCache = {};
+function ballSvg(kind = 'pokeball') {
+  if (!BALL_LOOK[kind]) kind = 'pokeball';
+  if (_ballSvgCache[kind]) return _ballSvgCache[kind];
+  const look = BALL_LOOK[kind], colors = { ...BALL_BASE, ...look };
+  const grid = BALL_PIXELS.map((row) => row.split('').map((ch) => (ch === '.' ? null : colors[ch])));
+  for (const [color, cells] of look.marks || []) {
+    for (const [r, c] of cells) if ('RDL'.includes(BALL_PIXELS[r][c])) grid[r][c] = color;
+  }
+  let rects = '';
+  grid.forEach((row, y) => { // one rect per run of same-colored pixels
+    for (let x = 0; x < 16;) {
+      const col = row[x];
+      let n = 1;
+      while (x + n < 16 && row[x + n] === col) n++;
+      if (col) rects += `<rect x="${x}" y="${y}" width="${n}" height="1" fill="${col}"/>`;
+      x += n;
+    }
+  });
+  return (_ballSvgCache[kind] = `<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`);
+}
+// A ball that flies in an arc from (sx, sy) to (tx, ty), spinning, in % of the arena.
+function flyBall(kind, from, to, ms, spin) {
   const ball = document.createElement('div');
-  ball.className = `ball-throw from-${side}`;
-  ball.style.setProperty('--tx', target.x + '%');
-  ball.style.setProperty('--ty', (target.y + 6) + '%');
-  layer.appendChild(ball);
-  await sleep(480);
-  ball.remove();
+  ball.className = 'ball-throw fly';
+  ball.innerHTML = ballSvg(kind);
+  const peak = Math.min(from.y, to.y) - 22;
+  for (const [k, v] of Object.entries({ sx: from.x, sy: from.y, tx: to.x, ty: to.y, py: peak })) ball.style.setProperty('--' + k, v + '%');
+  ball.style.setProperty('--dur', ms + 'ms');
+  ball.style.setProperty('--spin', spin + 'deg');
+  $id('fx').appendChild(ball);
+  return ball;
+}
+function ballPop(x, y) {
   const pop = document.createElement('div');
   pop.className = 'ball-pop';
-  pop.style.left = target.x + '%';
-  pop.style.top = (target.y + 6) + '%';
-  layer.appendChild(pop);
+  pop.style.left = x + '%';
+  pop.style.top = y + '%';
+  $id('fx').appendChild(pop);
   setTimeout(() => pop.remove(), 500);
 }
 
-// Ball flies at the wild Pokémon, pulls it in, wobbles, then holds or bursts open.
-async function catchAnim(caught, shakes) {
-  const layer = $id('fx');
+// Send-out: the ball flies to the platform and bursts open.
+async function throwBall(side) {
+  const spot = platformSpot(side);
+  const to = side === 'p' ? { x: spot.x, y: Math.min(spot.y - 12, 78) } : { x: spot.x, y: spot.y - 8 };
+  const from = side === 'p' ? { x: -4, y: 74 } : { x: 104, y: 16 };
+  const ball = flyBall('pokeball', from, to, 480, side === 'p' ? 720 : -720);
+  await sleep(480);
+  ball.remove();
+  ballPop(to.x, to.y);
+}
+
+// Catching: the ball flies at the wild Pokémon, pulls it in, drops onto the middle of the platform
+// (the same spot for every Pokémon), wobbles, then clicks shut with stars or bursts open.
+async function catchAnim(caught, shakes, kind = 'pokeball') {
   const img = $id('spr-e');
-  const target = spriteCenter('e');
-  const ball = document.createElement('div');
-  ball.className = 'ball-throw catch-throw';
-  ball.style.setProperty('--tx', target.x + '%');
-  ball.style.setProperty('--ty', target.y + '%');
-  layer.appendChild(ball);
-  await sleep(500);
-  ball.classList.remove('catch-throw');
+  const target = spriteCenter('e'), spot = platformSpot('e');
+  const ball = flyBall(kind, { x: 8, y: 86 }, target, 520, 900);
+  await sleep(520);
+  ball.classList.remove('fly');
   ball.style.left = target.x + '%';
   ball.style.top = target.y + '%';
   restartClass(img, 'recall');
   await sleep(450);
   img.classList.add('gone');
+  const rest = spot.y - (ball.offsetHeight / 2 / $id('arena').offsetHeight) * 100;
+  ball.style.left = spot.x + '%';
+  ball.style.setProperty('--ry', rest + '%');
   ball.classList.add('drop');
-  await sleep(380);
+  await sleep(420);
   for (let i = 0; i < shakes; i++) { restartClass(ball, 'wobble'); await sleep(650); }
   if (caught) {
     ball.classList.add('caught');
-    await sleep(500);
+    const stars = document.createElement('div');
+    stars.className = 'catch-stars';
+    stars.style.left = spot.x + '%';
+    stars.style.top = rest + '%';
+    stars.innerHTML = [-1, 0, 1].map((i) => `<i style="--sx:${i * 5}cqw;--sy:${i === 0 ? -6 : -3.5}cqw;animation-delay:${(i + 1) * 60}ms">★</i>`).join('');
+    $id('fx').appendChild(stars);
+    setTimeout(() => stars.remove(), 1000);
+    await sleep(700);
+    setTimeout(() => ball.remove(), 3000);
   } else {
     ball.remove();
-    const pop = document.createElement('div');
-    pop.className = 'ball-pop';
-    pop.style.left = target.x + '%';
-    pop.style.top = (target.y + 14) + '%';
-    layer.appendChild(pop);
-    setTimeout(() => pop.remove(), 500);
+    ballPop(spot.x, rest);
     img.classList.remove('recall', 'gone');
     restartClass(img, 'appear', 450);
     await sleep(420);
   }
-  if (caught) setTimeout(() => ball.remove(), 3000);
 }
 
 async function sendOut(e) {
@@ -382,16 +450,15 @@ function syncPad(side, mon) {
   if (mon._tera) pad.style.setProperty('--tc', TYPE_COLORS[mon._tera]);
   pad.classList.remove('dmax');
 }
-// How much a Dynamaxed Pokémon grows: up to 1.8x for the foe (1.4x for yours, which is drawn bigger),
+// How much a Dynamaxed Pokémon grows: up to 1.8x for the foe (1.25x for yours, which is drawn bigger),
 // less if its head would leave the top of the screen.
 function dmaxScale(side) {
   const img = $id('spr-' + side), wrap = img.closest('.spr-wrap'), arena = $id('arena');
-  const fit = spriteFit.get(img.currentSrc || img.src);
   const h = img.offsetHeight;
-  if (!fit || !h) return 1.6;
-  const visH = (1 - fit.dy - fit.top) * h;
-  const room = (wrap.getBoundingClientRect().bottom - arena.getBoundingClientRect().top - h * 0.04) / visH;
-  return Math.max(1.2, Math.min(side === 'p' ? 1.4 : 1.8, room));
+  if (!h) return 1.6;
+  if (side === 'p') return 1.25; // yours is already drawn big
+  const room = (wrap.getBoundingClientRect().bottom - arena.getBoundingClientRect().top - h * 0.04) / h;
+  return Math.max(1.2, Math.min(1.8, room));
 }
 function fxBurst(side, cls, ms = 900) {
   const layer = $id('fx');
@@ -532,7 +599,7 @@ async function play(events) {
         await sleep(450);
         break;
       }
-      case 'catch': await catchAnim(e.caught, e.shakes); break;
+      case 'catch': await catchAnim(e.caught, e.shakes, e.ball); break;
       case 'refresh': updateInfo('p'); updateInfo('e'); break;
     }
   }
