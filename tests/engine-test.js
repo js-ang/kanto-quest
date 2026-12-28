@@ -4,7 +4,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ctx = vm.createContext({ console, Math, Date, JSON, Set, Map });
-for (const f of ['data/types.js', 'data/pokemon.js', 'data/moves.js', 'data/world.js', 'engine/core.js', 'engine/battle.js']) {
+for (const f of ['data/types.js', 'data/pokemon.js', 'data/moves.js', 'data/gimmicks.js', 'data/world.js', 'engine/core.js', 'engine/battle.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
 }
 const run = (code) => vm.runInContext(code, ctx);
@@ -79,6 +79,116 @@ const result = run(`(() => {
   }
   out.avgTurns = (turns / 1500).toFixed(1);
   out.results = results;
+
+  // 4b. Gimmicks: random battles where both sides can Mega Evolve, use Z-Moves, Dynamax or Terastallize.
+  const allKeys = { mega: true, z: true, dmax: true, tera: true };
+  const megaIds = Object.keys(MEGA_FORMS), zIds = Object.keys(ITEMS).filter(k => ITEMS[k].kind === 'zcrystal');
+  const gimmickUse = { mega: 0, z: 0, dmax: 0, tera: 0, weather: 0, terrain: 0 };
+  for (let i = 0; i < 800; i++) {
+    const lv = 20 + Math.floor(Math.random() * 60);
+    const mk = () => {
+      if (Math.random() < 0.4) { const st = megaIds[Math.floor(Math.random() * megaIds.length)]; const m = createPokemon(MEGA_FORMS[st].species, lv); m.item = st; return m; }
+      const m = createPokemon(1 + Math.floor(Math.random() * 151), lv);
+      if (Math.random() < 0.5) m.item = zIds[Math.floor(Math.random() * zIds.length)];
+      return m;
+    };
+    const party = [mk(), mk(), mk()], enemy = [mk(), mk(), mk()];
+    const types = ['mega', 'z', 'dmax', 'tera'];
+    const g = types[Math.floor(Math.random() * 4)];
+    const b = new Battle({ kind: 'trainer', playerParty: party, enemyParty: enemy, trainer: { title: 'Boss', gimmick: { type: g, slot: 0, tera: 'Fairy' } }, bag: { potion: 2 }, keys: allKeys });
+    let n = 0;
+    while (b.state !== 'over' && n < 400) {
+      n++;
+      if (b.state === 'forceSwitch') { b.turn({ type: 'switch', idx: party.findIndex(m => m.hp > 0) }); continue; }
+      const moves = b.movesOf('p');
+      const usable = moves.map((m, j) => j).filter(j => moves[j].pp > 0);
+      const opts = b.gimmicksFor('p');
+      const gim = opts.length && Math.random() < 0.5 ? opts[Math.floor(Math.random() * opts.length)] : null;
+      let idx = usable.length ? usable[Math.floor(Math.random() * usable.length)] : -1;
+      if (gim === 'z') idx = moves.findIndex(m => m.pp > 0 && b.zMove('p', MOVES[m.id]));
+      if (Math.random() < 0.05) { const s = party.findIndex((m, j) => m.hp > 0 && j !== b.sides.p.active); if (s >= 0) { b.turn({ type: 'switch', idx: s }); continue; } }
+      b.turn({ type: 'move', idx, gimmick: gim });
+      for (const e of b.events) {
+        if (e.t === 'msg' && /undefined|NaN|null/.test(e.text)) out.problems.push('bad gimmick text: ' + e.text);
+        if (e.t === 'mega') gimmickUse.mega++; if (e.t === 'zpower') gimmickUse.z++; if (e.t === 'dmax' && e.on) gimmickUse.dmax++; if (e.t === 'tera') gimmickUse.tera++;
+        if (e.t === 'field' && e.weather) gimmickUse.weather++; if (e.t === 'field' && e.terrain) gimmickUse.terrain++;
+      }
+      for (const side of ['p', 'e']) { const m = b.active(side); if (!(m.hp >= 0 && m.hp <= m.stats.hp)) out.problems.push('gimmick hp out of range ' + monName(m) + ' ' + m.hp + '/' + m.stats.hp); }
+    }
+    if (b.state !== 'over') out.problems.push('gimmick battle did not finish');
+    for (const m of [...party, ...enemy]) {
+      if (m._mega || m._dmax || m._tera) out.problems.push('battle-only form left on ' + POKEMON[m.id].name);
+      if (!(m.hp >= 0 && m.hp <= m.stats.hp)) out.problems.push('bad hp after gimmick battle ' + POKEMON[m.id].name + ' ' + m.hp + '/' + m.stats.hp);
+    }
+  }
+  out.gimmickUse = gimmickUse;
+  for (const [k, v] of Object.entries(gimmickUse)) if (!v) out.problems.push('gimmick never happened: ' + k);
+
+  // 4c. Gimmick numbers and rules
+  const eq = (a, b, what) => { if (a !== b) out.problems.push(what + ': expected ' + b + ', got ' + a); };
+  eq(zPower(MOVES.flamethrower), 175, 'Z power of Flamethrower'); eq(zPower(MOVES.hydropump), 185, 'Z power of Hydro Pump');
+  eq(maxPower(MOVES.flamethrower), 130, 'Max power of Flamethrower'); eq(maxPower(MOVES.closecombat), 95, 'Max power of Close Combat');
+  eq(maxPower(MOVES.ember), 90, 'Max power of Ember'); eq(maxPower(MOVES.gigaimpact), 150, 'Max power of Giga Impact');
+  eq(typeEffectiveness('Dragon', ['Fairy']), 0, 'Dragon vs Fairy'); eq(typeEffectiveness('Ghost', ['Steel']), 1, 'Ghost vs Steel');
+  eq(typeEffectiveness('Fairy', ['Dragon', 'Fighting']), 4, 'Fairy vs Dragon/Fighting'); eq(typeEffectiveness('Poison', ['Fairy']), 2, 'Poison vs Fairy');
+  {
+    const z = createPokemon(6, 50); z.item = 'charizarditex';
+    const b = new Battle({ kind: 'trainer', playerParty: [z], enemyParty: [createPokemon(3, 50)], trainer: { title: 'T' }, bag: {}, keys: allKeys });
+    const atkBefore = z.stats.atk; b.activate('p', 'mega');
+    eq(b.types('p').join('/'), 'Fire/Dragon', 'Mega Charizard X types'); if (!(z.stats.atk > atkBefore)) out.problems.push('Mega did not raise Attack');
+    eq(b.canGimmick('p', 'tera'), false, 'second gimmick in one battle');
+    b.end('win'); eq(z.stats.atk, atkBefore, 'stats after Mega reverts');
+  }
+  {
+    const c = createPokemon(6, 50), v = createPokemon(3, 50);
+    const b = new Battle({ kind: 'trainer', playerParty: [c], enemyParty: [v], trainer: { title: 'T' }, bag: {}, keys: allKeys });
+    eq(b.stab('p', MOVES.flamethrower), 1.5, 'normal STAB');
+    c._tera = 'Fire'; eq(b.stab('p', MOVES.flamethrower), 2, 'Tera STAB on own type'); eq(b.types('p').join(), 'Fire', 'Tera defensive type');
+    c._tera = 'Water'; eq(b.stab('p', MOVES.flamethrower), 1.5, 'original STAB kept after Tera'); eq(b.stab('p', MOVES.watergun), 1.5, 'new Tera type STAB');
+    delete c._tera;
+    const plain = b.calcDamage('p', 'e', MOVES.flamethrower, { roll: 1 }).dmg;
+    b.field.weather = 'sun'; const sun = b.calcDamage('p', 'e', MOVES.flamethrower, { roll: 1 }).dmg;
+    b.field.weather = 'rain'; const rain = b.calcDamage('p', 'e', MOVES.flamethrower, { roll: 1 }).dmg;
+    if (!(sun > plain && rain < plain)) out.problems.push('weather damage wrong ' + [plain, sun, rain]);
+    b.field.weather = null;
+    const hp = c.hp; b.activate('p', 'dmax'); eq(c.hp, hp * 2, 'Dynamax doubles HP'); eq(b.moveFor('p', 0).max, true, 'moves become Max Moves');
+    b.endDynamax('p', true); eq(c.hp, hp, 'HP after Dynamax ends');
+  }
+  {
+    const pika = createPokemon(25, 40); pika.item = 'pikaniumz';
+    pika.moves = [{ id: 'volttackle', pp: 15 }, { id: 'thunderbolt', pp: 15 }];
+    const foe = createPokemon(143, 60);
+    const b = new Battle({ kind: 'trainer', playerParty: [pika], enemyParty: [foe], trainer: { title: 'T' }, bag: {}, keys: allKeys });
+    eq(b.zMove('p', MOVES.volttackle).name, 'Catastropika', 'Pikanium Z move'); eq(b.zMove('p', MOVES.thunderbolt), null, 'Pikanium Z only upgrades Volt Tackle');
+    const ev = b.turn({ type: 'move', idx: 0, gimmick: 'z' });
+    if (!ev.some(e => e.t === 'msg' && e.text.includes('used Catastropika'))) out.problems.push('Catastropika not used');
+    eq(b.used.p, true, 'Z-Move uses up the gimmick');
+    const zap = createPokemon(6, 50); zap.item = 'firiumz'; zap.moves = [{ id: 'flamethrower', pp: 15 }];
+    const b2 = new Battle({ kind: 'trainer', playerParty: [zap], enemyParty: [createPokemon(1, 50)], trainer: { title: 'T' }, bag: {}, keys: allKeys });
+    eq(b2.moveFor('p', 0, 'z').name, 'Inferno Overdrive', 'Firium Z move'); eq(b2.moveFor('p', 0, 'z').pow, 175, 'Inferno Overdrive power');
+    const b3 = new Battle({ kind: 'trainer', playerParty: [zap], enemyParty: [createPokemon(1, 50)], trainer: { title: 'T' }, bag: {}, keys: {} });
+    eq(b3.canGimmick('p', 'z'), false, 'Z-Move needs the Z-Ring');
+  }
+  // Data for rewards, challenges and boss gimmicks
+  for (const g of [...GYMS, ...ELITE_FOUR]) {
+    for (const it of rewardItems(g.rewards, 4)) if (!ITEMS[it]) out.problems.push(g.leader + ' rewards unknown item ' + it);
+    if (g.gimmick) {
+      const mon = createPokemon(g.team[g.gimmick.slot][0], g.team[g.gimmick.slot][1]);
+      if (g.gimmick.item) mon.item = g.gimmick.item;
+      const b = new Battle({ kind: 'trainer', playerParty: [createPokemon(1, 50)], enemyParty: g.team.map(([id, lv], i) => i === g.gimmick.slot ? mon : createPokemon(id, lv)), trainer: { title: g.leader, gimmick: g.gimmick }, bag: {}, keys: allKeys });
+      b.sides.e.active = g.gimmick.slot;
+      if (!b.canGimmick('e', g.gimmick.type)) out.problems.push(g.leader + ' cannot use their ' + g.gimmick.type);
+    }
+  }
+  for (const c of CHALLENGES) {
+    if (!ITEMS[c.reward]) out.problems.push('challenge reward missing ' + c.reward);
+    if (!LOCATIONS.find(l => l.id === c.loc)) out.problems.push('challenge location missing ' + c.loc);
+    if (!ITEMS[c.needs]) out.problems.push('challenge needs unknown ' + c.needs);
+    for (const [id] of c.team) if (!POKEMON[id]) out.problems.push('challenge bad id ' + id);
+  }
+  const rewarded = new Set([...CHALLENGES.map(c => c.reward), ...[...GYMS, ...ELITE_FOUR].flatMap(g => rewardItems(g.rewards, 4)), ...shopOrder(4), ...STARTER_STONES[1], ...STARTER_STONES[7]]);
+  for (const k of Object.keys(ITEMS)) if (['mega', 'zcrystal', 'key'].includes(ITEMS[k].kind) && !rewarded.has(k)) out.problems.push('no way to get ' + ITEMS[k].name);
+  for (const z of Object.values(Z_EXCLUSIVE)) if (!learnsetOf(z.species).some(([, m]) => m === z.from)) out.problems.push(POKEMON[z.species].name + " can't learn " + z.from);
 
   // 5. Damage sanity: L50 Charizard Flamethrower vs L50 Venusaur
   const c = createPokemon(6, 50), v = createPokemon(3, 50);

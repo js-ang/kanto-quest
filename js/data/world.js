@@ -38,20 +38,30 @@ const TRAINER_NAMES = ['Joey', 'Ben', 'Iris', 'Rick', 'Dana', 'Kent', 'Robin', '
 // Gym leaders: [speciesId, level] teams. Gym n requires n earlier badges.
 const GYMS = [
   { leader: 'Brock', city: 'Pewter City', type: 'Rock', badge: 'Boulder Badge', team: [[74, 11], [95, 13]] },
-  { leader: 'Misty', city: 'Cerulean City', type: 'Water', badge: 'Cascade Badge', team: [[120, 18], [121, 20]] },
+  { leader: 'Misty', city: 'Cerulean City', type: 'Water', badge: 'Cascade Badge', team: [[120, 18], [121, 20]],
+    rewards: ['megabracelet', 'starterstone'] },
   { leader: 'Lt. Surge', city: 'Vermilion City', type: 'Electric', badge: 'Thunder Badge', team: [[100, 21], [25, 18], [26, 24]] },
-  { leader: 'Erika', city: 'Celadon City', type: 'Grass', badge: 'Rainbow Badge', team: [[71, 29], [114, 24], [45, 29]] },
-  { leader: 'Koga', city: 'Fuchsia City', type: 'Poison', badge: 'Soul Badge', team: [[109, 33], [89, 35], [109, 33], [110, 38]] },
-  { leader: 'Sabrina', city: 'Saffron City', type: 'Psychic', badge: 'Marsh Badge', team: [[64, 36], [122, 36], [49, 37], [65, 40]] },
-  { leader: 'Blaine', city: 'Cinnabar Island', type: 'Fire', badge: 'Volcano Badge', team: [[58, 42], [77, 40], [78, 42], [59, 47]] },
-  { leader: 'Giovanni', city: 'Viridian City', type: 'Ground', badge: 'Earth Badge', team: [[111, 45], [51, 42], [31, 44], [34, 45], [112, 50]] },
+  { leader: 'Erika', city: 'Celadon City', type: 'Grass', badge: 'Rainbow Badge', team: [[71, 29], [114, 24], [45, 29]],
+    rewards: ['zring', 'rockiumz', 'wateriumz', 'electriumz', 'grassiumz'] },
+  { leader: 'Koga', city: 'Fuchsia City', type: 'Poison', badge: 'Soul Badge', team: [[109, 33], [89, 35], [109, 33], [110, 38]],
+    rewards: ['poisoniumz'], gimmick: { type: 'z', slot: 3, item: 'poisoniumz' } },
+  { leader: 'Sabrina', city: 'Saffron City', type: 'Psychic', badge: 'Marsh Badge', team: [[64, 36], [122, 36], [49, 37], [65, 40]],
+    rewards: ['dynamaxband', 'psychiumz'], gimmick: { type: 'mega', slot: 3, item: 'alakazite' } },
+  { leader: 'Blaine', city: 'Cinnabar Island', type: 'Fire', badge: 'Volcano Badge', team: [[58, 42], [77, 40], [78, 42], [59, 47]],
+    rewards: ['firiumz'], gimmick: { type: 'z', slot: 3, item: 'firiumz' } },
+  { leader: 'Giovanni', city: 'Viridian City', type: 'Ground', badge: 'Earth Badge', team: [[111, 45], [51, 42], [31, 44], [34, 45], [112, 50]],
+    rewards: ['teraorb', 'groundiumz'], gimmick: { type: 'dmax', slot: 4 } },
 ];
 
 const ELITE_FOUR = [
-  { leader: 'Lorelei', type: 'Ice', team: [[87, 54], [91, 53], [80, 54], [124, 56], [131, 56]] },
-  { leader: 'Bruno', type: 'Fighting', team: [[95, 53], [107, 55], [106, 55], [95, 56], [68, 58]] },
-  { leader: 'Agatha', type: 'Ghost', team: [[94, 56], [42, 56], [93, 55], [24, 58], [94, 60]] },
-  { leader: 'Lance', type: 'Dragon', team: [[130, 58], [148, 56], [148, 56], [142, 60], [149, 62]] },
+  { leader: 'Lorelei', type: 'Ice', team: [[87, 54], [91, 53], [80, 54], [124, 56], [131, 56]],
+    rewards: ['iciumz'], gimmick: { type: 'mega', slot: 2, item: 'slowbronite' } },
+  { leader: 'Bruno', type: 'Fighting', team: [[95, 53], [107, 55], [106, 55], [95, 56], [68, 58]],
+    rewards: ['fightiniumz'], gimmick: { type: 'z', slot: 4, item: 'fightiniumz' } },
+  { leader: 'Agatha', type: 'Ghost', team: [[94, 56], [42, 56], [93, 55], [24, 58], [94, 60]],
+    rewards: ['ghostiumz'], gimmick: { type: 'mega', slot: 4, item: 'gengarite' } },
+  { leader: 'Lance', type: 'Dragon', team: [[130, 58], [148, 56], [148, 56], [142, 60], [149, 62]],
+    rewards: ['dragoniumz'], gimmick: { type: 'mega', slot: 0, item: 'gyaradosite' } },
 ];
 
 // The Champion (your rival) picks the starter that beats yours.
@@ -60,6 +70,8 @@ function championTeam(starterId) {
   const support = { 1: 130, 4: 103, 7: 59 }[starterId] || 130;
   return [[18, 61], [65, 59], [112, 61], [support, 61], [143, 62], [counter, 65]];
 }
+// The Champion Terastallizes the starter at the end of the team.
+const CHAMPION_GIMMICK = { type: 'tera', slot: 5 };
 
 const ITEMS = {
   pokeball:    { name: 'Poké Ball', price: 200, kind: 'ball', ball: 1, desc: 'A basic ball for catching wild Pokémon.' },
@@ -76,9 +88,73 @@ const ITEMS = {
   thunderstone:{ name: 'Thunder Stone', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
   leafstone:   { name: 'Leaf Stone', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
   moonstone:   { name: 'Moon Stone', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
+  // Key items that unlock the battle gimmicks.
+  megabracelet: { name: 'Mega Bracelet', kind: 'key', gimmick: 'mega', desc: 'Lets a Pokémon holding its Mega Stone Mega Evolve in battle.' },
+  zring:        { name: 'Z-Ring', kind: 'key', gimmick: 'z', desc: 'Lets a Pokémon holding a Z-Crystal use a Z-Move.' },
+  dynamaxband:  { name: 'Dynamax Band', kind: 'key', gimmick: 'dmax', desc: 'Lets a Pokémon Dynamax for three turns.' },
+  teraorb:      { name: 'Tera Orb', kind: 'key', gimmick: 'tera', desc: 'Lets a Pokémon Terastallize into its Tera type.' },
+  terashard:    { name: 'Tera Shard', price: 5000, kind: 'terashard', badges: 8, desc: "Changes a Pokémon's Tera type to the type you choose." },
 };
+// Mega Stones and Z-Crystals are held items: give one to a Pokémon from the Bag.
+for (const [id, m] of Object.entries(MEGA_FORMS)) {
+  const pName = POKEMON[m.species].name;
+  ITEMS[id] = { name: { charizarditex: 'Charizardite X', charizarditey: 'Charizardite Y', mewtwonitex: 'Mewtwonite X', mewtwonitey: 'Mewtwonite Y',
+    venusaurite: 'Venusaurite', blastoisinite: 'Blastoisinite', beedrillite: 'Beedrillite', pidgeotite: 'Pidgeotite', alakazite: 'Alakazite',
+    slowbronite: 'Slowbronite', gengarite: 'Gengarite', kangaskhanite: 'Kangaskhanite', pinsirite: 'Pinsirite', gyaradosite: 'Gyaradosite',
+    aerodactylite: 'Aerodactylite' }[id], kind: 'mega', unique: true, desc: `Held by ${pName}, it lets ${pName} Mega Evolve into ${m.name}.` };
+}
+for (const [type, id] of Object.entries(Z_CRYSTAL_OF_TYPE)) {
+  const name = { Fire: 'Firium Z', Water: 'Waterium Z', Electric: 'Electrium Z', Fighting: 'Fightinium Z', Dark: 'Darkinium Z', Psychic: 'Psychium Z',
+    Ice: 'Icium Z', Bug: 'Buginium Z', Flying: 'Flyinium Z', Dragon: 'Dragonium Z', Fairy: 'Fairium Z', Steel: 'Steelium Z' }[type] || `${type}ium Z`;
+  ITEMS[id] = { name, kind: 'zcrystal', ztype: type, unique: true, desc: `Held by a Pokémon, it upgrades ${type}-type moves into ${Z_MOVE_NAMES[type]}.` };
+}
+for (const [id, z] of Object.entries(Z_EXCLUSIVE)) {
+  const pName = POKEMON[z.species].name;
+  ITEMS[id] = { name: { pikaniumz: 'Pikanium Z', snorliumz: 'Snorlium Z', eeviumz: 'Eevium Z', mewniumz: 'Mewnium Z' }[id], kind: 'zcrystal', zexclusive: true,
+    unique: true, desc: `Held by ${pName}, it upgrades ${MOVES[z.from].name} into ${z.move.name}.` };
+}
+ITEMS.normaliumz.price = 10000; ITEMS.normaliumz.badges = 4;
+for (const id of ['venusaurite', 'charizarditex', 'charizarditey', 'blastoisinite']) { ITEMS[id].price = 30000; ITEMS[id].badges = 8; }
+
 const SHOP_ORDER = ['pokeball', 'greatball', 'ultraball', 'potion', 'superpotion', 'hyperpotion', 'fullheal', 'revive',
-  'firestone', 'waterstone', 'thunderstone', 'leafstone', 'moonstone'];
+  'firestone', 'waterstone', 'thunderstone', 'leafstone', 'moonstone', 'normaliumz', 'terashard',
+  'venusaurite', 'charizarditex', 'charizarditey', 'blastoisinite'];
+// Your own starter's Mega Stones come from Misty, so the Mart only sells the other starters' stones.
+function shopOrder(starterId) {
+  const own = STARTER_STONES[starterId] || [];
+  return SHOP_ORDER.filter((k) => !own.includes(k));
+}
+// What a gym or League reward list gives this player ('starterstone' = the starter's own Mega Stone(s)).
+function rewardItems(list, starterId) {
+  return (list || []).flatMap((k) => (k === 'starterstone' ? STARTER_STONES[starterId] || [] : [k]));
+}
+
+// Special challenges: one-time battles that award a Mega Stone or Z-Crystal.
+// needs: the key item you must own first. Their teams have strong IVs.
+const CHALLENGES = [
+  // Mega Stones (need the Mega Bracelet from Misty)
+  { key: 'ch-pidgeotite', loc: 'route1', cls: 'Bird Keeper', name: 'Wren', needs: 'megabracelet', reward: 'pidgeotite', team: [[21, 24], [17, 25], [18, 28]] },
+  { key: 'ch-beedrillite', loc: 'rocktunnel', cls: 'Bug Catcher', name: 'Hal', needs: 'megabracelet', reward: 'beedrillite', team: [[12, 24], [49, 25], [15, 27]] },
+  { key: 'ch-gyaradosite', loc: 'vermilion', cls: 'Fisherman', name: 'Rudy', needs: 'megabracelet', reward: 'gyaradosite', team: [[118, 24], [119, 26], [130, 28]] },
+  { key: 'ch-alakazite', loc: 'celadon', cls: 'Psychic', name: 'Yuri', needs: 'megabracelet', reward: 'alakazite', team: [[64, 28], [97, 29], [65, 31]] },
+  { key: 'ch-gengarite', loc: 'tower', cls: 'Channeler', name: 'Agnes', needs: 'megabracelet', reward: 'gengarite', team: [[92, 31], [93, 33], [94, 35]] },
+  { key: 'ch-kangaskhanite', loc: 'safari', cls: 'Cool Trainer', name: 'Mara', needs: 'megabracelet', reward: 'kangaskhanite', team: [[128, 34], [143, 35], [115, 37]] },
+  { key: 'ch-pinsirite', loc: 'safari', cls: 'Bug Catcher', name: 'Theo', needs: 'megabracelet', reward: 'pinsirite', team: [[123, 34], [47, 35], [127, 37]] },
+  { key: 'ch-slowbronite', loc: 'seafoam', cls: 'Swimmer', name: 'Pearl', needs: 'megabracelet', reward: 'slowbronite', team: [[79, 36], [87, 37], [80, 40]] },
+  { key: 'ch-aerodactylite', loc: 'cinnabar', cls: 'Scientist', name: 'Ito', needs: 'megabracelet', reward: 'aerodactylite', team: [[139, 40], [141, 41], [142, 44]] },
+  { key: 'ch-mewtwonitex', loc: 'ceruleancave', cls: 'Cool Trainer', name: 'Rex', needs: 'megabracelet', reward: 'mewtwonitex', team: [[68, 62], [106, 62], [149, 65]] },
+  { key: 'ch-mewtwonitey', loc: 'ceruleancave', cls: 'Psychic', name: 'Luna', needs: 'megabracelet', reward: 'mewtwonitey', team: [[65, 62], [94, 62], [103, 65]] },
+  // Z-Crystals (need the Z-Ring from Erika)
+  { key: 'ch-fairiumz', loc: 'mtmoon', cls: 'Lass', name: 'Celia', needs: 'zring', reward: 'fairiumz', team: [[35, 30], [39, 31], [36, 34]] },
+  { key: 'ch-darkiniumz', loc: 'celadon', cls: 'Biker', name: 'Vince', needs: 'zring', reward: 'darkiniumz', team: [[20, 31], [53, 32], [110, 34]] },
+  { key: 'ch-snorliumz', loc: 'celadon', cls: 'Gambler', name: 'Dozer', needs: 'zring', reward: 'snorliumz', team: [[40, 31], [143, 35]] },
+  { key: 'ch-eeviumz', loc: 'celadon', cls: 'Beauty', name: 'Sylvia', needs: 'zring', reward: 'eeviumz', team: [[134, 33], [135, 33], [136, 33]] },
+  { key: 'ch-buginiumz', loc: 'safari', cls: 'Bug Catcher', name: 'Milo', needs: 'zring', reward: 'buginiumz', team: [[12, 33], [49, 34], [127, 36]] },
+  { key: 'ch-steeliumz', loc: 'powerplant', cls: 'Super Nerd', name: 'Gil', needs: 'zring', reward: 'steeliumz', team: [[81, 36], [101, 37], [82, 40]] },
+  { key: 'ch-pikaniumz', loc: 'powerplant', cls: 'Rocker', name: 'Volt', needs: 'zring', reward: 'pikaniumz', team: [[25, 36], [125, 37], [26, 39]] },
+  { key: 'ch-flyiniumz', loc: 'seafoam', cls: 'Bird Keeper', name: 'Skye', needs: 'zring', reward: 'flyiniumz', team: [[22, 36], [85, 37], [18, 39]] },
+  { key: 'ch-mewniumz', loc: 'cinnabar', cls: 'Scientist', name: 'Fuji', needs: 'zring', reward: 'mewniumz', team: [[132, 42], [137, 42], [65, 44]] },
+];
 
 // Gen 3 trainer sprites (Pokémon Showdown's sprite set), by trainer class or leader name.
 const TRAINER_SPRITES = {

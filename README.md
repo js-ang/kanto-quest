@@ -9,17 +9,19 @@ Or open `index.html` in a browser. You need an internet connection, because spri
 
 ## Features
 - All 151 Kanto Pokémon with real base stats, types and evolutions (by level, by stone, and by level 36–40 for the four trade evolutions)
-- 17-type effectiveness chart (Gen 2–5 rules, no Fairy type), STAB, critical hits, physical/special split, and status conditions (burn, poison, paralysis, sleep, freeze)
+- 18-type effectiveness chart (Gen 6+ rules, with the Fairy type), STAB, critical hits, physical/special split, and status conditions (burn, poison, paralysis, sleep, freeze)
 - Modern damage formula based on level, attack/defense stats, move power, type matchups and a random roll
 - Choice of starter: Bulbasaur, Charmander or Squirtle
 - 14 locations unlocked by badges. Encounter rarity drops as base stat total rises, and a legendary is always the rarest encounter in its location.
 - Catching with Poké, Great, Ultra and Master Balls. Strong Pokémon have lower catch rates.
 - Route trainers, 8 gym leaders, the Elite Four, and the Champion
 - XP and leveling, move learning, a move reminder, Pokédex, PC storage and a Poké Mart
+- Battle gimmicks, one per battle: Mega Evolution, Z-Moves, Dynamax and Terastallization. Gym leaders hand out the key items (Misty, Erika, Sabrina, Giovanni), Mega Stones and Z-Crystals come from gyms, the Elite Four, the Poké Mart and special challenge trainers in each area, and bosses use gimmicks against you once you've unlocked them
+- Weather (sun, rain, sandstorm, hail) and terrains (Electric, Grassy, Psychic, Misty), set by Max Moves and Z-Moves
 - FireRed-style battle scenes: Gen 3 sprites, drawn backdrops for each area, trainer intros, Poké Ball send-outs and catches, and type-based move effects
 
 ## Code layout
-- `js/data/`: type chart, Pokémon, moves and learnset generator, world data (locations, gyms, items)
+- `js/data/`: type chart, Pokémon, moves and learnset generator, gimmicks (Mega forms, Z-Moves, Max Moves, weather, terrain), world data (locations, gyms, challenges, items)
 - `js/engine/`: core helpers (stats, XP, encounters, catching) and the battle engine
 - `js/ui/`: shared UI and modals, battle screen, hub screens
 

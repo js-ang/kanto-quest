@@ -104,6 +104,25 @@ function locationDetail(loc) {
       return `<div class="trainer-card ${beat ? 'beaten' : ''}">
         <div><b>${t.cls} ${t.name}</b><small>${t.team.length} Pokémon · Lv ${Math.min(...t.team.map((x) => x[1]))}–${Math.max(...t.team.map((x) => x[1]))}</small></div>
         <button class="btn ${beat ? 'ghost' : 'primary'}" data-act="trainer" data-key="${t.key}">${beat ? 'Rematch' : 'Battle'}</button></div>`;
+    }).join('')}</div>
+    ${challengesHtml(loc)}`;
+}
+
+// Special challenges: one-time battles for a Mega Stone or Z-Crystal.
+function challengesHtml(loc) {
+  const list = CHALLENGES.filter((c) => c.loc === loc.id);
+  if (!list.length) return '';
+  return `<h3>✦ Challenges</h3>
+    <p class="muted">Tough trainers who each hold a rare item. Beat them once to win it.</p>
+    <div class="trainer-list">${list.map((c) => {
+      const done = S.beaten[c.key], ready = ownsItem(c.needs);
+      const lv = c.team.map((x) => x[1]);
+      return `<div class="trainer-card challenge ${done ? 'beaten' : ''}">
+        <div><b>${c.cls} ${c.name}</b><small>${c.team.length} Pokémon · Lv ${Math.min(...lv)}–${Math.max(...lv)}</small>
+          <small class="reward">Holds: <b>${ITEMS[c.reward].name}</b></small></div>
+        ${done ? '<span class="earned-tag">Won ✓</span>'
+          : ready ? `<button class="btn primary" data-act="challenge" data-key="${c.key}">Challenge</button>`
+          : `<span class="muted">🔒 Needs the ${ITEMS[c.needs].name}</span>`}</div>`;
     }).join('')}</div>`;
 }
 
@@ -154,6 +173,8 @@ function monCard(m, i) {
       </div></div>
     <div class="mc-stats">${STAT_KEYS.slice(1).map((k) => `<span><small>${STAT_NAMES[k]}</small><b>${m.stats[k]}</b></span>`).join('')}</div>
     <div class="movegrid">${m.moves.map(moveChip).join('')}</div>
+    <div class="mc-extra"><span>Holds: ${m.item ? `<b>${ITEMS[m.item].name}</b> <button class="btn small ghost" data-act="take" data-idx="${i}">Take</button>` : '<span class="muted">nothing</span>'}</span>
+      ${S.bag.teraorb ? `<span>Tera type: ${teraBadge(teraTypeOf(m))}</span>` : ''}</div>
     <div class="mc-actions">
       ${i > 0 ? `<button class="btn small" data-act="lead" data-idx="${i}">Make lead</button>` : '<span class="lead-tag">Lead</span>'}
       <button class="btn small ghost" data-act="relearn" data-idx="${i}">Moves</button>
@@ -166,12 +187,14 @@ function monCard(m, i) {
 function bagTab() {
   const keys = Object.keys(S.bag).filter((k) => S.bag[k] > 0);
   if (!keys.length) return '<p class="muted">Your bag is empty. Visit the Poké Mart!</p>';
-  return `<div class="bag-list">${keys.map((k) => {
-    const it = ITEMS[k];
-    const usable = it.kind !== 'ball';
-    return `<div class="bag-row"><div><b>${it.name}</b> <span class="muted">×${S.bag[k]}</span><br><small class="muted">${it.desc}</small></div>
-      ${usable ? `<button class="btn small" data-act="useitem" data-item="${k}">Use</button>` : '<small class="muted">Use in battle</small>'}</div>`;
-  }).join('')}</div>`;
+  const row = (k, action) => `<div class="bag-row"><div><b>${ITEMS[k].name}</b>${ITEMS[k].unique || ITEMS[k].kind === 'key' ? '' : ` <span class="muted">×${S.bag[k]}</span>`}<br><small class="muted">${ITEMS[k].desc}</small></div>${action}</div>`;
+  const items = keys.filter((k) => !['key', 'mega', 'zcrystal'].includes(ITEMS[k].kind));
+  const held = keys.filter(isHoldable);
+  const key = keys.filter((k) => ITEMS[k].kind === 'key');
+  const section = (title, list, note, fn) => (list.length ? `<h3>${title}</h3>${note ? `<p class="muted">${note}</p>` : ''}<div class="bag-list">${list.map(fn).join('')}</div>` : '');
+  return section('Items', items, '', (k) => row(k, ITEMS[k].kind !== 'ball' ? `<button class="btn small" data-act="useitem" data-item="${k}">Use</button>` : '<small class="muted">Use in battle</small>'))
+    + section('Mega Stones & Z-Crystals', held, 'Give one to a Pokémon to hold. A Pokémon can hold one item.', (k) => row(k, `<button class="btn small" data-act="give" data-item="${k}">Give</button>`))
+    + section('Key items', key, 'Only one gimmick can be used per battle.', (k) => row(k, '<small class="muted">Use in battle</small>'));
 }
 
 // ----- PC
@@ -215,9 +238,15 @@ function dexInfo(id) {
 // ----- Mart
 function martTab() {
   return `<p class="muted">You have ${money(S.money)}. More items unlock as you earn badges.</p>
-  <div class="bag-list">${SHOP_ORDER.map((k) => {
+  <div class="bag-list">${shopOrder(S.starter).map((k) => {
     const it = ITEMS[k];
     const locked = (it.badges || 0) > S.badges;
+    if (it.unique) {
+      const own = ownsItem(k);
+      return `<div class="bag-row ${locked ? 'locked' : ''}"><div><b>${it.name}</b> <span class="muted">${money(it.price)}</span><br>
+        <small class="muted">${locked ? `🔒 Needs ${it.badges} badges` : it.desc}</small></div>
+        ${locked ? '' : own ? '<span class="earned-tag">Owned ✓</span>' : `<div class="buy"><button class="btn small" data-act="buy" data-item="${k}" data-q="1" ${S.money < it.price ? 'disabled' : ''}>Buy</button></div>`}</div>`;
+    }
     return `<div class="bag-row ${locked ? 'locked' : ''}"><div><b>${it.name}</b> <span class="muted">${money(it.price)}</span> <small class="muted">(own ${S.bag[k] || 0})</small><br>
       <small class="muted">${locked ? `🔒 Needs ${it.badges} badge${it.badges === 1 ? '' : 's'}` : it.desc}</small></div>
       ${locked ? '' : `<div class="buy">${[1, 5, 10].map((q) => `<button class="btn small" data-act="buy" data-item="${k}" data-q="${q}" ${S.money < it.price * q ? 'disabled' : ''}>×${q}</button>`).join('')}</div>`}</div>`;
@@ -269,6 +298,28 @@ const ACT = {
     startBattle({ kind: 'wild', enemy: [wild], bg: loc.id });
   },
 
+  challenge(d) {
+    const c = CHALLENGES.find((x) => x.key === d.key);
+    if (!c || S.beaten[c.key] || !ownsItem(c.needs)) return;
+    if (firstAlive() < 0) { toast('Your Pokémon need rest! Visit the Pokémon Center.'); return; }
+    const title = `${c.cls} ${c.name}`;
+    startBattle({
+      kind: 'trainer', enemy: buildTeam(c.team, true), bg: c.loc,
+      trainer: { title, sprite: trainerSpriteUrl(c.cls), reward: Math.max(...c.team.map((x) => x[1])) * 60,
+        intro: `${title} wants to battle! They're holding a ${ITEMS[c.reward].name}.` },
+      async onEnd(result) {
+        if (result !== 'win') return false;
+        S.beaten[c.key] = 1;
+        giveItem(c.reward);
+        saveGame();
+        ui.screen = 'hub'; render();
+        await alertModal('You won the challenge!', `<p>${title}: "You earned this. Take good care of it!"</p><ul class="reward-list">${rewardHtml([c.reward])}</ul>
+          <p class="muted">Give it to a Pokémon from the Bag.</p>`);
+        return true;
+      },
+    });
+  },
+
   trainer(d) {
     const loc = LOCATIONS.find((l) => l.id === ui.loc);
     const t = locationTrainers(loc).find((x) => x.key === d.key);
@@ -289,16 +340,21 @@ const ACT = {
     if (firstAlive() < 0) { toast('Heal your Pokémon before challenging a gym!'); return; }
     const maxLv = Math.max(...g.team.map((x) => x[1]));
     startBattle({
-      kind: 'trainer', enemy: buildTeam(g.team, i >= 4), bg: 'gym',
-      trainer: { title: `Leader ${g.leader}`, sprite: trainerSpriteUrl(g.leader), reward: maxLv * 100, intro: `${g.city} Gym Leader ${g.leader} wants to battle!` },
+      kind: 'trainer', enemy: bossTeam(g.team, g.gimmick, i >= 4), bg: 'gym',
+      trainer: { title: `Leader ${g.leader}`, sprite: trainerSpriteUrl(g.leader), reward: maxLv * 100, intro: `${g.city} Gym Leader ${g.leader} wants to battle!`, gimmick: g.gimmick },
       async onEnd(result) {
         if (result !== 'win') return false;
         S.badges = Math.max(S.badges, i + 1);
+        const items = rewardItems(g.rewards, S.starter).filter((id) => !ownsItem(id));
+        items.forEach(giveItem);
         saveGame();
         ui.screen = 'hub'; render();
         const unlocked = LOCATIONS.filter((l) => l.badges === i + 1 && !l.champion).map((l) => l.name);
+        const key = items.find((id) => ITEMS[id].kind === 'key');
         await alertModal(`You earned the ${g.badge}!`, `<div class="evo"><span class="badge earned huge" style="--c:${TYPE_COLORS[g.type]}"></span></div>
           <p>${g.leader}: "You've proven yourself. Take this ${g.badge}!"</p>
+          ${items.length ? `<p>${g.leader} also gave you:</p><ul class="reward-list">${rewardHtml(items)}</ul>` : ''}
+          ${key ? `<p class="gimmick-note">You can now use <b>${GIMMICK_NAME[ITEMS[key].gimmick]}</b> in battle! ${GIMMICK_HELP[ITEMS[key].gimmick]}</p>` : ''}
           ${unlocked.length ? `<p>New areas: <b>${unlocked.join(', ')}</b></p>` : ''}
           ${i === 7 ? '<p>You have all 8 badges! The Pokémon League awaits.</p>' : ''}`);
         return true;
@@ -310,6 +366,27 @@ const ACT = {
     if (firstAlive() < 0) { toast('Heal your Pokémon first!'); return; }
     const ok = await confirmModal('Enter the Pokémon League?', '<p>You will face 5 trainers in a row. Your team is healed between battles, but one loss and you start over.</p>', 'Let\'s go!', 'Not yet');
     if (ok) leagueBattle(0);
+  },
+
+  async give(d) {
+    const id = d.item;
+    if (!(S.bag[id] > 0)) return;
+    const idx = await pickPartyMember(`Give ${ITEMS[id].name} to…`, () => true, 'If the Pokémon already holds an item, it goes back to your Bag.');
+    if (idx === null) return;
+    const mon = S.party[idx];
+    if (mon.item) S.bag[mon.item] = (S.bag[mon.item] || 0) + 1;
+    S.bag[id]--;
+    mon.item = id;
+    saveGame(); render();
+    toast(`${monName(mon)} is now holding the ${ITEMS[id].name}.`);
+  },
+  take(d) {
+    const mon = S.party[+d.idx];
+    if (!mon.item) return;
+    S.bag[mon.item] = (S.bag[mon.item] || 0) + 1;
+    toast(`Took the ${ITEMS[mon.item].name} from ${monName(mon)}.`);
+    mon.item = null;
+    saveGame(); render();
   },
 
   lead(d) { const i = +d.idx; const [m] = S.party.splice(i, 1); S.party.unshift(m); saveGame(); render(); },
@@ -336,6 +413,20 @@ const ACT = {
 
   async useitem(d) {
     const id = d.item, it = ITEMS[id];
+    if (it.kind === 'terashard') {
+      const idx = await pickPartyMember('Change whose Tera type?', () => true);
+      if (idx === null) return;
+      const mon = S.party[idx];
+      const type = await modal({ title: `${monName(mon)}'s Tera type`, wide: true,
+        body: `<p>Current Tera type: ${teraBadge(teraTypeOf(mon))}. Pick a new one:</p>`,
+        buttons: [...TYPES.filter((t) => t !== teraTypeOf(mon)).map((t) => ({ label: t, value: t, cls: 'type-btn' })), { label: 'Cancel', value: null, cls: 'ghost' }] });
+      if (!type) return;
+      S.bag[id]--;
+      mon.teraType = type;
+      toast(`${monName(mon)}'s Tera type is now ${type}!`);
+      saveGame(); render();
+      return;
+    }
     if (it.kind === 'stone') {
       const idx = await pickPartyMember(`Use ${it.name} on…`, (m) => !!stoneEvolution(m, it.name), 'Only Pokémon that react to this stone can be chosen.');
       if (idx === null) return;
@@ -359,7 +450,7 @@ const ACT = {
 
   buy(d) {
     const it = ITEMS[d.item], q = +d.q;
-    if (S.money < it.price * q) return;
+    if (S.money < it.price * q || (it.unique && ownsItem(d.item))) return;
     S.money -= it.price * q;
     S.bag[d.item] = (S.bag[d.item] || 0) + q;
     saveGame(); render();
@@ -367,14 +458,29 @@ const ACT = {
   },
 };
 
+// A boss team: the gimmick Pokémon holds its Mega Stone or Z-Crystal.
+function bossTeam(team, gimmick, strong) {
+  const mons = buildTeam(team, strong);
+  if (gimmick && gimmick.item) mons[gimmick.slot].item = gimmick.item;
+  return mons;
+}
+
+const GIMMICK_HELP = {
+  mega: 'Give a Mega Stone to the Pokémon it belongs to, then choose MEGA EVOLVE before picking a move.',
+  z: 'Give a Z-Crystal to a Pokémon with a move of that type, then choose Z-MOVE before picking the move.',
+  dmax: 'Choose DYNAMAX before picking a move. Your Pokémon grows huge for three turns and uses Max Moves.',
+  tera: "Choose TERASTALLIZE before picking a move. Your Pokémon turns into its Tera type. Tera Shards change it.",
+};
+
 // The League: Elite Four in order, then the Champion.
 function leagueBattle(stage) {
   const isChamp = stage === ELITE_FOUR.length;
-  const foe = isChamp ? { leader: 'Blue', team: championTeam(S.starter) } : ELITE_FOUR[stage];
+  const foe = isChamp ? { leader: 'Blue', team: championTeam(S.starter), gimmick: CHAMPION_GIMMICK } : ELITE_FOUR[stage];
   const maxLv = Math.max(...foe.team.map((x) => x[1]));
   startBattle({
-    kind: 'trainer', enemy: buildTeam(foe.team), bg: 'league',
+    kind: 'trainer', enemy: bossTeam(foe.team, foe.gimmick, false), bg: 'league',
     trainer: {
+      gimmick: foe.gimmick,
       title: isChamp ? 'Champion Blue' : `Elite Four ${foe.leader}`,
       sprite: trainerSpriteUrl(foe.leader),
       reward: maxLv * (isChamp ? 200 : 120),
@@ -384,10 +490,13 @@ function leagueBattle(stage) {
       if (result !== 'win') return false;
       if (!isChamp) {
         S.party.forEach(healMon);
+        const items = rewardItems(foe.rewards, S.starter).filter((id) => !ownsItem(id));
+        items.forEach(giveItem);
         saveGame();
         ui.screen = 'hub'; render();
         const next = stage + 1 === ELITE_FOUR.length ? 'the Champion' : `Elite Four ${ELITE_FOUR[stage + 1].leader}`;
-        await modal({ title: `${foe.leader} defeated!`, body: `<p>Your team rests and is fully healed.</p><p>Next up: <b>${next}</b>.</p>`,
+        await modal({ title: `${foe.leader} defeated!`, body: `${items.length ? `<p>${foe.leader} gave you:</p><ul class="reward-list">${rewardHtml(items)}</ul>` : ''}
+          <p>Your team rests and is fully healed.</p><p>Next up: <b>${next}</b>.</p>`,
           buttons: [{ label: 'Continue', value: true, cls: 'primary' }] });
         leagueBattle(stage + 1);
         return true;

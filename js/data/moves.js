@@ -8,7 +8,7 @@
 //   crit      true = high critical-hit ratio
 //   flinch    percent chance to flinch (only if the user moves first)
 //   fixed     'level' = deals damage equal to the user's level
-//   special   'transform' | 'splash' | 'haze'
+//   special   'transform' | 'splash' | 'haze' | 'lastresort' (fails until every other move has been used)
 const MOVES = {};
 function M(id, name, type, cat, pow, acc, pp, extra = {}) {
   MOVES[id] = { id, name, type, cat, pow, acc, pp, prio: 0, ...extra };
@@ -178,6 +178,19 @@ M('crunch', 'Crunch', 'Dark', 'P', 80, 100, 15, { stat: { who: 'foe', ch: { def:
 M('darkpulse', 'Dark Pulse', 'Dark', 'S', 80, 100, 15, { flinch: 20 });
 M('nightslash', 'Night Slash', 'Dark', 'P', 70, 100, 15, { crit: true });
 
+// --- Fairy
+M('fairywind', 'Fairy Wind', 'Fairy', 'S', 40, 100, 30);
+M('drainingkiss', 'Draining Kiss', 'Fairy', 'S', 50, 100, 10, { drain: 0.75 });
+M('spiritbreak', 'Spirit Break', 'Fairy', 'P', 75, 100, 15, { stat: { who: 'foe', ch: { spa: -1 }, chance: 100 } });
+M('dazzlinggleam', 'Dazzling Gleam', 'Fairy', 'S', 80, 100, 10);
+M('playrough', 'Play Rough', 'Fairy', 'P', 90, 90, 10, { stat: { who: 'foe', ch: { atk: -1 }, chance: 10 } });
+M('moonblast', 'Moonblast', 'Fairy', 'S', 95, 100, 15, { stat: { who: 'foe', ch: { spa: -1 }, chance: 30 } });
+M('charm', 'Charm', 'Fairy', 'X', 0, 100, 20, { stat: { who: 'foe', ch: { atk: -2 }, chance: 100 } });
+// --- Moves for Pokémon-exclusive Z-Crystals
+M('volttackle', 'Volt Tackle', 'Electric', 'P', 120, 100, 15, { recoil: 0.33, status: { s: 'par', chance: 10 } });
+M('gigaimpact', 'Giga Impact', 'Normal', 'P', 150, 90, 5);
+M('lastresort', 'Last Resort', 'Normal', 'P', 140, 100, 5, { special: 'lastresort' });
+
 // Damaging moves each type teaches, by tier: [physical, special].
 const TYPE_MOVES = {
   Normal:   [['quickattack', 'swift'], ['headbutt', 'swift'], ['bodyslam', 'triattack'], ['doubleedge', 'hyperbeam']],
@@ -197,6 +210,7 @@ const TYPE_MOVES = {
   Dragon:   [['twister', 'twister'], ['dragontail', 'dragonbreath'], ['dragonclaw', 'dragonpulse'], ['outrage', 'dracometeor']],
   Steel:    [['metalclaw', 'metalclaw'], ['steelwing', 'mirrorshot'], ['ironhead', 'flashcannon'], ['irontail', 'flashcannon']],
   Dark:     [['bite', 'snarl'], ['feintattack', 'snarl'], ['crunch', 'darkpulse'], ['nightslash', 'darkpulse']],
+  Fairy:    [['fairywind', 'fairywind'], ['drainingkiss', 'drainingkiss'], ['spiritbreak', 'dazzlinggleam'], ['playrough', 'moonblast']],
 };
 
 // The status move each type teaches.
@@ -204,7 +218,7 @@ const TYPE_STATUS_MOVE = {
   Normal: 'sing', Fire: 'willowisp', Water: 'withdraw', Grass: 'sleeppowder', Electric: 'thunderwave',
   Ice: 'haze', Fighting: 'bulkup', Poison: 'toxic', Ground: 'defensecurl', Flying: 'agility',
   Psychic: 'calmmind', Bug: 'stringshot', Rock: 'harden', Ghost: 'hypnosis', Dragon: 'dragondance',
-  Steel: 'irondefense', Dark: 'swordsdance',
+  Steel: 'irondefense', Dark: 'swordsdance', Fairy: 'charm',
 };
 
 // Species with hand-written learnsets.
@@ -221,6 +235,7 @@ const LEARNSET_OVERRIDES = {
 const EXTRA_MOVES = {
   4: [[10, 'metalclaw']], 5: [[10, 'metalclaw']], 6: [[10, 'metalclaw']], // Charmander line: answer to Brock, as in FireRed
   150: [[60, 'psystrike']],
+  25: [[30, 'volttackle']], 143: [[38, 'gigaimpact']], 133: [[25, 'lastresort']], // moves for exclusive Z-Crystals
 };
 
 const TIER_LEVELS = [7, 18, 30, 44];

@@ -7,7 +7,7 @@ const ui = { screen: 'title', tab: 'explore', loc: 'route1', battle: null };
 function newGameState(starterId) {
   const starter = createPokemon(starterId, 5, { strong: true });
   return {
-    version: 1, starter: starterId, party: [starter], pc: [],
+    version: 2, starter: starterId, party: [starter], pc: [],
     bag: { pokeball: 5, potion: 3 }, money: 3000, badges: 0, champion: false,
     dex: { seen: { [starterId]: 1 }, caught: { [starterId]: 1 } }, beaten: {},
   };
@@ -22,7 +22,14 @@ function loadGame() {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return null;
     const st = JSON.parse(raw);
-    for (const m of [...st.party, ...st.pc]) { _uid = Math.max(_uid, m.uid); m.stats = calcStats(m); }
+    for (const m of [...st.party, ...st.pc]) {
+      _uid = Math.max(_uid, m.uid);
+      if (m.item === undefined) m.item = null; // saves from before held items
+      delete m._mega; delete m._dmax; delete m._tera;
+      m.stats = calcStats(m);
+      m.hp = Math.min(m.hp, m.stats.hp);
+    }
+    st.version = 2;
     return st;
   } catch (e) { return null; }
 }
@@ -33,10 +40,27 @@ function markCaught(id) { S.dex.seen[id] = 1; S.dex.caught[id] = 1; }
 function caughtSet() { return new Set(Object.keys(S.dex.caught).map(Number)); }
 function locUnlocked(loc) { return S.badges >= loc.badges && (!loc.champion || S.champion); }
 
+// ---------- Held items and gimmicks ----------
+// Gimmicks the player has unlocked, from the key items in the bag.
+function playerKeys() {
+  const k = {};
+  for (const [g, item] of Object.entries(GIMMICK_KEY)) k[g] = (S.bag[item] || 0) > 0;
+  return k;
+}
+// Owned = in the bag or held by any Pokémon.
+function ownsItem(id) { return (S.bag[id] || 0) > 0 || [...S.party, ...S.pc].some((m) => m.item === id); }
+function giveItem(id) { if (!ownsItem(id) || !ITEMS[id].unique) S.bag[id] = (S.bag[id] || 0) + 1; }
+const isHoldable = (id) => ['mega', 'zcrystal'].includes(ITEMS[id].kind);
+// One line on what a reward item does, for reward pop-ups.
+function rewardHtml(ids) {
+  return ids.map((id) => `<li><b>${ITEMS[id].name}</b> — <small>${ITEMS[id].desc}</small></li>`).join('');
+}
+
 // ---------- HTML helpers ----------
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const typeBadge = (t) => `<span class="type" style="--c:${TYPE_COLORS[t]}">${t}</span>`;
 const typeBadges = (types) => types.map(typeBadge).join('');
+const teraBadge = (t) => `<span class="type tera-type" style="--c:${TYPE_COLORS[t]}" title="Tera type">◆ ${t}</span>`;
 const money = (n) => `₽${n.toLocaleString()}`;
 const STATUS_LABEL = { brn: 'BRN', psn: 'PSN', par: 'PAR', slp: 'SLP', frz: 'FRZ' };
 const statusChip = (s) => (s ? `<span class="status st-${s}">${STATUS_LABEL[s]}</span>` : '');

@@ -6,7 +6,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ctx = vm.createContext({ console, Math, Date, JSON, Set, Map });
-for (const f of ['data/types.js', 'data/pokemon.js', 'data/moves.js', 'data/world.js', 'engine/core.js', 'engine/battle.js']) {
+for (const f of ['data/types.js', 'data/pokemon.js', 'data/moves.js', 'data/gimmicks.js', 'data/world.js', 'engine/core.js', 'engine/battle.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
 }
 const RUNS = +(process.argv[2] || 12);
@@ -31,16 +31,22 @@ const out = vm.runInContext(`(() => {
       if (s > bs) { bs = s; best = i; } });
     return best;
   }
-  function fight(party, enemy, kind, st) {
+  // Gimmicks unlock with badges (Mega at 2, Z at 4, Dynamax at 6, Tera at 8), like the real game.
+  const keysFor = (badges) => ({ mega: badges >= 2, z: badges >= 4, dmax: badges >= 6, tera: badges >= 8 });
+  function fight(party, enemy, kind, st, gimmick = null) {
     if (!party.some(m => m.hp > 0)) return 'lose';
-    const b = new Battle({ kind, playerParty: party, enemyParty: enemy, trainer: { title: 'T' }, bag: st.bag });
+    if (gimmick && gimmick.item) enemy[gimmick.slot].item = gimmick.item;
+    const b = new Battle({ kind, playerParty: party, enemyParty: enemy, trainer: { title: 'T', gimmick }, bag: st.bag, keys: keysFor(st.badges) });
     let n = 0;
     while (b.state !== 'over' && n++ < 300) {
       if (b.state === 'forceSwitch') { b.turn({ type: 'switch', idx: bestSwitch(b, party) }); continue; }
       const a = b.active('p');
       if (a.hp < a.stats.hp * 0.25 && st.bag.superpotion > 0 && kind === 'trainer') { b.turn({ type: 'item', item: 'superpotion', target: b.sides.p.active }); continue; }
       if (a.hp < a.stats.hp * 0.25 && st.bag.potion > 0 && kind === 'trainer') { b.turn({ type: 'item', item: 'potion', target: b.sides.p.active }); continue; }
-      b.turn({ type: 'move', idx: bestMove(b) });
+      // The simulated player Mega Evolves its starter if it can, otherwise Dynamaxes or Terastallizes in trainer battles.
+      const g = b.gimmicksFor('p');
+      const use = kind === 'trainer' ? (g.includes('mega') ? 'mega' : g.includes('dmax') ? 'dmax' : g.includes('tera') ? 'tera' : null) : null;
+      b.turn({ type: 'move', idx: bestMove(b), gimmick: use });
     }
     party.forEach(m => { delete m._fainted; });
     // Accept new moves like a sensible player: replace a status move or the weakest move.
@@ -91,18 +97,22 @@ const out = vm.runInContext(`(() => {
           attempts++;
           shop();
           const trial = clone(st.party); trial.forEach(healMon);
-          const teams = stage.league ? [...ELITE_FOUR.map(e => e.team), championTeam(starter)] : [stage.g.team];
+          const teams = stage.league ? [...ELITE_FOUR.map(e => [e.team, e.gimmick]), [championTeam(starter), CHAMPION_GIMMICK]] : [[stage.g.team, stage.g.gimmick]];
           const strong = !stage.league && stage.i >= 4;
           let won = true;
-          for (const t of teams) {
-            if (fight(trial, buildTeam(t, strong), 'trainer', st) !== 'win') { won = false; break; }
+          for (const [t, gim] of teams) {
+            if (fight(trial, buildTeam(t, strong), 'trainer', st, gim || null) !== 'win') { won = false; break; }
             if (stage.league) trial.forEach(healMon);
           }
           if (won) {
             st.party = trial; st.party.forEach(healMon);
             st.log.push({ stage: stage.league ? 'League' : stage.g.leader, wild: wildAtStage, attempts, avgLv: +teamPower(st.party).toFixed(1),
               lead: Math.max(...st.party.map(m => m.level)), size: st.party.length, money: st.money });
-            if (!stage.league) { st.badges++; st.money += Math.max(...stage.g.team.map(x => x[1])) * 100; }
+            if (!stage.league) {
+              st.badges++; st.money += Math.max(...stage.g.team.map(x => x[1])) * 100;
+              // Misty gives the starter's Mega Stone: the starter holds it.
+              if (st.badges === 2) { const s0 = st.party.find(m => STARTER_STONES[starter] && [1, 2, 3, 4, 5, 6, 7, 8, 9].includes(m.id)); if (s0) s0.item = STARTER_STONES[starter][0]; }
+            }
             break;
           }
           st.money = Math.floor(st.money / 2);

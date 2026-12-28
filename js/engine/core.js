@@ -30,19 +30,22 @@ function withRng(rngFn, fn) {
 
 let _uid = Date.now();
 const STAT_KEYS = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'];
-const STAT_NAMES = { hp: 'HP', atk: 'Attack', def: 'Defense', spa: 'Sp. Atk', spd: 'Sp. Def', spe: 'Speed' };
+const STAT_NAMES = { hp: 'HP', atk: 'Attack', def: 'Defense', spa: 'Sp. Atk', spd: 'Sp. Def', spe: 'Speed', acc: 'accuracy' };
 
 // Medium-fast experience curve.
 function xpForLevel(lv) { return lv <= 1 ? 0 : lv * lv * lv; }
 
+// A Mega-Evolved Pokémon (mon._mega = stone id) uses its Mega form's base stats, and a
+// Dynamaxed one (mon._dmax) has double max HP. Both last only for the battle.
 function calcStats(mon) {
-  const b = POKEMON[mon.id].base;
+  const b = mon._mega ? MEGA_FORMS[mon._mega].base : POKEMON[mon.id].base;
   const L = mon.level;
   const s = {};
   for (const k of STAT_KEYS) {
     const core = Math.floor(((2 * b[k] + mon.ivs[k]) * L) / 100);
     s[k] = k === 'hp' ? core + L + 10 : core + 5;
   }
+  if (mon._dmax) s.hp *= 2;
   return s;
 }
 
@@ -55,13 +58,13 @@ function defaultMoves(id, level) {
 function createPokemon(id, level, opts = {}) {
   const ivs = {};
   for (const k of STAT_KEYS) ivs[k] = opts.strong ? RNG.int(20, 31) : RNG.int(0, 31);
-  const mon = { uid: ++_uid, id, level, xp: xpForLevel(level), ivs, moves: defaultMoves(id, level), status: null, slp: 0 };
+  const mon = { uid: ++_uid, id, level, xp: xpForLevel(level), ivs, moves: defaultMoves(id, level), status: null, slp: 0, item: null };
   mon.stats = calcStats(mon);
   mon.hp = mon.stats.hp;
   return mon;
 }
 
-function monName(mon) { return POKEMON[mon.id].name; }
+function monName(mon) { return mon._mega ? MEGA_FORMS[mon._mega].name : POKEMON[mon.id].name; }
 
 function healMon(mon) {
   mon.stats = calcStats(mon);
