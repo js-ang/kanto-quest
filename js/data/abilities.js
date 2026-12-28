@@ -26,6 +26,7 @@ const ABILITIES = {
   dryskin: { name: "Dry Skin", desc: "Water heals it and rain restores HP, but sun and Fire moves hurt more." },
   earlybird: { name: "Early Bird", desc: "Wakes up from sleep twice as fast." },
   effectspore: { name: "Effect Spore", desc: "Contact with it may poison, paralyze or put the attacker to sleep (30%)." },
+  electricsurge: { name: "Electric Surge", desc: "Sets Electric Terrain when the Pokémon comes in." },
   filter: { name: "Filter", desc: "Super-effective hits deal 25% less damage." },
   flamebody: { name: "Flame Body", desc: "Contact with it may burn the attacker (30%)." },
   flashfire: { name: "Flash Fire", desc: "Fire moves power it up instead of hurting it. Out of battle: Fire Pokémon appear more often." },
@@ -36,6 +37,7 @@ const ABILITIES = {
   guts: { name: "Guts", desc: "Attack rises 50% with a status problem, and burns don't weaken it." },
   harvest: { name: "Harvest", desc: "May regrow an eaten berry at the end of each turn (always in harsh sunlight)." },
   healer: { name: "Healer", desc: "Heals allies' status. It has no effect in single battles." },
+  hugepower: { name: "Huge Power", desc: "Doubles the Pokémon's Attack." },
   hustle: { name: "Hustle", desc: "Attack rises 50%, but physical moves are less accurate. Out of battle: stronger wild Pokémon appear more often." },
   hydration: { name: "Hydration", desc: "Cures status problems at the end of the turn in rain." },
   hypercutter: { name: "Hyper Cutter", desc: "The foe can't lower this Pokémon's Attack." },
@@ -44,6 +46,7 @@ const ABILITIES = {
   immunity: { name: "Immunity", desc: "Can't be poisoned." },
   imposter: { name: "Imposter", desc: "Transforms into the foe on entry." },
   infiltrator: { name: "Infiltrator", desc: "Passes through Substitute and screens, which this game does not have." },
+  innardsout: { name: "Innards Out", desc: "When knocked out by a move, deals the attacker damage equal to the HP it had left." },
   innerfocus: { name: "Inner Focus", desc: "Can't flinch, and Intimidate doesn't affect it." },
   insomnia: { name: "Insomnia", desc: "Can't fall asleep." },
   intimidate: { name: "Intimidate", desc: "Lowers the foe's Attack on entry. Out of battle: weak wild Pokémon appear less often." },
@@ -55,6 +58,7 @@ const ABILITIES = {
   lightningrod: { name: "Lightning Rod", desc: "Electric moves raise its Sp. Atk instead of hurting it." },
   limber: { name: "Limber", desc: "Can't be paralyzed." },
   liquidooze: { name: "Liquid Ooze", desc: "Foes that drain its HP get hurt instead." },
+  magicbounce: { name: "Magic Bounce", desc: "Reflects status moves back at the Pokémon that used them." },
   magicguard: { name: "Magic Guard", desc: "Only takes damage from attacks." },
   magnetpull: { name: "Magnet Pull", desc: "Steel-type foes can't switch out or flee. Out of battle: Steel Pokémon appear more often." },
   marvelscale: { name: "Marvel Scale", desc: "Defense rises 50% with a status problem." },
@@ -168,12 +172,13 @@ const SPECIES_ABILITIES = {
 // A Mega form's ability, by PokeAPI form id (see MEGA_FORMS).
 const MEGA_ABILITY = {
   10033: 'thickfat', 10034: 'toughclaws', 10035: 'drought', 10036: 'megalauncher', 10037: 'trace', 10038: 'shadowtag', 10039: 'parentalbond', 10040: 'aerilate', 10041: 'moldbreaker', 10042: 'toughclaws', 10043: 'steadfast', 10044: 'insomnia', 10071: 'shellarmor', 10073: 'noguard', 10090: 'adaptability',
+  10278: 'magicbounce', 10279: 'innardsout', 10280: 'hugepower', 10281: 'multiscale', 10304: 'electricsurge', 10305: 'noguard',
 };
 
 // Abilities that Mold Breaker ignores (the target's defensive abilities).
 const BREAKABLE = new Set(['battlearmor', 'bigpecks', 'clearbody', 'damp', 'dryskin', 'filter', 'flashfire', 'friendguard',
   'hypercutter', 'illuminate', 'immunity', 'innerfocus', 'insomnia', 'keeneye', 'leafguard', 'levitate', 'lightningrod', 'limber',
-  'marvelscale', 'multiscale', 'oblivious', 'overcoat', 'owntempo', 'sandveil', 'shellarmor', 'shielddust', 'snowcloak',
+  'magicbounce', 'marvelscale', 'multiscale', 'oblivious', 'overcoat', 'owntempo', 'sandveil', 'shellarmor', 'shielddust', 'snowcloak',
   'soundproof', 'stickyhold', 'sturdy', 'tangledfeet', 'thickfat', 'unaware', 'vitalspirit', 'voltabsorb', 'waterabsorb',
   'waterveil', 'wonderskin']);
 // Abilities Trace can't copy.

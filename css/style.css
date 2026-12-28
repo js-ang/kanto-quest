@@ -26,6 +26,7 @@ body {
 #app { max-width: 1040px; margin: 0 auto; padding: 16px; }
 h1, h2, h3 { margin: 0 0 .4em; }
 h2, h3 { font-family: var(--pixel); font-weight: 700; letter-spacing: .3px; }
+h4 { margin: .9em 0 .35em; font-size: .85rem; font-weight: 700; opacity: .85; }
 small { font-size: .82em; }
 .muted { color: var(--muted); }
 p { margin: .4em 0 .7em; }
@@ -56,7 +57,7 @@ p { margin: .4em 0 .7em; }
   text-shadow: 0 1px 0 rgba(0,0,0,.25);
 }
 .status { display: inline-block; font: 800 10px 'Nunito', sans-serif; padding: 2px 6px; border-radius: 5px; color: #fff; margin-left: 2px; }
-.st-brn { background: #e8682a; } .st-psn { background: #9141cb; } .st-par { background: #d8b400; }
+.st-brn { background: #e8682a; } .st-psn, .st-tox { background: #9141cb; } .st-par { background: #d8b400; }
 .st-slp { background: #7b8794; } .st-frz { background: #3dbbe0; } .st-fnt { background: #444; }
 
 /* ---------- Bars ---------- */
@@ -411,6 +412,7 @@ button.pick:hover:not(:disabled) { border-color: var(--ink); }
 .gba-btn.partyrow .sprite.mini { width: clamp(32px, 6cqw, 56px); height: clamp(32px, 6cqw, 56px); }
 .pr-main { flex: 1; display: flex; flex-direction: column; gap: 2px; font-size: .9em; }
 .pr-main em { font-size: .75em; color: #787878; }
+.pr-main .status { align-self: flex-start; }
 .controls > .gba-btn.back { align-self: flex-end; background: #f8f8f8; border-radius: 1cqw; padding: 1.2cqw 2cqw 1.2cqw 3cqw; }
 
 /* ---------- Battle gimmicks ---------- */
@@ -457,6 +459,13 @@ button.pick:hover:not(:disabled) { border-color: var(--ink); }
 .weather.w-hail { background: radial-gradient(circle, #fff 0 .35cqw, transparent .45cqw), radial-gradient(circle, rgba(255,255,255,.8) 0 .25cqw, transparent .35cqw), linear-gradient(rgba(200,225,255,.25), rgba(200,225,255,.12));
   background-size: 7cqw 7cqw, 5cqw 5cqw, auto; background-position: 0 0, 2.5cqw 2.5cqw, 0 0; animation: hail .7s linear infinite; }
 @keyframes hail { to { background-position: -1cqw 7cqw, -1cqw 10cqw, 0 0; } }
+/* Snow: slower, softer flakes than hail. */
+.weather.w-snow { background: radial-gradient(circle, rgba(255,255,255,.95) 0 .3cqw, transparent .45cqw), radial-gradient(circle, rgba(255,255,255,.7) 0 .2cqw, transparent .32cqw), linear-gradient(rgba(225,238,255,.3), rgba(225,238,255,.15));
+  background-size: 9cqw 9cqw, 6cqw 6cqw, auto; background-position: 0 0, 3cqw 3cqw, 0 0; animation: snow 2.4s linear infinite; }
+@keyframes snow { to { background-position: 2cqw 9cqw, -1.5cqw 12cqw, 0 0; } }
+/* A Pokémon in the air or underground (Fly, Dig...), and one behind a substitute. */
+.bsprite.offscreen { opacity: 0 !important; transition: opacity .3s; }
+.bsprite.subbed { opacity: .45; filter: grayscale(.6) drop-shadow(0 0 .6cqw rgba(255,255,255,.8)); transition: opacity .3s, filter .3s; }
 .terrain { top: auto; height: 62%; -webkit-mask: linear-gradient(transparent, #000 45%); mask: linear-gradient(transparent, #000 45%); animation: terrainPulse 2.4s ease-in-out infinite; }
 .terrain.t-electric { background: radial-gradient(circle, rgba(255,240,90,.6) 0 .3cqw, transparent .5cqw) 0 0 / 5cqw 4cqw, linear-gradient(rgba(255,220,40,.0), rgba(255,220,40,.38)); }
 .terrain.t-grassy { background: linear-gradient(rgba(80,200,60,0), rgba(80,200,60,.42)); }

@@ -8,7 +8,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ctx = vm.createContext({ console, Math, Date, JSON, Set, Map });
-for (const f of ['data/types.js', 'data/pokemon.js', 'data/moves.js', 'data/gimmicks.js', 'data/abilities.js', 'data/world.js', 'engine/core.js', 'engine/battle.js']) {
+for (const f of ['data/types.js', 'data/pokemon.js', 'data/moves.js', 'data/learnsets.js', 'data/gimmicks.js', 'data/abilities.js', 'data/world.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
 }
 const RUNS = +(process.argv[2] || 12);
@@ -18,10 +18,12 @@ const out = vm.runInContext(`(() => {
 
   // Greedy player: best damaging move; send the healthiest Pokémon with the best matchup when forced to switch.
   function bestMove(b) {
+    // Damage per turn as the trainer AI works it out (two-turn moves count half, multi-hit moves all hits).
     const mv = b.movesOf('p'); let best = -1, bs = -1;
-    mv.forEach((m, i) => { if (m.pp <= 0) return; const M = MOVES[m.id];
-      const d = M.cat === 'X' ? 0 : b.calcDamage('p', 'e', M, { roll: 0.92 }).dmg * ((M.acc || 100) / 100);
-      if (d > bs) { bs = d; best = i; } });
+    for (const i of b.usableMoves('p')) { const M = b.moveFor('p', i);
+      const h = M.cat === 'X' ? { dmg: 0, acc: 1 } : b.aiHit('p', 'e', M);
+      const d = h.dmg * h.acc * (M.recharge ? 0.6 : 1);
+      if (d > bs) { bs = d; best = i; } }
     return best;
   }
   function bestSwitch(b, party) {
@@ -43,7 +45,9 @@ const out = vm.runInContext(`(() => {
     b.start();
     let n = 0;
     while (b.state !== 'over' && n++ < 300) {
-      if (b.state === 'forceSwitch') { b.turn({ type: 'switch', idx: bestSwitch(b, party) }); continue; }
+      if (b.state === 'forceSwitch' || b.state === 'pivot') { b.turn({ type: 'switch', idx: bestSwitch(b, party) }); continue; }
+      const forced = b.forcedAction('p'); // recharging, or locked into Outrage / a two-turn move
+      if (forced) { b.turn(forced); continue; }
       const a = b.active('p');
       if (a.hp < a.stats.hp * 0.25 && st.bag.superpotion > 0 && kind === 'trainer') { b.turn({ type: 'item', item: 'superpotion', target: b.sides.p.active }); continue; }
       if (a.hp < a.stats.hp * 0.25 && st.bag.potion > 0 && kind === 'trainer') { b.turn({ type: 'item', item: 'potion', target: b.sides.p.active }); continue; }
@@ -56,7 +60,7 @@ const out = vm.runInContext(`(() => {
     // Accept new moves like a sensible player: replace a status move or the weakest move.
     for (const { mon, move } of b.pendingLearn) {
       if (mon.moves.some(x => x.id === move)) continue;
-      const score = (id) => (MOVES[id].cat === 'X' ? 0 : MOVES[id].pow);
+      const score = (id) => (MOVES[id].cat === 'X' ? 0 : MOVES[id].pow || 60);
       let worst = 0; mon.moves.forEach((x, i) => { if (score(x.id) < score(mon.moves[worst].id)) worst = i; });
       if (score(move) > score(mon.moves[worst].id)) mon.moves[worst] = { id: move, pp: MOVES[move].pp };
     }

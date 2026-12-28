@@ -207,12 +207,14 @@ function bagTab() {
   const keys = Object.keys(S.bag).filter((k) => S.bag[k] > 0);
   if (!keys.length) return '<p class="muted">Your bag is empty. Visit the Poké Mart!</p>';
   const row = (k, action) => `<div class="bag-row"><div><b>${ITEMS[k].name}</b>${ITEMS[k].unique || ITEMS[k].kind === 'key' ? '' : ` <span class="muted">×${S.bag[k]}</span>`}<br><small class="muted">${ITEMS[k].desc}</small></div>${action}</div>`;
-  const items = keys.filter((k) => !['key', 'mega', 'zcrystal', 'berry', 'hold'].includes(ITEMS[k].kind));
+  const items = keys.filter((k) => !['key', 'mega', 'zcrystal', 'berry', 'hold', 'tm'].includes(ITEMS[k].kind));
+  const tms = keys.filter((k) => ITEMS[k].kind === 'tm').sort();
   const held = keys.filter(isHoldable);
   const key = keys.filter((k) => ITEMS[k].kind === 'key');
   const section = (title, list, note, fn) => (list.length ? `<h3>${title}</h3>${note ? `<p class="muted">${note}</p>` : ''}<div class="bag-list">${list.map(fn).join('')}</div>` : '');
   return section('Items', items, '', (k) => row(k, ITEMS[k].kind !== 'ball' ? `<button class="btn small" data-act="useitem" data-item="${k}">Use</button>` : '<small class="muted">Use in battle</small>'))
     + section('Held items', held, 'Give one to a Pokémon to hold. A Pokémon can hold one item. Berries are eaten in battle when needed.', (k) => row(k, `<button class="btn small" data-act="give" data-item="${k}">Give</button>`))
+    + section('TMs', tms, 'Teach a move to a Pokémon that can learn it. TMs are never used up.', (k) => row(k, `<button class="btn small" data-act="teach" data-item="${k}">Teach</button>`))
     + section('Key items', key, 'Only one gimmick can be used per battle.', (k) => row(k, ITEMS[k].toggle
       ? `<button class="btn small ${S[ITEMS[k].toggle] ? 'primary' : 'ghost'}" data-act="toggle" data-item="${k}">${S[ITEMS[k].toggle] ? 'On' : 'Off'}</button>`
       : '<small class="muted">Use in battle</small>'));
@@ -260,10 +262,16 @@ function dexInfo(id) {
 function martTab() {
   const all = shopOrder(S.starter);
   const berries = all.filter((k) => ITEMS[k].kind === 'berry');
+  const tms = all.filter((k) => ITEMS[k].kind === 'tm');
+  const tier = (price) => tms.filter((k) => ITEMS[k].price === price);
   return `<p class="muted">You have ${money(S.money)}. More items unlock as you earn badges.</p>
-  ${martList(all.filter((k) => ITEMS[k].kind !== 'berry'))}
+  ${martList(all.filter((k) => ITEMS[k].kind !== 'berry' && ITEMS[k].kind !== 'tm'))}
   <h3>Berries</h3><p class="muted">Give a berry to a Pokémon to hold; it eats the berry in battle when it's needed.</p>
-  ${martList(berries)}`;
+  ${martList(berries)}
+  <h3>TMs</h3><p class="muted">A TM teaches its move to any Pokémon that can learn it, as many times as you like. Stronger moves cost more and need more badges. Each Gym Leader also gives a TM that the Mart doesn't sell.</p>
+  <h4>${money(3000)} · status moves and power up to 70</h4>${martList(tier(3000))}
+  <h4>${money(6000)} · power 75 to 95, or power that varies (3 badges)</h4>${martList(tier(6000))}
+  <h4>${money(12000)} · power 100 and up (6 badges)</h4>${martList(tier(12000))}`;
 }
 function martList(list) {
   return `<div class="bag-list">${list.map((k) => {
@@ -537,6 +545,16 @@ const ACT = {
       else if (it.kind === 'revive') mon.hp = Math.floor(mon.stats.hp / 2);
       toast(`Used ${it.name} on ${monName(mon)}.`);
     }
+    saveGame(); render();
+  },
+
+  async teach(d) {
+    const it = ITEMS[d.item], mv = MOVES[it.move];
+    if (!ownsItem(d.item)) return;
+    const idx = await pickPartyMember(`Teach ${mv.name} to…`, (m) => canLearnTm(m, d.item) && !m.moves.some((x) => x.id === it.move),
+      `Only Pokémon that can learn ${mv.name} and don't already know it can be chosen.`);
+    if (idx === null) return;
+    await learnMoveFlow(S.party[idx], it.move);
     saveGame(); render();
   },
 

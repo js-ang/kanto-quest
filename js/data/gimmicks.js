@@ -2,23 +2,30 @@
 // Numbers follow the official games. Only one gimmick can be used per battle, once.
 
 // ---------- Mega Evolution ----------
-// stone item id → the Mega form it unlocks. `form` is the PokeAPI form id used for its sprite.
+// stone item id → the Mega form it unlocks. `form` is the PokeAPI form id used for its sprite; weight in kg.
 const MEGA_FORMS = {
-  venusaurite:   { species: 3, name: 'Mega Venusaur', types: ['Grass', 'Poison'], base: [80, 100, 123, 122, 120, 80], form: 10033 },
-  charizarditex: { species: 6, name: 'Mega Charizard X', types: ['Fire', 'Dragon'], base: [78, 130, 111, 130, 85, 100], form: 10034 },
-  charizarditey: { species: 6, name: 'Mega Charizard Y', types: ['Fire', 'Flying'], base: [78, 104, 78, 159, 115, 100], form: 10035 },
-  blastoisinite: { species: 9, name: 'Mega Blastoise', types: ['Water'], base: [79, 103, 120, 135, 115, 78], form: 10036 },
-  beedrillite:   { species: 15, name: 'Mega Beedrill', types: ['Bug', 'Poison'], base: [65, 150, 40, 15, 80, 145], form: 10090 },
-  pidgeotite:    { species: 18, name: 'Mega Pidgeot', types: ['Normal', 'Flying'], base: [83, 80, 80, 135, 80, 121], form: 10073 },
-  alakazite:     { species: 65, name: 'Mega Alakazam', types: ['Psychic'], base: [55, 50, 65, 175, 105, 150], form: 10037 },
-  slowbronite:   { species: 80, name: 'Mega Slowbro', types: ['Water', 'Psychic'], base: [95, 75, 180, 130, 80, 30], form: 10071 },
-  gengarite:     { species: 94, name: 'Mega Gengar', types: ['Ghost', 'Poison'], base: [60, 65, 80, 170, 95, 130], form: 10038 },
-  kangaskhanite: { species: 115, name: 'Mega Kangaskhan', types: ['Normal'], base: [105, 125, 100, 60, 100, 100], form: 10039 },
-  pinsirite:     { species: 127, name: 'Mega Pinsir', types: ['Bug', 'Flying'], base: [65, 155, 120, 65, 90, 105], form: 10040 },
-  gyaradosite:   { species: 130, name: 'Mega Gyarados', types: ['Water', 'Dark'], base: [95, 155, 109, 70, 130, 81], form: 10041 },
-  aerodactylite: { species: 142, name: 'Mega Aerodactyl', types: ['Rock', 'Flying'], base: [80, 135, 85, 70, 95, 150], form: 10042 },
-  mewtwonitex:   { species: 150, name: 'Mega Mewtwo X', types: ['Psychic', 'Fighting'], base: [106, 190, 100, 154, 100, 130], form: 10043 },
-  mewtwonitey:   { species: 150, name: 'Mega Mewtwo Y', types: ['Psychic'], base: [106, 150, 70, 194, 120, 140], form: 10044 },
+  venusaurite:   { species: 3, name: 'Mega Venusaur', types: ['Grass', 'Poison'], base: [80, 100, 123, 122, 120, 80], form: 10033, weight: 155.5 },
+  charizarditex: { species: 6, name: 'Mega Charizard X', types: ['Fire', 'Dragon'], base: [78, 130, 111, 130, 85, 100], form: 10034, weight: 110.5 },
+  charizarditey: { species: 6, name: 'Mega Charizard Y', types: ['Fire', 'Flying'], base: [78, 104, 78, 159, 115, 100], form: 10035, weight: 100.5 },
+  blastoisinite: { species: 9, name: 'Mega Blastoise', types: ['Water'], base: [79, 103, 120, 135, 115, 78], form: 10036, weight: 101.1 },
+  beedrillite:   { species: 15, name: 'Mega Beedrill', types: ['Bug', 'Poison'], base: [65, 150, 40, 15, 80, 145], form: 10090, weight: 40.5 },
+  pidgeotite:    { species: 18, name: 'Mega Pidgeot', types: ['Normal', 'Flying'], base: [83, 80, 80, 135, 80, 121], form: 10073, weight: 50.5 },
+  alakazite:     { species: 65, name: 'Mega Alakazam', types: ['Psychic'], base: [55, 50, 65, 175, 105, 150], form: 10037, weight: 48 },
+  slowbronite:   { species: 80, name: 'Mega Slowbro', types: ['Water', 'Psychic'], base: [95, 75, 180, 130, 80, 30], form: 10071, weight: 120 },
+  gengarite:     { species: 94, name: 'Mega Gengar', types: ['Ghost', 'Poison'], base: [60, 65, 80, 170, 95, 130], form: 10038, weight: 40.5 },
+  kangaskhanite: { species: 115, name: 'Mega Kangaskhan', types: ['Normal'], base: [105, 125, 100, 60, 100, 100], form: 10039, weight: 100 },
+  pinsirite:     { species: 127, name: 'Mega Pinsir', types: ['Bug', 'Flying'], base: [65, 155, 120, 65, 90, 105], form: 10040, weight: 59 },
+  gyaradosite:   { species: 130, name: 'Mega Gyarados', types: ['Water', 'Dark'], base: [95, 155, 109, 70, 130, 81], form: 10041, weight: 305 },
+  aerodactylite: { species: 142, name: 'Mega Aerodactyl', types: ['Rock', 'Flying'], base: [80, 135, 85, 70, 95, 150], form: 10042, weight: 79 },
+  mewtwonitex:   { species: 150, name: 'Mega Mewtwo X', types: ['Psychic', 'Fighting'], base: [106, 190, 100, 154, 100, 130], form: 10043, weight: 127 },
+  mewtwonitey:   { species: 150, name: 'Mega Mewtwo Y', types: ['Psychic'], base: [106, 150, 70, 194, 120, 140], form: 10044, weight: 33 },
+  // Added in Legends: Z-A and its Mega Dimension DLC (stats and forms from PokeAPI).
+  raichunitex:   { species: 26, name: 'Mega Raichu X', types: ['Electric'], base: [60, 135, 95, 90, 95, 110], form: 10304, weight: 38 },
+  raichunitey:   { species: 26, name: 'Mega Raichu Y', types: ['Electric'], base: [60, 100, 55, 160, 80, 130], form: 10305, weight: 26 },
+  clefablite:    { species: 36, name: 'Mega Clefable', types: ['Fairy', 'Flying'], base: [95, 80, 93, 135, 110, 70], form: 10278, weight: 42.3 },
+  victreebelite: { species: 71, name: 'Mega Victreebel', types: ['Grass', 'Poison'], base: [80, 125, 85, 135, 95, 70], form: 10279, weight: 125.5 },
+  starminite:    { species: 121, name: 'Mega Starmie', types: ['Water', 'Psychic'], base: [60, 100, 105, 130, 105, 120], form: 10280, weight: 80 },
+  dragoninite:   { species: 149, name: 'Mega Dragonite', types: ['Dragon', 'Flying'], base: [91, 124, 115, 145, 125, 100], form: 10281, weight: 290 },
 };
 for (const m of Object.values(MEGA_FORMS)) {
   const [hp, atk, def, spa, spd, spe] = m.base;
@@ -60,14 +67,47 @@ function zPower(move) {
   if (p <= 130) return 195; return 200;
 }
 // Extra effect a status move gets when used as a Z-Move (official Z-Power effects).
-// stat: user's stat boosts; heal: restore all HP; reset: clear the user's lowered stats.
+// stat: user's stat boosts; heal: restore all HP; reset: clear the user's lowered stats; crit2: +2 critical-hit stages;
+// healNext: fully heals the Pokémon that switches in next; curse: heals a Ghost-type user, else +1 Attack; redirect: no effect in singles.
 const Z_STATUS_EFFECTS = {
-  growl: { stat: { def: 1 } }, tailwhip: { stat: { atk: 1 } }, sing: { stat: { spe: 1 } }, swordsdance: { reset: true },
-  harden: { stat: { def: 1 } }, defensecurl: { stat: { acc: 1 } }, splash: { stat: { atk: 3 } }, transform: { heal: true },
-  willowisp: { stat: { atk: 1 } }, withdraw: { stat: { def: 1 } }, sleeppowder: { stat: { spe: 1 } },
-  thunderwave: { stat: { spd: 1 } }, haze: { heal: true }, bulkup: { stat: { atk: 1 } }, toxic: { stat: { def: 1 } },
-  agility: { reset: true }, hypnosis: { stat: { spe: 1 } }, amnesia: { reset: true }, calmmind: { reset: true },
-  stringshot: { stat: { spe: 1 } }, irondefense: { reset: true }, dragondance: { reset: true }, charm: { stat: { def: 1 } }, supersonic: { stat: { spd: 1 } }, confuseray: { stat: { spa: 1 } },
+  acidarmor: { reset: true }, acupressure: { crit2: true }, afteryou: { stat: { spe: 1 } }, agility: { reset: true },
+  allyswitch: { stat: { spe: 2 } }, amnesia: { reset: true }, aquaring: { stat: { def: 1 } }, babydolleyes: { stat: { def: 1 } },
+  batonpass: { reset: true }, bellydrum: { heal: true }, block: { stat: { def: 1 } }, bulkup: { stat: { atk: 1 } },
+  calmmind: { reset: true }, charge: { stat: { spd: 1 } }, charm: { stat: { def: 1 } }, coil: { reset: true },
+  confuseray: { stat: { spa: 1 } }, conversion: { stat: { atk: 1, def: 1, spa: 1, spd: 1, spe: 1 } }, conversion2: { heal: true },
+  copycat: { stat: { acc: 1 } }, cosmicpower: { stat: { spd: 1 } }, curse: { curse: true }, defensecurl: { stat: { acc: 1 } },
+  destinybond: { redirect: true }, detect: { stat: { eva: 1 } }, disable: { reset: true }, doubleteam: { reset: true },
+  dragondance: { reset: true }, eerieimpulse: { stat: { spd: 1 } }, electricterrain: { stat: { spe: 1 } },
+  encore: { stat: { spe: 1 } }, endure: { reset: true }, faketears: { stat: { spa: 1 } }, featherdance: { stat: { def: 1 } },
+  flatter: { stat: { spd: 1 } }, focusenergy: { stat: { acc: 1 } }, followme: { reset: true }, gastroacid: { stat: { spe: 1 } },
+  glare: { stat: { spd: 1 } }, grassyterrain: { stat: { def: 1 } }, gravity: { stat: { spa: 1 } }, growl: { stat: { def: 1 } },
+  growth: { stat: { spa: 1 } }, guardswap: { stat: { spe: 1 } }, harden: { stat: { def: 1 } }, haze: { heal: true },
+  healpulse: { reset: true }, helpinghand: { reset: true }, howl: { stat: { atk: 1 } }, hypnosis: { stat: { spe: 1 } },
+  imprison: { stat: { spd: 2 } }, ingrain: { stat: { spd: 1 } }, irondefense: { reset: true }, kinesis: { stat: { eva: 1 } },
+  leechseed: { reset: true }, leer: { stat: { atk: 1 } }, lightscreen: { stat: { spd: 1 } }, lockon: { stat: { spe: 1 } },
+  lovelykiss: { stat: { spe: 1 } }, magneticflux: { stat: { spd: 1 } }, magnetrise: { stat: { eva: 1 } },
+  meanlook: { stat: { spd: 1 } }, memento: { healNext: true }, metalsound: { stat: { spa: 1 } }, mimic: { stat: { acc: 1 } },
+  minimize: { reset: true }, mirrormove: { stat: { atk: 2 } }, mist: { heal: true }, mistyterrain: { stat: { spd: 1 } },
+  moonlight: { reset: true }, nastyplot: { reset: true }, painsplit: { stat: { def: 1 } }, perishsong: { reset: true },
+  playnice: { stat: { def: 1 } }, poisongas: { stat: { def: 1 } }, poisonpowder: { stat: { def: 1 } },
+  powerswap: { stat: { spe: 1 } }, protect: { reset: true }, psychicterrain: { stat: { spa: 1 } }, psychup: { heal: true },
+  quickguard: { stat: { def: 1 } }, quiverdance: { reset: true }, ragepowder: { reset: true }, raindance: { stat: { spe: 1 } },
+  recover: { reset: true }, recycle: { stat: { spe: 2 } }, reflect: { stat: { def: 1 } }, reflecttype: { stat: { spa: 1 } },
+  rest: { reset: true }, roar: { stat: { def: 1 } }, rockpolish: { reset: true }, roleplay: { stat: { spe: 1 } },
+  roost: { reset: true }, safeguard: { stat: { spe: 1 } }, sandattack: { stat: { eva: 1 } }, sandstorm: { stat: { spe: 1 } },
+  scaryface: { stat: { spe: 1 } }, screech: { stat: { atk: 1 } }, shellsmash: { reset: true }, sing: { stat: { spe: 1 } },
+  skillswap: { stat: { spe: 1 } }, slackoff: { reset: true }, sleeppowder: { stat: { spe: 1 } }, sleeptalk: { crit2: true },
+  smokescreen: { stat: { eva: 1 } }, soak: { stat: { spa: 1 } }, softboiled: { reset: true }, spikes: { stat: { def: 1 } },
+  spite: { heal: true }, splash: { stat: { atk: 3 } }, spore: { reset: true }, stealthrock: { stat: { def: 1 } },
+  stockpile: { heal: true }, stringshot: { stat: { spe: 1 } }, stunspore: { stat: { spd: 1 } }, substitute: { reset: true },
+  sunnyday: { stat: { spe: 1 } }, supersonic: { stat: { spe: 1 } }, swagger: { reset: true }, swallow: { reset: true },
+  sweetkiss: { stat: { spa: 1 } }, sweetscent: { stat: { acc: 1 } }, switcheroo: { stat: { spe: 2 } },
+  swordsdance: { reset: true }, synthesis: { reset: true }, tailwhip: { stat: { atk: 1 } }, tailwind: { crit2: true },
+  taunt: { stat: { atk: 1 } }, teeterdance: { stat: { spa: 1 } }, teleport: { heal: true }, thunderwave: { stat: { spd: 1 } },
+  tickle: { stat: { def: 1 } }, toxic: { stat: { def: 1 } }, toxicspikes: { stat: { def: 1 } }, transform: { heal: true },
+  trick: { stat: { spe: 2 } }, trickroom: { stat: { acc: 1 } }, whirlwind: { stat: { spd: 1 } }, wideguard: { stat: { def: 1 } },
+  willowisp: { stat: { atk: 1 } }, withdraw: { stat: { def: 1 } }, wonderroom: { stat: { spd: 1 } }, workup: { stat: { atk: 1 } },
+  worryseed: { stat: { spe: 1 } }, yawn: { stat: { spe: 1 } },
 };
 
 // ---------- Dynamax / Max Moves ----------
@@ -110,6 +150,7 @@ const WEATHER = {
   rain: { name: 'Rain', start: 'It started to rain!', end: 'The rain stopped.' },
   sand: { name: 'Sandstorm', start: 'A sandstorm kicked up!', end: 'The sandstorm subsided.', tick: 'The sandstorm is raging.' },
   hail: { name: 'Hail', start: 'It started to hail!', end: 'The hail stopped.', tick: 'The hail is crashing down.' },
+  snow: { name: 'Snow', start: 'It started to snow!', end: 'The snow stopped.' }, // no damage; Ice types get 1.5x Defense
 };
 const TERRAIN = {
   electric: { name: 'Electric Terrain', type: 'Electric', start: 'An electric current ran across the battlefield!', end: 'The electricity disappeared from the battlefield.' },

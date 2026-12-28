@@ -30,7 +30,7 @@ function withRng(rngFn, fn) {
 
 let _uid = Date.now();
 const STAT_KEYS = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'];
-const STAT_NAMES = { hp: 'HP', atk: 'Attack', def: 'Defense', spa: 'Sp. Atk', spd: 'Sp. Def', spe: 'Speed', acc: 'accuracy' };
+const STAT_NAMES = { hp: 'HP', atk: 'Attack', def: 'Defense', spa: 'Sp. Atk', spd: 'Sp. Def', spe: 'Speed', acc: 'accuracy', eva: 'evasiveness' };
 
 // Medium-fast experience curve.
 function xpForLevel(lv) { return lv <= 1 ? 0 : lv * lv * lv; }
@@ -49,9 +49,12 @@ function calcStats(mon) {
   return s;
 }
 
-// Moves a species knows at a level: the last 4 it learned.
+// Moves a species knows at a level: the last 4 it learned. Evolution moves count as learned at the
+// level the species evolves at.
 function defaultMoves(id, level) {
-  const known = learnsetOf(id).filter(([lv]) => lv <= level).map(([, m]) => m);
+  const evoLv = evoMoveLevel(id);
+  const list = learnsetOf(id).map(([lv, m]) => [lv === 0 ? Math.min(evoLv, level) : lv, m]).sort((x, y) => x[0] - y[0]);
+  const known = list.filter(([lv]) => lv <= level).map(([, m]) => m);
   return known.slice(-4).map((m) => ({ id: m, pp: MOVES[m].pp }));
 }
 
@@ -118,10 +121,11 @@ function evolve(mon, toId) {
   mon.stats = calcStats(mon);
   mon.hp = Math.max(mon.hp > 0 ? 1 : 0, mon.stats.hp - hpLost);
 }
-// Strongest move the new species can learn at its level that it doesn't know (offered after evolving).
+// Strongest move the new species can learn at its level that it doesn't know (offered after evolving
+// when the species has no evolution moves).
 function evolutionMove(mon) {
   const known = new Set(mon.moves.map((m) => m.id));
-  const options = learnsetOf(mon.id).filter(([lv, m]) => lv <= mon.level && !known.has(m) && MOVES[m].cat !== 'X');
+  const options = learnsetOf(mon.id).filter(([lv, m]) => lv > 0 && lv <= mon.level && !known.has(m) && MOVES[m].cat !== 'X');
   options.sort((a, b) => MOVES[b[1]].pow - MOVES[a[1]].pow);
   return options.length ? options[0][1] : null;
 }

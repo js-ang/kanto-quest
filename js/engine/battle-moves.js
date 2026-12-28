@@ -1,0 +1,1175 @@
+// How moves work in battle: the order of checks when a move is used, damage and its side effects, and every
+// status move. Adds methods to Battle (battle.js).
+//
+// Using a move, in order: can it move at all (sleep, freeze, flinch, Taunt..., confusion, love, paralysis),
+// PP, Z-Move / Max Move, moves that call other moves, the first turn of two-turn moves, the move's own
+// conditions (Fake Out, Sucker Punch...), then against the target: Fly/Dig dodge, Psychic Terrain, Protect,
+// absorbing abilities, Magic Bounce, type immunity, accuracy, Substitute. Then the damage or the status effect.
+
+const CHARGE_TEXT = {
+  fly: (n) => `${n} flew up high!`, dig: (n) => `${n} burrowed its way under the ground!`, dive: (n) => `${n} hid underwater!`,
+  phantomforce: (n) => `${n} vanished instantly!`, solarbeam: (n) => `${n} absorbed light!`, solarblade: (n) => `${n} absorbed light!`,
+  skyattack: (n) => `${n} became cloaked in a harsh light!`, razorwind: (n) => `${n} whipped up a whirlwind!`,
+  meteorbeam: (n) => `${n} is overflowing with space power!`,
+};
+const INVULN_MOVES = { fly: 'fly', dig: 'dig', dive: 'dive', phantomforce: 'phantom' };
+const BIND_TEXT = {
+  bind: (t, u) => `${t} was squeezed by ${u}!`, wrap: (t, u) => `${t} was wrapped by ${u}!`,
+  firespin: (t) => `${t} became trapped in the fiery vortex!`, whirlpool: (t) => `${t} became trapped in the vortex!`,
+  sandtomb: (t) => `${t} became trapped by the quicksand!`,
+};
+let METRONOME_POOL = null;
+
+Object.assign(Battle.prototype, {
+  fxInfo(move) { return { move: move.id, mtype: move.typeless ? 'Normal' : move.type, mcat: move.cat, big: !!(move.z || move.max) }; },
+  // Does the move aim at the foe? (Data leaves `target` out when it does.)
+  targetsFoe(move) { return !move.target; },
+  noteSeen(side, id) {
+    if (side !== 'p') return;
+    const uid = this.active('p').uid;
+    if (!this.seen.moves.has(uid)) this.seen.moves.set(uid, new Set());
+    this.seen.moves.get(uid).add(id);
+  },
+
+  // Status conditions and effects that stop a Pokémon from moving this turn. Returns true if it can't act.
+  cantMove(side, base, q) {
+    const mon = this.active(side), vol = this.sides[side].vol;
+    if (mon.status === 'slp') {
+      mon.slp -= this.ab(side) === 'earlybird' ? 2 : 1;
+      if (mon.slp > 0) {
+        this.msg(`${this.label(side)} is fast asleep.`);
+        if (!base.sleepUsable) return true;
+      } else {
+        mon.status = null; mon.slp = 0;
+        this.msg(`${this.label(side)} woke up!`);
+        this.push({ t: 'refresh' });
+      }
+    }
+    if (mon.status === 'frz') {
+      if (base.defrost || RNG.chance(20)) {
+        mon.status = null;
+        this.msg(base.defrost ? `${this.label(side)}'s ${base.name} melted the ice!` : `${this.label(side)} thawed out!`);
+        this.push({ t: 'refresh' });
+      } else { this.msg(`${this.label(side)} is frozen solid!`); return true; }
+    }
+    if (vol.flinch && !mon._dmax) {
+      this.msg(`${this.label(side)} flinched and couldn't move!`);
+      if (this.ab(side) === 'steadfast') { this.showAbility(side); this.changeStats(side, { spe: 1 }); }
+      return true;
+    }
+    // A move it chose but can't use any more (it was taunted, disabled... earlier this turn).
+    if (q && !q.forced && q.idx >= 0) {
+      const why = this.moveBlock(side, q.idx), L = this.label(side), n = base.name;
+      const text = { disabled: `${L}'s ${n} is disabled!`, taunt: `${L} can't use ${n} after the taunt!`,
+        imprison: `${L} can't use its sealed ${n}!`, gravity: `${L} can't use ${n} because of gravity!`,
+        healblock: `${L} can't use ${n} because of Heal Block!`, throatchop: `The effects of Throat Chop prevent ${this.lower(side)} from using certain moves!` }[why];
+      if (text) { this.msg(text); return true; }
+    }
+    if (vol.confused) {
+      if (--vol.confused <= 0) { vol.confused = 0; this.msg(`${this.label(side)} snapped out of its confusion!`); }
+      else {
+        this.msg(`${this.label(side)} is confused!`);
+        if (RNG.chance(33.3)) {
+          const A = this.stat(side, 'atk'), D = this.stat(side, 'def');
+          const dmg = Math.max(1, Math.floor((Math.floor(Math.floor((Math.floor((2 * mon.level) / 5 + 2) * 40 * A) / D) / 50) + 2) * (0.85 + RNG.next() * 0.15)));
+          this.msg('It hurt itself in its confusion!');
+          mon.hp = Math.max(0, mon.hp - dmg);
+          this.push({ t: 'hit', side, eff: 1, crit: false, move: 'confusion', mtype: 'Normal', mcat: 'P', big: false });
+          this.hpEvent(side);
+          this.berryCheck(side);
+          return true;
+        }
+      }
+    }
+    if (vol.attract) {
+      this.msg(`${this.label(side)} is in love with ${this.lower(this.foe(side))}!`);
+      if (RNG.chance(50)) { this.msg(`${this.label(side)} is immobilized by love!`); return true; }
+    }
+    if (mon.status === 'par' && RNG.chance(25)) { this.msg(`${this.label(side)} is paralyzed! It can't move!`); return true; }
+    return false;
+  },
+  // Not being able to move cancels a two-turn move, Outrage, Rollout and Uproar.
+  interrupt(side) {
+    const v = this.sides[side].vol;
+    if (v.invuln) this.push({ t: 'hide', side, on: false });
+    v.charging = null; v.invuln = null; v.lock = null; v.furyCutter = 0;
+  },
+
+  useMove(side, q) {
+    const mon = this.active(side), vol = this.sides[side].vol;
+    this.lastActor = side;
+    vol.moved = true;
+    vol.moveActions++;
+    if (q.recharge) { vol.recharge = false; this.msg(`${this.label(side)} must recharge!`); return; }
+    const cont = q.forced ? (vol.charging || vol.lock) : null;
+    const idx = cont ? cont.idx : q.idx;
+    const base = cont ? MOVES[cont.id] : idx < 0 ? MOVES.struggle : MOVES[this.movesOf(side)[idx].id];
+    vol.destinyBond = false;
+    if (this.cantMove(side, base, q)) { this.interrupt(side); vol.lastFailed = true; return; }
+    if (!cont && idx >= 0) {
+      const slot = this.movesOf(side)[idx];
+      const f = this.foe(side);
+      const pressure = this.ab(f) === 'pressure' && this.active(f).hp > 0 && (this.targetsFoe(base) || base.target === 'foeSide');
+      slot.pp = Math.max(0, slot.pp - (pressure ? 2 : 1));
+    }
+    if (!cont) vol.lastMove = base.id;
+    let move = base;
+    if (mon._dmax && !cont) move = this.maxMove(base);
+    else if (q.z && !cont && this.canGimmick(side, 'z')) {
+      const zm = this.zMove(side, base);
+      if (zm) {
+        this.used[side] = true;
+        this.push({ t: 'zpower', side });
+        this.msg(`${this.label(side)} surrounded itself with its Z-Power!`);
+        if (zm.cat !== 'X' || zm.zfx) this.msg(`${this.label(side)} unleashes its full-force Z-Move!`);
+        move = zm;
+      }
+    }
+    this.executeMove(side, move, base, { cont: !!cont, idx });
+  },
+
+  // Runs a move once it's going ahead. ctx: { cont (second turn of a two-turn or locked move), idx, called }.
+  executeMove(side, move, base, ctx = {}) {
+    const mon = this.active(side), vol = this.sides[side].vol, tSide = this.foe(side);
+    const special = !!(move.z || move.max);
+    // Moves that call another move.
+    if (base.calls && !move.max) {
+      this.msg(`${this.label(side)} used ${move.name}!`);
+      if (move.zStatus) this.zStatusEffect(side, move.zStatus);
+      vol.usedMoves.add(base.id);
+      if (!ctx.called) this.noteSeen(side, base.id);
+      const calledId = this.calledMove(side, base);
+      if (!calledId) { this.fail(); vol.prevMove = vol.lastUsed; vol.lastUsed = base.id; vol.lastFailed = true; return; }
+      const called = MOVES[calledId];
+      if (base.id === 'metronome') this.msg(`Waggling a finger let it use ${called.name}!`);
+      this.executeMove(side, called, called, { called: base.id });
+      return;
+    }
+    move = this.abilityMove(side, this.resolveMove(side, move));
+    if (!ctx.called) { vol.usedMoves.add(base.id); this.noteSeen(side, base.id); }
+    if (!STALL_MOVES.has(move.id) && !STALL_MOVES.has(base.id)) vol.protectChain = 0;
+    if (base.id !== 'rage') vol.rage = false;
+    if (base.id !== 'furycutter') vol.furyCutter = 0;
+
+    // Two-turn moves: the first turn charges up (Solar Beam and Solar Blade fire at once in sunshine).
+    if (base.charge && !special && !ctx.cont) {
+      const sunny = (base.id === 'solarbeam' || base.id === 'solarblade') && this.weather() === 'sun';
+      if (!sunny) {
+        vol.charging = { id: base.id, idx: ctx.idx };
+        const inv = INVULN_MOVES[base.id];
+        if (inv) { vol.invuln = inv; this.push({ t: 'hide', side, on: true }); }
+        this.msg((CHARGE_TEXT[base.id] || ((n) => `${n} is charging up!`))(this.label(side)));
+        if (base.id === 'meteorbeam') this.changeStats(side, { spa: 1 });
+        return;
+      }
+    }
+    if (ctx.cont && vol.charging) {
+      vol.charging = null;
+      if (vol.invuln) { vol.invuln = null; this.push({ t: 'hide', side, on: false }); }
+    }
+
+    if (ctx.called !== 'metronome') this.msg(`${this.label(side)} used ${move.name}!`);
+    vol.prevMove = vol.lastUsed; vol.prevFailed = vol.lastFailed;
+    vol.lastUsed = base.id;
+    this.field.lastMove = base.id;
+    if (move.zStatus) this.zStatusEffect(side, move.zStatus);
+    if (move.special === 'maxguard') {
+      vol.lastFailed = !this.stall(side, 'maxguard');
+      if (vol.lastFailed) this.fail();
+      return;
+    }
+    this.push({ t: 'attack', side, ...this.fxInfo(move) });
+
+    // Explosion and Self-Destruct: the user faints whatever happens (Damp stops them).
+    let selfKO = false;
+    if (base.selfdestruct === 'always' && !special) {
+      const damp = ['p', 'e'].find((s) => this.active(s).hp > 0 && this.ab(s) === 'damp');
+      if (damp) {
+        this.showAbility(damp, 'damp');
+        this.msg(`${this.label(side)} cannot use ${move.name}!`);
+        vol.lastFailed = true;
+        return;
+      }
+      selfKO = true;
+    }
+    // Locked moves start now (Rollout's power depends on the turn).
+    if (base.lock && !special && !vol.lock) {
+      vol.lock = { id: base.id, idx: ctx.idx, kind: base.lock, n: 0,
+        turns: base.lock === 'rampage' ? RNG.int(2, 3) : base.lock === 'rollout' ? 5 : 3 };
+      if (base.lock === 'uproar') this.msg(`${this.label(side)} caused an uproar!`);
+    }
+    if (base.id === 'echoedvoice' && !special) this.field.echo = { turn: this.field.turn, n: this.echoCount() };
+
+    const result = this.runMove(side, tSide, move, base, ctx);
+    const hit = result === 'hit';
+    vol.lastFailed = !hit;
+
+    if (!special) {
+      if (!result && base.crash && mon.hp > 0 && this.ab(side) !== 'magicguard') {
+        this.msg(`${this.label(side)} kept going and crashed!`);
+        this.payHp(side, mon.stats.hp / 2);
+      }
+      if (base.id === 'steelbeam' && mon.hp > 0 && this.ab(side) !== 'magicguard') {
+        this.payHp(side, Math.round(mon.stats.hp / 2));
+        this.msg(`${this.label(side)} was hurt by its Steel Beam!`);
+      }
+      if (vol.lock && vol.lock.id === base.id) {
+        const lk = vol.lock;
+        if (!hit) vol.lock = null;
+        else {
+          lk.n++;
+          if (--lk.turns <= 0) {
+            vol.lock = null;
+            if (lk.kind === 'rampage' && mon.hp > 0 && !vol.confused) {
+              if (this.ab(side) === 'owntempo') { /* stays clear-headed */ }
+              else { vol.confused = RNG.int(2, 5); this.msg(`${this.label(side)} became confused due to fatigue!`); }
+            }
+            if (lk.kind === 'uproar') this.msg(`${this.label(side)} calmed down.`);
+          }
+        }
+      }
+      if (base.id === 'charge' && hit) vol.charge = true;
+      else if (move.type === 'Electric' && move.cat !== 'X' && hit) vol.charge = false;
+      if (base.selfdestruct === 'ifHit' && result && mon.hp > 0) { mon.hp = 0; this.hpEvent(side); }
+    }
+    if (selfKO && mon.hp > 0) { mon.hp = 0; this.hpEvent(side); }
+  },
+
+  // Metronome, Mirror Move, Copycat and Sleep Talk: the move they turn into, or null if they fail.
+  calledMove(side, base) {
+    const mon = this.active(side), tv = this.sides[this.foe(side)].vol;
+    if (base.id === 'metronome') {
+      if (!METRONOME_POOL) METRONOME_POOL = Object.values(MOVES).filter((m) => !m.noMetronome && !m.typeless).map((m) => m.id);
+      return RNG.pick(METRONOME_POOL);
+    }
+    if (base.id === 'mirrormove') { const m = tv.lastUsed; return m && !MOVES[m].noMirror ? m : null; }
+    if (base.id === 'copycat') { const m = this.field.lastMove; return m && !MOVES[m].noCopycat ? m : null; }
+    if (base.id === 'sleeptalk') {
+      if (mon.status !== 'slp') return null;
+      const opts = this.movesOf(side).map((m) => m.id).filter((id) => !MOVES[id].noSleepTalk && !MOVES[id].charge);
+      return opts.length ? RNG.pick(opts) : null;
+    }
+    return null;
+  },
+
+  // Returns 'hit' (it worked), 'quiet' (it got past the checks but did nothing; the message is shown) or
+  // false (it failed or missed).
+  runMove(side, tSide, move, base, ctx) {
+    const mon = this.active(side), target = this.active(tSide), tvol = this.sides[tSide].vol;
+    const special = !!(move.z || move.max);
+    const rid = special && move.cat !== 'X' ? null : base.id; // the id whose own rules apply
+    let throughProtect = false;
+
+    const tried = this.tryMove(side, tSide, move, rid);
+    if (tried !== true) { if (tried === false) this.fail(); return false; }
+
+    // Magic Bounce sends status moves (and hazards) back at the user.
+    if (move.bounce && !move.z && !ctx.bounced && (this.targetsFoe(move) || move.target === 'foeSide') &&
+      target.hp > 0 && this.tab(tSide) === 'magicbounce') {
+      this.showAbility(tSide, 'magicbounce');
+      this.msg(`${this.label(tSide)} bounced the ${move.name} back!`);
+      const r = this.applyStatusMove(tSide, side, move, base, { bounced: true });
+      if (r === false) this.fail();
+      return r ? 'hit' : false;
+    }
+
+    if (this.targetsFoe(move)) {
+      if (target.hp <= 0) { this.msg('But there was no target...'); return false; }
+      if (tvol.invuln && !this.hitsInvuln(side, tSide, rid)) { this.msg(`${this.label(tSide)} avoided the attack!`); return false; }
+      // Psychic Terrain blocks priority moves aimed at grounded Pokémon.
+      if (this.movePriority(side, move) > 0 && this.field.terrain === 'psychic' && this.grounded(tSide)) {
+        this.msg(`${this.label(tSide)} is protected by the Psychic Terrain!`); return false;
+      }
+      // Protect, Detect and Max Guard. Feint and Phantom Force break through; Z-Moves and Max Moves land a quarter.
+      if (tvol.protect) {
+        if (tvol.protect === 'maxguard') { this.msg(`${this.label(tSide)} protected itself!`); return false; }
+        if (move.breaksProtect && !special) {
+          tvol.protect = null;
+          this.msg(rid === 'feint' ? `${this.label(tSide)} fell for the feint!` : `It broke through ${this.lower(tSide)}'s protection!`);
+        } else if (!move.noProtect) {
+          if (special && move.cat !== 'X') throughProtect = true;
+          else { this.msg(`${this.label(tSide)} protected itself!`); return false; }
+        }
+      }
+      const tc = this.sides[tSide].cond;
+      if (tc.quickguard && this.movePriority(side, move) > 0 && !special) { this.msg(`Quick Guard protected ${this.lower(tSide)}!`); return false; }
+      if (tc.wideguard && move.spread && !special) { this.msg(`Wide Guard protected ${this.lower(tSide)}!`); return false; }
+      // Abilities that absorb or ignore the move.
+      const blockedBy = this.abilityBlocks(tSide, move);
+      if (blockedBy) { this.absorb(tSide, blockedBy); return false; }
+      if (move.powder && this.types(tSide).includes('Grass')) { this.msg(`It doesn't affect ${this.lower(tSide)}...`); return false; }
+      // Type immunity (status moves ignore it, except Thunder Wave).
+      if (move.cat !== 'X' && !move.ignoreImmunity && this.effectiveness(side, tSide, move) === 0) { this.msg(`It doesn't affect ${this.lower(tSide)}...`); return false; }
+      if (rid === 'thunderwave' && typeEffectiveness('Electric', this.types(tSide)) === 0) { this.msg(`It doesn't affect ${this.lower(tSide)}...`); return false; }
+      if (!this.preHitChecks(side, tSide, move, rid)) return false;
+      // Accuracy.
+      if (!this.hits(side, tSide, move)) { this.msg(`${this.label(side)}'s attack missed!`); return false; }
+      // A substitute blocks status moves (sound moves and some others get through).
+      if (move.cat === 'X' && tvol.sub && !move.bypassSub && !move.sound && this.ab(side) !== 'infiltrator') { this.fail(); return false; }
+    }
+
+    if (move.cat === 'X') {
+      const r = this.applyStatusMove(side, tSide, move, base, ctx);
+      if (r === false) this.fail();
+      return r === true ? 'hit' : r ? 'quiet' : false;
+    }
+    if (rid === 'futuresight') {
+      const est = this.calcDamage(side, tSide, { ...move, id: 'fs', type: '???' }, {});
+      this.sides[tSide].cond.future = { turns: 3, dmg: est.dmg };
+      this.msg(`${this.label(side)} foresaw an attack!`);
+      return 'hit';
+    }
+    return this.doDamage(side, tSide, move, base, rid, { throughProtect });
+  },
+
+  // A move's own conditions before it aims at anyone. Returns true to go ahead, false for "But it failed!",
+  // or 'quiet' when it already explained why.
+  tryMove(side, tSide, move, rid) {
+    if (!rid) return true;
+    const mon = this.active(side), vol = this.sides[side].vol, target = this.active(tSide), tvol = this.sides[tSide].vol;
+    const L = this.label(side);
+    const queued = this.queue.find((q) => q.side === tSide);
+    const foeMove = queued ? this.entryMove(queued) : null;
+    switch (rid) {
+      case 'lastresort': return this.movesOf(side).length > 1 && this.movesOf(side).every((m) => m.id === 'lastresort' || vol.usedMoves.has(m.id));
+      case 'fakeout': return vol.moveActions <= 1;
+      case 'upperhand': return !!foeMove && foeMove.cat !== 'X' && this.movePriority(tSide, foeMove) > 0;
+      case 'suckerpunch': return !!foeMove && foeMove.cat !== 'X';
+      case 'snore': return mon.status === 'slp';
+      case 'spitup': case 'swallow': return !!vol.stockpile;
+      case 'belch': return this.ateBerry.has(mon.uid);
+      case 'focuspunch':
+        if (vol.hurtThisTurn) { this.msg(`${L} lost its focus and couldn't move!`); return 'quiet'; }
+        return true;
+      case 'counter': return !!vol.hurt && vol.hurt.cat === 'P' && vol.hurt.by === tSide;
+      case 'mirrorcoat': return !!vol.hurt && vol.hurt.cat === 'S' && vol.hurt.by === tSide;
+      case 'futuresight': return !this.sides[tSide].cond.future;
+      case 'healingwish': case 'batonpass': return this.benched(side).length > 0;
+      case 'teleport': return this.kind === 'wild' || this.benched(side).length > 0;
+      case 'poltergeist':
+        if (!target.item || target.hp <= 0) return false;
+        this.msg(`${this.label(tSide)} is about to be attacked by its ${ITEMS[target.item].name}!`);
+        return true;
+      case 'fling': {
+        if (!this.flingPower(mon.item) || mon.hp <= 0) return false;
+        this.flingItem = mon.item;
+        this.msg(`${L} flung its ${ITEMS[mon.item].name}!`);
+        this.loseItem(side, 'used');
+        return true;
+      }
+      case 'helpinghand': case 'coaching': case 'dragoncheer': case 'followme': case 'ragepowder':
+      case 'afteryou': case 'allyswitch': case 'magneticflux':
+        return false; // they need a partner (double battles)
+    }
+    return true;
+  },
+  // Checks against the target just before accuracy: OHKO rules, Dynamax, Dream Eater, Endeavor.
+  preHitChecks(side, tSide, move, rid) {
+    if (!rid) return true;
+    const mon = this.active(side), target = this.active(tSide);
+    if (move.ohko) {
+      if (target._dmax) { this.msg('The move was blocked by the power of Dynamax!'); return false; }
+      if (move.ohko === 'Ice' && this.types(tSide).includes('Ice')) { this.msg(`It doesn't affect ${this.lower(tSide)}...`); return false; }
+      if (target.level > mon.level) { this.msg(`${this.label(tSide)} is unaffected!`); return false; }
+      if (this.tab(tSide) === 'sturdy') { this.showAbility(tSide, 'sturdy'); this.msg(`${this.label(tSide)} was protected by Sturdy!`); return false; }
+    }
+    if ((WEIGHT_MOVES.has(rid) || move.forceSwitch && move.cat === 'X') && target._dmax) { this.msg('The move was blocked by the power of Dynamax!'); return false; }
+    if (rid === 'dreameater' && target.status !== 'slp') { this.msg(`It doesn't affect ${this.lower(tSide)}...`); return false; }
+    if (rid === 'endeavor' && target.hp <= mon.hp) { this.fail(); return false; }
+    return true;
+  },
+  hitsInvuln(side, tSide, rid) {
+    const inv = this.sides[tSide].vol.invuln;
+    if (!inv) return true;
+    if (this.ab(side) === 'noguard' || this.ab(tSide) === 'noguard' || this.sides[side].vol.lockOn) return true;
+    if (rid === 'toxic' && this.types(side).includes('Poison')) return true;
+    return !!rid && (HITS_INVULN[inv] || []).includes(rid);
+  },
+  // Hit chance in percent; 0 = never misses.
+  accuracy(side, move, tSide = this.foe(side)) {
+    if (move.max || (move.z && move.cat !== 'X') || !move.acc) return 0; // Z status moves keep their accuracy
+    const sv = this.sides[side].vol, tv = this.sides[tSide].vol;
+    if (this.ab(side) === 'noguard' || this.ab(tSide) === 'noguard' || sv.lockOn) return 0;
+    const id = move.id, w = this.weather(), ta = this.tab(tSide), aa = this.ab(side);
+    if (move.ohko) return (move.ohko === 'Ice' && !this.types(side).includes('Ice') ? 20 : 30) + this.active(side).level - this.active(tSide).level;
+    if (MINIMIZE_MOVES.has(id) && tv.minimize) return 0;
+    if (id === 'toxic' && this.types(side).includes('Poison')) return 0;
+    if ((id === 'thunder' || id === 'hurricane') && w === 'rain') return 0;
+    if (id === 'blizzard' && (w === 'hail' || w === 'snow')) return 0;
+    let acc = move.acc;
+    if ((id === 'thunder' || id === 'hurricane') && w === 'sun') acc = 50;
+    if (move.cat === 'X' && ta === 'wonderskin' && acc > 50) acc = 50;
+    // Accuracy and evasion stages combine.
+    const accSt = ta === 'unaware' ? 0 : sv.stages.acc;
+    let evaSt = aa === 'unaware' ? 0 : tv.stages.eva;
+    if ((aa === 'keeneye' || aa === 'illuminate') && evaSt > 0) evaSt = 0;
+    const st = Math.max(-6, Math.min(6, accSt - evaSt));
+    acc *= st >= 0 ? (3 + st) / 3 : 3 / (3 - st);
+    if (this.field.gravity) acc *= 5 / 3;
+    if (aa === 'compoundeyes') acc *= 1.3;
+    if (aa === 'hustle' && move.cat === 'P') acc *= 0.8;
+    if ((ta === 'sandveil' && w === 'sand') || (ta === 'snowcloak' && (w === 'hail' || w === 'snow'))) acc *= 0.8;
+    if (ta === 'tangledfeet' && tv.confused) acc *= 0.5;
+    return acc;
+  },
+  hits(side, tSide, move) { const acc = this.accuracy(side, move, tSide); return !acc || RNG.chance(acc); },
+  // An ability that makes the target immune to this move, or null.
+  abilityBlocks(tSide, move) {
+    if (move.special === 'maxguard' || move.typeless) return null;
+    const a = this.tab(tSide);
+    if (move.type === 'Ground' && move.cat !== 'X' && a === 'levitate' && !this.forcedGround(tSide)) return a;
+    if (move.type === 'Fire' && a === 'flashfire') return a;
+    if (move.type === 'Water' && (a === 'waterabsorb' || a === 'dryskin')) return a;
+    if (move.type === 'Electric' && (a === 'voltabsorb' || a === 'lightningrod')) return a;
+    if (move.sound && a === 'soundproof') return a;
+    if (move.powder && a === 'overcoat') return a;
+    return null;
+  },
+  absorb(tSide, a) {
+    this.showAbility(tSide, a);
+    const mon = this.active(tSide);
+    if (a === 'flashfire') {
+      this.sides[tSide].vol.flashFire = true;
+      this.msg(`The power of ${this.lower(tSide)}'s Fire-type moves rose!`);
+    } else if (a === 'lightningrod') {
+      this.changeStats(tSide, { spa: 1 });
+    } else if (a === 'waterabsorb' || a === 'dryskin' || a === 'voltabsorb') {
+      if (mon.hp >= mon.stats.hp || this.sides[tSide].vol.healBlock) this.msg(`${this.label(tSide)}'s HP is full!`);
+      else this.heal(tSide, mon.stats.hp / 4, `${this.label(tSide)} restored HP.`);
+    } else this.msg(`It doesn't affect ${this.lower(tSide)}...`);
+  },
+
+  transform(side, tSide) {
+    const mon = this.active(side), target = this.active(tSide), vol = this.sides[side].vol;
+    const src = this.sides[tSide].vol.tf;
+    vol.tf = {
+      id: src ? src.id : target.id,
+      types: [...this.types(tSide)],
+      stats: { ...(src ? src.stats : target.stats), hp: mon.stats.hp },
+      moves: this.movesOf(tSide).map((m) => ({ id: m.id, pp: 5 })),
+    };
+    vol.types = null;
+    vol.stages = { ...this.sides[tSide].vol.stages };
+    vol.focusEnergy = this.sides[tSide].vol.focusEnergy;
+    vol.ability = this.ab(tSide);
+    this.msg(`${this.label(side)} transformed into ${monName(target)}!`);
+    this.push({ t: 'send', side, mon, tfId: vol.tf.id });
+  },
+
+  // ----- Damage -----
+  doDamage(side, tSide, move, base, rid, { throughProtect }) {
+    const mon = this.active(side), target = this.active(tSide), vol = this.sides[side].vol, tvol = this.sides[tSide].vol;
+    const special = !!(move.z || move.max);
+    const aA = this.ab(side);
+    if (rid && SCREEN_BREAKERS.has(rid)) {
+      const c = this.sides[tSide].cond;
+      if (c.reflect || c.lightscreen) { c.reflect = 0; c.lightscreen = 0; this.msg('The wall shattered!'); }
+    }
+    const eff = this.effectiveness(side, tSide, move);
+    const fixed = this.fixedDamage(side, tSide, move);
+    // How many hits: multi-hit moves (Skill Link: always 5), Parental Bond (a second, weaker hit).
+    let hits = 1, parental = false;
+    if (!special) {
+      if (move.hits === 2 || move.hits === 3) hits = move.hits;
+      else if (move.hits === 5) hits = aA === 'skilllink' ? 5 : RNG.weighted([2, 3, 4, 5], (n) => (n <= 3 ? 35 : 15));
+      else if (aA === 'parentalbond' && !move.selfdestruct && !move.lock && !move.charge && fixed == null && rid !== 'fling') { hits = 2; parental = true; }
+    }
+    let dealtTotal = 0, landed = 0, subHit = false;
+    for (let i = 0; i < hits; i++) {
+      if (target.hp <= 0 || mon.hp <= 0) break;
+      if (i > 0 && move.multiacc && aA !== 'skilllink' && !this.hits(side, tSide, move)) break;
+      const hitMove = parental && i === 1 ? { ...move, parentalHit: true } : move;
+      const resist = i === 0 && this.resistBerry(tSide, move, eff);
+      const crit = this.rollCrit(side, tSide, move);
+      let { dmg } = this.calcDamage(side, tSide, hitMove, { crit, resist, hit: i + 1 });
+      if (throughProtect) dmg = Math.max(1, Math.floor(dmg / 4));
+      // A substitute takes the hit instead (sound moves and Infiltrator go around it).
+      if (tvol.sub > 0 && !move.sound && !move.bypassSub && aA !== 'infiltrator') {
+        const d = Math.min(tvol.sub, dmg);
+        tvol.sub -= d; dealtTotal += d; landed++; subHit = true;
+        this.push({ t: 'hit', side: tSide, eff, crit, sub: true, ...this.fxInfo(move) });
+        if (crit) this.msg('A critical hit!');
+        this.msg(`The substitute took damage for ${this.lower(tSide)}!`);
+        if (tvol.sub <= 0) { tvol.sub = 0; this.msg(`${this.label(tSide)}'s substitute faded!`); this.push({ t: 'sub', side: tSide, on: false }); }
+        continue;
+      }
+      let endured = null;
+      if (rid === 'falseswipe' && dmg >= target.hp) dmg = target.hp - 1;
+      if (dmg >= target.hp) {
+        if (tvol.endure) { dmg = target.hp - 1; endured = 'endure'; }
+        else if (this.tab(tSide) === 'sturdy' && target.hp >= target.stats.hp && target.hp > 1) { dmg = target.hp - 1; endured = 'sturdy'; }
+      }
+      const dealt = Math.max(0, Math.min(target.hp, dmg));
+      target.hp -= dealt;
+      dealtTotal += dealt; landed++;
+      target._hits = (target._hits || 0) + 1;
+      tvol.hurt = { dmg: dealt, cat: move.cat, by: side };
+      tvol.hurtThisTurn = true;
+      if (throughProtect) this.msg(`${this.label(tSide)} couldn't fully protect itself and got hurt!`);
+      this.push({ t: 'hit', side: tSide, eff, crit, ...this.fxInfo(move) });
+      this.hpEvent(tSide);
+      if (crit) this.msg('A critical hit!');
+      if (endured === 'sturdy') { this.showAbility(tSide, 'sturdy'); this.msg(`${this.label(tSide)} endured the hit!`); }
+      else if (endured) this.msg(`${this.label(tSide)} endured the hit!`);
+      if (tvol.rage && target.hp > 0 && dealt > 0) { this.msg(`${this.label(tSide)}'s rage is building!`); this.changeStats(tSide, { atk: 1 }); }
+      if (target.status === 'frz' && target.hp > 0 && (move.type === 'Fire' || move.thaw)) {
+        target.status = null; this.msg(`${this.label(tSide)} thawed out!`); this.push({ t: 'refresh' });
+      }
+      this.afterHit(side, tSide, move, { crit, dealt, baseId: base.id });
+      if (target.hp > 0) this.applySecondaries(side, tSide, move, rid);
+      // Destiny Bond takes the attacker down too.
+      if (target.hp <= 0 && tvol.destinyBond && mon.hp > 0) {
+        this.msg(`${this.label(tSide)} took its attacker down with it!`);
+        mon.hp = 0; this.hpEvent(side);
+      }
+    }
+    if (hits > 1) this.msg(`The Pokémon was hit ${landed} time${landed === 1 ? '' : 's'}!`);
+    if (fixed == null) {
+      if (eff > 1) this.msg("It's super effective!");
+      else if (eff < 1) this.msg("It's not very effective...");
+    }
+    if (move.ohko && target.hp <= 0) this.msg("It's a one-hit KO!");
+
+    // Aftermath, Innards Out and Moxie when the target faints.
+    if (target.hp <= 0 && !subHit) {
+      if (move.contact && this.ab(tSide) === 'aftermath' && mon.hp > 0 && aA !== 'damp') {
+        this.showAbility(tSide, 'aftermath');
+        this.indirect(side, mon.stats.hp / 4, `${this.label(side)} was hurt!`);
+      }
+      if (this.ab(tSide) === 'innardsout' && mon.hp > 0 && dealtTotal > 0) {
+        this.showAbility(tSide, 'innardsout');
+        this.indirect(side, dealtTotal, `${this.label(side)} was hurt!`);
+      }
+      if (aA === 'moxie' && mon.hp > 0) { this.showAbility(side); this.changeStats(side, { atk: 1 }); }
+    }
+
+    // Max Moves and Z-Moves have their own effects instead of the base move's.
+    if (move.max) {
+      const fx = move.maxFx;
+      if (fx.foe && target.hp > 0 && !subHit) this.changeStats(tSide, fx.foe, { by: side });
+      if (fx.self && mon.hp > 0) this.changeStats(side, fx.self);
+      if (fx.weather) this.setWeather(fx.weather);
+      if (fx.terrain) this.setTerrain(fx.terrain);
+      return 'hit';
+    }
+    if (move.z) { if (move.zfx && move.zfx.terrain) this.setTerrain(move.zfx.terrain); return 'hit'; }
+
+    if (move.drain && dealtTotal > 0 && mon.hp > 0) {
+      const h = Math.max(1, Math.round(dealtTotal * move.drain));
+      if (this.ab(tSide) === 'liquidooze') {
+        this.showAbility(tSide, 'liquidooze');
+        this.indirect(side, h, `${this.label(side)} sucked up the liquid ooze!`);
+      } else if (mon.hp < mon.stats.hp && !vol.healBlock) {
+        this.heal(side, h, `${this.label(tSide)} had its energy drained!`);
+      }
+    }
+    if (move.recoil && dealtTotal > 0 && mon.hp > 0 && aA !== 'rockhead') {
+      this.indirect(side, Math.max(1, Math.round(dealtTotal * move.recoil)), `${this.label(side)} is damaged by recoil!`);
+    }
+    if (move.typeless && mon.hp > 0) this.indirect(side, Math.round(mon.stats.hp / 4), `${this.label(side)} is damaged by recoil!`); // Struggle
+    // Stat changes on the user: Close Combat's drops, and added effects like Flame Charge's speed boost.
+    if (move.stat && move.stat.who === 'self' && mon.hp > 0) {
+      const secondary = !!move.sec;
+      if (!(secondary && aA === 'sheerforce') && RNG.chance(move.stat.chance * (secondary && aA === 'serenegrace' ? 2 : 1))) this.changeStats(side, move.stat.ch);
+    }
+    if (move.selfStat && mon.hp > 0 && aA !== 'sheerforce' && RNG.chance(move.selfStat.chance * (aA === 'serenegrace' ? 2 : 1))) this.changeStats(side, move.selfStat.ch);
+    if (rid) this.afterDamage(side, tSide, move, rid, { subHit, dealtTotal });
+    if (move.recharge) vol.recharge = true;
+    if (move.bind && !subHit && target.hp > 0 && !tvol.bound) {
+      tvol.bound = { turns: RNG.int(4, 5), name: move.name };
+      this.msg((BIND_TEXT[rid] || ((t) => `${t} was trapped!`))(this.label(tSide), this.lower(side)));
+    }
+    if (move.forceSwitch && !subHit && target.hp > 0 && this.state !== 'over') this.dragOut(side, tSide, false);
+    if (move.pivot && mon.hp > 0 && this.state !== 'over' && this.sides[tSide].party.some((m) => m.hp > 0)) this.startPivot(side, false);
+    return 'hit';
+  },
+
+  // Things that happen after each hit lands: abilities that react to being hit, contact abilities, berries.
+  afterHit(side, tSide, move, { crit, dealt, baseId }) {
+    const mon = this.active(side), target = this.active(tSide);
+    const ta = this.ab(tSide), aA = this.ab(side);
+    if (dealt > 0 && target.hp > 0) {
+      if (crit && ta === 'angerpoint' && this.sides[tSide].vol.stages.atk < 6) {
+        this.showAbility(tSide); this.sides[tSide].vol.stages.atk = 6;
+        this.push({ t: 'stat', side: tSide, up: true });
+        this.msg(`${this.label(tSide)} maxed its Attack!`);
+      }
+      if (ta === 'weakarmor' && move.cat === 'P') { this.showAbility(tSide); this.changeStats(tSide, { def: -1, spe: 2 }); }
+      if (ta === 'justified' && move.type === 'Dark') { this.showAbility(tSide); this.changeStats(tSide, { atk: 1 }); }
+      if (ta === 'rattled' && ['Bug', 'Ghost', 'Dark'].includes(move.type)) { this.showAbility(tSide); this.changeStats(tSide, { spe: 1 }); }
+    }
+    // Cursed Body can disable the move even if its holder faints.
+    const svol = this.sides[side].vol;
+    if (dealt > 0 && ta === 'cursedbody' && baseId !== 'struggle' && !move.z && !move.max && !mon._dmax && !svol.disabled &&
+      this.movesOf(side).some((m) => m.id === baseId) && RNG.chance(30)) {
+      this.showAbility(tSide);
+      svol.disabled = { id: baseId, turns: 4 };
+      this.msg(`${this.label(side)}'s ${MOVES[baseId].name} was disabled!`);
+    }
+    // Contact abilities.
+    if (dealt > 0 && move.contact && mon.hp > 0) {
+      const roll = RNG.chance(30);
+      if (roll && ta === 'static') this.contactStatus(tSide, side, 'par');
+      if (roll && ta === 'flamebody') this.contactStatus(tSide, side, 'brn');
+      if (roll && ta === 'poisonpoint') this.contactStatus(tSide, side, 'psn');
+      if (roll && ta === 'effectspore' && !this.types(side).includes('Grass') && aA !== 'overcoat') this.contactStatus(tSide, side, RNG.pick(['psn', 'par', 'slp']));
+      if (roll && ta === 'cutecharm') this.attract(side, tSide, true);
+      if (aA === 'poisontouch' && target.hp > 0 && RNG.chance(30)) this.contactStatus(side, tSide, 'psn');
+    }
+    this.berryCheck(tSide);
+  },
+  // `owner`'s ability gives `victim` a status condition.
+  contactStatus(owner, victim, s) {
+    if (!this.canStatus(victim, s)) return;
+    this.showAbility(owner);
+    this.inflict(victim, s, false, owner);
+  },
+
+  // Added effects of a damaging move on the target: status, confusion, flinching, stat drops (each hit).
+  applySecondaries(side, tSide, move, rid) {
+    const target = this.active(tSide), tvol = this.sides[tSide].vol;
+    if (move.z || move.max) return;
+    const sf = this.ab(side) === 'sheerforce' && this.hasSecondary(move);
+    const dust = this.tab(tSide) === 'shielddust';
+    const sg = this.ab(side) === 'serenegrace' ? 2 : 1;
+    const canFlinch = !tvol.moved && !target._dmax && this.tab(tSide) !== 'innerfocus';
+    if (!move.flinch && this.ab(side) === 'stench' && !dust && canFlinch && RNG.chance(10)) tvol.flinch = true;
+    if (sf || dust || !move.sec) return;
+    if (move.status && RNG.chance(move.status.chance * sg)) this.inflict(tSide, move.status.s, false, side);
+    if (move.confuse && RNG.chance(move.confuse * sg)) this.confuse(tSide, false, side);
+    if (move.flinch && canFlinch && RNG.chance(move.flinch * sg)) tvol.flinch = true;
+    if (move.stat && move.stat.who === 'foe' && RNG.chance(move.stat.chance * sg)) this.changeStats(tSide, move.stat.ch, { by: side });
+    if (target.hp <= 0) return;
+    switch (rid) {
+      case 'triattack': if (RNG.chance(20 * sg)) this.inflict(tSide, RNG.pick(['brn', 'par', 'frz']), false, side); break;
+      case 'throatchop': tvol.throatChop = 2; break;
+      case 'psychicnoise':
+        if (!tvol.healBlock) { tvol.healBlock = 2; this.msg(`${this.label(tSide)} was prevented from healing!`); }
+        break;
+      case 'burningjealousy': if (tvol.statsRose) this.inflict(tSide, 'brn', false, side); break;
+      case 'alluringvoice': if (tvol.statsRose) this.confuse(tSide, false, side); break;
+    }
+  },
+
+  // Move-specific effects after the damage.
+  afterDamage(side, tSide, move, rid, { subHit }) {
+    const mon = this.active(side), target = this.active(tSide), vol = this.sides[side].vol, tvol = this.sides[tSide].vol;
+    const L = this.label(side), T = this.lower(tSide);
+    const sticky = () => {
+      if (this.tab(tSide) !== 'stickyhold') return false;
+      this.showAbility(tSide, 'stickyhold');
+      this.msg(`${this.label(tSide)}'s item cannot be removed!`);
+      return true;
+    };
+    switch (rid) {
+      case 'knockoff':
+        if (!subHit && target.hp > 0 && mon.hp > 0 && this.removableItem(tSide) && !sticky()) {
+          this.msg(`${L} knocked off ${T}'s ${ITEMS[target.item].name}!`);
+          this.loseItem(tSide, 'taken');
+        }
+        break;
+      case 'thief': case 'covet':
+        if (!subHit && mon.hp > 0 && !mon.item && target.item && this.removableItem(tSide) && !sticky()) {
+          const it = target.item;
+          this.loseItem(tSide, 'taken');
+          mon.item = it;
+          if (side === 'p' && this.kind === 'wild') this.kept.add(mon.uid);
+          this.msg(`${L} stole ${T}'s ${ITEMS[it].name}!`);
+        }
+        break;
+      case 'bugbite': case 'pluck':
+        if (!subHit && mon.hp > 0 && target.item && ITEMS[target.item].kind === 'berry' && !sticky()) {
+          const it = target.item;
+          this.loseItem(tSide, 'gone');
+          this.ateBerry.add(mon.uid);
+          this.msg(`${L} stole and ate its target's ${ITEMS[it].name}!`);
+          this.berryEffect(side, it);
+        }
+        break;
+      case 'incinerate':
+        if (!subHit && target.item && ITEMS[target.item].kind === 'berry') {
+          this.msg(`${this.label(tSide)}'s ${ITEMS[target.item].name} was burned up!`);
+          this.loseItem(tSide, 'gone');
+        }
+        break;
+      case 'fling':
+        if (!subHit && target.hp > 0 && this.flingItem && ITEMS[this.flingItem].kind === 'berry') this.berryEffect(tSide, this.flingItem);
+        break;
+      case 'rapidspin': {
+        if (mon.hp <= 0) break;
+        const c = this.sides[side].cond;
+        if (vol.bound) { this.msg(`${L} was freed from ${vol.bound.name}!`); vol.bound = null; }
+        if (vol.leechSeed) { vol.leechSeed = false; this.msg(`${L} blew away Leech Seed!`); }
+        if (c.spikes) { c.spikes = 0; this.msg(`The spikes disappeared from the ground around ${this.sideName(side)}!`); }
+        if (c.toxicspikes) { c.toxicspikes = 0; this.msg(`The poison spikes disappeared from the ground around ${this.sideName(side)}!`); }
+        if (c.stealthrock) { c.stealthrock = false; this.msg(`The pointed stones disappeared from around ${this.sideName(side)}!`); }
+        break;
+      }
+      case 'icespinner':
+        if (this.field.terrain && mon.hp > 0) { this.msg(TERRAIN[this.field.terrain].end); this.field.terrain = null; this.fieldEvent(); }
+        break;
+      case 'smackdown':
+        if (!subHit && target.hp > 0) {
+          const air = !this.grounded(tSide) || tvol.invuln === 'fly';
+          tvol.smackDown = true; tvol.magnetRise = 0;
+          if (tvol.invuln === 'fly') { tvol.invuln = null; tvol.charging = null; this.push({ t: 'hide', side: tSide, on: false }); }
+          if (air) this.msg(`${this.label(tSide)} fell straight down!`);
+        }
+        break;
+      case 'clearsmog':
+        if (!subHit && target.hp > 0) { tvol.stages = this.freshVol().stages; this.msg(`${this.label(tSide)}'s stat changes were removed!`); }
+        break;
+      case 'payday':
+        if (side === 'p') this.payDay += 5 * mon.level; // only your own Pay Day pays you
+        this.msg('Coins were scattered everywhere!');
+        break;
+      case 'furycutter': vol.furyCutter = Math.min(2, vol.furyCutter + 1); break;
+      case 'rage': vol.rage = true; break;
+      case 'spitup': this.endStockpile(side); break;
+    }
+  },
+
+  zStatusEffect(side, fx) {
+    if (!fx) return;
+    const mon = this.active(side), v = this.sides[side].vol, st = v.stages;
+    if (fx.stat) this.changeStats(side, fx.stat, { suffix: ' using its Z-Power' });
+    if (fx.reset) {
+      for (const k of Object.keys(st)) if (st[k] < 0) st[k] = 0;
+      this.msg(`${this.label(side)} returned its decreased stats to normal using its Z-Power!`);
+    }
+    if (fx.heal || (fx.curse && this.types(side).includes('Ghost'))) {
+      mon.hp = mon.stats.hp;
+      this.msg(`${this.label(side)} restored its HP using its Z-Power!`);
+      this.hpEvent(side);
+    } else if (fx.curse) this.changeStats(side, { atk: 1 }, { suffix: ' using its Z-Power' });
+    if (fx.crit2) { v.focusEnergy = true; this.msg(`${this.label(side)} boosted its critical-hit ratio using its Z-Power!`); }
+    if (fx.healNext) this.sides[side].cond.zheal = true;
+    if (fx.redirect) this.msg(`${this.label(side)} became the center of attention!`);
+  },
+
+  // Protect, Detect, Endure, Max Guard: they fail more often in a row, and when the user moves last.
+  stall(side, kind) {
+    const v = this.sides[side].vol;
+    if (!this.queue.length || RNG.next() >= 1 / Math.pow(3, v.protectChain)) { v.protectChain = 0; return false; }
+    v.protectChain++;
+    if (kind === 'endure') { v.endure = true; this.msg(`${this.label(side)} braced itself!`); }
+    else { v.protect = kind; this.push({ t: 'protect', side }); this.msg(`${this.label(side)} protected itself!`); }
+    return true;
+  },
+  endStockpile(side) {
+    const v = this.sides[side].vol, s = v.stockpile;
+    if (!s) return;
+    v.stockpile = null;
+    this.msg(`${this.label(side)}'s stockpiled effect wore off!`);
+    const back = {};
+    if (s.def) back.def = -s.def;
+    if (s.spd) back.spd = -s.spd;
+    if (Object.keys(back).length) this.changeStats(side, back);
+  },
+
+  // A status move's effect. Returns true (worked), false ("But it failed!") or 'quiet' (failed; already said why).
+  applyStatusMove(side, tSide, move, base, ctx = {}) {
+    if (move.zfx && move.zfx.stat) { this.changeStats(side, move.zfx.stat); return true; } // Extreme Evoboost
+    const handler = STATUS_MOVES[base.id];
+    if (handler) return handler.call(this, side, tSide, move);
+    if (move.weather) return this.setWeather(move.weather);
+    if (move.terrain) return this.setTerrain(move.terrain);
+    if (move.field) return this.setField(move.field, side);
+    if (move.side) return this.setSideCond(move.target === 'foeSide' ? tSide : side, move.side, side);
+    if (move.forceSwitch) return this.dragOut(side, tSide, true);
+    if (move.pivot) return this.startPivot(side, move.pivot === 'pass');
+    let did = false, tried = false;
+    if (move.heal) {
+      tried = true;
+      const mon = this.active(side);
+      if (mon.hp >= mon.stats.hp) this.msg(`${this.label(side)}'s HP is full!`);
+      else did = this.heal(side, mon.stats.hp * move.heal, `${this.label(side)} restored HP.`) > 0 || did;
+    }
+    if (move.status) { tried = true; did = this.inflict(tSide, move.status.s, true, side) || did; }
+    if (move.stat) {
+      tried = true;
+      const who = move.stat.who === 'self' ? side : tSide;
+      did = this.changeStats(who, move.stat.ch, { by: who === side ? null : side }) || did;
+    }
+    if (move.confuse) { tried = true; did = this.confuse(tSide, true, side) || did; }
+    if (!tried) return false;
+    return did ? true : 'quiet';
+  },
+});
+
+// Status moves with their own rules. `this` is the battle; each returns true, false or 'quiet'.
+const STATUS_MOVES = {
+  protect(side) { return this.stall(side, 'protect'); },
+  detect(side) { return this.stall(side, 'protect'); },
+  endure(side) { return this.stall(side, 'endure'); },
+  splash() {
+    this.msg('But nothing happened!');
+    return true;
+  },
+  haze() {
+    for (const s of ['p', 'e']) this.sides[s].vol.stages = this.freshVol().stages;
+    this.msg('All stat changes were eliminated!');
+    return true;
+  },
+  transform(side, tSide) {
+    if (this.sides[side].vol.tf) return false;
+    this.transform(side, tSide);
+    return true;
+  },
+  acupressure(side) {
+    const st = this.sides[side].vol.stages;
+    const keys = ['atk', 'def', 'spa', 'spd', 'spe', 'acc', 'eva'].filter((k) => st[k] < 6);
+    if (!keys.length) return false;
+    this.changeStats(side, { [RNG.pick(keys)]: 2 });
+    return true;
+  },
+  bellydrum(side) {
+    const mon = this.active(side), v = this.sides[side].vol;
+    const cost = Math.floor(mon.stats.hp / 2);
+    if (mon.hp <= cost || v.stages.atk >= 6) return false;
+    this.payHp(side, cost);
+    v.stages.atk = 6; v.statsRose = true;
+    this.push({ t: 'stat', side, up: true });
+    this.msg(`${this.label(side)} cut its own HP and maximized its Attack!`);
+    return true;
+  },
+  block(side, tSide) {
+    const tv = this.sides[tSide].vol;
+    if (tv.blocked || this.types(tSide).includes('Ghost')) return false;
+    tv.blocked = true;
+    this.msg(`${this.label(tSide)} can no longer escape!`);
+    return true;
+  },
+  meanlook(side, tSide) { return STATUS_MOVES.block.call(this, side, tSide); },
+  conversion(side) {
+    const t = MOVES[this.movesOf(side)[0].id].type;
+    if (this.active(side)._tera || this.types(side).includes(t)) return false;
+    this.sides[side].vol.types = [t];
+    this.msg(`${this.label(side)} transformed into the ${t} type!`);
+    this.push({ t: 'refresh' });
+    return true;
+  },
+  conversion2(side, tSide) {
+    const last = this.sides[tSide].vol.lastUsed;
+    if (!last || this.active(side)._tera) return false;
+    const lt = MOVES[last].type;
+    const opts = TYPES.filter((t) => typeEffectiveness(lt, [t]) < 1 && !this.types(side).includes(t));
+    if (!opts.length) return false;
+    const t = RNG.pick(opts);
+    this.sides[side].vol.types = [t];
+    this.msg(`${this.label(side)} transformed into the ${t} type!`);
+    this.push({ t: 'refresh' });
+    return true;
+  },
+  reflecttype(side, tSide) {
+    const t = this.types(tSide);
+    if (this.active(side)._tera || t.join() === this.types(side).join() || t.includes('???')) return false;
+    this.sides[side].vol.types = [...t];
+    this.msg(`${this.label(side)}'s type became the same as ${this.lower(tSide)}'s type!`);
+    this.push({ t: 'refresh' });
+    return true;
+  },
+  soak(side, tSide) {
+    if (this.active(tSide)._tera || this.types(tSide).join() === 'Water') return false;
+    this.sides[tSide].vol.types = ['Water'];
+    this.msg(`${this.label(tSide)} transformed into the Water type!`);
+    this.push({ t: 'refresh' });
+    return true;
+  },
+  worryseed(side, tSide) {
+    const a = this.ab(tSide);
+    if (a === 'insomnia') return false;
+    this.sides[tSide].vol.ability = 'insomnia';
+    this.msg(`${this.label(tSide)} acquired Insomnia!`);
+    if (this.active(tSide).status === 'slp') this.cureStatus(tSide, `${this.label(tSide)} woke up!`);
+    return true;
+  },
+  gastroacid(side, tSide) {
+    const tv = this.sides[tSide].vol;
+    if (tv.gastroAcid) return false;
+    tv.gastroAcid = true;
+    this.msg(`${this.label(tSide)}'s Ability was suppressed!`);
+    return true;
+  },
+  roleplay(side, tSide) {
+    const a = this.ab(tSide);
+    if (!a || a === this.ab(side) || UNTRACEABLE.has(a)) return false;
+    this.sides[side].vol.ability = a;
+    this.msg(`${this.label(side)} copied ${this.lower(tSide)}'s ${ABILITIES[a].name} Ability!`);
+    this.onEntry(side);
+    return true;
+  },
+  skillswap(side, tSide) {
+    const a = this.ab(side), b = this.ab(tSide);
+    const bad = (x) => !x || UNTRACEABLE.has(x) || x === 'neutralizinggas';
+    if (bad(a) || bad(b)) return false;
+    this.sides[side].vol.ability = b;
+    this.sides[tSide].vol.ability = a;
+    this.msg(`${this.label(side)} swapped Abilities with its target!`);
+    this.onEntry(side); this.onEntry(tSide);
+    return true;
+  },
+  disable(side, tSide) {
+    const tv = this.sides[tSide].vol, last = tv.lastMove;
+    const slot = last && this.movesOf(tSide).find((m) => m.id === last);
+    if (!slot || slot.pp <= 0 || tv.disabled || last === 'struggle' || this.active(tSide)._dmax) return false;
+    tv.disabled = { id: last, turns: 4 };
+    this.msg(`${this.label(tSide)}'s ${MOVES[last].name} was disabled!`);
+    return true;
+  },
+  encore(side, tSide) {
+    const tv = this.sides[tSide].vol, last = tv.lastMove;
+    const i = last ? this.movesOf(tSide).findIndex((m) => m.id === last) : -1;
+    if (i < 0 || tv.encore || MOVES[last].noEncore || this.active(tSide)._dmax || this.movesOf(tSide)[i].pp <= 0) return false;
+    tv.encore = { id: last, turns: 3 };
+    this.msg(`${this.label(tSide)} must do an encore!`);
+    // If it hasn't moved yet this turn, it uses the encored move instead.
+    const q = this.queue.find((e) => e.side === tSide && !e.forced && !e.recharge);
+    if (q) { q.idx = i; q.z = false; }
+    return true;
+  },
+  taunt(side, tSide) {
+    const tv = this.sides[tSide].vol;
+    if (tv.taunt) return false;
+    if (this.tab(tSide) === 'oblivious') { this.showAbility(tSide, 'oblivious'); this.msg(`It doesn't affect ${this.lower(tSide)}...`); return 'quiet'; }
+    tv.taunt = tv.moved ? 4 : 3;
+    this.msg(`${this.label(tSide)} fell for the taunt!`);
+    return true;
+  },
+  spite(side, tSide) {
+    const tv = this.sides[tSide].vol;
+    const slot = tv.lastMove && this.movesOf(tSide).find((m) => m.id === tv.lastMove);
+    if (!slot || slot.pp <= 0) return false;
+    const n = Math.min(4, slot.pp);
+    slot.pp -= n;
+    this.msg(`It reduced the PP of ${this.lower(tSide)}'s ${MOVES[slot.id].name} by ${n}!`);
+    return true;
+  },
+  mimic(side, tSide) {
+    const v = this.sides[side].vol, last = this.sides[tSide].vol.lastUsed;
+    const moves = this.movesOf(side);
+    const i = moves.findIndex((m) => m.id === 'mimic');
+    if (!last || i < 0 || v.tf || ['mimic', 'struggle', 'transform', 'metronome'].includes(last) || moves.some((m) => m.id === last)) return false;
+    v.moves = moves.slice();
+    v.moves[i] = { id: last, pp: MOVES[last].pp };
+    this.msg(`${this.label(side)} learned ${MOVES[last].name}!`);
+    return true;
+  },
+  imprison(side) {
+    const v = this.sides[side].vol;
+    if (v.imprison) return false;
+    v.imprison = true;
+    this.msg(`${this.label(side)} sealed any moves its target shares with it!`);
+    return true;
+  },
+  focusenergy(side) {
+    const v = this.sides[side].vol;
+    if (v.focusEnergy) return false;
+    v.focusEnergy = true;
+    this.msg(`${this.label(side)} is getting pumped!`);
+    return true;
+  },
+  lockon(side, tSide) {
+    this.sides[side].vol.lockOn = 2;
+    this.msg(`${this.label(side)} took aim at ${this.lower(tSide)}!`);
+    return true;
+  },
+  minimize(side) {
+    this.sides[side].vol.minimize = true;
+    return this.changeStats(side, { eva: 2 }) || 'quiet';
+  },
+  defensecurl(side) {
+    this.sides[side].vol.defenseCurl = true;
+    return this.changeStats(side, { def: 1 }) || 'quiet';
+  },
+  charge(side) {
+    this.msg(`${this.label(side)} began charging power!`);
+    this.changeStats(side, { spd: 1 });
+    return true;
+  },
+  stockpile(side) {
+    const v = this.sides[side].vol, s = v.stockpile || { n: 0, def: 0, spd: 0 };
+    if (s.n >= 3) return false;
+    s.n++;
+    v.stockpile = s;
+    this.msg(`${this.label(side)} stockpiled ${s.n}!`);
+    const d0 = v.stages.def, s0 = v.stages.spd;
+    this.changeStats(side, { def: 1, spd: 1 });
+    s.def += v.stages.def - d0; s.spd += v.stages.spd - s0;
+    return true;
+  },
+  swallow(side) {
+    const mon = this.active(side), s = this.sides[side].vol.stockpile;
+    const h = this.heal(side, mon.stats.hp * [0, 0.25, 0.5, 1][s.n], `${this.label(side)} restored HP.`);
+    if (!h) this.msg(`${this.label(side)}'s HP is full!`);
+    this.endStockpile(side);
+    return h ? true : 'quiet';
+  },
+  substitute(side) {
+    const mon = this.active(side), v = this.sides[side].vol;
+    const cost = Math.floor(mon.stats.hp / 4);
+    if (v.sub) { this.msg(`${this.label(side)} already has a substitute!`); return 'quiet'; }
+    if (mon.hp <= cost || cost < 1) { this.msg('But it does not have enough HP left to make a substitute!'); return 'quiet'; }
+    this.payHp(side, cost);
+    v.sub = cost;
+    v.bound = null;
+    this.push({ t: 'sub', side, on: true });
+    this.msg(`${this.label(side)} put in a substitute!`);
+    return true;
+  },
+  painsplit(side, tSide) {
+    const a = this.active(side), b = this.active(tSide);
+    const avg = Math.floor((a.hp + b.hp) / 2);
+    a.hp = Math.min(a.stats.hp, avg); b.hp = Math.min(b.stats.hp, avg);
+    this.hpEvent(side); this.hpEvent(tSide);
+    this.msg('The battlers shared their pain!');
+    return true;
+  },
+  psychup(side, tSide) {
+    const v = this.sides[side].vol, tv = this.sides[tSide].vol;
+    v.stages = { ...tv.stages };
+    v.focusEnergy = tv.focusEnergy;
+    this.push({ t: 'stat', side, up: true });
+    this.msg(`${this.label(side)} copied ${this.lower(tSide)}'s stat changes!`);
+    return true;
+  },
+  powerswap(side, tSide) {
+    const a = this.sides[side].vol.stages, b = this.sides[tSide].vol.stages;
+    [a.atk, b.atk] = [b.atk, a.atk]; [a.spa, b.spa] = [b.spa, a.spa];
+    this.msg(`${this.label(side)} switched all changes to its Attack and Sp. Atk with its target!`);
+    return true;
+  },
+  guardswap(side, tSide) {
+    const a = this.sides[side].vol.stages, b = this.sides[tSide].vol.stages;
+    [a.def, b.def] = [b.def, a.def]; [a.spd, b.spd] = [b.spd, a.spd];
+    this.msg(`${this.label(side)} switched all changes to its Defense and Sp. Def with its target!`);
+    return true;
+  },
+  recycle(side) {
+    const mon = this.active(side);
+    if (mon.item || !mon._eaten) return false;
+    mon.item = mon._eaten; delete mon._eaten;
+    this.consumed.delete(mon.uid);
+    this.msg(`${this.label(side)} found one ${ITEMS[mon.item].name}!`);
+    this.berryCheck(side);
+    return true;
+  },
+  rest(side) {
+    const mon = this.active(side);
+    if (mon.hp >= mon.stats.hp || mon.status === 'slp') return false;
+    const why = this.statusBlock(side, 'slp', null, true);
+    if (why && why !== 'type') return false;
+    mon.status = 'slp'; mon.slp = 3;
+    this.sides[side].vol.toxCount = 0;
+    this.push({ t: 'statusfx', side, s: 'slp' });
+    mon.hp = mon.stats.hp;
+    this.hpEvent(side);
+    this.msg(`${this.label(side)} slept and became healthy!`);
+    this.push({ t: 'refresh' });
+    return true;
+  },
+  synthesis(side) {
+    const mon = this.active(side), w = this.weather();
+    if (mon.hp >= mon.stats.hp) { this.msg(`${this.label(side)}'s HP is full!`); return 'quiet'; }
+    const frac = w === 'sun' ? 2 / 3 : w ? 1 / 4 : 1 / 2;
+    return this.heal(side, mon.stats.hp * frac, `${this.label(side)} restored HP.`) > 0;
+  },
+  moonlight(side) { return STATUS_MOVES.synthesis.call(this, side); },
+  healpulse(side, tSide) {
+    const t = this.active(tSide);
+    if (t.hp >= t.stats.hp) return false;
+    return this.heal(tSide, t.stats.hp * (this.ab(side) === 'megalauncher' ? 0.75 : 0.5), `${this.label(tSide)}'s HP was restored.`) > 0;
+  },
+  aquaring(side) {
+    const v = this.sides[side].vol;
+    if (v.aquaRing) return false;
+    v.aquaRing = true;
+    this.msg(`${this.label(side)} surrounded itself with a veil of water!`);
+    return true;
+  },
+  ingrain(side) {
+    const v = this.sides[side].vol;
+    if (v.ingrain) return false;
+    v.ingrain = true;
+    this.msg(`${this.label(side)} planted its roots!`);
+    return true;
+  },
+  magnetrise(side) {
+    const v = this.sides[side].vol;
+    if (v.magnetRise || v.ingrain || v.smackDown || this.field.gravity) return false;
+    v.magnetRise = 5;
+    this.msg(`${this.label(side)} levitated with electromagnetism!`);
+    return true;
+  },
+  leechseed(side, tSide) {
+    const tv = this.sides[tSide].vol;
+    if (this.types(tSide).includes('Grass')) { this.msg(`It doesn't affect ${this.lower(tSide)}...`); return 'quiet'; }
+    if (tv.leechSeed) return false;
+    tv.leechSeed = true;
+    this.msg(`${this.label(tSide)} was seeded!`);
+    return true;
+  },
+  yawn(side, tSide) {
+    const tv = this.sides[tSide].vol;
+    if (tv.yawn || this.statusBlock(tSide, 'slp', side)) return false;
+    tv.yawn = 2;
+    this.msg(`${this.label(side)} made ${this.lower(tSide)} drowsy!`);
+    return true;
+  },
+  curse(side, tSide) {
+    if (!this.types(side).includes('Ghost')) return this.changeStats(side, { spe: -1, atk: 1, def: 1 }) || 'quiet';
+    const tv = this.sides[tSide].vol, mon = this.active(side);
+    if (this.active(tSide).hp <= 0 || tv.curse) return false;
+    this.payHp(side, mon.stats.hp / 2);
+    tv.curse = true;
+    this.msg(`${this.label(side)} cut its own HP and put a curse on ${this.lower(tSide)}!`);
+    return true;
+  },
+  destinybond(side) {
+    const v = this.sides[side].vol;
+    if (v.prevMove === 'destinybond' && !v.prevFailed) return false;
+    v.destinyBond = true;
+    this.msg(`${this.label(side)} is hoping to take its attacker down with it!`);
+    return true;
+  },
+  perishsong() {
+    let any = false;
+    for (const s of ['p', 'e']) {
+      const v = this.sides[s].vol;
+      if (this.active(s).hp <= 0 || v.perish || this.ab(s) === 'soundproof') continue;
+      v.perish = 4; any = true;
+    }
+    if (!any) return false;
+    this.msg('All Pokémon that heard the song will faint in three turns!');
+    return true;
+  },
+  trick(side, tSide) {
+    const a = this.active(side), b = this.active(tSide);
+    const megaFor = (item) => MEGA_FORMS[item] && [a.id, b.id].includes(MEGA_FORMS[item].species);
+    const ok = (item) => !item || (ITEMS[item].kind !== 'zcrystal' && !megaFor(item));
+    if ((!a.item && !b.item) || !ok(a.item) || !ok(b.item)) return false;
+    if (this.tab(tSide) === 'stickyhold') { this.showAbility(tSide, 'stickyhold'); this.msg(`${this.label(tSide)}'s item cannot be removed!`); return 'quiet'; }
+    const ia = a.item, ib = b.item;
+    a.item = ib; b.item = ia;
+    if (ia && !ib) this.sides[side].vol.unburden = true;
+    if (ib && !ia) this.sides[tSide].vol.unburden = true;
+    this.msg(`${this.label(side)} switched items with its target!`);
+    if (ib) this.msg(`${this.label(side)} obtained one ${ITEMS[ib].name}.`);
+    if (ia) this.msg(`${this.label(tSide)} obtained one ${ITEMS[ia].name}.`);
+    this.berryCheck(side); this.berryCheck(tSide);
+    return true;
+  },
+  switcheroo(side, tSide) { return STATUS_MOVES.trick.call(this, side, tSide); },
+  healingwish(side) {
+    this.sides[side].cond.healingwish = true;
+    return true;
+  },
+  teleport(side) {
+    if (this.kind === 'wild') {
+      this.msg(side === 'p' ? 'Got away safely!' : `${this.label(side)} fled!`);
+      this.end('run');
+      return true;
+    }
+    return this.startPivot(side, false);
+  },
+};

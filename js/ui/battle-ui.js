@@ -91,12 +91,15 @@ const FLOAT_LIFT = 0.15, FLOAT_BOB = 0.03, TOP_GAP = 0.02;
 const BACK_SINK = 0.1;
 function floatLift(img) {
   const pad = img.closest('.pad'), wrap = img.closest('.spr-wrap'), arena = $id('arena');
-  if (!pad || !pad.classList.contains('floating') || pad.classList.contains('player') || !wrap || !arena) return 0;
+  if (!pad || pad.classList.contains('player') || !wrap || !arena) return 0;
+  const floating = pad.classList.contains('floating');
   const h = img.offsetHeight;
-  if (!h) return FLOAT_LIFT;
+  if (!h) return floating ? FLOAT_LIFT : 0;
   const w = wrap.getBoundingClientRect();
-  const spare = (w.bottom - arena.getBoundingClientRect().top - FLOAT_BOB * w.height - h) / h - TOP_GAP;
-  return Math.max(0, Math.min(FLOAT_LIFT, spare));
+  const spare = (w.bottom - arena.getBoundingClientRect().top - (floating ? FLOAT_BOB * w.height : 0) - h) / h - TOP_GAP;
+  // A foe too tall for the space (like Mega Dragonite) sinks just enough to keep its top in view.
+  if (spare < 0) return spare;
+  return floating ? Math.min(FLOAT_LIFT, spare) : 0;
 }
 function fitSprite(img) {
   if (!img.naturalWidth) return;
@@ -429,7 +432,7 @@ async function sendOut(e) {
     await sleep(300);
     return;
   }
-  img.classList.remove('faint', 'broken', 'appear', 'recall', 'shadowed');
+  img.classList.remove('faint', 'broken', 'appear', 'recall', 'shadowed', 'offscreen', 'subbed');
   img.classList.add('gone');
   setSprite(img, e.mon.id, e.side === 'p', e.mon._mega ? MEGA_FORMS[e.mon._mega].form : null);
   syncPad(e.side, e.mon);
@@ -471,7 +474,7 @@ function fxBurst(side, cls, ms = 900) {
   setTimeout(() => el.remove(), ms);
   return el;
 }
-const WEATHER_ICON = { sun: '☀', rain: '☂', sand: '≋', hail: '❄' };
+const WEATHER_ICON = { sun: '☀', rain: '☂', sand: '≋', hail: '❄', snow: '❅' };
 function showField(weather, terrain) {
   const w = $id('weather'), t = $id('terrain'), chip = $id('field-chip');
   if (!w) return;
@@ -593,11 +596,14 @@ async function play(events) {
       case 'ability': await abilityBanner(e.side, e.who, e.name); break;
       case 'stat': statFx(e.side, e.up); await sleep(550); break;
       case 'statusfx': {
-        const type = { brn: 'Fire', psn: 'Poison', par: 'Electric', frz: 'Ice', slp: 'sleep' }[e.s];
+        const type = { brn: 'Fire', psn: 'Poison', tox: 'Poison', par: 'Electric', frz: 'Ice', slp: 'sleep' }[e.s];
         spawnFx(e.side, type, 7);
         await sleep(450);
         break;
       }
+      // Fly, Dig, Dive...: the user leaves the screen for a turn. A substitute makes it look like a decoy.
+      case 'hide': $id('spr-' + e.side).classList.toggle('offscreen', !!e.on); await sleep(350); break;
+      case 'sub': $id('spr-' + e.side).classList.toggle('subbed', !!e.on); await sleep(e.on ? 450 : 300); break;
       case 'catch': await catchAnim(e.caught, e.shakes, e.ball); break;
       case 'refresh': updateInfo('p'); updateInfo('e'); break;
     }
@@ -608,8 +614,14 @@ function afterEvents() {
   if (!ui.battle) return;
   const b = ui.battle.b;
   if (b.state === 'over') { finishBattle(); return; }
-  ui.battle.menu = b.state === 'forceSwitch' ? 'party' : 'main';
+  // Recharging, the second turn of a two-turn move, or a move it's locked into (Outrage, Rollout):
+  // there's nothing to choose, so the turn goes ahead by itself.
+  const forced = b.state === 'choose' && b.forcedAction('p');
+  if (forced) { doAction(forced); return; }
+  const pick = b.state === 'forceSwitch' || b.state === 'pivot';
+  ui.battle.menu = pick ? 'party' : 'main';
   if (b.state === 'forceSwitch') setText('Bring out which Pokémon?');
+  else if (b.state === 'pivot') setText('Switch to which Pokémon?');
   else setText(`What will ${monName(b.active('p'))} do?`);
   renderControls();
 }
@@ -637,11 +649,13 @@ function moveInfoHtml(i) {
   const mv = shownMove(i);
   const eff = mv.cat === 'X' ? null : typeEffectiveness(mv.type, b.types('e'));
   const hint = eff === null ? '' : eff === 0 ? 'No effect' : eff > 1 ? 'Super effective' : eff < 1 ? 'Not very effective' : '';
-  const what = mv.special === 'maxguard' ? 'Status · Blocks all moves this turn'
-    : mv.cat === 'X' ? 'Status' : `${mv.cat === 'P' ? 'Physical' : 'Special'} · ${mv.fixed ? 'Lv dmg' : 'Pow ' + mv.pow}`;
+  const block = b.moveBlock('p', i);
+  const pow = mv.fixed ? 'Lv dmg' : mv.pow ? 'Pow ' + mv.pow : 'Pow varies';
+  const what = mv.id === 'maxguard' ? 'Status · Blocks all moves this turn'
+    : mv.cat === 'X' ? 'Status' : `${mv.cat === 'P' ? 'Physical' : 'Special'} · ${pow}`;
   return `<div class="mi-row"><span>PP</span><b class="${slot.pp <= base.pp / 4 ? 'low' : ''}">${slot.pp}/${base.pp}</b></div>
     <div class="mi-row"><span>TYPE/</span><b>${mv.type.toUpperCase()}</b></div>
-    <div class="mi-sub">${what}${hint ? ` · <em>${hint}</em>` : ''}</div>`;
+    <div class="mi-sub">${what}${hint ? ` · <em>${hint}</em>` : ''}${block && block !== 'pp' ? ` · <b class="low">✕ ${BLOCK_TEXT[block]}</b>` : ''}</div>`;
 }
 const GIMMICK_LABEL = { mega: 'MEGA EVOLVE', z: 'Z-MOVE', dmax: 'DYNAMAX', tera: 'TERASTALLIZE' };
 
@@ -657,7 +671,8 @@ function renderControls() {
       <button class="gba-btn" data-bact="fight">FIGHT</button>
       <button class="gba-btn" data-bact="bag">BAG</button>
       <button class="gba-btn" data-bact="party">POKéMON</button>
-      <button class="gba-btn" data-bact="run" ${b.kind === 'trainer' ? 'disabled title="You can\'t run from a trainer battle"' : ''}>RUN</button>
+      ${b.kind === 'trainer' ? '<button class="gba-btn" data-bact="forfeit" title="Give up this battle. It counts as a loss.">FORFEIT</button>'
+        : '<button class="gba-btn" data-bact="run">RUN</button>'}
     </div>`;
   } else if (menu === 'fight') {
     setMode('fight');
@@ -672,8 +687,8 @@ function renderControls() {
     el.innerHTML = `<div class="move-box ${sel ? 'sel-' + sel : ''}">${anyPP ? moves.map((slot, i) => {
       const mv = shownMove(i);
       const noZ = sel === 'z' && !mv.z;
-      const off = b.isDisabled('p', i);
-      return `<button class="gba-btn move ${mv.z || mv.max ? 'power' : ''}" style="--c:${TYPE_COLORS[mv.type]}" data-bact="move" data-idx="${i}" ${slot.pp <= 0 || noZ || off ? 'disabled' : ''} ${off ? 'title="Disabled"' : ''}>${mv.name.toUpperCase()}${off ? ' ✕' : ''}</button>`;
+      const block = b.moveBlock('p', i), off = !!block && block !== 'pp';
+      return `<button class="gba-btn move ${mv.z || mv.max ? 'power' : ''}" style="--c:${TYPE_COLORS[mv.type]}" data-bact="move" data-idx="${i}" ${slot.pp <= 0 || noZ || off ? 'disabled' : ''} ${off ? `title="${BLOCK_TEXT[block]}"` : ''}>${mv.name.toUpperCase()}${off ? ' ✕' : ''}</button>`;
     }).join('')
       : `<button class="gba-btn move" style="--c:#888" data-bact="move" data-idx="-1">STRUGGLE</button>`}<div class="gim-row">${back}${gimBtns}</div></div>
       <div class="move-info" id="move-info">${anyPP ? moveInfoHtml(hover) : '<div class="mi-sub">No moves left to use!</div>'}</div>`;
@@ -686,9 +701,9 @@ function renderControls() {
       : '<p class="muted">No usable items.</p>'}</div>${back}`;
   } else if (menu === 'party') {
     setMode('list');
-    const forced = b.state === 'forceSwitch';
+    const forced = b.state === 'forceSwitch' || b.state === 'pivot';
     const trapped = !forced && b.trapped('p');
-    el.innerHTML = `${trapped ? `<p class="trap-note">${monName(b.active('p'))} can't switch out because of the foe's ${ABILITIES[b.ab('e')].name}!</p>` : ''}<div class="list-box party">${S.party.map((m, i) => {
+    el.innerHTML = `${trapped ? `<p class="trap-note">${trapText(b)}</p>` : ''}<div class="list-box party">${S.party.map((m, i) => {
       const isActive = i === b.sides.p.active;
       const ok = m.hp > 0 && !isActive && !trapped;
       return `<button class="gba-btn item partyrow" data-bact="switch" data-idx="${i}" ${ok ? '' : 'disabled'}>
@@ -696,6 +711,15 @@ function renderControls() {
         ${hpBar(m.hp, m.stats.hp)}<small>HP ${m.hp}/${m.stats.hp}</small></span></button>`;
     }).join('')}</div>${forced ? '' : back}`;
   }
+}
+
+// Why your Pokémon can't switch out.
+function trapText(b) {
+  const v = b.sides.p.vol, name = monName(b.active('p'));
+  if (v.ingrain) return `${name} has put down roots and can't switch out!`;
+  if (v.bound) return `${name} is trapped and can't switch out!`;
+  if (v.blocked) return `${name} can't escape!`;
+  return `${name} can't switch out because of the foe's ${ABILITIES[b.ab('e')].name}!`;
 }
 
 document.addEventListener('mouseover', (e) => {
@@ -716,6 +740,13 @@ document.addEventListener('click', async (e) => {
   if (act === 'back') { ui.battle.gimmick = null; ui.battle.menu = 'main'; setText(`What will ${monName(ui.battle.b.active('p'))} do?`); renderControls(); return; }
   if (act === 'fight' || act === 'bag' || act === 'party') { ui.battle.menu = act; renderControls(); return; }
   if (act === 'run') return doAction({ type: 'run' });
+  if (act === 'forfeit') {
+    const league = ui.battle.opts.bg === 'league';
+    const ok = await confirmModal('Forfeit the battle?', `<p>It counts as a loss: you lose half your money and your team is healed.</p>
+      ${league ? '<p>This also ends your League run.</p>' : ''}`, 'Forfeit', 'Keep battling');
+    if (!ok || !ui.battle || ui.battle.menu === 'busy') return;
+    return doAction({ type: 'forfeit' });
+  }
   if (act === 'move') { const gimmick = ui.battle.gimmick; ui.battle.gimmick = null; return doAction({ type: 'move', idx: +btn.dataset.idx, gimmick }); }
   if (act === 'switch') return doAction({ type: 'switch', idx: +btn.dataset.idx });
   if (act === 'item') {
@@ -750,9 +781,10 @@ async function finishBattle() {
     const lost = Math.floor(S.money / 2);
     S.money -= lost;
     S.party.forEach(healMon);
-    lines.push(`You blacked out and dropped ${money(lost)}...`);
+    lines.push(b.forfeited ? `You forfeited and dropped ${money(lost)}...` : `You blacked out and dropped ${money(lost)}...`);
     lines.push('You rushed back to the Pokémon Center. Your team is healed.');
   }
+  if (b.payDay && result !== 'lose') { S.money += b.payDay; lines.push(`You picked up ${money(b.payDay)}!`); }
   b.revertAll(); // Mega forms, Dynamax and Tera end with the battle
   // Pickup: a Pokémon holding nothing may find an item after a battle (10%).
   if (result !== 'lose') {

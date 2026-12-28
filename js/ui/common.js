@@ -7,7 +7,7 @@ const ui = { screen: 'title', tab: 'explore', loc: 'route1', battle: null };
 function newGameState(starterId) {
   const starter = createPokemon(starterId, 5, { strong: true, noHidden: true });
   return {
-    version: 3, starter: starterId, party: [starter], pc: [],
+    version: 4, starter: starterId, party: [starter], pc: [],
     bag: { pokeball: 5, potion: 3 }, money: 3000, badges: 0, champion: false,
     dex: { seen: { [starterId]: 1 }, caught: { [starterId]: 1 } }, beaten: {},
   };
@@ -31,7 +31,13 @@ function loadGame() {
       m.stats = calcStats(m);
       m.hp = Math.min(m.hp, m.stats.hp);
     }
-    st.version = 3;
+    // Version 4 brought the real level-up movesets: every Pokémon gets the last 4 moves it would know
+    // at its level, and earlier gym wins give that gym's TM.
+    if ((st.version || 0) < 4) {
+      for (const m of [...st.party, ...st.pc]) m.moves = defaultMoves(m.id, m.level);
+      GYM_TMS.slice(0, st.badges || 0).forEach((tm) => { st.bag[tm] = 1; });
+    }
+    st.version = 4;
     return st;
   } catch (e) { return null; }
 }
@@ -83,7 +89,7 @@ const typeBadge = (t) => `<span class="type" style="--c:${TYPE_COLORS[t]}">${t}<
 const typeBadges = (types) => types.map(typeBadge).join('');
 const teraBadge = (t) => `<span class="type tera-type" style="--c:${TYPE_COLORS[t]}" title="Tera type">◆ ${t}</span>`;
 const money = (n) => `₽${n.toLocaleString()}`;
-const STATUS_LABEL = { brn: 'BRN', psn: 'PSN', par: 'PAR', slp: 'SLP', frz: 'FRZ' };
+const STATUS_LABEL = { brn: 'BRN', psn: 'PSN', tox: 'PSN', par: 'PAR', slp: 'SLP', frz: 'FRZ' }; // tox = badly poisoned
 const statusChip = (s) => (s ? `<span class="status st-${s}">${STATUS_LABEL[s]}</span>` : '');
 
 function spriteImg(id, { back = false, cls = '', silhouette = false } = {}) {
@@ -101,7 +107,7 @@ function xpFrac(mon) {
 }
 function moveChip(slot) {
   const mv = MOVES[slot.id];
-  const pow = mv.cat === 'X' ? 'Status' : mv.fixed ? 'Lv dmg' : `Pow ${mv.pow}`;
+  const pow = mv.cat === 'X' ? 'Status' : mv.fixed ? 'Lv dmg' : mv.pow ? `Pow ${mv.pow}` : 'Pow varies';
   return `<div class="movechip" style="--c:${TYPE_COLORS[mv.type]}"><b>${mv.name}</b><small>${mv.type} · ${pow} · PP ${slot.pp}/${mv.pp}</small></div>`;
 }
 
@@ -193,8 +199,10 @@ async function evolveFlow(mon, toId) {
   markCaught(toId);
   await alertModal('Congratulations!', `<div class="evo">${spriteImg(toId, { cls: 'big' })}</div>
     <p>Your <b>${from}</b> evolved into <b>${POKEMON[toId].name}</b>!</p>`);
-  const newMove = evolutionMove(mon);
-  if (newMove) await learnMoveFlow(mon, newMove);
+  // Evolution moves first (like the real games); if the species has none, offer its strongest new move.
+  const evoMoves = evolutionMoves(toId).filter((m) => !mon.moves.some((x) => x.id === m));
+  if (evoMoves.length) for (const m of evoMoves) await learnMoveFlow(mon, m);
+  else if (!evolutionMoves(toId).length) { const newMove = evolutionMove(mon); if (newMove) await learnMoveFlow(mon, newMove); }
   return true;
 }
 

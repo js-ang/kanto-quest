@@ -91,47 +91,27 @@ Contents:
 - **Evolution:**
   - **Level evolutions** are checked after a battle, only for Pokémon whose level changed. The player can stop an evolution.
   - **Stone evolutions** happen from the Bag. The stone is used up only if the Pokémon actually evolves.
-  - After evolving, the Pokémon offers to learn the strongest damaging move from its new learnset that it doesn't know (up to its level).
+  - After evolving, the Pokémon learns its new species' **evolution moves** (level 0 in the learnset; e.g. Charizard's Air Slash), asking which move to forget if it already knows 4. If the new species has no evolution move, it offers the strongest damaging move from its new learnset that it doesn't know (up to its level) instead.
   - HP lost is kept.
   - It keeps its **ability slot** (0/1/H).
-- **Default moves:** the last 4 moves learned up to its level.
+- **Default moves** (`defaultMoves`, for wild, trainer and new Pokémon): the last 4 moves learned up to its level. Evolution moves count as learned at the level the species evolves at (or Lv 1 if it evolves by stone or trade).
+- **Move Reminder** (Party card): any move from its learnset up to its level, evolution moves included.
 
 ---
 
 ## 4. Moves and learnsets
 
-- `js/data/moves.js` defines 164 moves with `M(id, name, type, cat, pow, acc, pp, extra)`.
-- **Categories:** `P` physical, `S` special, `X` status. Accuracy 0 means it never misses.
-- **Extra fields:**
-
-  | Field | Meaning |
-  |---|---|
-  | `prio` | Priority bracket |
-  | `status: {s, chance}` | Status condition and its chance |
-  | `stat: {who, ch, chance}` | Stat changes and who gets them |
-  | `recoil` / `drain` | Fraction of damage dealt |
-  | `crit` | High crit ratio |
-  | `flinch` | Flinch chance, in % |
-  | `fixed: 'level'` | Damage equals the user's level |
-  | `special` | `transform`, `splash`, `haze` or `lastresort` |
-  | `confuse` | Confusion chance, in % |
-  | `hits` | 2 = always 2 hits; 5 = 2–5 hits |
-  | `zpow` / `maxpow` | Overrides the Z-Move or Max Move power table |
-
-- **Move flags** (`MOVE_FLAGS`, taken from official data): `contact`, `punch`, `sound`, `pulse` and `powder`. Abilities read these. **Every new move must be added to the right flag lists.**
-- **Generated learnsets** (`learnsetOf`). Unless a species has an override:
-  - **Lv 1:** Tackle, plus Tail Whip (if Def ≥ Atk) or Growl.
-  - **Physical or special:** a Pokémon is physical if Atk ≥ SpA. If Atk and SpA are within 10 of each other, it's **mixed**: at tiers 2–3 it also learns the other category's move, 2 levels later.
-  - **First type:** the four `TYPE_MOVES` tiers at Lv **7, 18, 30 and 44**, plus the type's status move at Lv 11.
-  - **Second type:** the same tiers at +4 levels (11, 22, 34, 48), plus its status move at Lv 24.
-  - **Single-type Normal:** Dark tiers 0 and 2 at Lv 14 and 34.
-  - **Other single types:** Normal tiers 1 and 2 at Lv 22 and 36.
-  - **Extras:**
-    - `EXTRA_MOVES` for special cases: Metal Claw for the Charmander line, Psystrike, Volt Tackle, Giga Impact and Last Resort.
-    - `REAL_EXTRA_MOVES` for confusion and multi-hit moves at their real levels.
-  - Duplicates are dropped, keeping the earliest level.
-- **`LEARNSET_OVERRIDES`:** Caterpie, Metapod, Weedle, Kakuna, Magikarp (Splash, then Tackle at 15) and Ditto (Transform only).
-- **Struggle** is used only when no move has PP or every move is disabled. It is typeless and its recoil goes through Rock Head and Magic Guard.
+- **Moves** (`js/data/moves.js`): 475 moves with the official numbers and effects from the latest games (Pokémon Showdown's data). That is every move a Kanto Pokémon learns by level-up or TM, plus 23 older moves no one learns now, kept and fixed to match the real games. Each is `M(id, name, type, cat, pow, acc, pp, extra)`.
+- **Categories:** `P` physical, `S` special, `X` status. Accuracy 0 means it never misses. Power 0 on a damaging move means its power is worked out in battle (`movePower`, `fixedDamage`: Low Kick, Gyro Ball, Seismic Toss, Super Fang...). The UI shows "Pow varies" or "Lv dmg" for these.
+- **Extra fields** (all listed in the header of `moves.js`): `prio`, `target` (left out when the move targets the foe; `self`, `side`, `foeSide`, `field`, `ally`), `status`, `confuse`, `flinch`, `stat` / `selfStat`, `sec` (has added effects: Sheer Force and Shield Dust read it), `crit`, `drain` / `recoil` / `heal`, `hits` (2, 3, or 5 = 2–5) and `multiacc`, `fixed`, `ohko`, `lock` (rampage / rollout / uproar), `charge` / `recharge`, `selfdestruct`, `crash`, `pivot`, `forceSwitch`, `bind`, `weather` / `terrain` / `field` / `side`, `stall`, `calls`, the stat swaps (`atkStat`, `foeAtk`, `defStat`), and `zpow` / `maxpow`.
+  - **Flags:** `contact`, `punch`, `sound`, `pulse`, `powder`, `gravity`, `healMove`, `bypassSub`, `bounce`, `noProtect`, `noMirror`, `noMetronome`, `noSleepTalk`, `noCopycat`, `noEncore`. Abilities and the call moves read these. **Every new move needs its flags.**
+  - A self stat change on a damaging move counts as an added effect only with `sec` (Flame Charge, Ancient Power); otherwise it always happens (Close Combat, Scale Shot).
+  - Moves with their own rules (Knock Off, Substitute, Gyro Ball...) are handled by id in `battle-moves.js` (`STATUS_MOVES` and the `afterDamage` switch).
+- **Learnsets** (`js/data/learnsets.js`, `learnsetOf`): the real level-up lists from the latest game each Pokémon is in: **Scarlet/Violet** (99 species), else **Sword/Shield** (40), else **Let's Go Pikachu/Eevee** (12). Each species is a string `'level:move ...'`; the game is noted after each line.
+  - **Level 0** is an evolution move (§3).
+  - **Extras on top of the real lists:** Volt Tackle for Pikachu at Lv 30 and Psychic for Mew at Lv 50 (for Pikanium Z and Mewnium Z), and Metal Claw at Lv 10 for the Charmander line. Snorlax (Giga Impact, Lv 56) and Eevee (Last Resort, Lv 55) already learn their Z-Crystal moves.
+- **TMs** (`TM_LIST`, `TM_COMPAT`, `canLearnTm`): the full Scarlet/Violet list of 229 TMs. Which Pokémon can learn each one comes from the same game as its learnset. A TM move a Pokémon can't learn in that game isn't allowed. Getting them: §8.
+- **Struggle** is used only when no move can be picked (no PP, Disable, Taunt...). It is typeless, never misses, and costs the user 1/4 of its max HP, through Rock Head and Magic Guard.
 
 ---
 
@@ -214,8 +194,8 @@ Contents:
 |---|---|---|---|---|---|
 | 1 | Brock | Rock | Geodude 11, Onix 13 | | |
 | 2 | Misty | Water | Staryu 18, Starmie 20 | **Mega Bracelet** and the starter's own Mega Stone(s) | |
-| 3 | Lt. Surge | Electric | Voltorb 21, Pikachu 18, Raichu 24 | | |
-| 4 | Erika | Grass | Victreebel 29, Tangela 24, Vileplume 29 | **Z-Ring**, Rockium Z, Waterium Z, Electrium Z, Grassium Z | |
+| 3 | Lt. Surge | Electric | Voltorb 21, Pikachu 18, Raichu 24 | | Mega Raichu Y |
+| 4 | Erika | Grass | Victreebel 29, Tangela 24, Vileplume 29 | **Z-Ring**, Rockium Z, Waterium Z, Electrium Z, Grassium Z | Mega Victreebel (the lead) |
 | 5 | Koga | Poison | Koffing 33, Muk 35, Koffing 33, Weezing 38 | Poisonium Z | Z-Move (Weezing) |
 | 6 | Sabrina | Psychic | Kadabra 36, Mr. Mime 36, Venomoth 37, Alakazam 40 | **Dynamax Band**, Psychium Z | Mega Alakazam |
 | 7 | Blaine | Fire | Growlithe 42, Ponyta 40, Rapidash 42, Arcanine 47 | Firium Z | Z-Move (Arcanine) |
@@ -235,7 +215,7 @@ Contents:
 | Lorelei (Ice) | Dewgong 52, Cloyster 51, Slowbro 52, Jynx 54, Lapras 54 | Icium Z | Mega Slowbro |
 | Bruno (Fighting) | Onix 51, Hitmonchan 53, Hitmonlee 53, Onix 54, Machamp 56 | Fightinium Z | Z-Move (Machamp) |
 | Agatha (Ghost) | Gengar 54, Golbat 54, Haunter 53, Arbok 56, Gengar 58 | Ghostium Z | Mega Gengar (the last Gengar) |
-| Lance (Dragon) | Gyarados 56, Dragonair 54, Dragonair 54, Aerodactyl 58, Dragonite 60 | Dragonium Z | Mega Gyarados (the lead) |
+| Lance (Dragon) | Gyarados 56, Dragonair 54, Dragonair 54, Aerodactyl 58, Dragonite 60 | Dragonium Z | Mega Dragonite (the ace) |
 | Champion Blue | Pidgeot 59, Alakazam 57, Rhydon 59, support 59, Snorlax 60, counter-starter 63 | | Tera (the starter) |
 
 - **Champion picks:** the counter-starter beats yours: Charizard if you chose Bulbasaur, Blastoise for Charmander, Venusaur for Squirtle. The support Pokémon is Gyarados, Exeggutor or Arcanine, in the same order.
@@ -266,6 +246,12 @@ Contents:
   | Pinsirite | Safari | Theo |
   | Slowbronite | Seafoam | Pearl |
   | Aerodactylite | Cinnabar | Ito |
+  | Clefablite | Mt. Moon | Lass Daisy (Clefairy 23, Jigglypuff 24, Clefable 26) |
+  | Victreebelite | Celadon | Beauty Rosa (Gloom 28, Weepinbell 29, Victreebel 31) |
+  | Raichunite X | Power Plant | Super Nerd Ohm (Magnemite 37, Electabuzz 38, Raichu 40) |
+  | Raichunite Y | Power Plant | Juggler Amp (Voltorb 37, Jolteon 38, Raichu 40) |
+  | Starminite | Seafoam | Swimmer Coral (Staryu 36, Seaking 37, Starmie 40) |
+  | Dragoninite | Victory Road | Cool Trainer Wyatt (Dragonair 50, Gyarados 51, Dragonite 54) |
   | Mewtwonite X | Cerulean Cave | Rex |
   | Mewtwonite Y | Cerulean Cave | Luna |
 
@@ -315,11 +301,17 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 | Ability Capsule | 20,000 | 5 | Swaps regular slot 0 ↔ 1 (not for hidden abilities, and only if the species has 2 regular abilities) |
 | Ability Patch | 50,000 | 8 | Gives the hidden ability (if the species has one) |
 | Berries | see §14 | | |
+| TMs (status moves, or power ≤ 70) | 3,000 | 0 | Teaches the move. Never used up |
+| TMs (power 75–95, or power that varies) | 6,000 | 3 | |
+| TMs (power 100+) | 12,000 | 6 | |
 
 - **Using items in battle:** balls, healing items, Full Heal and Revive. Balls only in wild battles. Using an item takes your turn.
 - **In the hub:** all of the above (except balls), plus the stones, Tera Shard, Capsule and Patch.
 - **Held items:** Mega Stones, Z-Crystals, berries and the Lucky Egg. You give one from the Bag; if the Pokémon already holds something, it goes back to the Bag. Take it back from the Party card.
-- **Unique items** (Mega Stones and Z-Crystals): you can own only one of each. "Owned" means in the Bag or held by any Pokémon.
+- **Unique items** (Mega Stones, Z-Crystals and TMs): you can own only one of each. "Owned" means in the Bag or held by any Pokémon.
+- **TMs** (`kind: 'tm'`, ids `tm001`–`tm229`, named like "TM036 Rock Tomb"): use one from the Bag's TMs section to teach its move to a party Pokémon that can learn it (`canLearnTm`) and doesn't know it yet. It's never used up.
+  - **Gym TMs** (`GYM_TMS`): each Gym Leader gives one, and the Mart doesn't sell them: Brock TM036 Rock Tomb, Misty TM011 Water Pulse, Lt. Surge TM048 Volt Switch, Erika TM111 Giga Drain, Koga TM175 Toxic, Sabrina TM129 Calm Mind, Blaine TM141 Fire Blast, Giovanni TM149 Earthquake.
+  - **The other 221** are in the Mart's TMs section, grouped by price (`tmPrice`). Moves whose power varies (Low Kick, Gyro Ball, Super Fang, Night Shade...) sit in the middle price.
 - **Key items:**
   - Mega Bracelet, Z-Ring, Dynamax Band and Tera Orb come from gyms.
   - The Master Ball comes from the first Champion win.
@@ -334,17 +326,19 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   | Elite Four | Lv × 120 |
   | Champion | Lv × 200 |
   | Found in the grass | see §5 |
+  | Pay Day (your own) | 5 × user's level per use, picked up after the battle unless you lose |
   | Losing a battle | −50% |
 
 ---
 
-## 9. The battle engine (`js/engine/battle.js`)
+## 9. The battle engine (`js/engine/battle.js`, `battle-moves.js`, `battle-ai.js`)
 
 ### Flow
 
 - **Calls:** the UI calls `new Battle(...)`, then `start()` (entry abilities, faster first), then `turn(action)` each turn. Every call returns an event list the UI plays back.
 - **Actions:**
   - `move {idx, gimmick}` (idx −1 = Struggle)
+  - `forfeit` (trainer battles)
   - `switch {idx}`
   - `item {item, target}`
   - `ball {item}`
@@ -353,31 +347,39 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   1. The player's non-move action (run, ball, item or switch) happens first.
   2. Then a trainer's switch or healing item (§15), which uses up its turn.
   3. Mega Evolution, Dynamax and Tera activate: the player first, then the foe.
-  4. Moves happen in order of priority, then speed (`speed()`, which includes abilities), with a random tiebreak.
+  4. Moves happen in order of priority, then speed (`speed()`, which includes abilities and Tailwind), with a random tiebreak. Trick Room reverses speed order within a priority bracket.
   5. Faint checks after each move.
   6. End of turn, then faint checks again.
+- **States:** `choose` (pick an action), `forceSwitch` (your Pokémon fainted: pick a replacement), `pivot` (U-turn, Volt Switch, Flip Turn, Baton Pass, Teleport: pick who comes in, then the turn goes on) and `over`.
+- **Forced turns** (`forcedAction`): recharging after Hyper Beam, the second turn of a two-turn move (Fly, Solar Beam...) and moves that lock the user in (Outrage, Rollout, Uproar...) skip the menu. The UI sends the forced action by itself.
 - **Faints:**
   - An enemy that faints gives XP right away. A wild battle ends; a trainer sends in the teammate with the best matchup (§15).
   - If the player's Pokémon faints, the state becomes `forceSwitch`. If none are left, you lose.
+  - If both sides run out at once (Explosion, Destiny Bond, recoil), the side whose move caused it loses.
+- **Forfeit** (trainer battles only, `{type:'forfeit'}`): the RUN button reads FORFEIT in trainer battles. After a confirm pop-up the battle ends at once as a loss (`battle.forfeited`): you lose half your money and the team is healed, the same as blacking out. In the League it ends the run. It works in every trainer battle (route, challenge, Training Grounds, gym, League).
 - **Running** (wild battles only):
   - Run Away always escapes.
   - A trapped Pokémon can't run.
   - Otherwise, if your speed is at least the foe's, you escape. If not, you escape when `random·256 < ps·128/es + 30·attempts`.
-- **Switching:** the volatile state resets (stat stages, confusion, infatuation and so on). Switching out ends Dynamax. A trapped Pokémon can't switch.
-- **After the battle:** Mega forms, Dynamax, Tera and the remembered eaten berry are all undone (`Battle.revert`). Eaten berries are gone for good.
+- **Switching:** the volatile state resets (stat stages, confusion, infatuation and so on), except what Baton Pass carries (`BATON_KEYS`: stat stages, confusion, Focus Energy, Substitute, Leech Seed, Curse, Ingrain, Aqua Ring, Magnet Rise...). Switching out ends Dynamax and resets the bad-poison counter. A trapped Pokémon can't switch: Shadow Tag, Arena Trap, Magnet Pull, binding moves, Mean Look / Block, and its own Ingrain. Ghost types can switch out of everything except Ingrain.
+- **Entry hazards** (on switching in): Stealth Rock (1/8 × Rock effectiveness), Spikes (1/8, 1/6, 1/4 for 1–3 layers, grounded only), Toxic Spikes (poison, or bad poison with 2 layers, grounded only; a grounded Poison type absorbs them). Rapid Spin clears them from the user's side.
+- **After the battle:** Mega forms, Dynamax, Tera and the remembered eaten berry are all undone (`Battle.revert`). Eaten berries are gone for good. Items your Pokémon lost to Knock Off, Trick or a trainer's Thief come back after the battle; items used up (eaten berries, a flung item) stay used. An item you steal from a wild Pokémon with Thief or Covet is yours to keep.
 
 ### Damage (`calcDamage`)
 
 1. **Type effectiveness** from the Gen 6+ chart (18 types, `types.js`). If it's 0, no damage is done.
-2. `fixed: 'level'` moves deal damage equal to the user's level.
+2. **Fixed damage** (`fixedDamage`): `fixed: 'level'` moves deal the user's level; OHKO moves (fail on a higher-level target, Sturdy or a Dynamaxed target; Sheer Cold fails on Ice types), Super Fang (half), Endeavor, Final Gambit, Counter and Mirror Coat (double the last physical / special hit taken this turn).
+   **Variable power** (`movePower`): weight moves (Low Kick, Grass Knot, Heavy Slam, Heat Crash; `WEIGHTS` in `pokemon.js`), speed moves (Gyro Ball, Electro Ball), HP moves (Reversal, Flail, Hard Press), Facade, Hex, Venoshock, Brine, Acrobatics, Payback, Avalanche, Revenge, Stored Power, Weather Ball, Fury Cutter, Rollout, Echoed Voice, Stomping Tantrum, Rage Fist and the rest, each as in the games.
 3. **Power changes:**
    - A Tera-type move below 60 power is raised to 60, unless it's a priority move, a Z-Move or a Max Move.
-   - Solar Beam is halved in rain, sand or hail.
+   - Solar Beam and Solar Blade are halved in rain, sand, hail or snow.
    - Ability multipliers apply (§13).
 4. **Attack and Defense stats** include stat stages: `(2+n)/2` when raised and `2/(2−n)` when lowered, for stages −6 to +6.
    - A crit ignores the attacker's drops and the defender's boosts.
    - Unaware ignores all stages.
    - Paralysis halves Speed.
+   - Body Press uses the user's Defense, Foul Play the target's Attack, and Psyshock / Psystrike the target's Defense. Wonder Room swaps Defense and Sp. Def.
+   - **Snow:** Ice types get ×1.5 Defense. **Sand:** Rock types get ×1.5 Sp. Def.
 5. **Base damage:** `floor(floor(floor(2L/5+2)·Pow·A/D)/50) + 2`.
 6. **Multipliers, in order:**
    - **Weather:** in sun, Fire ×1.5 and Water ×0.5. In rain, the reverse.
@@ -386,35 +388,43 @@ The Poké Mart sells every item below with a price. An item with a badge count s
    - **Random roll:** 0.85–1.00.
    - **STAB:** ×1.5 (Adaptability ×2). For a Tera-type move: ×2 if it was also an original type, otherwise ×1.5. With Adaptability these become ×2.25 and ×2.
    - **Type effectiveness**, from step 1.
-   - **Burn:** halves physical damage, unless the attacker has Guts.
+   - **Burn:** halves physical damage, unless the attacker has Guts or the move is Facade.
+   - **Screens:** Reflect halves physical damage and Light Screen special damage (5 turns), not on critical hits. Brick Break, Psychic Fangs and Raging Bull break them.
+   - **Minimize, Fly and Dig:** Stomp, Body Slam and the like do double damage to a minimized target; Gust and Twister hit a Pokémon in the air for double, Earthquake one underground, and Surf and Whirlpool one underwater.
    - **Abilities:** Tinted Lens, Filter and Multiscale.
    - **Resist berry:** ×0.5.
    - The minimum is 1.
-7. **Critical-hit chance:** 6.25%, or 12.5% for high-crit moves. Shell Armor and Battle Armor prevent crits. Fixed-damage moves never crit.
+7. **Critical-hit chance** (`CRIT_CHANCE`, as in Gen 7+): 1/24 at stage 0, then 1/8, 1/2 and always. High-crit moves add 1 stage, Focus Energy and Dragon Cheer add 2, and `crit: 3` moves (Storm Throw) always crit. Shell Armor and Battle Armor prevent crits. Fixed-damage moves never crit.
 8. **Accuracy:**
-   - Accuracy stages use `(3+n)/3` and `3/(3−n)`. There's no evasion stat.
+   - Accuracy and evasion stages use `(3+n)/3` and `3/(3−n)`, combined (capped at ±6). Lock-On makes the next move hit; Gravity raises accuracy ×5/3.
+   - A Pokémon in the air, underground, underwater or vanished (Fly, Dig, Dive, Phantom Force) can be hit only by the moves in `HITS_INVULN` (Thunder, Hurricane, Gust, Twister and Smack Down hit a flyer; Earthquake and Fissure a digger; Surf and Whirlpool a diver).
    - Accuracy-0 moves, Max Moves and damaging Z-Moves never miss.
    - In rain, Thunder and Hurricane never miss; in sun, they have 50% accuracy.
-   - In hail, Blizzard never misses.
+   - In hail or snow, Blizzard never misses.
+   - Toxic never misses when a Poison type uses it.
    - Ability changes are in §13.
 9. **Multi-hit moves:**
-   - `hits: 2` always hits twice.
+   - `hits: 2` / `hits: 3` always hit that many times (Triple Axel checks accuracy for each hit and stops at a miss; its power rises 20, 40, 60).
    - `hits: 5` hits 2/3/4/5 times with weights 35/35/15/15 (Skill Link always 5).
    - Each hit can crit and can trigger contact abilities. Sturdy works on the first hit at full HP.
 
 ### Other move rules
 
 - **PP:** each use costs 1 PP, or 2 if the target has Pressure.
-- **Flinch:** works only if the user moves first. Dynamaxed Pokémon can't flinch.
-- **Max Guard (Protect):** succeeds with chance `1/3^chain`.
-- **Z-Moves through protection:** they hit through it for ¼ damage.
-- **Psychic Terrain** blocks priority moves aimed at a grounded target.
-- **Last Resort** fails until every other move has been used.
-- **Haze** resets both sides' stat stages.
+- **Flinch:** works only if the user moves first. Dynamaxed Pokémon can't flinch. Fake Out works only on the user's first turn out.
+- **Protection:** Protect, Detect, Endure, Quick Guard, Wide Guard and Max Guard succeed with chance `1/3^chain` (the chain resets after any other move). Feint and Phantom Force break protection; Z-Moves and Max Moves hit through it for ¼ damage.
+- **Two-turn moves** (`charge`): the first turn charges (Solar Beam and Solar Blade skip it in sun; Meteor Beam also raises Sp. Atk). Fly, Dig, Dive and Phantom Force leave the screen for the first turn (the `hide` event).
+- **Recharge** (Hyper Beam, Giga Impact...): the user can't act next turn, unless the move missed or the target was already gone.
+- **Locked moves:** Outrage, Petal Dance and Thrash last 2–3 turns, then confuse the user; Rollout and Ice Ball last up to 5 turns and double in power each hit; Uproar lasts 3 turns and keeps everyone awake.
+- **Self-KO and crash:** Explosion and Self-Destruct faint the user (Damp stops them), Misty Explosion too, Memento and Healing Wish only when they work, Final Gambit after it hits. High Jump Kick, Axe Kick and Supercell Slam cost 1/2 HP on a miss; Steel Beam always costs 1/2 HP.
+- **Moves that call other moves:** Metronome (any move not flagged `noMetronome`), Mirror Move, Copycat and Sleep Talk.
+- **Status moves with their own rules** (`STATUS_MOVES` in `battle-moves.js`): Substitute (1/4 HP; it takes hits and blocks most status moves, but not sound moves), Leech Seed, Curse (Ghost: 1/2 HP to curse; others: stat changes), Destiny Bond, Perish Song, Yawn, Encore, Taunt, Disable, Imprison, Spite, Mimic, Transform, Pain Split, Belly Drum, Rest, Stockpile / Spit Up / Swallow, Trick / Switcheroo, Recycle, Skill Swap, Role Play, Soak, Gastro Acid, Psych Up, the swaps and the healing moves. Singles-only rules: Helping Hand, Follow Me, Rage Powder, After You, Ally Switch, Coaching, Dragon Cheer and Magnetic Flux fail.
+- **Item moves:** Knock Off (×1.5 power and removes the item), Thief / Covet (steal it), Bug Bite / Pluck (eat the target's berry), Incinerate (burn it), Fling (throw your own item: berries 10, Mega Stones 80, others 30; Z-Crystals can't be flung), Poltergeist (fails if the target holds nothing). Mega Stones and Z-Crystals can't be taken or knocked off.
+- **Haze** resets both sides' stat stages; Clear Smog the target's.
 - **Splash** does nothing.
 - **Transform** copies the target's species, types, stats (not HP), moves (5 PP each), stat stages and ability.
 - **Powder moves** fail on Grass types.
-- **Thunder Wave and other Electric status moves** fail on Ground types.
+- **Thunder Wave** fails on Ground types.
 
 ---
 
@@ -424,31 +434,36 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 |---|---|
 | Burn | 1/16 HP each turn; halves physical damage. Fire types are immune |
 | Poison | 1/8 HP each turn. Poison and Steel types are immune |
+| Bad poison (`tox`) | Toxic and Toxic Spikes ×2. 1/16 HP, then 2/16, 3/16... each turn. The counter resets when the Pokémon switches out. Shown as PSN |
 | Paralysis | Speed ×0.5; 25% chance it can't move. Electric types are immune |
 | Sleep | The counter starts at 2–4 and drops by 1 each time the Pokémon tries to act (2 with Early Bird). At 0 it wakes up and acts that turn, so it sleeps for 1–3 turns |
 | Freeze | 20% chance each turn to thaw. Ice types and Pokémon in sun are immune |
 | Confusion (volatile) | The counter starts at 2–5 and drops by 1 before each action. At 0 it snaps out and acts, so it lasts 1–4 actions. While confused, 1/3 chance to hit itself with a 40-power typeless physical hit |
 | Infatuation (volatile) | Needs opposite genders. 50% chance it can't move. Ends when the Pokémon it loves leaves the field |
-| Disable (volatile) | From Cursed Body only. The move is locked for 4 turns (counted at end of turn). Doesn't affect Dynamaxed Pokémon |
+| Disable (volatile) | From Disable or Cursed Body. The move can't be picked for 4 turns (counted at end of turn). Doesn't affect Dynamaxed Pokémon |
 | Flinch (volatile) | Loses this turn's move |
+| Other volatiles | Taunt (3 turns, no status moves), Encore (3 turns, repeats its last move), Yawn (falls asleep at the end of next turn), Leech Seed (1/8 to the seeder each turn), Curse (1/4 each turn), binding moves (1/8 each turn for 4–5 turns, trapped), Perish Song (faints after 3 turns), Heal Block, Throat Chop (no sound moves for 2 turns), Magnet Rise (5 turns, immune to Ground), Smack Down (grounded), Ingrain / Aqua Ring (1/16 heal each turn), Substitute, Focus Energy, Minimize, Defense Curl, Stockpile, Charge, Destiny Bond |
 
-- **One major status at a time:** burn, poison, paralysis, sleep or freeze.
+- **One major status at a time:** burn, poison (or bad poison), paralysis, sleep or freeze.
+- **Moves that block status:** Safeguard (5 turns, your side) and Uproar (no one can fall asleep). Rest puts the user to sleep for 2 turns and heals it fully.
 - **Misty Terrain** blocks all status and confusion on grounded Pokémon. **Electric Terrain** blocks sleep.
-- **Order of "can't move" checks:** sleep, freeze, flinch, confusion, infatuation, paralysis.
-- **Hub status:** status stays after battle until it's healed at the Pokémon Center or with Full Heal. Confusion, infatuation and Disable end with the battle.
+- **Order of "can't move" checks:** recharge, sleep (Snore and Sleep Talk still work), freeze (Flame Wheel, Flare Blitz, Scald and Scorching Sands thaw the user), flinch, a move that can't be used now (Disable, Taunt, Encore, Imprison, Gravity, Heal Block, Throat Chop), confusion, infatuation, paralysis.
+- **Hub status:** status stays after battle until it's healed at the Pokémon Center or with Full Heal. Bad poison stays bad poison. Confusion, infatuation and the other volatiles end with the battle.
 
 ---
 
 ## 11. Weather and terrain
 
-- **Duration:** both last **5 turns**.
+- **Duration:** both last **5 turns**. So do Reflect, Light Screen, Safeguard, Mist, Gravity, Trick Room and Wonder Room; Tailwind lasts 4. Using Trick Room or Wonder Room again while it's up ends it.
 - **Sources:**
-  - Weather: Drought (sun), Max Flare (sun), Max Geyser (rain), Max Rockfall (sand) and Max Hailstorm (hail).
-  - Terrain: Max Lightning (Electric), Max Overgrowth (Grassy), Max Mindstorm (Psychic), Max Starfall (Misty), and Genesis Supernova (Psychic).
+  - Weather: the moves Sunny Day, Rain Dance, Sandstorm and Snowscape; Drought (sun); Max Flare (sun), Max Geyser (rain), Max Rockfall (sand) and Max Hailstorm (hail).
+  - Terrain: the moves Electric, Grassy, Psychic and Misty Terrain; Electric Surge; Max Lightning, Max Overgrowth, Max Mindstorm, Max Starfall, and Genesis Supernova (Psychic).
+  - Weather Ball changes type and doubles in power with the weather. Synthesis and Moonlight heal 2/3 in sun and 1/4 in other weather.
 - **Sun:** Fire ×1.5 and Water ×0.5. Solar Beam is normal. No Pokémon can be frozen. Thunder and Hurricane drop to 50% accuracy.
 - **Rain:** Water ×1.5 and Fire ×0.5. Thunder and Hurricane never miss. Solar Beam is halved.
 - **Sandstorm:** 1/16 damage each turn, except to Rock, Ground and Steel types and to Sand Veil, Sand Rush, Sand Force and Overcoat. Rock types get ×1.5 Sp. Def. Solar Beam is halved.
-- **Hail:** 1/16 damage each turn, except to Ice types and to Ice Body, Snow Cloak and Overcoat. Blizzard never misses. Solar Beam is halved.
+- **Hail** (only from Max Hailstorm): 1/16 damage each turn, except to Ice types and to Ice Body, Snow Cloak and Overcoat. Blizzard never misses. Solar Beam is halved.
+- **Snow** (Snowscape, as in Scarlet/Violet): no damage. Ice types get ×1.5 Defense. Blizzard never misses. Solar Beam is halved. Ice Body heals in snow too.
 - **Cloud Nine:** while it's on the field, the weather has no effect (it still counts down).
 - **Terrains** affect only grounded Pokémon: not Flying types, and not Levitate.
   - **Electric:** Electric moves ×1.3; no sleep.
@@ -472,11 +487,21 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 
 - **How:** the Pokémon must hold its own Mega Stone.
 - **Effect:** it changes to the Mega form's types, base stats and Mega ability. Its entry ability triggers again.
-- **The 15 forms:**
+- **The 21 forms:**
   - Venusaur, Charizard X and Y, Blastoise
   - Beedrill, Pidgeot, Alakazam, Slowbro, Gengar
   - Kangaskhan, Pinsir, Gyarados, Aerodactyl
   - Mewtwo X and Y
+  - From Legends: Z-A and its Mega Dimension DLC: Raichu X and Y, Clefable, Victreebel, Starmie, Dragonite. Their stats, types and form ids come from PokeAPI; their abilities are the ones Pokémon Champions gave them (Z-A has no abilities).
+
+  | New Mega | Types | HP/Atk/Def/SpA/SpD/Spe | Ability | Stone source |
+  |---|---|---|---|---|
+  | Raichu X | Electric | 60/135/95/90/95/110 | Electric Surge | Power Plant challenge |
+  | Raichu Y | Electric | 60/100/55/160/80/130 | No Guard | Power Plant challenge |
+  | Clefable | Fairy/Flying | 95/80/93/135/110/70 | Magic Bounce | Mt. Moon challenge |
+  | Victreebel | Grass/Poison | 80/125/85/135/95/70 | Innards Out | Celadon challenge |
+  | Starmie | Water/Psychic | 60/100/105/130/105/120 | Huge Power | Seafoam challenge |
+  | Dragonite | Dragon/Flying | 91/124/115/145/125/100 | Multiscale | Victory Road challenge |
 - **Starter stones:** your own starter's stone(s) come from Misty. The Mart sells the other two starters' stones.
 
 ### Z-Moves
@@ -529,7 +554,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 
 ### Data
 
-- **Coverage:** 119 abilities, with real ability lists from the latest games for all 151 Pokémon.
+- **Coverage:** 123 abilities, with real ability lists from the latest games for all 151 Pokémon and their Mega forms.
 - **Slots:** `mon.ability` is a slot: 0, 1 or `'H'` (hidden). The actual ability comes from `abilityOf(mon)`, so evolving keeps the slot.
 - **Rolls:**
   - Wild Pokémon and route trainers: **2% (1 in 50)** for the hidden ability, otherwise slot 0 or 1 at random.
@@ -554,6 +579,12 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   | Slowbro | Shell Armor |
   | Pidgeot | No Guard |
   | Beedrill | Adaptability |
+  | Raichu X | Electric Surge |
+  | Raichu Y | No Guard |
+  | Clefable | Magic Bounce |
+  | Victreebel | Innards Out |
+  | Starmie | Huge Power |
+  | Dragonite | Multiscale |
 
 - **Boss abilities** (`BOSS_ABILITY`, by species): gym leaders, the Elite Four and the Champion always use these, e.g. Gyarados has Intimidate, Alakazam Magic Guard, Gengar Cursed Body, Dragonite Multiscale and Cloyster Skill Link. The engine test checks that every entry is legal for its species.
 - **Gender:** the female share is stored in eighths, and genderless is −1. It is rolled when the Pokémon is created.
@@ -571,6 +602,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 - **On entry or Mega Evolution:**
   - **Intimidate:** −1 Atk to the foe. Inner Focus, Own Tempo, Oblivious and Scrappy block it; Rattled gives +1 Spe instead.
   - **Drought:** sets sun.
+  - **Electric Surge:** sets Electric Terrain.
   - **Trace:** copies the foe's ability.
   - **Download:** +1 Atk if the foe's Def < SpD, else +1 SpA.
   - **Imposter:** transforms into the foe.
@@ -596,6 +628,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   | Parental Bond | a second hit at 25% power |
   | Adaptability | STAB ×2 |
   | Hustle | Atk ×1.5, physical accuracy ×0.8 |
+  | Huge Power | Atk ×2 |
   | Guts | Atk ×1.5 with a status, and burn doesn't halve damage |
   | Solar Power | SpA ×1.5 in sun, and loses 1/8 HP each turn |
   | Overgrow / Blaze / Torrent / Swarm | ×1.5 Atk/SpA for that type at ≤ 1/3 HP |
@@ -660,6 +693,8 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   | Effect Spore | 30% poison, paralysis or sleep on contact (not against Grass types or Overcoat) |
   | Cute Charm | 30% infatuation on contact |
   | Aftermath | ¼ damage to the attacker when KO'd by contact |
+  | Innards Out | when KO'd by a move, the attacker takes damage equal to the HP the move took |
+  | Magic Bounce | status moves aimed at it (status, confusion, foe stat drops) bounce back at the user, before the accuracy check. Mold Breaker ignores it. Not Z-Moves. A trainer won't aim status moves at a Pokémon whose Magic Bounce it has seen |
   | Liquid Ooze | drain moves hurt the user instead of healing it |
   | Synchronize | passes burn, poison or paralysis back to the Pokémon that caused it |
   | Defiant | +2 Atk when the foe lowers a stat |
@@ -733,10 +768,10 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 
 ---
 
-## 15. Enemy AI (`chooseEnemyAction`)
+## 15. Enemy AI (`chooseEnemyAction`, in `js/engine/battle-ai.js`)
 
 - **Wild Pokémon** pick a random usable move.
-- **Trainers** (route trainers, challenges, gyms and the League all use the same AI) look at the situation every turn.
+- **Trainers** (route trainers, challenges, gyms and the League all use the same AI) look at the situation every turn. A trainer that is recharging or locked into a move skips the choice (`forcedAction`), like you.
 
 ### What a trainer knows (`foeView`)
 
@@ -754,11 +789,11 @@ The Poké Mart sells every item below with a price. An item with a badge count s
    - the item restores at least 20% of max HP, or a Full Restore cures a status;
    - afterwards the Pokémon would survive your expected hit.
    Using the item takes the trainer's turn, and the item is used up.
-3. **Switch** to the benched teammate with the best matchup, if it beats the current matchup by more than 0.1. Never on two turns in a row, while trapped (Shadow Tag, Arena Trap, Magnet Pull) or while Dynamaxed. The switch happens after your own switch or item and before any moves, so the new Pokémon takes your attack.
+3. **Switch** to the benched teammate with the best matchup, if it beats the current matchup by more than 0.1 (plus 0.1 per stat boost it would lose, and 0.2 for a Substitute). Never on two turns in a row, while trapped or while Dynamaxed. The switch happens after your own switch or item and before any moves, so the new Pokémon takes your attack.
 4. **Otherwise use the best move** (below).
 
-- **Matchup** (`matchup`): best damage it deals (as a share of your HP, capped at 1) minus your threat to it (as a share of its HP, capped at 1). It gets +0.15 if it's faster, and +0.5 if it can knock you out first. A Pokémon switching in takes your hit before it acts, so it loses another half of that threat.
-- **Send-outs** (`pickSendOut`): when a trainer's Pokémon faints, the teammate with the best matchup against your active Pokémon comes out (not the next in party order).
+- **Matchup** (`matchup`): best damage it deals (as a share of your HP, capped at 1) minus your threat to it (as a share of its HP, capped at 1). It gets +0.15 if it's faster, and +0.5 if it can knock you out first. A Pokémon switching in takes your hit before it acts, so it loses another half of that threat, and half of what the entry hazards on its side would cost.
+- **Send-outs** (`pickSendOut`): when a trainer's Pokémon faints, or it uses U-turn, Volt Switch or Baton Pass, the teammate with the best matchup against your active Pokémon comes out (not the next in party order).
 
 ### Move scores (`scoreMove`)
 
@@ -766,19 +801,24 @@ Every score gets a random ×0.85–1.15. Z options also get ×1.5.
 
 - **Turn order:**
   - The trainer works out whether its move goes before your threatening move, from move priority, then Speed.
-  - If your next hit would knock its Pokémon out and it moves second, every move scores 0.01 (it won't get to use it).
+  - If your next hit would knock its Pokémon out and it moves second, every attack scores 0.01 and every status move 0.005 (it won't get to use it, but an attack still helps if you miss or switch).
   - Status and set-up moves score 0.005 when it's about to faint.
-- **Damaging moves:**
+- **Damaging moves** (`aiHit`, which uses the real damage, power and fixed-damage rules):
   - Score = expected damage as a share of your HP (capped at your remaining HP) × accuracy.
   - +1.5 for a knockout before you can move (this is how priority moves like Quick Attack finish a faster foe), +0.5 for a knockout after.
-  - Multi-hit moves count as 3 hits (5 with Skill Link); `hits: 2` moves count as 2.
+  - Multi-hit moves count as 3 hits (5 with Skill Link); `hits: 2` and `hits: 3` moves count as that many (Triple Axel as 6 hits' worth). Two-turn moves count half, except Solar Beam in sun. A Substitute caps the damage at its HP.
+  - Without a knockout: recharge moves ×0.7, Explosion and Self-Destruct ×0.15 (×0.8 below 30% HP), Final Gambit ×0.2, Steel Beam ×0.8 (×0.3 below 60% HP), Focus Punch ×0.6, crash moves by their accuracy. Fake Out +0.3 on its first turn.
+- **Moves that would fail** score 0 (`aiFails`): Fake Out after the first turn, Snore while awake, Dream Eater on an awake target, Spit Up / Swallow with nothing stockpiled, Belch before eating a berry, Poltergeist on an empty hand, Last Resort too early, Counter / Mirror Coat (it can't plan on them), status moves into a Substitute, powder moves on Grass types, doubles-only moves, and moves into a Pokémon that is in the air or underground.
 - **Moves your shown ability would block or absorb** score 0, with Mold Breaker taken into account.
-- **Status moves:**
-  - 0.3 to inflict a status your Pokémon can get, while it is above 40% HP.
-  - 0.25 to confuse a Pokémon that isn't already confused and doesn't have Own Tempo, above 40% HP.
-  - 0.25 for a self-boost below +2, only if the user would survive two of your hits.
-  - 0.1 to lower one of your stats that is above −2.
-  - Status Z-Moves with a stat effect score 0.6. Transform scores 1, Splash 0.01 and Max Guard 0.05.
+- **Status moves** (`scoreStatus`):
+  - **Major status**, while your Pokémon is above 35% HP and can get it: sleep 0.5; paralysis 0.45 if you're faster, else 0.3; burn 0.45 against a physical attacker, else 0.25; bad poison 0.4; poison 0.25. 0 behind Safeguard.
+  - **Confusion:** 0.25 above 40% HP, if you aren't confused and don't have Own Tempo.
+  - **Self-boosts:** 0.25 + 0.05 per raised stat, if some stat is below +2 and it would survive two of your hits; else 0.01. Belly Drum 0.45 above 60% HP. Curse (non-Ghost) 0.3.
+  - **Lowering your stats:** 0.1 if the stat is above −2 and you have no Mist.
+  - **Healing:** below 55% HP, 0.2 + 0.7 × the share of HP missing, if your hits are under half its max HP. Rest 0.5 below 35% HP (or 60% with a status). Pain Split by the HP it would gain.
+  - **Field:** Reflect / Light Screen 0.35 against the matching attack type; Stealth Rock 0.35 and Spikes / Toxic Spikes 0.25 when you have 2+ benched Pokémon; Tailwind and Trick Room 0.3 when slower; weather 0.25 and terrain 0.2 when it suits its moves or types.
+  - **Others:** Substitute 0.35 above 50% HP when your hits are under 1/4 of its HP; Leech Seed and Yawn 0.35; Encore 0.4 when your last move was a status move; Taunt 0.3 if you've shown status moves; Haze 0.5, Psych Up 0.4 and Roar / Whirlwind 0.45 against +2 or more boosts; Baton Pass 0.4 with +2 or more boosts; Destiny Bond 0.9 when it's about to faint and moves first; Protect 0.35 while you're hurt by poison, burn, Leech Seed, Curse or Perish Song; anything else 0.05.
+  - Status Z-Moves with a stat effect score 0.6. Transform scores 1 and Splash 0.01. A status move your seen Magic Bounce would reflect scores 0.001.
 - **Bosses** use their gimmick as soon as the chosen Pokémon is out, on a turn when they attack.
 
 ### Trainer items (`trainerHealItem(rank, badges)`, `TRAINER_HEALS`)
@@ -797,7 +837,7 @@ Every trainer carries one healing item, set from your badge count when the battl
 
 ## 16. Saving
 
-- **Storage:** `localStorage` key `kanto-quest-save-v1`. The save is currently **version 3**.
+- **Storage:** `localStorage` key `kanto-quest-save-v1`. The save is currently **version 4**.
 - **When it saves:** after almost every hub action and battle, plus the manual Save button.
 - **Saved state:**
   - `starter`, `party`, `pc` and `bag`
@@ -814,6 +854,7 @@ Every trainer carries one healing item, set from your badge count when the battl
   - fills in `item`, `ability` (a random regular slot) and `gender` if they're missing
   - removes battle-only fields (`_mega`, `_dmax`, `_tera`, `_eaten`)
   - recalculates stats and caps HP
+  - **version 4** (real movesets): every Pokémon's moves are reset to the last 4 level-up moves up to its level (`defaultMoves`), and the TMs of gyms already beaten are added to the Bag
 - **Old saves:** bump the version and add a migration whenever the save format changes.
 
 ---
@@ -824,9 +865,9 @@ Every trainer carries one healing item, set from your badge count when the battl
   - Platforms slide in at the start.
   - Trainer battles show the trainer sprite.
   - Pokémon come out of Poké Balls, and text is typed out like a typewriter.
-- **Battle sprites** are the animated Black/White GIFs from PokeAPI (`versions/generation-v/black-white/animated/`, `back/` for your side). All 151 Pokémon and all 15 Mega forms have front and back GIFs; Megas use their PokeAPI form id.
+- **Battle sprites** are the animated Black/White GIFs from PokeAPI (`versions/generation-v/black-white/animated/`, `back/` for your side). All 151 Pokémon and all 21 Mega forms have front and back GIFs; Megas use their PokeAPI form id.
   - **Size:** each GIF is cropped tight around the Pokémon, so it is drawn at a fixed size per pixel: `--fpx` for the foe and `--bpx` for your back sprite, set on `.arena`. Desktop uses .23cqw and .36cqw; phones (≤ 720px, a taller scene) use .27cqw and .46cqw.
-  - **The foe** stands with the GIF's bottom on the middle of its platform. Its sprite is clipped at the platform when it faints.
+  - **The foe** stands with the GIF's bottom on the middle of its platform. Its sprite is clipped at the platform when it faints. A foe too tall to fit under the top of the scene (Mega Dragonite, and Pidgeotto slightly) sinks into its platform just enough to keep its top in view (`floatLift`).
   - **Your Pokémon** is drawn about twice as big in the bottom-left. Its cut-off bottom hangs `BACK_SINK` (10% of its height) below the bottom edge of the scene, and your platform is mostly off-screen, like in Black 2. A sprite so tall it would reach the foe's HP box (like Fearow) sinks further instead of shrinking.
 - **Hovering and flying species** (`FLOATING_IDS`):
   - Hoverers: 12, 15, 41, 42, 49, 81, 82, 92, 93, 109, 110 and 151.
@@ -863,24 +904,37 @@ Every trainer carries one healing item, set from your badge count when the battl
 
 ---
 
+### Move effects on screen
+
+- **Weather icons:** ☀ sun, ☂ rain, ≋ sand, ❄ hail, ❅ snow (`WEATHER_ICON`, CSS `.w-snow` is slower, softer flakes than hail).
+- **`hide`:** a Pokémon using Fly, Dig, Dive or Phantom Force fades out (`.offscreen`) until the move hits.
+- **`sub`:** a Pokémon behind a Substitute is drawn faded and grey (`.subbed`) until it breaks.
+- **Blocked moves:** a move that can't be picked shows ✕, the reason on hover and in the move info (`BLOCK_TEXT`: Disabled, Taunted, Encore, Imprisoned, Gravity, Heal Block, Throat Chop, "Eat a Berry first").
+- **Trapped:** the party menu says why (`trapText`): roots, a binding move, Mean Look / Block, or the foe's ability.
+
+---
+
 ## 18. Code map
 
-Scripts are plain classic `<script>` globals. They load in this order (index.html, and the same order in both test files):
+Scripts are plain classic `<script>` globals. They load in this order (index.html, and the same order in both test files). `battle-moves.js` and `battle-ai.js` must load right after `battle.js`:
 
 | File | Holds |
 |---|---|
 | `js/data/types.js` | `TYPE_CHART`, `TYPE_COLORS`, `TYPES`, `typeEffectiveness` |
-| `js/data/pokemon.js` | `POKEMON_RAW` → `POKEMON` (base stats, BST, evolutions, preEvo, legendary, rare, catch rate), `rarityOf`, `spriteUrl` |
-| `js/data/moves.js` | `MOVES`, `MOVE_FLAGS`, `TYPE_MOVES`, `TYPE_STATUS_MOVE`, `LEARNSET_OVERRIDES`, `EXTRA_MOVES`, `REAL_EXTRA_MOVES`, `TIER_LEVELS`, `learnsetOf` |
+| `js/data/pokemon.js` | `POKEMON_RAW` → `POKEMON` (base stats, BST, evolutions, preEvo, legendary, rare, catch rate), `WEIGHTS` (kg, for weight moves), `rarityOf`, `spriteUrl` |
+| `js/data/moves.js` | `MOVES` (475 moves, every field documented in its header) |
+| `js/data/learnsets.js` | `LEARNSETS`, `learnsetOf`, `evolutionMoves`, `evoMoveLevel`, `TM_LIST`, `TM_COMPAT`, `tmNumbersOf`, `tmId`, `TM_MOVE`, `canLearnTm` |
 | `js/data/gimmicks.js` | `MEGA_FORMS`, `STARTER_STONES`, the Z-Move tables (`Z_MOVE_NAMES`, `Z_CRYSTAL_OF_TYPE`, `Z_EXCLUSIVE`, `zPower`, `Z_STATUS_EFFECTS`), `MAX_MOVES`, `maxPower`, `DYNAMAX_TURNS`, `WEATHER`, `TERRAIN`, `FIELD_TURNS`, `GIMMICK_KEY`, `teraTypeOf` |
 | `js/data/abilities.js` | `ABILITIES`, `SPECIES_ABILITIES`, `MEGA_ABILITY`, `BREAKABLE`, `UNTRACEABLE`, `HIDDEN_ABILITY_PCT`, `abilityOf`, `rollAbilitySlot`, `rollGender`, `BOSS_ABILITY`, `abilitySlotFor` |
-| `js/data/world.js` | `LOCATIONS`, `TRAINER_NAMES`, `GYMS`, `ELITE_FOUR`, `championTeam`, `CHAMPION_GIMMICK`, `ITEMS`, `BERRY_LIST`, `SHOP_ORDER`, `shopOrder`, `rewardItems`, `CHALLENGES`, `TRAINER_SPRITES` |
+| `js/data/world.js` | `LOCATIONS`, `TRAINER_NAMES`, `GYMS`, `ELITE_FOUR`, `championTeam`, `CHAMPION_GIMMICK`, `ITEMS`, `BERRY_LIST`, `GYM_TMS`, `tmPrice`, `SHOP_ORDER`, `shopOrder`, `rewardItems`, `CHALLENGES`, `TRAINER_SPRITES` |
 | `js/engine/core.js` | `RNG`, `seededRng`, `withRng`, `calcStats`, `createPokemon`, XP, evolution, the encounter functions (`encounterWeight`, `locationPool`, `fitLevel`, `legendaryChance`, `rollEncounter`, `MAGNET_TYPE`), `locationTrainers`, `buildTeam`, `tryCatch` |
-| `js/engine/battle.js` | `class Battle`: the whole battle engine (§9–15) |
+| `js/engine/battle.js` | `class Battle`: state, turn order, damage and power (`calcDamage`, `movePower`, `fixedDamage`), switching, hazards, end of turn, items, status and stat changes (§9–14) |
+| `js/engine/battle-moves.js` | adds move use to `Battle`: `useMove`, `executeMove`, accuracy, `doDamage`, added effects, `afterDamage` (moves with item and other side effects) and `STATUS_MOVES` (status moves with their own rules) |
+| `js/engine/battle-ai.js` | adds the trainer AI to `Battle` (§15) |
 | `js/ui/common.js` | the save state `S`, save/load and migration, `ownsItem`/`giveItem`, `pickupPool`, HTML helpers, modals, the learn-move and evolution flows |
 | `js/ui/backdrops.js` | `BACKDROPS`, `PLATFORMS` (SVG for each biome) |
 | `js/ui/battle-ui.js` | `BATTLE_BG`, `startBattle`, battle sprites (`battleSpriteUrl`, `fitSprite`, `FLOATING_IDS`), the pixel balls (`ballSvg`) and catch animation, event playback (`play`), animations, the controls, `finishBattle` (catching, money, Pickup, evolution) |
-| `js/ui/screens.js` | title, starter and hub tabs, `ACT` (every hub action: explore, trainer, gym, league, challenge, give, use item, buy…), `bossTeam`, `leagueBattle` |
+| `js/ui/screens.js` | title, starter and hub tabs, `ACT` (every hub action: explore, trainer, gym, league, challenge, give, use item, teach a TM, buy…), `bossTeam`, `leagueBattle` |
 | `css/style.css` | all styling, including the battle scene, banners and gimmick effects; the night city look for the title and menus is the last block |
 | `tools/stamp-assets.js`, `.githooks/pre-commit` | stamps each CSS/JS link in `index.html` with `?v=` and a short hash of the file, so browsers fetch a changed file instead of an old cached copy. The hook runs it before every commit; a new clone needs `git config core.hooksPath .githooks` once |
 | `tests/engine-test.js` | the data and engine test |
@@ -899,21 +953,24 @@ Scripts are plain classic `<script>` globals. They load in this order (index.htm
   - abilities and berries: unit checks, plus 600 random battles that must show at least 25 different ability banners
   - XP rules: Fast XP, the Exp. Share, the Lucky Egg, the level cap and its values, the swarm rate and the Training Grounds team
   - trainer AI: set situations (switching to a counter, healing, Quick Attack to finish a faster foe, no set-up when about to faint, smart send-outs, ignoring moves it hasn't seen), and trainers must switch and heal in the random battles
-- **`node tests/balance-sim.js [runs]`** simulates greedy playthroughs for each starter and prints wild battles, attempts and levels for each stage. The sim plays without the optional boosts, but with the level cap (ace + 2) and lucky Chansey swarms. The latest numbers (12 runs each):
+  - move mechanics: bad poison, Outrage, Hyper Beam, Fly, U-turn, Stealth Rock, Substitute, Protect, Taunt, Encore, Baton Pass, Leech Seed, snow, variable power, Pay Day and the crit rate
+  - learnsets and TMs: every TM exists and can be got, gym TMs aren't sold, sample compatibility and prices, the Z-Crystal and Metal Claw extras, and default moves for every species
+- **`node tests/balance-sim.js [runs]`** simulates greedy playthroughs for each starter and prints wild battles, attempts and levels for each stage. The sim plays without the optional boosts, but with the level cap (ace + 2) and lucky Chansey swarms. The latest numbers (24 runs each, after the real learnsets, TMs and move effects; the numbers before are in brackets):
 
   | Stage | Top Lv | Attempts |
   |---|---|---|
-  | Brock | 10.9–13.4 | 2.3–5.5 |
-  | Misty | 18.1–18.9 | 3.2–4.8 |
-  | Lt. Surge | 22.9–25.3 | 2.0–2.8 |
-  | Erika | 25.7–28.2 | 1.5–1.9 |
-  | Koga | 36.7–37.6 | 4.8–7.9 |
-  | Sabrina | 40.3–40.5 | 5.4–7.4 |
-  | Blaine | 42.1–44.3 | 1.0–4.2 |
-  | Giovanni | 45.2–48.4 | 2.5–5.9 |
-  | League | 63.3–65.0 | 18.2–23.0 |
+  | Brock | 9.5–13.3 (11.1–14.0) | 1.2–4.3 (2.6–5.8) |
+  | Misty | 18.8–21.2 (18.4–19.3) | 4.0–6.5 (3.3–4.8) |
+  | Lt. Surge | 23.4–26.4 (22.0–25.6) | 1.5–4.7 (2.0–2.6) |
+  | Erika | 26.7–27.9 (25.4–28.3) | 1.0–2.0 (1.7–2.9) |
+  | Koga | 34.5–36.1 (35.3–37.7) | 3.1–4.0 (5.0–5.1) |
+  | Sabrina | 39.6–40.6 (38.8–41.1) | 5.1–6.2 (5.1–7.1) |
+  | Blaine | 41.8–43.3 (41.0–43.8) | 1.0–3.0 (1.1–3.0) |
+  | Giovanni | 44.3–46.5 (43.5–46.9) | 1.8–4.4 (1.6–4.7) |
+  | League | 62.6–63.6 (64.0–64.9) | 15.9–18.8 (21.8–24.8) |
 
-  - Every run beat the League; none got stuck (more than 60 attempts).
+  - Every run beat the League; none got stuck (more than 60 attempts). One of 12 Squirtle runs in an earlier 12-run check got stuck in the League; none of the 72 runs here did, so it was likely chance. The gym and League teams didn't need changing.
+  - The simulated player picks the move with the best expected damage (`aiHit`), never uses status moves or TMs, and handles U-turn switches and forced turns.
   - The cap stops the simulated player out-leveling a stage it struggles with, and it only grinds (it never changes its team or tactics). With the cap at the ace itself, 6 of 36 runs got stuck; at ace + 1, 2; at ace + 3, 1 (likely chance).
 - **Balance target for a new region:** a run should reach the next gym with an average team level near the gym's middle levels and the top Pokémon near the leader's ace. No stage should get "stuck" (more than 60 attempts).
 
@@ -935,12 +992,14 @@ Go through this list every time a region is added. **Ask the user about every op
   - Implement it in `battle.js`, or list it under "No effect".
   - Add it to `BREAKABLE` if Mold Breaker should ignore it, and to `UNTRACEABLE` if needed.
 - [ ] **Moves:**
-  - Add new moves to `MOVES`, with every `extra` field.
-  - Add them to the right `MOVE_FLAGS` lists (contact, punch, sound, pulse, powder).
+  - Add new moves to `MOVES` with every field and flag from the `moves.js` header (target, sec, contact, sound, bounce, noMetronome...), using the official data.
+  - Moves with their own rules need code in `battle-moves.js` (`STATUS_MOVES` or `afterDamage`), or in `movePower` / `fixedDamage` in `battle.js`. Teach the AI about them in `scoreStatus` / `aiFails` (`battle-ai.js`).
   - Give multi-hit moves `hits`, `zpow` and `maxpow`.
   - Add new status moves to `Z_STATUS_EFFECTS`.
-- [ ] **Learnsets:** new species get generated learnsets automatically. Add `LEARNSET_OVERRIDES`, `EXTRA_MOVES` or `REAL_EXTRA_MOVES` where the generator gives something wrong.
+- [ ] **Learnsets:** add a `LEARNSETS` string for each new species with its real level-up moves from its latest game (and note the game), level 0 for evolution moves.
   - Check that every Pokémon still learns a damaging move early.
+- [ ] **TMs:** add the species' TM numbers to `TM_COMPAT` from the same game. If the region has its own TM list, decide with the user how it fits with the Scarlet/Violet list and the gym TMs.
+- [ ] **Weights:** add each species' weight to `WEIGHTS` (and `weight` to new Mega forms).
 - [ ] **Mega forms:** if the region adds any, add a `MEGA_FORMS` entry (base stats, types, PokeAPI form id), a `MEGA_ABILITY` entry, the stone's name in the `ITEMS` name map, and a source for the stone.
 - [ ] **Z-Crystals:** add any new exclusive Z-Crystals to `Z_EXCLUSIVE` and make sure their base move is in the species' learnset.
 - [ ] **Sprites:**
@@ -957,7 +1016,7 @@ Go through this list every time a region is added. **Ask the user about every op
 - [ ] **Elite Four and Champion:** teams, rewards and gimmicks, and the Champion's counter-starter logic if the region has new starters.
 - [ ] **Challenges** for the region's Mega Stones and Z-Crystals.
 - [ ] **Trainer classes:** add any new ones to `TRAINER_SPRITES`, and extend `TRAINER_NAMES` if needed.
-- [ ] **Items and Mart:** new items go in `ITEMS` and `SHOP_ORDER` with prices and badge gates. Update the explore item finds and `pickupPool` if they're gated by badges.
+- [ ] **Items and Mart:** new items go in `ITEMS` and `SHOP_ORDER` with prices and badge gates. Decide which TM each new gym gives (`GYM_TMS`). Update the explore item finds and `pickupPool` if they're gated by badges.
 - [ ] **Starters:** if the region has its own starters, update `STARTER_BLURB`, the starter screen, `STARTER_STONES` and `championTeam`.
 
 ### Code that assumes one region (each needs a decision)
@@ -976,7 +1035,7 @@ Go through this list every time a region is added. **Ask the user about every op
 
 ### Testing
 
-- [ ] Update `engine-test.js`: species count, the obtainable check, new boss gimmicks, new abilities and new moves.
+- [ ] Update `engine-test.js`: species count, the obtainable check, new boss gimmicks, new abilities and new moves. Fuzz new moves in random battles (every move used, no errors, no stuck battles).
 - [ ] Update `balance-sim.js` for the new region's gyms and League. Run it, and compare the levels and attempts with §19.
 - [ ] Play-test in the browser preview (show the pane first; a hidden pane freezes animations):
   - a wild battle
