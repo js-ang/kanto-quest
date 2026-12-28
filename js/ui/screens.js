@@ -302,18 +302,17 @@ function dexHabitat(id) {
     if (leg) { rows.push([loc.name + lock, `${legendaryChance(loc).toFixed(1)}%`, `Lv ${leg.level}`, 'Only one exists: it won\'t appear again once caught.']); continue; }
     const pool = locationPool(loc);
     if (!pool.includes(p)) continue;
-    // Uncaught legendaries and the lucky swarm roll first, then the regular pool.
+    // Uncaught legendaries roll first, then the regular pool.
     const legShare = legs.filter((l) => !caughtIds.has(l.id)).reduce((s) => s + legendaryChance(loc) / 100, 0);
     const total = pool.reduce((s, x) => s + encounterWeight(x), 0);
-    const pct = (1 - legShare) * (1 - SWARM_PCT / 100) * (encounterWeight(p) / total) * 100;
+    const pct = (1 - legShare) * (encounterWeight(p) / total) * 100;
     const lo = Math.min(100, fitLevel(p, loc.levels[0])), hi = Math.min(100, fitLevel(p, loc.levels[1]));
     rows.push([loc.name + lock, pct < 0.1 ? '<0.1%' : `${pct.toFixed(1)}%`, lo === hi ? `Lv ${lo}` : `Lv ${lo}–${hi}`, '']);
   }
-  const swarm = id === SWARM_ID ? `<p><b>Lucky swarm:</b> a ${SWARM_PCT}% chance in every area of a lucky ${p.name} worth triple Exp. Points, at that area's levels.</p>` : '';
   const table = rows.length ? `<div class="dex-table-wrap"><table class="dex-moves dex-habitat"><tr><th>Place</th><th>Chance</th><th>Levels</th></tr>
     ${rows.map(([name, pct, lv, note]) => `<tr><td>${name}${note ? `<br><small class="muted">${note}</small>` : ''}</td><td>${pct}</td><td>${lv}</td></tr>`).join('')}</table></div>` : '';
   return `<p class="muted">How often the wild Pokémon you meet in each place is this one, without help from your lead Pokémon's ability.</p>
-    ${table}${swarm}${!rows.length && !swarm ? `<p>${p.name} doesn't live in the wild.</p>` : ''}`;
+    ${table}${!rows.length ? `<p>${p.name} doesn't live in the wild.</p>` : ''}`;
 }
 
 // Evolution tab: the whole family as a tree, with how each step happens. Unseen members show as "???".
@@ -432,9 +431,7 @@ const ACT = {
       toast(`A weak wild ${POKEMON[wild.id].name} ran away from your ${monName(lead)}'s ${ABILITIES[leadAb].name}.`);
       return;
     }
-    const lucky = !!wild.lucky;
-    delete wild.lucky;
-    startBattle({ kind: 'wild', enemy: [wild], bg: loc.id, lucky, xpMult: lucky ? SWARM_XP : 1 });
+    startBattle({ kind: 'wild', enemy: [wild], bg: loc.id });
   },
 
   challenge(d) {
@@ -552,27 +549,6 @@ const ACT = {
 
   async useitem(d) {
     const id = d.item, it = ITEMS[id];
-    if (it.kind === 'xpcandy') {
-      const cap = currentCap();
-      const idx = await pickPartyMember(`Use the ${it.name} on…`, (m) => m.level < cap, `Pokémon at the level cap (Lv ${cap}) can't use it. Earn the next badge to raise the cap.`);
-      if (idx === null) return;
-      const mon = S.party[idx], fainted = mon.hp <= 0, before = mon.xp, lv = mon.level;
-      S.bag[id]--;
-      const evs = gainXp(mon, it.xp, cap);
-      if (fainted) mon.hp = 0; // a candy doesn't revive
-      saveGame(); render();
-      const lines = [`${monName(mon)} gained ${mon.xp - before} Exp. Points!`];
-      for (const ev of evs) {
-        if (ev.levelUp) lines.push(`${monName(mon)} grew to level ${ev.levelUp}!`);
-        if (ev.learn) lines.push(`${monName(mon)} learned ${MOVES[ev.learn].name}!`);
-      }
-      if (mon.level >= cap) lines.push(`It has reached the level cap (Lv ${cap}).`);
-      await alertModal(it.name, lines.map((t) => `<p>${t}</p>`).join(''));
-      for (const ev of evs) if (ev.learnPending) await learnMoveFlow(mon, ev.learnPending);
-      if (mon.level > lv) { const to = levelEvolution(mon); if (to) await evolveFlow(mon, to); }
-      saveGame(); render();
-      return;
-    }
     if (it.kind === 'capsule' || it.kind === 'patch') {
       const capsule = it.kind === 'capsule';
       const ok = (m) => (capsule ? SPECIES_ABILITIES[m.id][0].length > 1 && m.ability !== 'H' : !!SPECIES_ABILITIES[m.id][1] && m.ability !== 'H');

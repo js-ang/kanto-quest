@@ -186,12 +186,6 @@ function rollEncounter(loc, caught, leadAbility = null) {
       return createPokemon(leg.id, leg.level, { strong: true });
     }
   }
-  // Lucky swarm: a Chansey worth triple XP (the caller reads and removes .lucky).
-  if (RNG.chance(SWARM_PCT)) {
-    const mon = createPokemon(SWARM_ID, Math.min(100, fitLevel(POKEMON[SWARM_ID], RNG.int(loc.levels[0], loc.levels[1]))));
-    mon.lucky = true;
-    return mon;
-  }
   let pool = locationPool(loc);
   const magnet = MAGNET_TYPE[leadAbility];
   if (magnet && RNG.chance(50)) {

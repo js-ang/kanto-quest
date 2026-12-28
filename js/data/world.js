@@ -81,9 +81,8 @@ function levelCap(badges, champion, starterId) {
   const team = badges < GYMS.length ? GYMS[badges].team : championTeam(starterId);
   return Math.min(100, Math.max(...team.map((x) => x[1])) + CAP_ROOM);
 }
-// Fast XP doubles all XP; the Training Grounds give 2× and a lucky Chansey 3×. Boosts multiply.
-const FAST_XP = 2, TRAINING_XP = 2, SWARM_XP = 3;
-const SWARM_PCT = 3, SWARM_ID = 113; // a 3% chance of a lucky wild Chansey in every area
+// Fast XP doubles all XP and the Training Grounds give 2×. Boosts multiply.
+const FAST_XP = 2, TRAINING_XP = 2;
 
 // The Champion Terastallizes the starter at the end of the team.
 const CHAMPION_GIMMICK = { type: 'tera', slot: 5 };
@@ -112,9 +111,6 @@ const ITEMS = {
   // Optional XP boosts.
   expshare:     { name: 'Exp. Share', price: 3000, kind: 'key', toggle: 'expShare', unique: true, desc: 'While it is on, Pokémon that sit out a battle get full Exp. Points instead of half.' },
   luckyegg:     { name: 'Lucky Egg', price: 20000, badges: 2, kind: 'hold', xpBoost: 1.5, desc: 'Held by a Pokémon, it gives that Pokémon 1.5× Exp. Points.' },
-  xpcandys:     { name: 'Small XP Candy', price: 500, kind: 'xpcandy', xp: 800, desc: 'Gives a Pokémon 800 Exp. Points.' },
-  xpcandym:     { name: 'Medium XP Candy', price: 1500, badges: 3, kind: 'xpcandy', xp: 3000, desc: 'Gives a Pokémon 3,000 Exp. Points.' },
-  xpcandyl:     { name: 'Large XP Candy', price: 4000, badges: 6, kind: 'xpcandy', xp: 10000, desc: 'Gives a Pokémon 10,000 Exp. Points.' },
 };
 // Mega Stones and Z-Crystals are held items: give one to a Pokémon from the Bag.
 for (const [id, m] of Object.entries(MEGA_FORMS)) {
@@ -188,7 +184,7 @@ for (const [n, id] of TM_LIST) {
 }
 
 const SHOP_ORDER = ['pokeball', 'greatball', 'ultraball', 'potion', 'superpotion', 'hyperpotion', 'fullheal', 'revive',
-  'expshare', 'luckyegg', 'xpcandys', 'xpcandym', 'xpcandyl',
+  'expshare', 'luckyegg',
   'firestone', 'waterstone', 'thunderstone', 'leafstone', 'moonstone', 'normaliumz', 'terashard',
   'venusaurite', 'charizarditex', 'charizarditey', 'blastoisinite', 'abilitycapsule', 'abilitypatch',
   ...BERRY_LIST.map((b) => b[0]),

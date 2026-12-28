@@ -66,7 +66,7 @@ const BLOCK_TEXT = { pp: 'No PP left', disabled: 'Disabled', taunt: 'Taunted', e
   gravity: 'Gravity', healblock: 'Heal Block', throatchop: 'Throat Chop', belch: 'Eat a Berry first' };
 
 class Battle {
-  // xp: { mult, share, cap }: an XP multiplier (Fast XP, Training Grounds, lucky Chansey), the Exp. Share
+  // xp: { mult, share, cap }: an XP multiplier (Fast XP, Training Grounds), the Exp. Share
   // (benched Pokémon get full XP) and the level cap.
   constructor({ kind, playerParty, enemyParty, trainer, bag, keys, xp }) {
     this.kind = kind; // 'wild' | 'trainer'

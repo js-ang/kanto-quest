@@ -20,7 +20,7 @@ Or open `index.html` in a browser. You need an internet connection, because spri
 - All 229 Scarlet/Violet TMs, reusable: each Gym Leader gives one and the Poké Mart sells the rest
 - XP and leveling, move learning, a move reminder, PC storage and a Poké Mart
 - A Pokédex that shows, for each Pokémon you catch, its moves (level-up and TMs), where to find it (chances and levels) and its whole evolution family
-- A level cap 2 levels above each gym leader's ace, plus optional ways to level faster: a Fast XP switch, the Exp. Share, Lucky Eggs, XP Candies, the Training Grounds and rare lucky Chansey
+- A level cap 2 levels above each gym leader's ace, plus optional ways to level faster: a Fast XP switch, the Exp. Share, Lucky Eggs and the Training Grounds
 - Battle gimmicks, one per battle: Mega Evolution (21 forms, including the new Megas for Raichu, Clefable, Victreebel, Starmie and Dragonite), Z-Moves, Dynamax and Terastallization. Gym leaders hand out the key items (Misty, Erika, Sabrina, Giovanni), Mega Stones and Z-Crystals come from gyms, the Elite Four, the Poké Mart and special challenge trainers in each area, and bosses use gimmicks against you once you've unlocked them
 - Forfeit any trainer battle from the battle menu (it counts as a loss)
 - Abilities: all 123 abilities of the Kanto Pokémon and their Mega forms, from the latest games, with hidden abilities in 1 of 50 wild Pokémon. Some abilities also work outside battle (Pickup, Static, Intimidate and more). The Ability Capsule and Ability Patch change them

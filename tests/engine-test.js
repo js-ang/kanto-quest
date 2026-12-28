@@ -423,7 +423,7 @@ const result = run(`(() => {
     if (a.type === 'switch') out.problems.push('AI reacted to a move it has not seen: ' + JSON.stringify(a));
   }
   out.ai = ai;
-  // 9. XP rules: multiplier, Exp. Share, Lucky Egg, level cap, candies, swarms and the Training Grounds.
+  // 9. XP rules: multiplier, Exp. Share, Lucky Egg, level cap and the Training Grounds.
   {
     const xpRun = (xp, egg = false) => {
       const lead = createPokemon(4, 20), bench = createPokemon(7, 20);
@@ -447,11 +447,8 @@ const result = run(`(() => {
     if (gainXp(m, 5000, 13).length || m.xp !== xpForLevel(13)) out.problems.push('a Pokémon at the cap still gained XP');
     out.caps = [0, 1, 7, 8].map(bd => levelCap(bd, false, 1)).concat(levelCap(8, true, 1));
     if (out.caps.join() !== '15,22,52,65,100') out.problems.push('unexpected level caps: ' + out.caps);
-    // Swarms: about 3% lucky Chansey.
-    let lucky = 0;
-    for (let i = 0; i < 4000; i++) { const w = rollEncounter(LOCATIONS[0], new Set()); if (w.lucky) { lucky++; if (w.id !== 113) out.problems.push('lucky swarm was not Chansey'); } }
-    out.swarmPct = (lucky / 40).toFixed(1) + '%';
-    if (lucky < 70 || lucky > 180) out.problems.push('swarm rate off: ' + out.swarmPct);
+    // XP Candies are gone, and old ones in a save are refunded at their Mart price.
+    for (const k of ['xpcandys', 'xpcandym', 'xpcandyl']) if (ITEMS[k]) out.problems.push(k + ' should be removed');
     // Training Grounds team: size by badges, at the given level.
     const tt = trainingTeam(3, false, 27.4);
     out.trainingTeam = JSON.stringify(tt);

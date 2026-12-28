@@ -38,7 +38,7 @@ Contents:
    - **Pokédex pages** (`dexInfo` in `screens.js`): unseen Pokémon show "???". A **seen** Pokémon shows its silhouette, types, rarity, catch rate, base total and base stats, plus a hint to catch it. A **caught** Pokémon's page has four tabs:
      - **Info:** the same stats, with its sprite.
      - **Moves** (`dexMoves`): its level-up list ("Evo" for evolution moves), then every TM it can learn, with type, category, power and accuracy. TMs you own are marked "Owned".
-     - **Habitat** (`dexHabitat`): each location where it appears, with its normal encounter chance (no lead-ability effects; uncaught legendaries and the lucky swarm roll first, as in `rollEncounter`) and its level range there (after `fitLevel`). Locked places show what opens them. Legendaries show their own chance and fixed level; Chansey also shows the lucky swarm.
+     - **Habitat** (`dexHabitat`): each location where it appears, with its normal encounter chance (no lead-ability effects; uncaught legendaries roll first, as in `rollEncounter`) and its level range there (after `fitLevel`). Locked places show what opens them. Legendaries show their own chance and fixed level.
      - **Evolution** (`dexEvolution`): the whole family as a tree with sprites, arrows and how each step happens (level or stone). Caught members show in full, seen ones as a silhouette with their name, unseen ones as a silhouette with "???". Tapping a seen member opens its page.
    - **Explore** also lists the **Training Grounds** first (§5).
    - The top bar has **Fast XP** (an on/off switch, §3), **Pokémon Center** (a free full heal at any time) and **Save**. It also shows the current **level cap**.
@@ -81,14 +81,12 @@ Contents:
   - Pokémon that fought (the lead or anything switched in) get the full amount. The rest get half, or the full amount while the **Exp. Share** is on. In effect the whole party shares the XP.
 - **XP boosts** (all optional, and they multiply):
   - **Fast XP** (top bar switch, `S.fastXp`, off by default): ×2 (`FAST_XP`).
-  - **Training Grounds** wins: ×2 (`TRAINING_XP`). **Lucky Chansey** (a swarm, §5): ×3 (`SWARM_XP`).
+  - **Training Grounds** wins: ×2 (`TRAINING_XP`).
   - **Lucky Egg** (held): ×1.5 for its holder, applied after the share.
   - **Exp. Share** (key item, on/off from the Bag, `S.expShare`): benched Pokémon get full XP instead of half.
-  - **XP Candies** (from the Bag): a set amount of XP (§8). No multipliers apply. A candy doesn't revive a fainted Pokémon. Level-up moves and evolution follow, as after a battle.
 - **Level cap** (`levelCap`, always on): a Pokémon can't level more than 2 past the next gym leader's ace (`CAP_ROOM = 2`): Lv 15 before Brock, 22 before Misty … 52 before Giovanni. With 8 badges the cap is the Champion's ace + 2 (Lv 65). After becoming Champion there's no cap.
   - The room of 2 was picked from the balance sim: with no room, 6 of 36 runs got stuck somewhere; with +1, 2; with +2, none (§19).
   - At the cap a Pokémon gets no XP; the extra is lost (`gainXp(mon, amount, cap)` stops at `XP(cap)`). In battle it says once that it's at the cap.
-  - XP Candies can't be used on a Pokémon at the cap.
   - Pokémon caught above the cap keep their level; they just don't gain XP.
 - **Level-up:**
   - The Pokémon gains the HP difference.
@@ -167,7 +165,6 @@ Contents:
      - Great Ball and Revive (2+ badges)
      - Ultra Ball and Hyper Potion (4+ badges)
 2. **Wild Pokémon** (`rollEncounter`), otherwise:
-   - **Lucky swarm:** after the legendary rolls, a 3% chance (`SWARM_PCT`) of a **Chansey** at the area's levels, in every area. It's worth ×3 XP and the battle opens with "A lucky wild Chansey appeared!". It can be caught like any Chansey.
    - **Legendary:** each uncaught legendary rolls first. Its chance is `max(0.1%, 50 × (the rarest regular Pokémon's share of the pool))`, so it is always the rarest encounter there. Legendaries have strong IVs. Once caught, a legendary never appears again.
    - **Weight:** `(300/BST)⁴`, times 0.3 if the species is rare.
    - **Level:** random within the location's range, then raised to at least the level the species evolves at (`fitLevel`).
@@ -298,7 +295,6 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 | Revive | 1,500 | 2 | Revives to half HP |
 | Exp. Share | 3,000 | 0 | Key item, bought once. Turned on when bought; switch it on/off from the Bag. Benched Pokémon get full XP |
 | Lucky Egg | 20,000 | 2 | Held: ×1.5 XP for the holder. Any number can be bought |
-| Small / Medium / Large XP Candy | 500 / 1,500 / 4,000 | 0 / 3 / 6 | 800 / 3,000 / 10,000 XP |
 | Fire, Water, Thunder, Leaf and Moon Stones | 2,100 each | 3 | Evolution |
 | Normalium Z | 10,000 | 4 | Z-Crystal |
 | Tera Shard | 5,000 | 8 | Changes the Tera type to any type |
@@ -859,6 +855,7 @@ Every trainer carries one healing item, set from your badge count when the battl
   - fills in `item`, `ability` (a random regular slot) and `gender` if they're missing
   - removes battle-only fields (`_mega`, `_dmax`, `_tera`, `_eaten`)
   - recalculates stats and caps HP
+  - refunds any XP Candies left in the Bag at their old Mart price (₽500 / ₽1,500 / ₽4,000) and removes them; they were taken out of the game
   - **version 4** (real movesets): every Pokémon's moves are reset to the last 4 level-up moves up to its level (`defaultMoves`), and the TMs of gyms already beaten are added to the Bag
 - **Old saves:** bump the version and add a migration whenever the save format changes.
 
@@ -956,25 +953,25 @@ Scripts are plain classic `<script>` globals. They load in this order (index.htm
   - 1,500 random battles with no `undefined`/`NaN` text, and every battle finishes
   - gimmick battles
   - abilities and berries: unit checks, plus 600 random battles that must show at least 25 different ability banners
-  - XP rules: Fast XP, the Exp. Share, the Lucky Egg, the level cap and its values, the swarm rate and the Training Grounds team
+  - XP rules: Fast XP, the Exp. Share, the Lucky Egg, the level cap and its values, the Training Grounds team, and that XP Candies are gone
   - trainer AI: set situations (switching to a counter, healing, Quick Attack to finish a faster foe, no set-up when about to faint, smart send-outs, ignoring moves it hasn't seen), and trainers must switch and heal in the random battles
   - move mechanics: bad poison, Outrage, Hyper Beam, Fly, U-turn, Stealth Rock, Substitute, Protect, Taunt, Encore, Baton Pass, Leech Seed, snow, variable power, Pay Day and the crit rate
   - learnsets and TMs: every TM exists and can be got, gym TMs aren't sold, sample compatibility and prices, the Z-Crystal and Metal Claw extras, and default moves for every species
-- **`node tests/balance-sim.js [runs]`** simulates greedy playthroughs for each starter and prints wild battles, attempts and levels for each stage. The sim plays without the optional boosts, but with the level cap (ace + 2) and lucky Chansey swarms. The latest numbers (24 runs each, after the real learnsets, TMs and move effects; the numbers before are in brackets):
+- **`node tests/balance-sim.js [runs]`** simulates greedy playthroughs for each starter and prints wild battles, attempts and levels for each stage. The sim plays without the optional boosts, but with the level cap (ace + 2). The latest numbers (24 runs each, after XP Candies and lucky Chansey swarms were removed; the numbers with swarms are in brackets):
 
   | Stage | Top Lv | Attempts |
   |---|---|---|
-  | Brock | 9.5–13.3 (11.1–14.0) | 1.2–4.3 (2.6–5.8) |
-  | Misty | 18.8–21.2 (18.4–19.3) | 4.0–6.5 (3.3–4.8) |
-  | Lt. Surge | 23.4–26.4 (22.0–25.6) | 1.5–4.7 (2.0–2.6) |
-  | Erika | 26.7–27.9 (25.4–28.3) | 1.0–2.0 (1.7–2.9) |
-  | Koga | 34.5–36.1 (35.3–37.7) | 3.1–4.0 (5.0–5.1) |
-  | Sabrina | 39.6–40.6 (38.8–41.1) | 5.1–6.2 (5.1–7.1) |
-  | Blaine | 41.8–43.3 (41.0–43.8) | 1.0–3.0 (1.1–3.0) |
-  | Giovanni | 44.3–46.5 (43.5–46.9) | 1.8–4.4 (1.6–4.7) |
-  | League | 62.6–63.6 (64.0–64.9) | 15.9–18.8 (21.8–24.8) |
+  | Brock | 9.3–12.3 (9.5–13.3) | 1.1–4.0 (1.2–4.3) |
+  | Misty | 18.0–19.9 (18.8–21.2) | 3.5–5.6 (4.0–6.5) |
+  | Lt. Surge | 23.5–27.1 (23.4–26.4) | 2.2–3.7 (1.5–4.7) |
+  | Erika | 26.6–29.0 (26.7–27.9) | 1.3–2.0 (1.0–2.0) |
+  | Koga | 35.4–36.8 (34.5–36.1) | 3.3–4.8 (3.1–4.0) |
+  | Sabrina | 39.5–40.9 (39.6–40.6) | 5.3–11.0 (5.1–6.2) |
+  | Blaine | 41.4–44.3 (41.8–43.3) | 1.0–4.8 (1.0–3.0) |
+  | Giovanni | 43.3–47.1 (44.3–46.5) | 1.3–3.6 (1.8–4.4) |
+  | League | 62.8–63.5 (62.6–63.6) | 16.9–20.0 (15.9–18.8) |
 
-  - Every run beat the League; none got stuck (more than 60 attempts). One of 12 Squirtle runs in an earlier 12-run check got stuck in the League; none of the 72 runs here did, so it was likely chance. The gym and League teams didn't need changing.
+  - 71 of 72 runs beat the League; one Squirtle run got stuck there (more than 60 attempts). With swarms, 1 of 84 runs got stuck the same way, so this is likely chance. Bulbasaur needs more tries against Sabrina (11.0 attempts here, 10.0 in an earlier 12-run check with swarms, 6.2 in the 24-run one). The gym and League teams were left unchanged.
   - The simulated player picks the move with the best expected damage (`aiHit`), never uses status moves or TMs, and handles U-turn switches and forced turns.
   - The cap stops the simulated player out-leveling a stage it struggles with, and it only grinds (it never changes its team or tactics). With the cap at the ace itself, 6 of 36 runs got stuck; at ace + 1, 2; at ace + 3, 1 (likely chance).
 - **Balance target for a new region:** a run should reach the next gym with an average team level near the gym's middle levels and the top Pokémon near the leader's ace. No stage should get "stuck" (more than 60 attempts).

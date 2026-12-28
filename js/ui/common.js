@@ -37,6 +37,12 @@ function loadGame() {
       for (const m of [...st.party, ...st.pc]) m.moves = defaultMoves(m.id, m.level);
       GYM_TMS.slice(0, st.badges || 0).forEach((tm) => { st.bag[tm] = 1; });
     }
+    // XP Candies were removed from the game: any left in the Bag are refunded at their Mart price.
+    const CANDY_REFUND = { xpcandys: 500, xpcandym: 1500, xpcandyl: 4000 };
+    for (const [k, price] of Object.entries(CANDY_REFUND)) {
+      if (st.bag[k] > 0) st.money += st.bag[k] * price;
+      delete st.bag[k];
+    }
     st.version = 4;
     return st;
   } catch (e) { return null; }

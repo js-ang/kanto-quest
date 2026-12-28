@@ -23,7 +23,7 @@ function startBattle(opts) {
   if (opts.kind === 'wild') {
     const p = POKEMON[opts.enemy[0].id];
     intro.push({ t: 'reveal' });
-    intro.push({ t: 'msg', text: p.legendary ? `The legendary ${p.name} appeared!` : opts.lucky ? `A lucky wild ${p.name} appeared! It's worth triple Exp. Points.` : `A wild ${p.name} appeared!` });
+    intro.push({ t: 'msg', text: p.legendary ? `The legendary ${p.name} appeared!` : `A wild ${p.name} appeared!` });
   } else {
     intro.push({ t: 'msg', text: opts.trainer.intro || `${opts.trainer.title} would like to battle!` });
     intro.push({ t: 'trainerOut' });

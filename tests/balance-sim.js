@@ -1,8 +1,8 @@
 // Simulates full playthroughs to measure pacing. Run: node tests/balance-sim.js [runs]
 // The simulated player grinds in the newest unlocked location, catches strong Pokémon it meets,
 // beats the location's trainers, and challenges the next gym whenever its team looks ready.
-// It plays without the optional boosts (Fast XP, Exp. Share, Lucky Egg, candies, Training Grounds), but with
-// the level cap and the lucky Chansey swarms, which are part of normal play.
+// It plays without the optional boosts (Fast XP, Exp. Share, Lucky Egg, Training Grounds), but with
+// the level cap, which is part of normal play.
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -129,7 +129,6 @@ const out = vm.runInContext(`(() => {
         // Wild battle
         st.party.forEach(healMon);
         const wild = rollEncounter(loc, new Set());
-        const lucky = !!wild.lucky; delete wild.lucky;
         st.wild++; wildAtStage++;
         const weakest = st.party.reduce((a, m) => (POKEMON[m.id].bst < POKEMON[a.id].bst ? m : a), st.party[0]);
         if ((st.party.length < 6 || POKEMON[wild.id].bst > POKEMON[weakest.id].bst + 60) && tryCatchWild(st, wild)) {
@@ -137,7 +136,7 @@ const out = vm.runInContext(`(() => {
           if (st.party.length < 6) st.party.push(wild); else st.party[st.party.indexOf(weakest)] = wild;
           continue;
         }
-        fight(st.party, [wild], 'wild', st, null, null, lucky ? SWARM_XP : 1);
+        fight(st.party, [wild], 'wild', st);
       }
     }
     return st;
