@@ -245,7 +245,15 @@ button.pick:hover:not(:disabled) { border-color: var(--ink); }
 @keyframes slideFromRight { from { transform: translateX(160%); } }
 .platform { position: absolute; left: 0; bottom: 0; width: 100%; height: auto; display: block; }
 .spr-wrap { position: absolute; left: -20%; width: 140%; bottom: 19%; height: 130%; overflow: hidden; display: flex; justify-content: center; align-items: flex-end; pointer-events: none; }
-.bsprite { width: 45.7%; image-rendering: pixelated; translate: var(--fit-x, 0) var(--fit-y, 0); transform-origin: 50% calc(100% - var(--fit-y, 0%)); transition: filter .5s, opacity .2s; }
+.float-box { width: 100%; height: 100%; display: flex; justify-content: center; align-items: flex-end; }
+.pad.floating .float-box { animation: bob 2.4s ease-in-out infinite; }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3%); } }
+.float-shadow { position: absolute; left: 50%; bottom: 17%; width: 34%; height: 9%; translate: -50% 0; border-radius: 50%; background: rgba(0,0,0,.28); opacity: 0; transition: opacity .3s; pointer-events: none; }
+.pad.player .float-shadow { width: 40%; height: 10%; }
+.pad.floating .float-shadow { opacity: 1; animation: shadowBob 2.4s ease-in-out infinite; }
+.pad.floating:has(.bsprite.gone, .bsprite.faint, .bsprite.recall, .bsprite.broken) .float-shadow { opacity: 0; }
+@keyframes shadowBob { 50% { transform: scale(.8); } }
+.bsprite { width: 45.7%; image-rendering: pixelated; translate: var(--fit-x, 0) calc(var(--fit-y, 0%) - var(--lift, 0%)); scale: var(--fscale, 1); transform-origin: 50% calc(100% - var(--fit-y, 0%)); transition: filter .5s, opacity .2s; }
 .bsprite.broken { visibility: hidden; }
 .bsprite.gone { opacity: 0; transform: scale(0); }
 .bsprite.shadowed { filter: brightness(.25) saturate(0); }

@@ -43,11 +43,13 @@ function renderBattle() {
       <div class="arena" id="arena">
         ${backdropSvg(bg)}
         <div class="pad enemy intro" id="pad-e">${platformSvg(bg)}
-          <div class="spr-wrap"><img id="spr-e" class="bsprite ${wildMon ? 'shadowed' : 'gone'}" alt="" crossorigin="anonymous"></div>
+          <div class="float-shadow"></div>
+          <div class="spr-wrap"><div class="float-box"><img id="spr-e" class="bsprite ${wildMon ? 'shadowed' : 'gone'}" alt="" crossorigin="anonymous"></div></div>
           ${opts.kind === 'trainer' && opts.trainer.sprite ? `<img id="trainer-e" class="trainer-spr" src="${opts.trainer.sprite}" alt="" onerror="this.remove()">` : ''}
         </div>
         <div class="pad player intro" id="pad-p">${platformSvg(bg)}
-          <div class="spr-wrap"><img id="spr-p" class="bsprite back gone" alt="" crossorigin="anonymous"></div>
+          <div class="float-shadow"></div>
+          <div class="spr-wrap"><div class="float-box"><img id="spr-p" class="bsprite back gone" alt="" crossorigin="anonymous"></div></div>
         </div>
         <div class="infobox enemy hidden" id="info-e"></div>
         <div class="infobox player hidden" id="info-p"></div>
@@ -66,7 +68,7 @@ function renderBattle() {
     img.onerror = () => img.classList.add('broken');
     img.addEventListener('load', () => fitSprite(img));
   }
-  if (wildMon) setSprite($id('spr-e'), spriteUrl(wildMon.id));
+  if (wildMon) setSprite($id('spr-e'), wildMon.id, false);
 }
 
 // ---------- Sprite fitting ----------
@@ -83,24 +85,61 @@ function measureSprite(img) {
     const ctx = c.getContext('2d', { willReadFrequently: true });
     ctx.drawImage(img, 0, 0);
     const d = ctx.getImageData(0, 0, w, h).data;
-    let minX = w, maxX = -1, maxY = -1;
+    let minX = w, maxX = -1, minY = h, maxY = -1;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      if (d[(y * w + x) * 4 + 3] > 24) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y > maxY) maxY = y; }
+      if (d[(y * w + x) * 4 + 3] > 24) {
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+      }
     }
     if (maxY < 0) return null;
-    return { dx: (w / 2 - (minX + maxX + 1) / 2) / w, dy: (h - 1 - maxY) / h };
+    return { dx: (w / 2 - (minX + maxX + 1) / 2) / w, dy: (h - 1 - maxY) / h, top: minY / h };
   } catch (err) { return null; } // canvas tainted (no CORS): leave the sprite as is
 }
 function applyFit(img, fit) {
   img.style.setProperty('--fit-x', ((fit ? fit.dx : 0) * 100).toFixed(2) + '%');
   img.style.setProperty('--fit-y', ((fit ? fit.dy : 0) * 100).toFixed(2) + '%');
+  const f = floatFit(img, fit);
+  img.style.setProperty('--lift', (f.lift * 100).toFixed(2) + '%');
+  img.style.setProperty('--fscale', f.scale.toFixed(3));
+}
+// How far a floating Pokémon rises, as a share of its sprite's height. A
+// Pokémon too tall to rise fully rises less, and below MIN_LIFT it shrinks a
+// little instead, so its head and wings never leave the top of the screen.
+const FLOAT_LIFT = 0.15, MIN_LIFT = 0.09, FLOAT_BOB = 0.03, TOP_GAP = 0.02;
+function floatFit(img, fit) {
+  const none = { lift: 0, scale: 1 };
+  const pad = img.closest('.pad'), wrap = img.closest('.spr-wrap'), arena = $id('arena');
+  if (!fit || !pad || !pad.classList.contains('floating') || !wrap || !arena) return none;
+  const h = img.offsetHeight;
+  if (!h) return { lift: FLOAT_LIFT, scale: 1 };
+  const w = wrap.getBoundingClientRect();
+  const feet = w.bottom;                        // feet sit on the wrap's bottom edge
+  const visH = (1 - fit.dy - fit.top) * h;      // height of the Pokémon itself
+  const room = (feet - arena.getBoundingClientRect().top - FLOAT_BOB * w.height) / h - TOP_GAP;
+  const spare = room - visH / h;                // headroom above the Pokémon, in sprite heights
+  if (spare >= MIN_LIFT) return { lift: Math.min(FLOAT_LIFT, spare), scale: 1 };
+  return { lift: MIN_LIFT, scale: Math.max(0.6, (room - MIN_LIFT) * h / visH) };
 }
 function fitSprite(img) {
   const key = img.currentSrc || img.src;
   if (!spriteFit.has(key)) spriteFit.set(key, measureSprite(img));
   applyFit(img, spriteFit.get(key));
 }
-function setSprite(img, url) {
+// Layout proportions change at the phone breakpoint, so fit again on resize.
+window.addEventListener('resize', () => {
+  for (const img of document.querySelectorAll('.bsprite')) if (img.complete && img.naturalWidth) fitSprite(img);
+});
+// Pokémon that hover or fly: they float above the platform with a gentle bob
+// and cast a shadow on it.
+const FLOATING_IDS = new Set([
+  12, 15, 41, 42, 49, 81, 82, 92, 93, 109, 110, 151, // hoverers
+  16, 17, 18, 21, 22, 83, 142, 144, 145, 146, 149,    // flyers
+]);
+function setSprite(img, id, back) {
+  const url = spriteUrl(id, back);
+  const pad = img.closest('.pad');
+  if (pad) pad.classList.toggle('floating', FLOATING_IDS.has(id));
   if (spriteFit.has(url)) applyFit(img, spriteFit.get(url));
   img.src = url;
 }
@@ -314,14 +353,14 @@ async function sendOut(e) {
   if (e.tfId) { // Transform: flash and swap
     restartClass(img, 'flash', 500);
     await sleep(220);
-    setSprite(img, spriteUrl(e.tfId, e.side === 'p'));
+    setSprite(img, e.tfId, e.side === 'p');
     updateInfo(e.side);
     await sleep(300);
     return;
   }
   img.classList.remove('faint', 'broken', 'appear', 'recall', 'shadowed');
   img.classList.add('gone');
-  setSprite(img, spriteUrl(e.mon.id, e.side === 'p'));
+  setSprite(img, e.mon.id, e.side === 'p');
   await throwBall(e.side);
   img.classList.remove('gone');
   restartClass(img, 'appear', 450);
