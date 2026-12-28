@@ -4,7 +4,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ctx = vm.createContext({ console, Math, Date, JSON, Set, Map });
-for (const f of ['i18n/lang.js', 'i18n/zh-text.js', 'i18n/zh-names.js', 'i18n/zh-moves.js', 'data/types.js', 'data/pokemon.js', 'data/moves.js', 'data/move-desc.js', 'data/learnsets.js', 'data/gimmicks.js', 'data/abilities.js', 'data/world.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'i18n/zh-data.js']) {
+for (const f of ['i18n/lang.js', 'i18n/zh-text.js', 'i18n/zh-names.js', 'i18n/zh-moves.js', 'data/types.js', 'data/pokemon.js', 'data/moves.js', 'data/move-desc.js', 'data/learnsets.js', 'data/gimmicks.js', 'data/abilities.js', 'data/world.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'i18n/zh-data.js', 'ui/tera-sprite.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
 }
 const run = (code) => vm.runInContext(code, ctx);
@@ -173,11 +173,81 @@ const result = run(`(() => {
     const b3 = new Battle({ kind: 'trainer', playerParty: [zap], enemyParty: [createPokemon(1, 50)], trainer: { title: 'T' }, bag: {}, keys: {} });
     eq(b3.canGimmick('p', 'z'), false, 'Z-Move needs the Z-Ring');
   }
+  // Gigantamax: every form's G-Max Move and what it does
+  {
+    const fight = (id, moveId, foeId = 143) => {
+      const g = createPokemon(id, 50), f = createPokemon(foeId, 100);
+      g.gmax = true; g.ability = 0; g.gender = 'M'; f.gender = 'F'; f.ability = 0; f.item = g.item = null; f.status = null;
+      g.moves = [{ id: moveId, pp: 15 }]; f.moves = [{ id: 'splash', pp: 40 }];
+      const b = new Battle({ kind: 'wild', playerParty: [g], enemyParty: [f], bag: {}, keys: allKeys });
+      return { b, g, f, go: (gimmick = null) => b.turn({ type: 'move', idx: 0, gimmick }) };
+    };
+    const texts = (evs) => evs.filter((e) => e.t === 'msg').map((e) => e.text).join(' | ');
+    const plain = fight(6, 'flamethrower'); delete plain.g.gmax;
+    eq(plain.b.moveFor('p', 0, 'dmax').name, 'Max Flare', 'no Gigantamax without Max Soup');
+    const other = fight(6, 'airslash');
+    eq(other.b.moveFor('p', 0, 'dmax').name, 'Max Airstream', 'only moves of its own type become G-Max Moves');
+    const moveOf = { 3: 'razorleaf', 6: 'flamethrower', 9: 'surf', 12: 'bugbuzz', 25: 'thunderbolt', 52: 'swift', 68: 'crosschop', 94: 'shadowball', 99: 'surf', 131: 'icebeam', 133: 'swift', 143: 'bodyslam' };
+    for (const [id, form] of Object.entries(GMAX_FORMS)) {
+      eq(MOVES[moveOf[id]].type, form.type, 'test move for ' + POKEMON[id].name);
+      const x = fight(+id, moveOf[id], +id === 94 ? 65 : +id === 12 ? 6 : 143); // Snorlax is immune to poison and Ghost
+      if (+id === 143) { x.g._eaten = 'sitrusberry'; }
+      const hp = x.f.hp, ev = x.go('dmax'), c = x.b.sides.e.cond, v = x.b.sides.e.vol, own = x.b.sides.p, said = texts(ev);
+      const on = ev.find((e) => e.t === 'dmax' && e.on);
+      eq(on && on.form, form.form, form.move.name + ' form'); if (!said.includes('Gigantamaxed!')) out.problems.push('no Gigantamax text for ' + id);
+      if (!said.includes('used ' + form.move.name)) out.problems.push(form.move.name + ' not used: ' + said);
+      if (!(x.f.hp < hp)) out.problems.push(form.move.name + ' did no damage');
+      const m = form.move;
+      if (m.lash) {
+        eq(c.lash && c.lash.turns, 3, m.name + ' turns left'); x.go(); x.go(); x.f.hp = x.f.stats.hp; x.g.moves[0].id = 'splash'; delete x.g._dmax; x.g.stats = calcStats(x.g);
+        const last = texts(x.go()); eq(c.lash, null, m.name + ' ends after four turns');
+        if (!last.includes('hurt by ' + m.name)) out.problems.push(m.name + ' does no lasting damage: ' + last);
+        eq(x.f.hp, x.f.stats.hp - Math.floor(x.f.stats.hp / 6), m.name + ' takes 1/6');
+      }
+      if (m.status && !m.status.includes(x.f.status)) out.problems.push(m.name + ' gave no status: ' + x.f.status);
+      if (m.confuse && !v.confused) out.problems.push(m.name + ' did not confuse');
+      if (m.coins) { eq(x.b.payDay, 5000, 'Gold Rush coins'); x.f.hp = x.f.stats.hp; x.go(); eq(x.b.payDay, 15000, 'Gold Rush coins, second time'); }
+      if (m.crit) eq(own.vol.critUp, 1, 'Chi Strike');
+      if (m.trap) eq(v.blocked, true, 'Terror traps');
+      if (m.foe) eq(v.stages.spe, -2, 'Foam Burst');
+      if (m.attract) eq(v.attract, true, 'Cuddle');
+      if (m.veil) {
+        eq(own.cond.auroraveil, FIELD_TURNS - 1, 'Aurora Veil turns');
+        const hit = (mv) => x.b.calcDamage('e', 'p', MOVES[mv], { roll: 1 }).dmg;
+        const a = [hit('tackle'), hit('swift')]; own.cond.auroraveil = 0; const n = [hit('tackle'), hit('swift')];
+        if (!(a[0] < n[0] * 0.6 && a[1] < n[1] * 0.6)) out.problems.push('Aurora Veil does not halve damage ' + [a, n]);
+      }
+    }
+    // A foe of the same type isn't hurt by it.
+    const same = fight(6, 'flamethrower', 59); same.f.ability = 0; same.go('dmax');
+    const fhp = same.f.hp; same.g.moves[0].id = 'splash'; delete same.g._dmax; same.g.stats = calcStats(same.g);
+    same.go(); eq(same.f.hp, fhp, 'G-Max Wildfire spares Fire types');
+    // Replenish brings the Berry back about half the time.
+    let back = 0;
+    for (let i = 0; i < 200; i++) { const x = fight(143, 'bodyslam'); x.g._eaten = 'lumberry'; x.go('dmax'); if (x.g.item === 'lumberry') back++; }
+    if (back < 70 || back > 130) out.problems.push('G-Max Replenish worked ' + back + ' of 200 times');
+  }
+  // Terastallized sprites: a jewel for every type, and the GIF reader and writer agree.
+  {
+    for (const t of TYPES) if (!TERA_JEWEL_ART[t] || !teraJewel(t).px.some((c) => c)) out.problems.push('no Tera jewel for ' + t);
+    const finish = (it) => { let s; do s = it.next(); while (!s.done); return s.value; };
+    const w = 40, h = 30, frames = [0, 1, 2].map((n) => ({ delay: 7, px: Uint32Array.from({ length: w * h }, (_, i) => {
+      const x = i % w - n * 2, y = i / w | 0; return x > 8 && x < 26 && y > 6 ? rgbNum(x * 9, (y >> 2) * 32, 80) : 0; }) }));
+    const bytes = finish(encodeGif(w, h, frames)), read = decodeGif(bytes);
+    eq(read.frames.length, 3, 'GIF frames'); eq([read.w, read.h, read.frames[1].delay].join(), '40,30,7', 'GIF size and timing');
+    if (frames.some((f, n) => f.px.some((c, i) => (c ? colorGap(c, read.frames[n].px[i]) > 40 || !read.frames[n].px[i] : read.frames[n].px[i])))) out.problems.push('GIF pixels changed on the way');
+    const made = finish(teraGif(bytes, 'Water', null)), tera = decodeGif(made.gif);
+    eq(tera.h, h + made.top, 'the picture grows by the jewel');
+    if (!(made.top > 10)) out.problems.push('the jewel is not above the head');
+    const first = (px, W) => { let x = W; px.forEach((c, i) => { if (c && i / W < 5) x = Math.min(x, i % W); }); return x; };
+    eq(first(tera.frames[2].px, tera.w) - first(tera.frames[0].px, tera.w), 4, 'the jewel follows the head');
+  }
   // Data for rewards, challenges and boss gimmicks
   for (const g of [...GYMS, ...ELITE_FOUR]) {
     for (const it of rewardItems(g.rewards, 4)) if (!ITEMS[it]) out.problems.push(g.leader + ' rewards unknown item ' + it);
     if (g.gimmick) {
       const mon = createPokemon(g.team[g.gimmick.slot][0], g.team[g.gimmick.slot][1]);
+      if (g.gimmick.gmax) { mon.gmax = true; if (!gmaxOf(mon)) out.problems.push(g.leader + "'s Pokémon has no Gigantamax form"); }
       if (g.gimmick.item) mon.item = g.gimmick.item;
       const b = new Battle({ kind: 'trainer', playerParty: [createPokemon(1, 50)], enemyParty: g.team.map(([id, lv], i) => i === g.gimmick.slot ? mon : createPokemon(id, lv)), trainer: { title: g.leader, gimmick: g.gimmick }, bag: {}, keys: allKeys });
       b.sides.e.active = g.gimmick.slot;
@@ -474,7 +544,7 @@ const result = run(`(() => {
       b.turn({ type: 'move', idx: 0, gimmick: 'mega' });
       if (b.field.terrain !== 'electric') out.problems.push('Electric Surge did not set Electric Terrain'); }
     // Huge Power: Mega Starmie's physical hits are about twice as strong as plain Starmie's Attack would give.
-    { const { b, m } = megaBattle('starminite', 50, quiet(143, 50), ['waterfall']);
+    { const { b, m } = megaBattle('starminite', 50, quiet(143, 80), ['waterfall']);
       b.turn({ type: 'move', idx: 0, gimmick: 'mega' });
       const withHP = b.calcDamage('p', 'e', MOVES.waterfall, { roll: 1 }).dmg;
       b.sides.p.vol.ability = 'illuminate';
@@ -671,7 +741,7 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
     const powered = [];
     for (const m of Object.values(MOVES)) {
       if (!MOVE_DESC[m.id]) problems.push('no description for ' + m.id);
-      powered.push(probe.maxMove(m));
+      powered.push(probe.maxMove(m), ...Object.keys(GMAX_FORMS).map((id) => probe.maxMove(m, { id: +id, gmax: true })).filter((x) => x.name.startsWith('G-Max')));
       for (const [k, it] of Object.entries(ITEMS)) {
         if (it.kind !== 'zcrystal') continue;
         const mon = probe.active('p');
@@ -695,6 +765,7 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
     }
     for (const t of TYPES) { need('type ' + t, typeName(t)); need('Z-Move ' + t, Z_MOVE_NAMES[t]); }
     for (const z of Object.values(Z_EXCLUSIVE)) need('Z-Move', z.move.name);
+    for (const g of Object.values(GMAX_FORMS)) need('G-Max Move', g.move.name);
     for (const k of Object.keys(STAT_NAMES)) if (k !== 'hp') need('stat ' + k, STAT_NAMES[k]);
     for (const g of GYMS) { need('city', g.city); need('badge', g.badge); }
     for (const g of [...GYMS, ...ELITE_FOUR]) need('leader', personName(g.leader));
@@ -705,7 +776,8 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
     const all = Object.keys(MOVES);
     for (let n = 0; n < 1500; n++) {
       const side = () => [0, 1, 2].map(() => {
-        const m = createPokemon(RNG.int(1, 151), RNG.int(30, 60));
+        const m = createPokemon(RNG.chance(30) ? +RNG.pick(Object.keys(GMAX_FORMS)) : RNG.int(1, 151), RNG.int(30, 60));
+        m.gmax = true;
         m.moves = [0, 1, 2, 3].map(() => { const id = RNG.pick(all); return { id, pp: MOVES[id].pp }; });
         m.item = RNG.pick(Object.keys(ITEMS).filter((k) => ['mega', 'zcrystal', 'berry'].includes(ITEMS[k].kind)));
         return m;
@@ -733,6 +805,21 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
   for (const k of new Set(ui)) check(k in zhText, 'no Chinese text in zh-text.js for "' + k + '"');
   for (const p of problems.slice(0, 30)) check(false, p);
   console.log(`Chinese: ${keys.length} texts checked, ${shown} different battle messages`);
+}
+// Calm sprites: every listed one has its file, and Gigantamax Butterfree's brightness stays steady (it used to strobe).
+{
+  const dir = path.join(__dirname, '..', 'img', 'sprites');
+  const listed = [...vm.runInContext('CALM_SPRITES', ctx)].map((n) => n + '.gif').sort();
+  const files = fs.readdirSync(dir, { recursive: true }).map((f) => String(f).replace(/\\/g, '/')).filter((f) => f.endsWith('.gif')).sort();
+  check(listed.join() === files.join(), 'CALM_SPRITES and img/sprites differ: ' + listed + ' / ' + files);
+  for (const f of ['10198.gif', 'back/10198.gif']) {
+    ctx.calmBytes = new Uint8Array(fs.readFileSync(path.join(dir, f)));
+    const light = vm.runInContext(`decodeGif(calmBytes).frames.map(({ px }) => {
+      let sum = 0, n = 0;
+      for (const c of px) if (c) { sum += (c & 255) * .3 + (c >> 8 & 255) * .59 + (c >> 16 & 255) * .11; n++; }
+      return sum / n / 255; })`, ctx);
+    check(Math.max(...light) - Math.min(...light) < .06, f + ' flashes: brightness ' + light.map((x) => x.toFixed(2)));
+  }
 }
 check(result.missing.length === 0, 'not obtainable: ' + result.missing.join(', '));
 console.log(JSON.stringify(result, null, 1).slice(0, 4000));

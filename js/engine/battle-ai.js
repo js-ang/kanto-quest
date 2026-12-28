@@ -90,7 +90,7 @@ Object.assign(Battle.prototype, {
       if (type === '???') continue;
       list.push({ id: 'guess', name: type, type, cat: base.atk >= base.spa ? 'P' : 'S', pow, acc: 100, prio: 0 });
     }
-    return mon._dmax ? list.map((m) => (m.id === 'guess' ? { ...m, pow: 120, max: true } : this.maxMove(m))) : list;
+    return mon._dmax ? list.map((m) => (m.id === 'guess' ? { ...m, pow: 120, max: true } : this.maxMove(m, mon))) : list;
   },
   // The hardest hit your Pokémon is expected to land on the trainer's active Pokémon.
   foeThreat() {

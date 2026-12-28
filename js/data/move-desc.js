@@ -567,13 +567,27 @@ function zPowerSentence(fx) {
   if (fx.healNext) return [T('Z-Power: fully heals the next Pokémon in.')];
   return [];
 }
+// Effects of G-Max Moves (GMAX_FORMS).
+function gmaxSentences(fx) {
+  const out = [];
+  if (fx.lash) out.push(T`For four turns, a foe that isn't ${typeName(fx.lash)} type loses 1/6 of its max HP each turn.`);
+  if (fx.status) out.push(fx.status.length > 1 ? T('Poisons or paralyzes the foe, or puts it to sleep.') : T('Paralyzes the foe.'));
+  if (fx.confuse) out.push(T('Confuses the foe.'));
+  if (fx.coins) out.push(T('Scatters coins you pick up after the battle, more each time it is used.'));
+  if (fx.crit) out.push(T('Raises the critical-hit ratio.'));
+  if (fx.trap) out.push(T("The foe can't switch out or run."));
+  if (fx.veil) out.push(T('For five turns, your side takes half damage from physical and special moves.'));
+  if (fx.attract) out.push(T('A foe of the opposite gender falls in love.'));
+  if (fx.berry) out.push(T('Has a 50% chance to bring back a Berry the user has eaten.'));
+  return out;
+}
 // The full description of a move (or its id), as shown to the player. Also takes the Max Moves and Z-Moves
 // that the engine makes from a move.
 function moveDesc(move) {
   const m = typeof move === 'string' ? MOVES[move] : move;
   const join = (list) => list.join(T(' '));
   if (m.special === 'maxguard') return T('Blocks all moves aimed at the user this turn. More likely to fail when used in a row.');
-  if (m.max) return join([T('Never misses.'), ...powerSentences(m.maxFx || {})]);
+  if (m.max) return join([T('Never misses.'), ...powerSentences(m.maxFx || {}), ...gmaxSentences(m.maxFx || {})]);
   if (m.z && m.zfx) return join([T('A Z-Move that only this Pokémon can use.'), ...powerSentences(m.zfx)]);
   if (m.z && !m.desc) return T('A Z-Move that strikes with full force. Never misses.');
   return join([m.z ? MOVES[m.from].desc : m.desc, ...effectSentences(m), ...(m.z ? zPowerSentence(m.zStatus) : [])]);

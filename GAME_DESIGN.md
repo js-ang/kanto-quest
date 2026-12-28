@@ -67,6 +67,8 @@ Contents:
   - Legendaries are always labelled Legendary.
 - **Abilities and gender:** `SPECIES_ABILITIES[id] = [[regular1, regular2?], hidden|null, femaleEighths]`. The last value is the female share in eighths, or −1 for genderless (see §13).
 - **Sprites:** the animated Black/White sprites from PokeAPI (`versions/generation-v/black-white/animated/`, `spriteUrl`) are used everywhere: title screen, menus and battles (§17).
+  - **Calm sprites** (`CALM_SPRITES`, files in `img/sprites`): sprites that flashed too much are replaced by calmer copies. Gigantamax Butterfree's wings strobed between white and black; the copy keeps one coloring and the same motion, at 90 ms per frame. Venomoth (front and back) and the back sprites of Beedrill, Aerodactyl, Mega Aerodactyl and Mega Starmie have the original pictures at half speed.
+  - **Limit:** no sprite may flash more than 3 times a second over more than 21,824 screen pixels, at the size the game draws it (the web accessibility rule, WCAG 2.3.1). All 151 species, Megas, Gigantamax forms and crystal versions were measured.
 
 ---
 
@@ -160,7 +162,7 @@ Contents:
 
 - Listed first in Explore and always open. One trainer, **Cool Trainer Coach Rowan**, who can be battled any number of times.
 - **Team:** new every battle. Species come from every area you've unlocked (by encounter weight), at your party's average level (rounded, at least 2), using only species that can be at that level. Team size is `min(6, 1 + floor((badges + 1)/3))`, like route trainers.
-- Normal IVs, rolled abilities, and a route trainer's healing item (§15).
+- Normal IVs, rolled abilities, and no items: unlike other trainers, the coach carries no healing item, and the Pokémon hold nothing.
 - **Wins give ×2 XP and no prize money.**
 
 ### Walking through the grass (`ACT.explore`)
@@ -222,8 +224,8 @@ Contents:
 
 | Battle | Team | Rewards | Gimmick |
 |---|---|---|---|
-| Lorelei (Ice) | Dewgong 52, Cloyster 51, Slowbro 52, Jynx 54, Lapras 54 | Icium Z | Mega Slowbro |
-| Bruno (Fighting) | Onix 51, Hitmonchan 53, Hitmonlee 53, Onix 54, Machamp 56 | Fightinium Z | Z-Move (Machamp) |
+| Lorelei (Ice) | Dewgong 52, Cloyster 51, Slowbro 52, Jynx 54, Lapras 54 | Icium Z | Gigantamax (Lapras) |
+| Bruno (Fighting) | Onix 51, Hitmonchan 53, Hitmonlee 53, Onix 54, Machamp 56 | Fightinium Z | Gigantamax (Machamp) |
 | Agatha (Ghost) | Gengar 54, Golbat 54, Haunter 53, Arbok 56, Gengar 58 | Ghostium Z | Mega Gengar (the last Gengar) |
 | Lance (Dragon) | Gyarados 56, Dragonair 54, Dragonair 54, Aerodactyl 58, Dragonite 60 | Dragonium Z | Mega Dragonite (the ace) |
 | Champion Blue | Pidgeot 59, Alakazam 57, Rhydon 59, support 59, Snorlax 60, counter-starter 63 | | Tera (the starter) |
@@ -305,6 +307,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 | Lucky Egg | 20,000 | 2 | Held: ×1.5 XP for the holder. Any number can be bought |
 | Fire, Water, Thunder, Leaf and Moon Stones | 2,100 each | 3 | Evolution |
 | Normalium Z | 10,000 | 4 | Z-Crystal |
+| Max Soup | 5,000 | 6 | Lets one Pokémon with a Gigantamax form Gigantamax from then on (§12). Used up |
 | Tera Shard | 5,000 | 8 | Changes the Tera type to any type |
 | Venusaurite, Charizardite X/Y, Blastoisinite | 30,000 each | 8 | Only the stones for the two starters you didn't pick |
 | Ability Capsule | 20,000 | 5 | Swaps regular slot 0 ↔ 1 (not for hidden abilities, and only if the species has 2 regular abilities) |
@@ -315,7 +318,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 | TMs (power 100+) | 12,000 | 6 | |
 
 - **Using items in battle:** balls, healing items, Full Heal and Revive. Balls only in wild battles. Using an item takes your turn.
-- **In the hub:** all of the above (except balls), plus the stones, Tera Shard, Capsule and Patch.
+- **In the hub:** all of the above (except balls), plus the stones, Max Soup, Tera Shard, Capsule and Patch.
 - **Held items:** Mega Stones, Z-Crystals, berries and the Lucky Egg. You give one from the Bag; if the Pokémon already holds something, it goes back to the Bag. Take it back from the Party card.
 - **Unique items** (Mega Stones, Z-Crystals and TMs): you can own only one of each. "Owned" means in the Bag or held by any Pokémon.
 - **TMs** (`kind: 'tm'`, ids `tm001`–`tm229`, named like "TM036 Rock Tomb"): use one from the Bag's TMs section to teach its move to a party Pokémon that can learn it (`canLearnTm`) and doesn't know it yet. It's never used up.
@@ -550,6 +553,29 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   - **Effects:** each type's Max Move adds a stat change, weather or terrain (`MAX_MOVES`).
   - Max Moves never miss.
 - **Immunities:** a Dynamaxed Pokémon can't flinch and can't be disabled.
+
+### Gigantamax (`GMAX_FORMS`, `gmaxOf`)
+
+- **Who:** the 12 Kanto species below, after having **Max Soup** once (`mon.gmax`). It works on any Pokémon of those species, and the Party card then shows "Can Gigantamax". The soup can't be used on a species without a form, or twice on the same Pokémon.
+- **After evolving:** the soup stays with the Pokémon, but it only does something while its species has a form: a Pikachu that evolves into Raichu can't Gigantamax any more.
+- **Effect:** it's a Dynamax (same button, same 3 turns, same HP), but the Pokémon takes its Gigantamax form, and its Max Move of the form's type becomes its **G-Max Move**. That has the same power as the Max Move and its own effect instead of the stat change, weather or terrain.
+
+  | Pokémon | G-Max Move (type) | Effect |
+  |---|---|---|
+  | Venusaur | G-Max Vine Lash (Grass) | A foe that isn't Grass type loses 1/6 of its max HP at the end of each turn, for 4 turns (`cond.lash`, `GMAX_LASH_TURNS`). It stays if the foe switches |
+  | Charizard | G-Max Wildfire (Fire) | The same, for foes that aren't Fire type |
+  | Blastoise | G-Max Cannonade (Water) | The same, for foes that aren't Water type |
+  | Butterfree | G-Max Befuddle (Bug) | Poison, paralysis or sleep, at random |
+  | Pikachu | G-Max Volt Crash (Electric) | Paralysis |
+  | Meowth | G-Max Gold Rush (Normal) | Confusion, and coins after the battle: level × 100, then × 200, × 300 for each further use |
+  | Machamp | G-Max Chi Strike (Fighting) | Critical-hit stage +1, up to +3 (`vol.critUp`) |
+  | Gengar | G-Max Terror (Ghost) | The foe can't switch out or run |
+  | Kingler | G-Max Foam Burst (Water) | Foe's Speed −2 |
+  | Lapras | G-Max Resonance (Ice) | Aurora Veil for 5 turns: half damage from physical and special moves. Doesn't add up with Reflect or Light Screen; Brick Break and the like remove it |
+  | Eevee | G-Max Cuddle (Normal) | A foe of the opposite gender falls in love |
+  | Snorlax | G-Max Replenish (Normal) | 50% chance to get back a Berry it ate |
+
+- **Bosses:** `gimmick.gmax: true` makes a boss's Dynamax a Gigantamax: Lorelei (Lapras) and Bruno (Machamp).
 
 ### Terastallization
 
@@ -832,7 +858,7 @@ Every score gets a random ×0.85–1.15. Z options also get ×1.5.
 
 ### Trainer items (`trainerHealItem(rank, badges)`, `TRAINER_HEALS`)
 
-Every trainer carries one healing item, set from your badge count when the battle starts.
+Every trainer except the Training Grounds coach carries one healing item, set from your badge count when the battle starts.
 
 | Trainer | 0–2 badges | 3–5 badges | 6–8 badges |
 |---|---|---|---|
@@ -858,7 +884,7 @@ Every trainer carries one healing item, set from your badge count when the battl
 - **Each Pokémon stores:**
   - `uid`, `id`, `level`, `xp`, `ivs`
   - `moves` (with PP), `status`, `slp`
-  - `item`, `ability` (a slot), `gender`, and optionally `teraType`
+  - `item`, `ability` (a slot), `gender`, and optionally `teraType` and `gmax` (had Max Soup)
   - Stats are recalculated on load.
 - **Migration on load:**
   - fills in `item`, `ability` (a random regular slot) and `gender` if they're missing
@@ -904,7 +930,11 @@ Every trainer carries one healing item, set from your badge count when the battl
   - The tabs are a bar fixed to the bottom of the screen, each with an icon (third value in `TABS`). Changing tabs scrolls to the top.
   - Long pages fold: each Pokémon in the Party tab, and the groups in the Bag and the Poké Mart. Tap a title to open or close it. They start closed, and `ui.folds` remembers the open ones until you reload the page.
   - A new group in the Bag or Mart should go through `foldPart`, so it folds too.
-- **Gimmick visuals:** Dynamax scales the sprite up, to at most 1.8× for the foe and 1.25× for your (already big) Pokémon.
+- **Gimmick visuals:** Dynamax scales the sprite up, to at most 1.8× for the foe and 1.25× for your (already big) Pokémon. A Gigantamax form (its own animated sprite, `showForm`) grows less if it would leave the screen or cover the foe's HP box.
+- **Terastallized sprites** (`js/ui/tera-sprite.js`): the Pokémon's own animated sprite, rebuilt as a crystal in its own colors, wearing its Tera type's jewel.
+  - **How:** the GIF is read, every frame is cut into shiny facets, the jewel is drawn on the head, and a new GIF is made (`teraSpriteUrl`). The jewel follows the head from frame to frame (`trackHead`). It takes up to about a second, in short slices, starts as soon as the Tera button is chosen, and the result is kept until the page is closed. If it fails, the normal sprite stays.
+  - **Jewels** (`TERA_JEWEL_ART`): one pixel drawing per type, after the real designs (Fire's candelabra, Water's fountain, Dragon's dragon head…).
+  - **Head positions:** `HEAD_BACK` for back sprites, `HEAD_FRONT` for fronts, as x and y in the first frame. A species that isn't listed gets a guess (`guessHead`).
 - **Move effects** are based on the move's type. There are also stat-change, status, catch, Mega, Dynamax, Tera and Z-Power effects. Effects aim at the visible part of a sprite.
 - **Ability banners** slide out on the side of the Pokémon whose ability triggered.
 - **Field chip:** shows the current weather and terrain.
@@ -968,11 +998,11 @@ Scripts are plain classic `<script>` globals. They load in this order (index.htm
 | `js/i18n/zh-names.js` | `ZH_NAMES`: Chinese names by id (Pokémon, moves, abilities, items, trainers, cities, badges…) |
 | `js/i18n/zh-moves.js` | `ZH_MOVE_DESC`: the Chinese description of each move |
 | `js/data/types.js` | `TYPE_CHART`, `TYPE_COLORS`, `TYPES`, `typeEffectiveness` |
-| `js/data/pokemon.js` | `POKEMON_RAW` → `POKEMON` (base stats, BST, evolutions, preEvo, legendary, rare, catch rate), `WEIGHTS` (kg, for weight moves), `rarityOf`, `spriteUrl` |
+| `js/data/pokemon.js` | `POKEMON_RAW` → `POKEMON` (base stats, BST, evolutions, preEvo, legendary, rare, catch rate), `WEIGHTS` (kg, for weight moves), `rarityOf`, `spriteUrl`, `CALM_SPRITES` |
 | `js/data/moves.js` | `MOVES` (475 moves, every field documented in its header) |
 | `js/data/move-desc.js` | `MOVE_DESC` (the English description of each move), `moveDesc` (the full text shown to the player), `itemDesc` |
 | `js/data/learnsets.js` | `LEARNSETS`, `learnsetOf`, `evolutionMoves`, `evoMoveLevel`, `TM_LIST`, `TM_COMPAT`, `tmNumbersOf`, `tmId`, `TM_MOVE`, `canLearnTm` |
-| `js/data/gimmicks.js` | `MEGA_FORMS`, `STARTER_STONES`, the Z-Move tables (`Z_MOVE_NAMES`, `Z_CRYSTAL_OF_TYPE`, `Z_EXCLUSIVE`, `zPower`, `Z_STATUS_EFFECTS`), `MAX_MOVES`, `maxPower`, `DYNAMAX_TURNS`, `WEATHER`, `TERRAIN`, `FIELD_TURNS`, `GIMMICK_KEY`, `teraTypeOf` |
+| `js/data/gimmicks.js` | `MEGA_FORMS`, `STARTER_STONES`, the Z-Move tables (`Z_MOVE_NAMES`, `Z_CRYSTAL_OF_TYPE`, `Z_EXCLUSIVE`, `zPower`, `Z_STATUS_EFFECTS`), `MAX_MOVES`, `maxPower`, `DYNAMAX_TURNS`, `GMAX_FORMS`, `gmaxOf`, `WEATHER`, `TERRAIN`, `FIELD_TURNS`, `GIMMICK_KEY`, `teraTypeOf` |
 | `js/data/abilities.js` | `ABILITIES`, `SPECIES_ABILITIES`, `MEGA_ABILITY`, `BREAKABLE`, `UNTRACEABLE`, `HIDDEN_ABILITY_PCT`, `abilityOf`, `rollAbilitySlot`, `rollGender`, `BOSS_ABILITY`, `abilitySlotFor` |
 | `js/data/world.js` | `LOCATIONS`, `TRAINER_NAMES`, `GYMS`, `ELITE_FOUR`, `championTeam`, `CHAMPION_GIMMICK`, `ITEMS`, `BERRY_LIST`, `GYM_TMS`, `tmPrice`, `SHOP_ORDER`, `shopOrder`, `rewardItems`, `CHALLENGES`, `TRAINER_SPRITES` |
 | `js/engine/core.js` | `RNG`, `seededRng`, `withRng`, `calcStats`, `createPokemon`, XP, evolution, the encounter functions (`encounterWeight`, `locationPool`, `fitLevel`, `legendaryChance`, `rollEncounter`, `MAGNET_TYPE`), `locationTrainers`, `buildTeam`, `tryCatch` |
@@ -982,9 +1012,11 @@ Scripts are plain classic `<script>` globals. They load in this order (index.htm
 | `js/i18n/zh-data.js` | the Chinese descriptions (items, abilities, locations, weather, terrain), and the getters that put Chinese on the data tables. Loads after the data and the engine |
 | `js/ui/common.js` | the save state `S`, save/load and migration, `ownsItem`/`giveItem`, `pickupPool`, HTML helpers, modals, the learn-move and evolution flows |
 | `js/ui/backdrops.js` | `BACKDROPS`, `PLATFORMS` (SVG for each biome) |
+| `js/ui/tera-sprite.js` | the crystal sprites with a jewel for Terastallized Pokémon (§17): `TERA_JEWEL_ART`, `HEAD_BACK`, `HEAD_FRONT`, reading and writing GIFs, `teraSpriteUrl` |
 | `js/ui/battle-ui.js` | `BATTLE_BG`, `startBattle`, battle sprites (`battleSpriteUrl`, `fitSprite`, `FLOATING_IDS`), the pixel balls (`ballSvg`) and catch animation, event playback (`play`), animations, the controls, `finishBattle` (catching, money, Pickup, evolution) |
 | `js/ui/screens.js` | title, starter and hub tabs, `ACT` (every hub action: explore, trainer, gym, league, challenge, give, use item, teach a TM, buy…), `bossTeam`, `leagueBattle` |
 | `css/style.css` | all styling, including the battle scene, banners and gimmick effects; the night city look for the title and menus is the last block |
+| `img/sprites` | the calm sprites (§2), named like the PokeAPI files |
 | `tools/stamp-assets.js`, `.githooks/pre-commit` | stamps each CSS/JS link in `index.html` with `?v=` and a short hash of the file, so browsers fetch a changed file instead of an old cached copy. The hook runs it before every commit; a new clone needs `git config core.hooksPath .githooks` once |
 | `tests/engine-test.js` | the data and engine test |
 | `tests/text-keys.js` | finds every text sent through `T()`, for the translation check in `engine-test.js` |
@@ -1003,26 +1035,29 @@ Scripts are plain classic `<script>` globals. They load in this order (index.htm
   - abilities and berries: unit checks, plus 600 random battles that must show at least 25 different ability banners
   - XP rules: Fast XP, the Exp. Share, the Lucky Egg, the level cap and its values, the Training Grounds team, and that XP Candies are gone
   - Dynamax HP: events carry the right HP and max HP when it starts, ends or the Pokémon faints
+  - Gigantamax: all 12 forms, their G-Max Moves and effects, only after Max Soup and only for moves of the form's type
+  - Terastallized sprites: a jewel for every type, the GIF reader and writer agree, and the jewel follows the head
+  - calm sprites: every listed one has its file, and Gigantamax Butterfree doesn't strobe
   - trainer AI: set situations (switching to a counter, healing, Quick Attack to finish a faster foe, no set-up when about to faint, smart send-outs, ignoring moves it hasn't seen), and trainers must switch and heal in the random battles
   - move mechanics: bad poison, Outrage, Hyper Beam, Fly, U-turn, Stealth Rock, Substitute, Protect, Taunt, Encore, Baton Pass, Leech Seed, snow, variable power, Pay Day and the crit rate
   - learnsets and TMs: every TM exists and can be got, gym TMs aren't sold, sample compatibility and prices, the Z-Crystal and Metal Claw extras, and default moves for every species
-  - descriptions: every move, and every Max Move and Z-Move made from it, has one in English and Chinese
+  - descriptions: every move, and every Max Move, G-Max Move and Z-Move made from it, has one in English and Chinese
   - Chinese: every text, name and description has a translation, and 1,500 random battles in Chinese show no English
-- **`node tests/balance-sim.js [runs]`** simulates greedy playthroughs for each starter and prints wild battles, attempts and levels for each stage. The sim plays without the optional boosts, but with the level cap (ace + 2). The latest numbers (24 runs each, after XP Candies and lucky Chansey swarms were removed; the numbers with swarms are in brackets):
+- **`node tests/balance-sim.js [runs]`** simulates greedy playthroughs for each starter and prints wild battles, attempts and levels for each stage. The sim plays without the optional boosts, but with the level cap (ace + 2). The latest numbers (24 runs each, with Lorelei's and Bruno's Gigantamax; the numbers before that change are in brackets):
 
   | Stage | Top Lv | Attempts |
   |---|---|---|
-  | Brock | 9.3–12.3 (9.5–13.3) | 1.1–4.0 (1.2–4.3) |
-  | Misty | 18.0–19.9 (18.8–21.2) | 3.5–5.6 (4.0–6.5) |
-  | Lt. Surge | 23.5–27.1 (23.4–26.4) | 2.2–3.7 (1.5–4.7) |
-  | Erika | 26.6–29.0 (26.7–27.9) | 1.3–2.0 (1.0–2.0) |
-  | Koga | 35.4–36.8 (34.5–36.1) | 3.3–4.8 (3.1–4.0) |
-  | Sabrina | 39.5–40.9 (39.6–40.6) | 5.3–11.0 (5.1–6.2) |
-  | Blaine | 41.4–44.3 (41.8–43.3) | 1.0–4.8 (1.0–3.0) |
-  | Giovanni | 43.3–47.1 (44.3–46.5) | 1.3–3.6 (1.8–4.4) |
-  | League | 62.8–63.5 (62.6–63.6) | 16.9–20.0 (15.9–18.8) |
+  | Brock | 9.5–12.4 (9.3–12.3) | 1.3–3.9 (1.1–4.0) |
+  | Misty | 18.3–20.3 (18.0–19.9) | 3.9–6.1 (3.5–5.6) |
+  | Lt. Surge | 23.8–27.2 (23.5–27.1) | 2.1–5.3 (2.2–3.7) |
+  | Erika | 26.8–28.7 (26.6–29.0) | 1.2–1.7 (1.3–2.0) |
+  | Koga | 34.5–36.3 (35.4–36.8) | 2.6–3.8 (3.3–4.8) |
+  | Sabrina | 39.4–41.1 (39.5–40.9) | 6.0–8.1 (5.3–11.0) |
+  | Blaine | 41.2–43.3 (41.4–44.3) | 1.0–2.4 (1.0–4.8) |
+  | Giovanni | 43.2–47.4 (43.3–47.1) | 1.3–5.5 (1.3–3.6) |
+  | League | 63.0–64.1 (62.8–63.5) | 17.9–21.1 (16.9–20.0) |
 
-  - 71 of 72 runs beat the League; one Squirtle run got stuck there (more than 60 attempts). With swarms, 1 of 84 runs got stuck the same way, so this is likely chance. Bulbasaur needs more tries against Sabrina (11.0 attempts here, 10.0 in an earlier 12-run check with swarms, 6.2 in the 24-run one). The gym and League teams were left unchanged.
+  - All 72 runs beat the League (71 of 72 before). The League takes about one try more than before. The stages before it didn't change, so their differences are chance.
   - The simulated player picks the move with the best expected damage (`aiHit`), never uses status moves or TMs, and handles U-turn switches and forced turns.
   - The cap stops the simulated player out-leveling a stage it struggles with, and it only grinds (it never changes its team or tactics). With the cap at the ace itself, 6 of 36 runs got stuck; at ace + 1, 2; at ace + 3, 1 (likely chance).
 - **Balance target for a new region:** a run should reach the next gym with an average team level near the gym's middle levels and the top Pokémon near the leader's ace. No stage should get "stuck" (more than 60 attempts).
@@ -1055,10 +1090,13 @@ Go through this list every time a region is added. **Ask the user about every op
 - [ ] **TMs:** add the species' TM numbers to `TM_COMPAT` from the same game. If the region has its own TM list, decide with the user how it fits with the Scarlet/Violet list and the gym TMs.
 - [ ] **Weights:** add each species' weight to `WEIGHTS` (and `weight` to new Mega forms).
 - [ ] **Mega forms:** if the region adds any, add a `MEGA_FORMS` entry (base stats, types, PokeAPI form id), a `MEGA_ABILITY` entry, the stone's name in the `ITEMS` name map, and a source for the stone.
+- [ ] **Gigantamax forms:** add a `GMAX_FORMS` entry (PokeAPI form id, type, G-Max Move and effect) and its Chinese name in `ZH_NAMES.gmaxMoves`. A new effect needs code in `gmaxEffect` (`battle-moves.js`) and a sentence in `gmaxSentences` (`move-desc.js`).
 - [ ] **Z-Crystals:** add any new exclusive Z-Crystals to `Z_EXCLUSIVE` and make sure their base move is in the species' learnset.
 - [ ] **Sprites:**
   - Check that the animated Black/White path has the new ids, front and back, including any new Mega forms. If any are missing, ask the user which sprites to use.
+  - Watch each new sprite for strobing colors or very fast wing beats, and add a calmer copy to `img/sprites` and `CALM_SPRITES` if it's over the limit in §2.
   - Add hovering and flying species to `FLOATING_IDS`.
+  - Look at each new species Terastallized, and add its head to `HEAD_BACK` (and `HEAD_FRONT` for bosses that Terastallize) if the guess is off.
 
 - [ ] **Chinese:** add the official Simplified Chinese names of everything new to `zh-names.js`, the descriptions to `zh-data.js`, and any new text to `zh-text.js` (§17). `engine-test.js` lists what is missing.
 

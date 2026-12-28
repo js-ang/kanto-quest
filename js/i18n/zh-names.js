@@ -115,7 +115,7 @@ const ZH_NAMES = {
     liechiberry: '枝荔果', ganlonberry: '龙睛果', salacberry: '沙鳞果', petayaberry: '龙火果', apicotberry: '杏仔果', occaberry: '巧可果', passhoberry: '千香果',
     wacanberry: '烛木果', rindoberry: '罗子果', yacheberry: '番荔果', chopleberry: '莲蒲果', kebiaberry: '通通果', shucaberry: '腰木果', cobaberry: '棱瓜果',
     payapaberry: '福禄果', tangaberry: '扁樱果', chartiberry: '草蚕果', kasibberry: '佛柑果', habanberry: '莓榴果', colburberry: '刺耳果', babiriberry: '霹霹果',
-    chilanberry: '灯浆果', roseliberry: '洛玫果', abilitycapsule: '特性胶囊', abilitypatch: '特性膏药', terashard: '太晶碎块', fullrestore: '全复药',
+    chilanberry: '灯浆果', roseliberry: '洛玫果', abilitycapsule: '特性胶囊', abilitypatch: '特性膏药', maxsoup: '极巨汤', terashard: '太晶碎块', fullrestore: '全复药',
   },
   mega: {
     venusaurite: '超级妙蛙花', charizarditex: '超级喷火龙Ｘ', charizarditey: '超级喷火龙Ｙ', blastoisinite: '超级水箭龟', beedrillite: '超级大针蜂', pidgeotite: '超级大比鸟',
@@ -127,6 +127,10 @@ const ZH_NAMES = {
     Normal: '究极无敌大冲撞', Fighting: '全力无双激烈拳', Flying: '极速俯冲轰烈撞', Poison: '强酸剧毒灭绝雨', Ground: '地隆啸天大终结', Rock: '毁天灭地巨岩坠', Bug: '绝对捕食回旋斩',
     Ghost: '无尽暗夜之诱惑', Steel: '超绝螺旋连击', Fire: '超强极限爆焰弹', Water: '超级水流大漩涡', Grass: '绚烂缤纷花怒放', Electric: '终极伏特狂雷闪', Psychic: '至高精神破坏波', Ice: '激狂大地万里冰',
     Dragon: '究极巨龙震天地', Dark: '黑洞吞噬万物灭', Fairy: '可爱星星飞天撞', pikaniumz: '皮卡皮卡必杀击', snorliumz: '认真起来大爆击', eeviumz: '九彩升华齐聚顶', mewniumz: '起源超新星大爆炸',
+  },
+  gmaxMoves: {
+    3: '超极巨灰飞鞭灭', 6: '超极巨深渊灭焰', 9: '超极巨水炮轰灭', 12: '超极巨蝶影蛊惑', 25: '超极巨万雷轰顶', 52: '超极巨特大金币',
+    68: '超极巨会心一击', 94: '超极巨幻影幽魂', 99: '超极巨激漩泡涡', 131: '超极巨极光旋律', 133: '超极巨热情拥抱', 143: '超极巨资源再生',
   },
   maxMoves: {
     Normal: '极巨攻击', Fighting: '极巨拳斗', Flying: '极巨飞冲', Poison: '极巨酸毒', Ground: '极巨大地', Rock: '极巨岩石', Bug: '极巨虫蛊', Ghost: '极巨幽魂', Steel: '极巨钢铁',

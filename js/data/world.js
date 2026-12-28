@@ -58,9 +58,9 @@ const GYMS = [
 
 const ELITE_FOUR = [
   { leader: 'Lorelei', type: 'Ice', team: [[87, 52], [91, 51], [80, 52], [124, 54], [131, 54]],
-    rewards: ['iciumz'], gimmick: { type: 'mega', slot: 2, item: 'slowbronite' } },
+    rewards: ['iciumz'], gimmick: { type: 'dmax', slot: 4, gmax: true } },
   { leader: 'Bruno', type: 'Fighting', team: [[95, 51], [107, 53], [106, 53], [95, 54], [68, 56]],
-    rewards: ['fightiniumz'], gimmick: { type: 'z', slot: 4, item: 'fightiniumz' } },
+    rewards: ['fightiniumz'], gimmick: { type: 'dmax', slot: 4, gmax: true } },
   { leader: 'Agatha', type: 'Ghost', team: [[94, 54], [42, 54], [93, 53], [24, 56], [94, 58]],
     rewards: ['ghostiumz'], gimmick: { type: 'mega', slot: 4, item: 'gengarite' } },
   { leader: 'Lance', type: 'Dragon', team: [[130, 56], [148, 54], [148, 54], [142, 58], [149, 60]],
@@ -107,6 +107,7 @@ const ITEMS = {
   zring:        { name: 'Z-Ring', kind: 'key', gimmick: 'z', desc: 'Lets a Pokémon holding a Z-Crystal use a Z-Move.' },
   dynamaxband:  { name: 'Dynamax Band', kind: 'key', gimmick: 'dmax', desc: 'Lets a Pokémon Dynamax for three turns.' },
   teraorb:      { name: 'Tera Orb', kind: 'key', gimmick: 'tera', desc: 'Lets a Pokémon Terastallize into its Tera type.' },
+  maxsoup:      { name: 'Max Soup', price: 5000, kind: 'maxsoup', badges: 6, desc: 'Lets a Pokémon that has a Gigantamax form Gigantamax from now on.' },
   terashard:    { name: 'Tera Shard', price: 5000, kind: 'terashard', badges: 8, desc: "Changes a Pokémon's Tera type to the type you choose." },
   // Optional XP boosts.
   expshare:     { name: 'Exp. Share', price: 3000, kind: 'key', toggle: 'expShare', unique: true, desc: 'While it is on, Pokémon that sit out a battle get full Exp. Points instead of half.' },
@@ -185,7 +186,7 @@ for (const [n, id] of TM_LIST) {
 
 const SHOP_ORDER = ['pokeball', 'greatball', 'ultraball', 'potion', 'superpotion', 'hyperpotion', 'fullheal', 'revive',
   'expshare', 'luckyegg',
-  'firestone', 'waterstone', 'thunderstone', 'leafstone', 'moonstone', 'normaliumz', 'terashard',
+  'firestone', 'waterstone', 'thunderstone', 'leafstone', 'moonstone', 'normaliumz', 'maxsoup', 'terashard',
   'venusaurite', 'charizarditex', 'charizarditey', 'blastoisinite', 'abilitycapsule', 'abilitypatch',
   ...BERRY_LIST.map((b) => b[0]),
   ...TM_LIST.map(([n]) => tmId(n)).filter((k) => !GYM_TMS.includes(k))];

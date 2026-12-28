@@ -114,7 +114,7 @@ Object.assign(Battle.prototype, {
     }
     if (!cont) vol.lastMove = base.id;
     let move = base;
-    if (mon._dmax && !cont) move = this.maxMove(base);
+    if (mon._dmax && !cont) move = this.maxMove(base, mon);
     else if (q.z && !cont && this.canGimmick(side, 'z')) {
       const zm = this.zMove(side, base);
       if (zm) {
@@ -463,7 +463,7 @@ Object.assign(Battle.prototype, {
     const aA = this.ab(side);
     if (rid && SCREEN_BREAKERS.has(rid)) {
       const c = this.sides[tSide].cond;
-      if (c.reflect || c.lightscreen) { c.reflect = 0; c.lightscreen = 0; this.msg(T('The wall shattered!')); }
+      if (c.reflect || c.lightscreen || c.auroraveil) { c.reflect = 0; c.lightscreen = 0; c.auroraveil = 0; this.msg(T('The wall shattered!')); }
     }
     const eff = this.effectiveness(side, tSide, move);
     const fixed = this.fixedDamage(side, tSide, move);
@@ -550,6 +550,7 @@ Object.assign(Battle.prototype, {
       if (fx.self && mon.hp > 0) this.changeStats(side, fx.self);
       if (fx.weather) this.setWeather(fx.weather);
       if (fx.terrain) this.setTerrain(fx.terrain);
+      this.gmaxEffect(side, tSide, fx, subHit);
       return 'hit';
     }
     if (move.z) { if (move.zfx && move.zfx.terrain) this.setTerrain(move.zfx.terrain); return 'hit'; }
@@ -625,6 +626,26 @@ Object.assign(Battle.prototype, {
     this.inflict(victim, s, false, owner);
   },
 
+  // What a G-Max Move does besides damage (GMAX_FORMS). A substitute protects from what targets the Pokémon itself.
+  gmaxEffect(side, tSide, fx, subHit) {
+    const mon = this.active(side), open = this.active(tSide).hp > 0 && !subHit;
+    if (fx.lash && !this.sides[tSide].cond.lash) {
+      this.sides[tSide].cond.lash = { type: fx.lash, name: fx.name, turns: GMAX_LASH_TURNS };
+      this.msg(T`${this.SideName(tSide)} was surrounded by ${fx.name}!`);
+    }
+    if (fx.status && open) this.inflict(tSide, RNG.pick(fx.status), false, side);
+    if (fx.confuse && open) this.confuse(tSide, false, side);
+    if (fx.trap && open) STATUS_MOVES.block.call(this, side, tSide);
+    if (fx.attract && open) this.attract(tSide, side);
+    if (fx.veil) this.setSideCond(side, 'auroraveil', side);
+    if (mon.hp <= 0) return;
+    if (fx.coins) {
+      if (side === 'p') this.payDay = Math.min(99999, this.payDay + 100 * mon.level * ++this.goldRushes);
+      this.msg(T('Coins were scattered everywhere!'));
+    }
+    if (fx.crit && this.sides[side].vol.critUp < 3) { this.sides[side].vol.critUp++; this.msg(T`${this.label(side)} is getting pumped!`); }
+    if (fx.berry && mon._eaten && ITEMS[mon._eaten].kind === 'berry' && RNG.chance(50)) STATUS_MOVES.recycle.call(this, side);
+  },
   // Added effects of a damaging move on the target: status, confusion, flinching, stat drops (each hit).
   applySecondaries(side, tSide, move, rid) {
     const target = this.active(tSide), tvol = this.sides[tSide].vol;

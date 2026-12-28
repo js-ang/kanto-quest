@@ -213,7 +213,8 @@ function monCard(m, i) {
     <div class="mc-stats">${STAT_KEYS.slice(1).map((k) => `<span><small>${STAT_NAMES[k]}</small><b>${m.stats[k]}</b></span>`).join('')}</div>
     <div class="movegrid">${m.moves.map((slot) => moveChip(slot, 'tap')).join('')}</div>
     <div class="mc-extra"><span>${T`Holds: ${m.item ? `<b>${ITEMS[m.item].name}</b> <button class="btn small ghost" data-act="take" data-idx="${i}">${T('Take')}</button>` : T('<span class="muted">nothing</span>')}`}</span>
-      ${S.bag.teraorb ? `<span>${T`Tera type: ${teraBadge(teraTypeOf(m))}`}</span>` : ''}</div>
+      ${S.bag.teraorb ? `<span>${T`Tera type: ${teraBadge(teraTypeOf(m))}`}</span>` : ''}
+      ${gmaxOf(m) ? `<span class="gmax-tag">${T('Can Gigantamax')}</span>` : ''}</div>
     <div class="mc-actions">
       ${i > 0 ? `<button class="btn small" data-act="lead" data-idx="${i}">${T('Make lead')}</button>` : T('<span class="lead-tag">Lead</span>')}
       <button class="btn small ghost" data-act="relearn" data-idx="${i}">${T('Moves')}</button>
@@ -435,7 +436,7 @@ const ACT = {
     const title = trainerName(TRAINING_COACH);
     startBattle({
       kind: 'trainer', enemy: buildTeam(trainingTeam(S.badges, S.champion, teamAverage())), bg: 'training', xpMult: TRAINING_XP,
-      trainer: { title, sprite: trainerSpriteUrl(TRAINING_COACH.cls), reward: 0, item: trainerHealItem('route', S.badges),
+      trainer: { title, sprite: trainerSpriteUrl(TRAINING_COACH.cls), reward: 0, // no healing item, unlike other trainers
         intro: T`${title} wants to train! Every win here is worth double Exp. Points.` },
       onEnd() { saveGame(); return false; },
     });
@@ -617,6 +618,18 @@ const ACT = {
         <p class="muted">${ABILITIES[abilityOf(mon)].desc}</p>`);
       return;
     }
+    if (it.kind === 'maxsoup') {
+      const idx = await pickPartyMember(T`Use ${it.name} on…`, (m) => !!GMAX_FORMS[m.id] && !m.gmax,
+        T('Only Pokémon with a Gigantamax form that can\'t Gigantamax yet can be chosen.'));
+      if (idx === null) return;
+      const mon = S.party[idx];
+      S.bag[id]--;
+      mon.gmax = true;
+      saveGame(); render();
+      await alertModal(it.name, `<p class="gmax-now"><img class="sprite" src="${spriteUrl(GMAX_FORMS[mon.id].form)}" alt=""></p>
+        <p>${T`${monName(mon)} can now Gigantamax! Choose GIGANTAMAX in battle.`}</p>`);
+      return;
+    }
     if (it.kind === 'terashard') {
       const idx = await pickPartyMember(T('Change whose Tera type?'), () => true);
       if (idx === null) return;
@@ -673,17 +686,18 @@ const ACT = {
   },
 };
 
-// A boss team: the gimmick Pokémon holds its Mega Stone or Z-Crystal.
+// A boss team: the gimmick Pokémon holds its Mega Stone or Z-Crystal, or can Gigantamax.
 function bossTeam(team, gimmick, strong) {
   const mons = buildTeam(team, strong, true);
   if (gimmick && gimmick.item) mons[gimmick.slot].item = gimmick.item;
+  if (gimmick && gimmick.gmax) mons[gimmick.slot].gmax = true;
   return mons;
 }
 
 const GIMMICK_HELP = {
   mega: 'Give a Mega Stone to the Pokémon it belongs to, then choose MEGA EVOLVE before picking a move.',
   z: 'Give a Z-Crystal to a Pokémon with a move of that type, then choose Z-MOVE before picking the move.',
-  dmax: 'Choose DYNAMAX before picking a move. Your Pokémon grows huge for three turns and uses Max Moves.',
+  dmax: 'Choose DYNAMAX before picking a move. Your Pokémon grows huge for three turns and uses Max Moves. Some Pokémon can Gigantamax after having Max Soup.',
   tera: "Choose TERASTALLIZE before picking a move. Your Pokémon turns into its Tera type. Tera Shards change it.",
 };
 

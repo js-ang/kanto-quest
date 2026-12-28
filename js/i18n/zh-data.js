@@ -32,7 +32,7 @@ const ZH_ITEM_DESC = {
   potion: '回复20点HP。', superpotion: '回复60点HP。', hyperpotion: '回复200点HP。', fullheal: '治愈所有异常状态。', revive: '让濒死的宝可梦复活，并回复一半HP。',
   firestone: '能让某些宝可梦进化。', waterstone: '能让某些宝可梦进化。', thunderstone: '能让某些宝可梦进化。', leafstone: '能让某些宝可梦进化。', moonstone: '能让某些宝可梦进化。',
   megabracelet: '让携带对应超级石的宝可梦在对战中超级进化。', zring: '让携带Ｚ纯晶的宝可梦使出Ｚ招式。', dynamaxband: '让宝可梦极巨化，持续3回合。',
-  teraorb: '让宝可梦太晶化，变成自己的太晶属性。', terashard: '将宝可梦的太晶属性改变成你选择的属性。',
+  teraorb: '让宝可梦太晶化，变成自己的太晶属性。', maxsoup: '让拥有超极巨化样子的宝可梦从此可以超极巨化。', terashard: '将宝可梦的太晶属性改变成你选择的属性。',
   expshare: '开启后，未参加对战的宝可梦也能获得全部经验值，而不是一半。', luckyegg: '携带后，该宝可梦获得的经验值变成1.5倍。',
   oranberry: '携带者的HP降到一半时，回复10点HP。', sitrusberry: '携带者的HP降到一半时，回复最大HP的1/4。',
   cheriberry: '治愈麻痹。', chestoberry: '让携带者从睡眠中醒来。', pechaberry: '治愈中毒。', rawstberry: '治愈灼伤。', aspearberry: '治愈冰冻。', persimberry: '治愈混乱。', lumberry: '治愈任何异常状态或混乱。',
@@ -95,6 +95,7 @@ const ZH_TERRAIN = {
   for (const [id, a] of Object.entries(ABILITIES)) { localize(a, 'name', N.abilities[id]); localize(a, 'desc', ZH_ABILITY_DESC[id]); }
   for (const [id, m] of Object.entries(MEGA_FORMS)) localize(m, 'name', N.mega[id]);
   for (const t of TYPES) { localize(Z_MOVE_NAMES, t, N.zMoves[t]); localize(MAX_MOVES[t], 'name', N.maxMoves[t]); }
+  for (const [id, g] of Object.entries(GMAX_FORMS)) localize(g.move, 'name', N.gmaxMoves[id]);
   for (const [id, z] of Object.entries(Z_EXCLUSIVE)) localize(z.move, 'name', N.zMoves[id]);
   for (const k of Object.keys(STAT_NAMES)) localize(STAT_NAMES, k, N.stats[k]);
   for (const [table, zh] of [[WEATHER, ZH_WEATHER], [TERRAIN, ZH_TERRAIN]]) {

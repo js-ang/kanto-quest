@@ -110,7 +110,8 @@ function fitSprite(img) {
     img.style.removeProperty('--fit');
     if (getComputedStyle(arena).getPropertyValue('--stand').trim() === '1') { standOnPlatform(img, wrap); return; }
     const h = img.offsetHeight, wb = wrap.getBoundingClientRect().bottom;
-    let sink = arena.getBoundingClientRect().bottom - wb + BACK_SINK * h;
+    const body = h * (1 - (+img.dataset.top || 0) / img.naturalHeight); // without a Tera jewel
+    let sink = arena.getBoundingClientRect().bottom - wb + BACK_SINK * body;
     // A very tall sprite (like Fearow's wings) sinks further so it stays below the foe's HP box.
     const foeBox = $id('info-e');
     if (foeBox) {
@@ -145,8 +146,39 @@ const FLOATING_IDS = new Set([
 function setSprite(img, id, back, form = null) {
   const pad = img.closest('.pad');
   if (pad) pad.classList.toggle('floating', FLOATING_IDS.has(id));
-  img.src = battleSpriteUrl(id, back, form);
+  const url = battleSpriteUrl(id, back, form);
+  img._sprite = { url, head: (back ? HEAD_BACK : HEAD_FRONT)[form || id] };
+  img.dataset.top = 0; // rows a Tera jewel adds above the Pokémon
+  img.src = url;
   if (img.complete) fitSprite(img);
+}
+// Swaps a side's sprite for its Terastallized one (js/ui/tera-sprite.js), once that is ready.
+async function crystallize(side, type) {
+  const img = $id('spr-' + side), now = img && img._sprite;
+  if (!now) return;
+  const made = await Promise.race([teraSpriteUrl(now.url, type, now.head), sleep(5000)]);
+  if (!made || img._sprite !== now) return; // couldn't be made in time, or another Pokémon is out
+  img.dataset.top = made.top;
+  await swapPicture(img, made.url);
+}
+// Changes a Pokémon to another form (null = its normal one) and waits until it shows.
+function showForm(img, { mon, tfId }, back, form) {
+  return new Promise((done) => {
+    img.addEventListener('load', done, { once: true });
+    setSprite(img, form ? mon.id : tfId || mon.id, back, form);
+    setTimeout(done, 1500);
+  });
+}
+function preload(url) {
+  return new Promise((done) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = i.onerror = done; i.src = url; });
+}
+// Changes the picture and waits until it shows (at most a second), so sizes can be measured after it.
+function swapPicture(img, url) {
+  return new Promise((done) => {
+    img.addEventListener('load', done, { once: true });
+    img.src = url;
+    setTimeout(done, 1000);
+  });
 }
 
 // ---------- Text ----------
@@ -192,7 +224,7 @@ function updateInfo(side) {
   const live = b.active(side) === mon;
   const name = v.tfId ? POKEMON[v.tfId].name : monName(mon);
   const types = mon._tera ? teraBadge(mon._tera) : typeBadges(v.tfId ? POKEMON[v.tfId].types : live ? b.baseTypes(side) : POKEMON[mon.id].types);
-  const dmax = v.dmax ? T('<span class="dmax-chip">DYNAMAX</span>') : '';
+  const dmax = !v.dmax ? '' : v.gmax ? T('<span class="dmax-chip">GIGANTAMAX</span>') : T('<span class="dmax-chip">DYNAMAX</span>');
   const caught = side === 'e' && ui.battle.opts.kind === 'wild' && S.dex.caught[mon.id] ? `<span class="caught-icon" title="${T('Caught before')}">${ballSvg()}</span>` : '';
   el.style.setProperty('--ty', TYPE_COLORS[mon._tera || (v.tfId ? POKEMON[v.tfId].types : live ? b.baseTypes(side) : POKEMON[mon.id].types)[0]]);
   el.innerHTML = `
@@ -485,6 +517,7 @@ async function sendOut(e) {
     await sleep(220);
     setSprite(img, e.tfId, e.side === 'p');
     updateInfo(e.side);
+    if (view[e.side].mon._tera) await crystallize(e.side, view[e.side].mon._tera);
     await sleep(300);
     return;
   }
@@ -492,7 +525,9 @@ async function sendOut(e) {
   img.classList.add('gone');
   setSprite(img, e.mon.id, e.side === 'p', e.mon._mega ? MEGA_FORMS[e.mon._mega].form : null);
   syncPad(e.side, e.mon);
+  const crystal = e.mon._tera && crystallize(e.side, e.mon._tera);
   await throwBall(e.side);
+  await crystal;
   img.classList.remove('gone');
   restartClass(img, 'appear', 450);
   updateInfo(e.side);
@@ -510,13 +545,18 @@ function syncPad(side, mon) {
 }
 // How much a Dynamaxed Pokémon grows: up to 1.8x for the foe (1.25x for yours, which is drawn bigger),
 // less if its head would leave the top of the screen.
-function dmaxScale(side) {
+function dmaxScale(side, gmax) {
   const img = $id('spr-' + side), wrap = img.closest('.spr-wrap'), arena = $id('arena');
   const h = img.offsetHeight;
   if (!h) return 1.6;
-  if (side === 'p') return 1.25; // yours is already drawn big
-  const room = (wrap.getBoundingClientRect().bottom - arena.getBoundingClientRect().top - h * 0.04) / h;
-  return Math.max(1.2, Math.min(1.8, room));
+  const floats = img.closest('.pad').classList.contains('floating');
+  if (side === 'p') { // yours is already drawn big, and a Gigantamax form has to stay below the foe's HP box
+    if (!gmax) return 1.25;
+    const bottom = wrap.getBoundingClientRect().bottom;
+    return Math.max(1, Math.min(1.25, (bottom - $id('info-e').getBoundingClientRect().bottom) / (bottom - img.getBoundingClientRect().top + (floats ? 2 * FLOAT_BOB * h : 0))));
+  }
+  const room = (wrap.getBoundingClientRect().bottom - arena.getBoundingClientRect().top - h * 0.04) / (h * (floats ? 1 + 2 * FLOAT_BOB + Math.max(0, parseFloat(img.style.getPropertyValue('--lift')) / 100 || 0) : 1));
+  return Math.max(gmax ? 1 : 1.2, Math.min(1.8, room));
 }
 function fxBurst(side, cls, ms = 900) {
   const layer = $id('fx');
@@ -621,31 +661,39 @@ async function play(events) {
         break;
       }
       case 'dmax': {
-        const pad = $id('pad-' + e.side);
+        const pad = $id('pad-' + e.side), img = $id('spr-' + e.side), now = view[e.side];
         if (e.on) {
+          if (e.form) await Promise.race([preload(battleSpriteUrl(e.form, e.side === 'p')), sleep(3000)]);
           fxBurst(e.side, 'fx-dmax', 1000);
           await sleep(300);
-          pad.style.setProperty('--dscale', dmaxScale(e.side).toFixed(2));
+          if (e.form) { // Gigantamax: a form of its own
+            restartClass(img, 'flash', 500);
+            await showForm(img, now, e.side === 'p', e.form);
+          }
+          pad.style.setProperty('--dscale', dmaxScale(e.side, !!e.form).toFixed(2));
           pad.classList.add('dmax');
-          Object.assign(view[e.side], { hp: e.hp, max: e.max, dmax: true });
+          Object.assign(view[e.side], { hp: e.hp, max: e.max, dmax: true, gmax: !!e.form });
           updateInfo(e.side);
           restartClass($id('arena'), 'shake', 450);
           await sleep(700);
         } else {
           pad.classList.remove('dmax');
-          Object.assign(view[e.side], { hp: e.hp, max: e.max, dmax: false });
+          if (now.gmax) await showForm(img, now, e.side === 'p', null);
+          Object.assign(view[e.side], { hp: e.hp, max: e.max, dmax: false, gmax: false });
           updateInfo(e.side);
           await sleep(500);
         }
         break;
       }
       case 'tera': {
-        const pad = $id('pad-' + e.side);
+        const pad = $id('pad-' + e.side), { url, head } = $id('spr-' + e.side)._sprite;
         pad.style.setProperty('--tc', TYPE_COLORS[e.type]);
+        await Promise.race([teraSpriteUrl(url, e.type, head), sleep(5000)]);
         fxBurst(e.side, 'fx-tera', 1100).style.setProperty('--tc', TYPE_COLORS[e.type]);
         await sleep(450);
         restartClass($id('spr-' + e.side), 'flash', 500);
         pad.classList.add('tera');
+        await crystallize(e.side, e.type);
         spawnFx(e.side, 'Ice', 12);
         await sleep(600);
         break;
@@ -762,7 +810,7 @@ function renderControls() {
     const picked = ui.battle.moveSel;
     const pickAttr = (i) => `aria-pressed="${picked === i}" data-bact="move" data-idx="${i}"`;
     const gimBtns = gims.map((g) => `<button class="gim-btn g-${g} ${sel === g ? 'on' : ''}" data-bact="gimmick" data-g="${g}"
-      ${g === 'tera' ? `style="--tc:${TYPE_COLORS[teraTypeOf(b.active('p'))]}"` : ''}>${T(GIMMICK_LABEL[g])}${g === 'tera' ? ` ◆ ${typeName(teraTypeOf(b.active('p'))).toUpperCase()}` : ''}</button>`).join('');
+      ${g === 'tera' ? `style="--tc:${TYPE_COLORS[teraTypeOf(b.active('p'))]}"` : ''}>${T(g === 'dmax' && gmaxOf(b.active('p')) ? 'GIGANTAMAX' : GIMMICK_LABEL[g])}${g === 'tera' ? ` ◆ ${typeName(teraTypeOf(b.active('p'))).toUpperCase()}` : ''}</button>`).join('');
     el.innerHTML = `<div class="move-box ${sel ? 'sel-' + sel : ''}">${anyPP ? moves.map((slot, i) => {
       const mv = shownMove(i);
       const noZ = sel === 'z' && !mv.z;
@@ -806,7 +854,15 @@ document.addEventListener('click', async (e) => {
   const btn = e.target.closest('[data-bact]');
   if (!btn || btn.disabled || !ui.battle || ui.battle.menu === 'busy') return;
   const act = btn.dataset.bact;
-  if (act === 'gimmick') { ui.battle.gimmick = ui.battle.gimmick === btn.dataset.g ? null : btn.dataset.g; renderControls(); return; }
+  if (act === 'gimmick') {
+    ui.battle.gimmick = ui.battle.gimmick === btn.dataset.g ? null : btn.dataset.g;
+    if (ui.battle.gimmick === 'tera') { // start making its crystal sprite, so it's ready in time
+      const { url, head } = $id('spr-p')._sprite;
+      teraSpriteUrl(url, teraTypeOf(ui.battle.b.active('p')), head);
+    }
+    renderControls();
+    return;
+  }
   if (act === 'back') { ui.battle.gimmick = null; ui.battle.menu = 'main'; setText(T`What will ${monName(ui.battle.b.active('p'))} do?`); renderControls(); return; }
   if (act === 'fight' || act === 'bag' || act === 'party') { ui.battle.moveSel = null; ui.battle.menu = act; renderControls(); return; }
   if (act === 'run') return doAction({ type: 'run' });

@@ -205,8 +205,12 @@ function rarityOf(p) {
 // Animated Black/White sprites from the PokeAPI sprite repository, used everywhere. id can be a
 // Mega form's PokeAPI id.
 const SPRITE_BASE = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/';
+// Sprites that flashed too much, as calmer copies in img/sprites (the same file names as at PokeAPI):
+// Gigantamax Butterfree keeps one wing color, the others play at half speed.
+const CALM_SPRITE_BASE = 'img/sprites/';
+const CALM_SPRITES = new Set(['10198', 'back/10198', '49', 'back/49', 'back/15', 'back/142', 'back/10042', 'back/10280']);
 function spriteUrl(id, back) {
-  return `${SPRITE_BASE}${back ? 'back/' : ''}${id}.gif`;
+  return `${CALM_SPRITES.has((back ? 'back/' : '') + id) ? CALM_SPRITE_BASE : SPRITE_BASE}${back ? 'back/' : ''}${id}.gif`;
 }
 // The official art of a gym's badge (i = index in GYMS), from the same repository.
 const badgeUrl = (i) => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/badges/${i + 1}.png`;

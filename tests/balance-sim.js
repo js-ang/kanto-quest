@@ -40,6 +40,7 @@ const out = vm.runInContext(`(() => {
   function fight(party, enemy, kind, st, gimmick = null, item = null, xpMult = 1) {
     if (!party.some(m => m.hp > 0)) return 'lose';
     if (gimmick && gimmick.item) enemy[gimmick.slot].item = gimmick.item;
+    if (gimmick && gimmick.gmax) enemy[gimmick.slot].gmax = true;
     const xp = { mult: xpMult, cap: levelCap(st.badges, false, st.starter) };
     const b = new Battle({ kind, playerParty: party, enemyParty: enemy, trainer: { title: 'T', gimmick, item }, bag: st.bag, keys: keysFor(st.badges), xp });
     b.start();

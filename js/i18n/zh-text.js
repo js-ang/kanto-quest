@@ -126,11 +126,21 @@ const ZH_TEXT = {
 
   // ---------- Battle: gimmicks ----------
   "{0}'s {1} is reacting to your Mega Bracelet!": '{0}的{1}与你的超级手镯产生了反应！', "{0}'s {1} is reacting to {2}'s Key Stone!": '{0}的{1}与{2}的钥石产生了反应！',
-  '{0} has Mega Evolved into {1}!': '{0}超级进化成了{1}！', '{0} Dynamaxed!': '{0}极巨化了！', '{0} returned to its normal size!': '{0}变回了原来的大小！',
+  '{0} has Mega Evolved into {1}!': '{0}超级进化成了{1}！', '{0} Dynamaxed!': '{0}极巨化了！', '{0} Gigantamaxed!': '{0}超极巨化了！', '{0} returned to its normal size!': '{0}变回了原来的大小！',
   'The move was blocked by the power of Dynamax!': '招式被极巨化的力量弹开了！', '{0} has Terastallized into the {1} type!': '{0}太晶化成了{1}属性！',
   'Max Guard': '极巨防壁', 'Z-{0}': 'Ｚ{0}', '{0} surrounded itself with its Z-Power!': '{0}让Ｚ力量笼罩了全身！', '{0} unleashes its full-force Z-Move!': '{0}释放出了全力的Ｚ招式！',
   "{0}'s HP was restored by the Z-Power!": '{0}因Ｚ力量回复了HP！', '{0} restored its HP using its Z-Power!': '{0}通过Ｚ力量回复了HP！',
   '{0} returned its decreased stats to normal using its Z-Power!': '{0}通过Ｚ力量让降低的能力恢复了原状！', '{0} boosted its critical-hit ratio using its Z-Power!': '{0}通过Ｚ力量变得更容易击中要害了！',
+
+  '{0} was surrounded by {1}!': '{0}被{1}包围了！',
+  'Aurora Veil made {0} stronger against physical and special moves!': '极光幕使{0}的物理和特殊抗性提高了！', "{0}'s Aurora Veil wore off!": '{0}的极光幕消失了！',
+  // G-Max Move descriptions
+  "For four turns, a foe that isn't {0} type loses 1/6 of its max HP each turn.": '在4回合内，不是{0}属性的对手每回合损失最大HP的1/6。',
+  'Poisons or paralyzes the foe, or puts it to sleep.': '让对手陷入中毒、麻痹或睡眠状态。', 'Paralyzes the foe.': '让对手陷入麻痹状态。', 'Confuses the foe.': '让对手陷入混乱状态。',
+  'Scatters coins you pick up after the battle, more each time it is used.': '撒出金币，对战后可以捡起来，每次使用都会撒得更多。',
+  'Raises the critical-hit ratio.': '提高击中要害率。', "The foe can't switch out or run.": '让对手无法替换或逃走。',
+  'For five turns, your side takes half damage from physical and special moves.': '在5回合内，己方受到的物理和特殊招式伤害减半。',
+  'A foe of the opposite gender falls in love.': '让异性的对手陷入着迷状态。', 'Has a 50% chance to bring back a Berry the user has eaten.': '有50%的几率取回已经吃掉的树果。',
 
   // ---------- Battle: experience and results ----------
   '{0} gained {1} Exp. Points!': '{0}获得了{1}点经验值！', '{0} grew to level {1}!': '{0}升到了{1}级！', 'The rest of your team gained Exp. Points too.': '其他同行宝可梦也获得了经验值。',
@@ -141,10 +151,10 @@ const ZH_TEXT = {
   'You rushed back to the Pokémon Center. Your team is healed.': '你急忙赶回了宝可梦中心。队伍已经恢复健康。',
 
   // ---------- Battle menus ----------
-  FIGHT: '战斗', BAG: '包包', 'POKéMON': '宝可梦', STRUGGLE: '挣扎', Back: '返回', DYNAMAX: '极巨化',
+  FIGHT: '战斗', BAG: '包包', 'POKéMON': '宝可梦', STRUGGLE: '挣扎', Back: '返回', DYNAMAX: '极巨化', GIGANTAMAX: '超极巨化',
   '<button class="gba-btn" data-bact="forfeit" title="Give up this battle. It counts as a loss.">FORFEIT</button>': '<button class="gba-btn" data-bact="forfeit" title="放弃这场对战。将视为落败。">放弃</button>',
   '<button class="gba-btn" data-bact="run">RUN</button>': '<button class="gba-btn" data-bact="run">逃走</button>',
-  '<span class="dmax-chip">DYNAMAX</span>': '<span class="dmax-chip">极巨化</span>',
+  '<span class="dmax-chip">DYNAMAX</span>': '<span class="dmax-chip">极巨化</span>', '<span class="dmax-chip">GIGANTAMAX</span>': '<span class="dmax-chip">超极巨化</span>',
   'MEGA EVOLVE': '超级进化', 'Z-MOVE': 'Ｚ招式', TERASTALLIZE: '太晶化', 'TYPE/': '属性/',
   'No effect': '没有效果', 'Super effective': '效果绝佳', 'Not very effective': '效果不好',
   'No moves left to use!': '没有可以使用的招式了！', '<p class="muted">No usable items.</p>': '<p class="muted">没有可以使用的道具。</p>',
@@ -201,7 +211,9 @@ const ZH_TEXT = {
   '{0} also gave you:': '{0}还送给了你：', '{0} gave you:': '{0}送给了你：', 'You can now use <b>{0}</b> in battle! {1}': '现在可以在对战中使用<b>{0}</b>了！{1}', 'New areas: <b>{0}</b>': '新开放的区域：<b>{0}</b>', '<p>You have all 8 badges! The Pokémon League awaits.</p>': '<p>你集齐了8枚徽章！宝可梦联盟正在等着你。</p>',
   'Give a Mega Stone to the Pokémon it belongs to, then choose MEGA EVOLVE before picking a move.': '让对应的宝可梦携带超级石，在选择招式前选择“超级进化”。',
   'Give a Z-Crystal to a Pokémon with a move of that type, then choose Z-MOVE before picking the move.': '让拥有相同属性招式的宝可梦携带Ｚ纯晶，在选择招式前选择“Ｚ招式”。',
-  'Choose DYNAMAX before picking a move. Your Pokémon grows huge for three turns and uses Max Moves.': '在选择招式前选择“极巨化”。宝可梦会在3回合内变得巨大，并使出极巨招式。',
+  'Choose DYNAMAX before picking a move. Your Pokémon grows huge for three turns and uses Max Moves. Some Pokémon can Gigantamax after having Max Soup.': '在选择招式前选择“极巨化”。宝可梦会在3回合内变得巨大，并使出极巨招式。有些宝可梦喝下极巨汤后可以超极巨化。',
+  "Only Pokémon with a Gigantamax form that can't Gigantamax yet can be chosen.": '只能选择拥有超极巨化样子、且还不能超极巨化的宝可梦。',
+  '{0} can now Gigantamax! Choose GIGANTAMAX in battle.': '{0}现在可以超极巨化了！在对战中选择“超极巨化”即可。', 'Can Gigantamax': '可超极巨化',
   'Choose TERASTALLIZE before picking a move. Your Pokémon turns into its Tera type. Tera Shards change it.': '在选择招式前选择“太晶化”。宝可梦会变成自己的太晶属性。使用太晶碎块可以改变太晶属性。',
   'Enter the Pokémon League?': '要挑战宝可梦联盟吗？', '<p>You will face 5 trainers in a row. Your team is healed between battles, but one loss and you start over.</p>': '<p>你将连续对战5位训练家。每场对战之间队伍会恢复健康，但只要输掉一场就必须从头开始。</p>', "Let's go!": '出发！', 'Not yet': '再等等',
   'Champion Blue': '冠军 青绿', 'the Champion': '冠军', 'Elite Four {0}': '四天王 {0}', 'Elite Four {0} wants to battle!': '四天王{0}向你发起了挑战！',

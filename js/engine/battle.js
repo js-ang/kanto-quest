@@ -24,7 +24,7 @@
 // When forcedAction('p') returns an action (recharging, a two-turn move, Outrage...), the UI sends that instead.
 //
 // Gimmicks: each side may use one gimmick once per battle. `keys` says which ones the player has unlocked;
-// a trainer's `gimmick` ({ type, slot, item?, tera? }) is used only if the player has unlocked that gimmick too.
+// a trainer's `gimmick` ({ type, slot, item?, tera?, gmax? }) is used only if the player has unlocked that gimmick too.
 //
 // Abilities: ab(side) is a side's working ability (null while the foe's Neutralizing Gas is out, or after Gastro Acid).
 // tab(side) is the same, except during the other side's move when that side has Mold Breaker, which ignores
@@ -95,6 +95,7 @@ class Battle {
     this.queue = []; // moves still to happen this turn
     this.pivot = null; // { pass } while the player picks who comes in after U-turn / Baton Pass
     this.pendingEnemy = false; // the trainer sends its next Pokémon after yours
+    this.goldRushes = 0; // how often G-Max Gold Rush was used: it pays more each time
     this.payDay = 0; // money from Pay Day, picked up after the battle
     this.ateBerry = new Set(); // Pokémon that ate a Berry this battle (Belch)
     // Held items come back after the battle (Knock Off, Trick, Thief) unless they were used up.
@@ -116,7 +117,7 @@ class Battle {
       confused: 0, attract: false, disabled: null, flashFire: false, ability: null, unburden: false,
       types: null, roost: false, charging: null, invuln: null, recharge: false, lock: null, encore: null, taunt: 0,
       yawn: 0, leechSeed: false, curse: false, bound: null, blocked: false, ingrain: false, aquaRing: false,
-      magnetRise: 0, smackDown: false, focusEnergy: false, lockOn: 0, minimize: false, defenseCurl: false,
+      magnetRise: 0, smackDown: false, focusEnergy: false, critUp: 0, lockOn: 0, minimize: false, defenseCurl: false,
       stockpile: null, charge: false, destinyBond: false, perish: 0, sub: 0, healBlock: 0, throatChop: 0,
       rage: false, furyCutter: 0, lastMove: null, lastUsed: null, lastFailed: false, prevMove: null, prevFailed: false,
       hurt: null, hurtThisTurn: false, statsRose: false, statsLowered: false, moveActions: 0, gastroAcid: false,
@@ -125,7 +126,7 @@ class Battle {
   }
   // Effects on a whole side: screens, hazards, Tailwind...
   freshCond() {
-    return { reflect: 0, lightscreen: 0, safeguard: 0, mist: 0, tailwind: 0, spikes: 0, toxicspikes: 0, stealthrock: false,
+    return { reflect: 0, lightscreen: 0, auroraveil: 0, lash: null, safeguard: 0, mist: 0, tailwind: 0, spikes: 0, toxicspikes: 0, stealthrock: false,
       quickguard: false, wideguard: false, healingwish: false, zheal: false, future: null, faintedTurn: -9 };
   }
   active(side) { const s = this.sides[side]; return s.party[s.active]; }
@@ -361,10 +362,11 @@ class Battle {
   }
 
   // ----- Gimmick moves -----
-  maxMove(base) {
+  // Max Moves; a Gigantamax Pokémon's move of its form's type is its G-Max Move.
+  maxMove(base, mon = {}) {
     if (base.typeless) return base;
     if (base.cat === 'X') return { id: 'maxguard', name: T('Max Guard'), type: 'Normal', cat: 'X', pow: 0, acc: 0, prio: 4, target: 'self', special: 'maxguard', max: true, from: base.id };
-    const fx = MAX_MOVES[base.type];
+    const g = gmaxOf(mon), fx = g && g.type === base.type ? g.move : MAX_MOVES[base.type];
     return { id: 'max-' + base.type, name: fx.name, type: base.type, cat: base.cat, pow: maxPower(base), acc: 0, prio: 0, max: true, maxFx: fx, from: base.id, contact: !!base.contact };
   }
   // The Z-Move a move becomes with the active Pokémon's held Z-Crystal, or null.
@@ -384,7 +386,7 @@ class Battle {
   // The move a slot would use: Max Moves while Dynamaxed (or about to be), Z-Moves when chosen.
   moveFor(side, idx, mode = null) {
     const base = idx < 0 ? MOVES.struggle : MOVES[this.movesOf(side)[idx].id];
-    if (this.active(side)._dmax || mode === 'dmax') return this.maxMove(base);
+    if (this.active(side)._dmax || mode === 'dmax') return this.maxMove(base, this.active(side));
     if (mode === 'z') return this.zMove(side, base) || base;
     return base;
   }
@@ -449,10 +451,11 @@ class Battle {
       mon.hp *= 2;
       const v = this.sides[side].vol;
       v.disabled = null; v.encore = null;
-      this.push({ t: 'dmax', side, on: true });
+      const g = gmaxOf(mon);
+      this.push({ t: 'dmax', side, on: true, form: g && g.form });
       this.push({ t: 'refresh' });
       this.hpEvent(side);
-      this.msg(T`${this.label(side)} Dynamaxed!`);
+      this.msg(g ? T`${this.label(side)} Gigantamaxed!` : T`${this.label(side)} Dynamaxed!`);
     } else if (type === 'tera') {
       const g = side === 'e' && this.trainer && this.trainer.gimmick;
       mon._tera = (g && g.tera) || teraTypeOf(mon);
@@ -526,6 +529,7 @@ class Battle {
     switch (key) {
       case 'reflect': if (c.reflect) return false; c.reflect = FIELD_TURNS; this.msg(T`Reflect made ${team} stronger against physical moves!`); break;
       case 'lightscreen': if (c.lightscreen) return false; c.lightscreen = FIELD_TURNS; this.msg(T`Light Screen made ${team} stronger against special moves!`); break;
+      case 'auroraveil': if (c.auroraveil) return false; c.auroraveil = FIELD_TURNS; this.msg(T`Aurora Veil made ${team} stronger against physical and special moves!`); break;
       case 'safeguard': if (c.safeguard) return false; c.safeguard = FIELD_TURNS; this.msg(T`${Team} cloaked itself in a mystical veil!`); break;
       case 'mist': if (c.mist) return false; c.mist = FIELD_TURNS; this.msg(T`${Team} became shrouded in mist!`); break;
       case 'tailwind': if (c.tailwind) return false; c.tailwind = 4; this.msg(T`The Tailwind blew from behind ${team}!`); break;
@@ -710,9 +714,9 @@ class Battle {
     dmg *= this.stab(atkSide, move);
     dmg *= eff;
     if (phys && atk.status === 'brn' && aA !== 'guts' && move.id !== 'facade') dmg *= 0.5;
-    // Reflect and Light Screen halve damage (not critical hits; Infiltrator goes through).
+    // Reflect, Light Screen and Aurora Veil halve damage (not critical hits; Infiltrator goes through).
     const dc = this.sides[defSide].cond;
-    if (!crit && aA !== 'infiltrator' && ((phys && dc.reflect) || (!phys && dc.lightscreen))) dmg *= 0.5;
+    if (!crit && aA !== 'infiltrator' && (dc.auroraveil || (phys && dc.reflect) || (!phys && dc.lightscreen))) dmg *= 0.5;
     if (aA === 'tintedlens' && eff < 1) dmg *= 2;
     if (dA === 'filter' && eff > 1) dmg *= 0.75;
     if (dA === 'multiscale' && def.hp >= def.stats.hp) dmg *= 0.5;
@@ -722,7 +726,7 @@ class Battle {
   rollCrit(side, tSide, move) {
     if (move.fixed || move.ohko || this.fixedDamage(side, tSide, move) != null) return false;
     if (['shellarmor', 'battlearmor'].includes(this.tab(tSide))) return false;
-    const stage = (move.crit || 0) + (this.sides[side].vol.focusEnergy ? 2 : 0);
+    const stage = (move.crit || 0) + (this.sides[side].vol.focusEnergy ? 2 : 0) + this.sides[side].vol.critUp;
     return stage >= 3 || RNG.next() < CRIT_CHANCE[stage];
   }
 
@@ -992,6 +996,16 @@ class Battle {
         if (this.grounded(side)) this.heal(side, this.active(side).stats.hp / 16, T`${this.label(side)}'s HP was restored by the Grassy Terrain.`);
       }
     }
+    // G-Max Vine Lash, Wildfire and Cannonade hurt Pokémon of any other type for four turns.
+    for (const side of ['p', 'e']) {
+      const c = this.sides[side].cond;
+      if (!c.lash) continue;
+      const { type, name } = c.lash;
+      if (this.active(side).hp > 0 && !this.types(side).includes(type)) {
+        this.indirect(side, this.active(side).stats.hp / 6, T`${this.label(side)} is hurt by ${name}!`);
+      }
+      if (--c.lash.turns <= 0) { c.lash = null; this.msg(T`${this.SideName(side)} was freed from ${name}!`); }
+    }
     // Aqua Ring and Ingrain restore HP; Leech Seed drains it.
     for (const side of alive()) {
       const v = this.sides[side].vol, max = this.active(side).stats.hp;
@@ -1077,6 +1091,7 @@ class Battle {
     }
     // Screens, Tailwind, Safeguard and Mist; Gravity, Trick Room and Wonder Room.
     const SIDE_END = { reflect: (t) => T`${t}'s Reflect wore off!`, lightscreen: (t) => T`${t}'s Light Screen wore off!`,
+      auroraveil: (t) => T`${t}'s Aurora Veil wore off!`,
       safeguard: (t) => T`${t} is no longer protected by Safeguard!`, mist: (t) => T`${t} is no longer protected by mist!`,
       tailwind: (t) => T`${t}'s Tailwind petered out!` };
     for (const side of ['p', 'e']) {

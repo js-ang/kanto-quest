@@ -144,6 +144,31 @@ function maxPower(move) {
 }
 const DYNAMAX_TURNS = 3;
 
+// ---------- Gigantamax ----------
+// The species with a Gigantamax form. One that has had Max Soup (mon.gmax) takes this form when it
+// Dynamaxes, and its Max Move of the form's type becomes its G-Max Move, with an effect of its own.
+//   form: PokeAPI form id (for the sprite)
+//   lash: hurts a foe of any other type for four turns   status: one of these at random   confuse   trap: can't switch out
+//   coins: money after the battle   crit: raises the critical-hit ratio   veil: Aurora Veil   attract
+//   berry: 50% to get an eaten Berry back   foe: stat stage changes
+const GMAX_FORMS = {
+  3:   { form: 10195, type: 'Grass', move: { name: 'G-Max Vine Lash', lash: 'Grass' } },
+  6:   { form: 10196, type: 'Fire', move: { name: 'G-Max Wildfire', lash: 'Fire' } },
+  9:   { form: 10197, type: 'Water', move: { name: 'G-Max Cannonade', lash: 'Water' } },
+  12:  { form: 10198, type: 'Bug', move: { name: 'G-Max Befuddle', status: ['psn', 'par', 'slp'] } },
+  25:  { form: 10199, type: 'Electric', move: { name: 'G-Max Volt Crash', status: ['par'] } },
+  52:  { form: 10200, type: 'Normal', move: { name: 'G-Max Gold Rush', confuse: true, coins: true } },
+  68:  { form: 10201, type: 'Fighting', move: { name: 'G-Max Chi Strike', crit: true } },
+  94:  { form: 10202, type: 'Ghost', move: { name: 'G-Max Terror', trap: true } },
+  99:  { form: 10203, type: 'Water', move: { name: 'G-Max Foam Burst', foe: { spe: -2 } } },
+  131: { form: 10204, type: 'Ice', move: { name: 'G-Max Resonance', veil: true } },
+  133: { form: 10205, type: 'Normal', move: { name: 'G-Max Cuddle', attract: true } },
+  143: { form: 10206, type: 'Normal', move: { name: 'G-Max Replenish', berry: true } },
+};
+const GMAX_LASH_TURNS = 4;
+// The Gigantamax form a Pokémon takes when it Dynamaxes, or null.
+const gmaxOf = (mon) => (mon.gmax && GMAX_FORMS[mon.id]) || null;
+
 // ---------- Weather and terrain ----------
 const WEATHER = {
   sun:  { name: 'Harsh sunlight', start: 'The sunlight turned harsh!', end: 'The harsh sunlight faded.' },
