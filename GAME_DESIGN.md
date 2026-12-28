@@ -59,7 +59,7 @@ Contents:
   - 520 or more: Very Rare
   - Legendaries are always labelled Legendary.
 - **Abilities and gender:** `SPECIES_ABILITIES[id] = [[regular1, regular2?], hidden|null, femaleEighths]`. The last value is the female share in eighths, or −1 for genderless (see §13).
-- **Sprites:** the hub, Party and Pokédex use the FireRed/LeafGreen sprites from PokeAPI (`versions/generation-iii/firered-leafgreen/`). Battles use the animated Black/White sprites (§17).
+- **Sprites:** the animated Black/White sprites from PokeAPI (`versions/generation-v/black-white/animated/`, `spriteUrl`) are used everywhere: title screen, menus and battles (§17).
 
 ---
 
@@ -754,7 +754,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   - Platforms slide in at the start.
   - Trainer battles show the trainer sprite.
   - Pokémon come out of Poké Balls, and text is typed out like a typewriter.
-- **Battle sprites** are the animated Black/White GIFs from PokeAPI (`versions/generation-v/black-white/animated/`, `back/` for your side). All 151 Pokémon and all 15 Mega forms have front and back GIFs; Megas use their PokeAPI form id. The hub, Party and Pokédex keep the FireRed/LeafGreen sprites.
+- **Battle sprites** are the animated Black/White GIFs from PokeAPI (`versions/generation-v/black-white/animated/`, `back/` for your side). All 151 Pokémon and all 15 Mega forms have front and back GIFs; Megas use their PokeAPI form id.
   - **Size:** each GIF is cropped tight around the Pokémon, so it is drawn at a fixed size per pixel: `--fpx` for the foe and `--bpx` for your back sprite, set on `.arena`. Desktop uses .23cqw and .36cqw; phones (≤ 720px, a taller scene) use .27cqw and .46cqw.
   - **The foe** stands with the GIF's bottom on the middle of its platform. Its sprite is clipped at the platform when it faints.
   - **Your Pokémon** is drawn about twice as big in the bottom-left. Its cut-off bottom hangs `BACK_SINK` (10% of its height) below the bottom edge of the scene, and your platform is mostly off-screen, like in Black 2. A sprite so tall it would reach the foe's HP box (like Fearow) sinks further instead of shrinking.
@@ -785,6 +785,11 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   5. evolutions
   6. save
   7. the `onEnd` callback (badges, rewards, League progress)
+- **Title screen and menus** have a "night city" look to match the battles (the last block of `css/style.css`):
+  - A starry night sky over a city skyline, with a red glow low on the right.
+  - See-through glass panels with slanted corners (top bar, page, cards, pop-ups), slanted tabs, and red glows on the active tab, the selected area and main buttons. The tall-grass button glows green, and caught Pokémon tiles glow green.
+  - The title Pokémon stand on a glowing platform above the logo.
+  - Menu sprites are scaled to fill their box (so small Pokémon are as easy to see as big ones) and stand on its bottom edge. Unseen Pokémon show as light silhouettes.
 
 ---
 
@@ -806,7 +811,7 @@ Scripts are plain classic `<script>` globals. They load in this order (index.htm
 | `js/ui/backdrops.js` | `BACKDROPS`, `PLATFORMS` (SVG for each biome) |
 | `js/ui/battle-ui.js` | `BATTLE_BG`, `startBattle`, battle sprites (`battleSpriteUrl`, `fitSprite`, `FLOATING_IDS`), the pixel balls (`ballSvg`) and catch animation, event playback (`play`), animations, the controls, `finishBattle` (catching, money, Pickup, evolution) |
 | `js/ui/screens.js` | title, starter and hub tabs, `ACT` (every hub action: explore, trainer, gym, league, challenge, give, use item, buy…), `bossTeam`, `leagueBattle` |
-| `css/style.css` | all styling, including the battle scene, banners and gimmick effects |
+| `css/style.css` | all styling, including the battle scene, banners and gimmick effects; the night city look for the title and menus is the last block |
 | `tests/engine-test.js` | the data and engine test |
 | `tests/balance-sim.js` | full-playthrough pacing simulation |
 | `.claude/launch.json` | the dev server (`python -m http.server 8765`) |
@@ -866,7 +871,7 @@ Go through this list every time a region is added. **Ask the user about every op
 - [ ] **Mega forms:** if the region adds any, add a `MEGA_FORMS` entry (base stats, types, PokeAPI form id), a `MEGA_ABILITY` entry, the stone's name in the `ITEMS` name map, and a source for the stone.
 - [ ] **Z-Crystals:** add any new exclusive Z-Crystals to `Z_EXCLUSIVE` and make sure their base move is in the species' learnset.
 - [ ] **Sprites:**
-  - Check that both sprite sets have the new ids: the FireRed/LeafGreen path (hub) and the animated Black/White path, front and back (battles), including any new Mega forms. If one is missing, ask the user which sprites to use.
+  - Check that the animated Black/White path has the new ids, front and back, including any new Mega forms. If any are missing, ask the user which sprites to use.
   - Add hovering and flying species to `FLOATING_IDS`.
 
 ### World
@@ -923,4 +928,4 @@ Go through this list every time a region is added. **Ask the user about every op
 - What level range (a fresh start at Lv 5, or post-Kanto levels)?
 - Which gimmicks, and where are they unlocked in the new region?
 - Any new mechanics needed by that generation's abilities or moves (e.g. new weather, new statuses, double battles)?
-- Sprite style for Pokémon that don't have FireRed/LeafGreen or animated Black/White sprites.
+- Sprite style for Pokémon that don't have animated Black/White sprites.

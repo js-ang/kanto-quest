@@ -202,8 +202,9 @@ function rarityOf(p) {
   return 'Very Rare';
 }
 
-// FireRed/LeafGreen sprites from the PokeAPI sprite repository.
-const SPRITE_BASE = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-iii/firered-leafgreen/';
+// Animated Black/White sprites from the PokeAPI sprite repository, used everywhere. id can be a
+// Mega form's PokeAPI id.
+const SPRITE_BASE = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/';
 function spriteUrl(id, back) {
-  return `${SPRITE_BASE}${back ? 'back/' : ''}${id}.png`;
+  return `${SPRITE_BASE}${back ? 'back/' : ''}${id}.gif`;
 }

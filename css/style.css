@@ -69,7 +69,7 @@ p { margin: .4em 0 .7em; }
 .hprow { display: flex; align-items: center; gap: 6px; }
 
 /* ---------- Sprites ---------- */
-.sprite { image-rendering: pixelated; width: 96px; height: 96px; object-fit: contain; }
+.sprite { image-rendering: pixelated; width: 96px; height: 96px; object-fit: contain; object-position: 50% 100%; }
 .sprite.mini { width: 48px; height: 48px; }
 .sprite.med { width: 80px; height: 80px; }
 .sprite.big { width: 140px; height: 140px; }
@@ -87,9 +87,9 @@ p { margin: .4em 0 .7em; }
 .logo.small { font-size: clamp(30px, 6vw, 44px); }
 .tagline { font-size: 18px; color: var(--muted); }
 .title-sprites { display: flex; justify-content: center; flex-wrap: wrap; }
-.title-sprites .sprite { animation: bob 2s ease-in-out infinite; }
+.title-sprites .sprite { animation: titleBob 2s ease-in-out infinite; }
 .title-sprites .sprite:nth-child(2) { animation-delay: .3s; } .title-sprites .sprite:nth-child(3) { animation-delay: .6s; } .title-sprites .sprite:nth-child(4) { animation-delay: .9s; }
-@keyframes bob { 50% { transform: translateY(-8px); } }
+@keyframes titleBob { 50% { transform: translateY(-8px); } }
 .title-buttons { display: flex; gap: 12px; justify-content: center; margin-top: 24px; flex-wrap: wrap; }
 .starter-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 24px; }
 .starter-card {
@@ -527,3 +527,117 @@ button.pick:hover:not(:disabled) { border-color: var(--ink); }
   .move-info { width: 100%; padding: 8px 14px; }
   .textbox { padding: 14px 16px; min-height: 76px; }
 }
+
+/* ---------- Night city look (title screen and menus) ----------
+   A starry night over a city skyline, see-through glass panels with slanted corners, and red
+   and green glows, to match the Black 2-style battles. */
+html { color-scheme: dark; }
+body { background: linear-gradient(180deg, #070b18 0%, #121c38 55%, #22305a 100%) fixed; color: #e9eefb; }
+body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%201200%20220%27%20preserveAspectRatio%3D%27none%27%3E%3Cpath%20fill%3D%27%230a1222%27%20d%3D%27M900%20220V100h50V55h45v55h40V75h55v40h45V90h65v130z%27%2F%3E%3Cg%20fill%3D%27%23ffd76a%27%20opacity%3D%27.55%27%3E%3Crect%20x%3D%27960%27%20y%3D%2770%27%20width%3D%276%27%20height%3D%276%27%2F%3E%3Crect%20x%3D%271050%27%20y%3D%2790%27%20width%3D%276%27%20height%3D%276%27%2F%3E%3Crect%20x%3D%271150%27%20y%3D%27105%27%20width%3D%276%27%20height%3D%276%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") bottom / 100% 200px no-repeat,
+    url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%201200%20220%27%20preserveAspectRatio%3D%27none%27%3E%3Cpath%20fill%3D%27%230a1222%27%20d%3D%27M0%20220V120h60V80h40v40h30V60h50v60h40V95h60v-55h45v80h35V70h70v50h40V30h55v90h30V85h60v35h45V55h50v65h40V100h65V45h40v75h50V90h60v130z%27%2F%3E%3Cg%20fill%3D%27%23ffd76a%27%20opacity%3D%27.55%27%3E%3Crect%20x%3D%2770%27%20y%3D%2795%27%20width%3D%276%27%20height%3D%276%27%2F%3E%3Crect%20x%3D%27150%27%20y%3D%2775%27%20width%3D%276%27%20height%3D%276%27%2F%3E%3Crect%20x%3D%27160%27%20y%3D%2795%27%20width%3D%276%27%20height%3D%276%27%2F%3E%3Crect%20x%3D%27300%27%20y%3D%2760%27%20width%3D%276%27%20height%3D%276%27%2F%3E%3Crect%20x%3D%27420%27%20y%3D%2785%27%20width%3D%276%27%20height%3D%276%27%2F%3E%3Crect%20x%3D%27520%27%20y%3D%2745%27%20width%3D%276%27%20height%3D%276%27%2F%3E%3Crect%20x%3D%27535%27%20y%3D%2770%27%20width%3D%276%27%20height%3D%276%27%2F%3E%3Crect%20x%3D%27700%27%20y%3D%2770%27%20width%3D%276%27%20height%3D%276%27%2F%3E%3Crect%20x%3D%27860%27%20y%3D%2760%27%20width%3D%276%27%20height%3D%276%27%2F%3E%3Crect%20x%3D%27980%27%20y%3D%27110%27%20width%3D%276%27%20height%3D%276%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") bottom / 100% 200px no-repeat,
+    radial-gradient(1.6px 1.6px at 0.0% 0.0%, #fff8, transparent),
+    radial-gradient(1px 1px at 37.3% 17.9%, #fffc, transparent),
+    radial-gradient(1px 1px at 74.6% 35.8%, #fff8, transparent),
+    radial-gradient(1.6px 1.6px at 11.9% 53.7%, #fffc, transparent),
+    radial-gradient(1px 1px at 49.2% 16.6%, #fff8, transparent),
+    radial-gradient(1px 1px at 86.5% 34.5%, #fffc, transparent),
+    radial-gradient(1.6px 1.6px at 23.8% 52.4%, #fff8, transparent),
+    radial-gradient(1px 1px at 61.1% 15.3%, #fffc, transparent),
+    radial-gradient(1px 1px at 98.4% 33.2%, #fff8, transparent),
+    radial-gradient(1.6px 1.6px at 35.7% 51.1%, #fffc, transparent),
+    radial-gradient(1px 1px at 73.0% 14.0%, #fff8, transparent),
+    radial-gradient(1px 1px at 10.3% 31.9%, #fffc, transparent),
+    radial-gradient(1.6px 1.6px at 47.6% 49.8%, #fff8, transparent),
+    radial-gradient(1px 1px at 84.9% 12.7%, #fffc, transparent),
+    radial-gradient(1px 1px at 22.2% 30.6%, #fff8, transparent),
+    radial-gradient(1.6px 1.6px at 59.5% 48.5%, #fffc, transparent),
+    radial-gradient(1px 1px at 96.8% 11.4%, #fff8, transparent),
+    radial-gradient(1px 1px at 34.1% 29.3%, #fffc, transparent),
+    radial-gradient(1.6px 1.6px at 71.4% 47.2%, #fff8, transparent),
+    radial-gradient(1px 1px at 8.7% 10.1%, #fffc, transparent),
+    radial-gradient(1px 1px at 46.0% 28.0%, #fff8, transparent),
+    radial-gradient(1.6px 1.6px at 83.3% 45.9%, #fffc, transparent),
+    radial-gradient(1px 1px at 20.6% 8.8%, #fff8, transparent),
+    radial-gradient(1px 1px at 57.9% 26.7%, #fffc, transparent),
+    radial-gradient(1.6px 1.6px at 95.2% 44.6%, #fff8, transparent),
+    radial-gradient(1px 1px at 32.5% 7.5%, #fffc, transparent),
+    radial-gradient(1px 1px at 69.8% 25.4%, #fff8, transparent),
+    radial-gradient(1.6px 1.6px at 7.1% 43.3%, #fffc, transparent),
+    radial-gradient(1px 1px at 44.4% 6.2%, #fff8, transparent),
+    radial-gradient(1px 1px at 81.7% 24.1%, #fffc, transparent),
+    radial-gradient(1.6px 1.6px at 19.0% 42.0%, #fff8, transparent),
+    radial-gradient(1px 1px at 56.3% 4.9%, #fffc, transparent),
+    radial-gradient(1px 1px at 93.6% 22.8%, #fff8, transparent),
+    radial-gradient(1.6px 1.6px at 30.9% 40.7%, #fffc, transparent),
+    radial-gradient(1px 1px at 68.2% 3.6%, #fff8, transparent),
+    radial-gradient(1px 1px at 5.5% 21.5%, #fffc, transparent),
+    radial-gradient(1.6px 1.6px at 42.8% 39.4%, #fff8, transparent),
+    radial-gradient(1px 1px at 80.1% 2.3%, #fffc, transparent),
+    radial-gradient(1px 1px at 17.4% 20.2%, #fff8, transparent),
+    radial-gradient(1.6px 1.6px at 54.7% 38.1%, #fffc, transparent),
+    radial-gradient(ellipse at 80% 110%, rgba(255,70,90,.25), transparent 50%); }
+h2, h3 { color: #fff; }
+.muted, .loc small, .trainer-card small, .tagline, .gym-info > small, .starter-card p { color: #93a3c8; }
+.topbar, .tab-body, .strip-mon, .modal, .starter-card {
+  background: linear-gradient(160deg, rgba(60,80,120,.35), rgba(15,22,40,.55)); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  border: 1px solid rgba(255,255,255,.22); box-shadow: inset 0 1px 0 rgba(255,255,255,.15), 0 10px 30px rgba(0,0,0,.35); color: #e9eefb; }
+.topbar { border-radius: 18px 0 18px 0; border-bottom: 3px solid #ff4a5a; }
+.brand { color: #fff; text-shadow: 0 0 12px rgba(255,74,90,.8), 2px 2px 0 #000; }
+.stat-pill, .badges { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15); }
+.locdetail .stat-pill, .loc-head .stat-pill { background: rgba(255,255,255,.08); color: #fff; }
+.tab-body, .modal { border-radius: 22px 0 22px 0; }
+.tabs { gap: 4px; }
+.tab { background: rgba(255,255,255,.06); color: #c6d2ee; border: 1px solid rgba(255,255,255,.15); border-radius: 0; padding: 8px 22px;
+  clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
+.tab:hover { background: rgba(255,255,255,.12); }
+.tab.active { background: linear-gradient(180deg, #ff5a68, #c8202f); color: #fff; border-color: transparent; text-shadow: 0 1px 0 #0006; }
+.loc { background: rgba(255,255,255,.05); color: #e9eefb; border: 1px solid rgba(255,255,255,.08); }
+.loc:hover { border-color: rgba(255,255,255,.25); }
+.loc.active { background: rgba(255,74,90,.16); border-color: #ff5a68; box-shadow: 0 0 14px rgba(255,74,90,.45), inset 4px 0 0 #ff5a68; }
+.species { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); }
+.species.caught { background: rgba(80,220,140,.14); border-color: rgba(80,220,140,.6); box-shadow: 0 0 10px rgba(80,220,140,.25); }
+.species.legend { background: rgba(255,210,90,.1); border-color: #ffd25a; }
+.species .q, .dex-cell .q { color: #4a5a80; }
+.legend-hint { color: #ffd25a; }
+.moncard, .gym-card, .bag-row, .pc-mon, .dex-cell, .trainer-card, .league-card, .locked-box, .pick {
+  background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.15); color: #e9eefb; }
+.moncard, .strip-mon { border-radius: 14px 0 14px 0; }
+.moncard.fainted, .trainer-card.beaten, .gym-card.earned { background: rgba(0,0,0,.25); }
+.trainer-card.challenge { border-color: rgba(255,210,90,.6); background: rgba(255,210,90,.08); }
+.mc-ability, .mc-stats span, .movechip, .dex-art { background: rgba(255,255,255,.07); color: #e9eefb; }
+.mc-stats small, .movechip small, .dex-cell small, .lv { color: #93a3c8; }
+.dex-cell.caught { background: rgba(255,255,255,.09); }
+.lead-tag { background: #ff5a68; }
+.gym-badge { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.2); }
+.gym-card.earned .gym-badge { border-color: #fff; box-shadow: 0 0 10px var(--c); }
+.gym-card.open { border-color: var(--c); box-shadow: 0 0 16px color-mix(in srgb, var(--c) 60%, transparent); }
+.league-card { border-style: dashed; }
+.league-card.open { border: 1px solid #ffd25a; background: linear-gradient(135deg, rgba(255,210,90,.18), rgba(255,120,60,.12)); }
+.starter-card { border-radius: 22px 0 22px 0; box-shadow: 0 0 22px color-mix(in srgb, var(--c) 45%, transparent); }
+.bar, .bar.xp { background: rgba(255,255,255,.12); }
+.bar.hp { background: rgba(0,0,0,.5); border-color: rgba(0,0,0,.4); }
+.btn { background: rgba(255,255,255,.08); color: #fff; border: 1px solid rgba(255,255,255,.35); box-shadow: none; border-radius: 10px 0 10px 0; }
+.btn:hover:not(:disabled) { background: rgba(255,255,255,.16); }
+.btn:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+.btn.primary { background: linear-gradient(180deg, #ff5a68, #c8202f); border-color: #ff8a94; box-shadow: 0 0 14px rgba(255,74,90,.45); }
+.btn.primary:hover:not(:disabled) { background: linear-gradient(180deg, #ff6d7a, #d72c3b); }
+.btn.heal { background: rgba(255,140,170,.2); }
+.btn.ghost { background: transparent; border-color: rgba(255,255,255,.35); }
+.btn.ghost:hover:not(:disabled) { background: rgba(255,255,255,.12); border-color: #fff; }
+.btn.grass-btn { background: linear-gradient(180deg, #3fd47a, #1f8f4c); border-color: #7cf0a8; box-shadow: 0 0 18px rgba(63,212,122,.45); }
+.btn.grass-btn:hover:not(:disabled) { background: linear-gradient(180deg, #52e08a, #26a058); }
+.modal-wrap { background: rgba(4,8,20,.6); }
+.toast { background: rgba(15,22,40,.92); border: 1px solid rgba(255,255,255,.25); box-shadow: 0 0 18px rgba(255,74,90,.35); }
+.sprite.silhouette { filter: brightness(0) invert(1); opacity: .28; }
+.title-screen { padding: 70px 0 60px; }
+.title-screen .logo, .starter-screen .logo { color: #fff; text-shadow: 0 0 20px rgba(255,74,90,.9), 0 0 40px rgba(255,74,90,.5), 4px 4px 0 #000; }
+.title-sprites { position: relative; gap: 18px; align-items: flex-end; }
+.title-sprites .sprite { filter: drop-shadow(0 0 12px rgba(140,180,255,.5)); }
+.trainer-card .reward { color: #ffd25a; }
+.gimmick-note { background: rgba(255,210,90,.1); border: 1px solid rgba(255,210,90,.5); }
+.gender.g-M { color: #6fb0ff; } .gender.g-F { color: #ff7fae; }
+/* A glowing platform under the title Pokémon. */
+.title-sprites::after { content: ''; position: absolute; left: 50%; bottom: -12px; width: min(560px, 90%); height: 34px; transform: translateX(-50%);
+  border-radius: 50%; background: radial-gradient(ellipse, rgba(120,170,255,.55), transparent 70%); z-index: -1; }

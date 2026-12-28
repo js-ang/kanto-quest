@@ -21,6 +21,7 @@ Or open `index.html` in a browser. You need an internet connection, because spri
 - Genders, 32 held berries, confusion, infatuation, multi-hit moves and Disable
 - Weather (sun, rain, sandstorm, hail) and terrains (Electric, Grassy, Psychic, Misty), set by Max Moves and Z-Moves
 - Black 2-style battles: animated Black/White sprites (Mega forms included), your Pokémon drawn big in the bottom-left, glass HP boxes, pixel-art Poké, Great, Ultra and Master Balls, drawn backdrops for each area, trainer intros, send-outs and catches, and type-based move effects
+- A night city look for the title screen and menus, with animated Black/White sprites everywhere
 
 ## Code layout
 - `js/data/`: type chart, Pokémon, moves and learnset generator, gimmicks (Mega forms, Z-Moves, Max Moves, weather, terrain), abilities and genders, world data (locations, gyms, challenges, items)

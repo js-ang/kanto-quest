@@ -81,8 +81,7 @@ function renderBattle() {
 // --bpx for your Pokémon's back sprite, set on .arena) with its bottom on the platform.
 // Your Pokémon is drawn big, like in Black 2, and its cut-off bottom runs past the bottom
 // edge of the scene.
-const BW_SPRITES = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/';
-function battleSpriteUrl(id, back, form = null) { return `${BW_SPRITES}${back ? 'back/' : ''}${form || id}.gif`; }
+function battleSpriteUrl(id, back, form = null) { return spriteUrl(form || id, back); }
 
 // How far a floating foe rises, as a share of its sprite's height. One too tall to rise
 // fully rises only as far as the top of the screen allows, so it is never cut off.
