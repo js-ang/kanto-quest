@@ -52,8 +52,10 @@ function hubScreen() {
         <span class="stat-pill">${money(S.money)}</span>
         <span class="stat-pill">Pokédex ${caughtN}/151</span>
         <span class="badges">${badgeIcons}</span>
+        ${currentCap() < 100 ? `<span class="stat-pill" title="Your Pokémon can't level past this until you earn the next badge.">Level cap ${currentCap()}</span>` : ''}
       </div>
       <div class="top-actions">
+        <button class="btn ${S.fastXp ? 'primary' : 'ghost'} fastxp" data-act="fastxp" title="Doubles all Exp. Points while it's on.">Fast XP: ${S.fastXp ? 'On' : 'Off'}</button>
         <button class="btn heal" data-act="heal">Pokémon Center</button>
         <button class="btn ghost" data-act="save">Save</button>
       </div>
@@ -67,8 +69,10 @@ function hubScreen() {
 
 // ----- Explore
 function exploreTab() {
+  const training = ui.loc === 'training';
   const loc = LOCATIONS.find((l) => l.id === ui.loc) || LOCATIONS[0];
-  const list = LOCATIONS.map((l) => {
+  const list = `<button class="loc ${training ? 'active' : ''}" data-act="loc" data-id="training">
+      <b>Training Grounds</b><small>2× Exp. Points</small></button>` + LOCATIONS.map((l) => {
     const open = locUnlocked(l);
     const req = l.champion ? 'Champion only' : `${l.badges} badge${l.badges === 1 ? '' : 's'}`;
     return `<button class="loc ${l.id === loc.id ? 'active' : ''} ${open ? '' : 'locked'}" data-act="loc" data-id="${l.id}">
@@ -76,7 +80,7 @@ function exploreTab() {
   }).join('');
   return `<div class="explore">
     <aside class="loclist">${list}</aside>
-    <section class="locdetail">${locationDetail(loc)}</section>
+    <section class="locdetail">${training ? trainingDetail() : locationDetail(loc)}</section>
   </div>`;
 }
 
@@ -106,6 +110,20 @@ function locationDetail(loc) {
         <button class="btn ${beat ? 'ghost' : 'primary'}" data-act="trainer" data-key="${t.key}">${beat ? 'Rematch' : 'Battle'}</button></div>`;
     }).join('')}</div>
     ${challengesHtml(loc)}`;
+}
+
+// Training Grounds: a coach you can battle any time, with Pokémon from the areas you've unlocked
+// at your team's average level. Wins give 2× Exp. Points and no prize money.
+const TRAINING_COACH = { cls: 'Cool Trainer', name: 'Coach Rowan' };
+const teamAverage = () => S.party.reduce((s, m) => s + m.level, 0) / S.party.length;
+function trainingDetail() {
+  const size = Math.min(6, 1 + Math.floor((S.badges + 1) / 3));
+  return `<div class="loc-head"><div><h2>Training Grounds</h2>
+      <p class="muted">${TRAINING_COACH.name} trains with Pokémon from every area you've opened, at your team's level. Battle as often as you like: every win is worth double Exp. Points, but there's no prize money.</p></div>
+      <span class="stat-pill">Lv ${Math.round(teamAverage())}</span></div>
+    <div class="trainer-list"><div class="trainer-card">
+      <div><b>${TRAINING_COACH.name}</b><small>${size} Pokémon · Lv ${Math.max(2, Math.round(teamAverage()))}</small></div>
+      <button class="btn primary" data-act="training">Battle</button></div></div>`;
 }
 
 // Special challenges: one-time battles for a Mega Stone or Z-Crystal.
@@ -189,13 +207,15 @@ function bagTab() {
   const keys = Object.keys(S.bag).filter((k) => S.bag[k] > 0);
   if (!keys.length) return '<p class="muted">Your bag is empty. Visit the Poké Mart!</p>';
   const row = (k, action) => `<div class="bag-row"><div><b>${ITEMS[k].name}</b>${ITEMS[k].unique || ITEMS[k].kind === 'key' ? '' : ` <span class="muted">×${S.bag[k]}</span>`}<br><small class="muted">${ITEMS[k].desc}</small></div>${action}</div>`;
-  const items = keys.filter((k) => !['key', 'mega', 'zcrystal', 'berry'].includes(ITEMS[k].kind));
+  const items = keys.filter((k) => !['key', 'mega', 'zcrystal', 'berry', 'hold'].includes(ITEMS[k].kind));
   const held = keys.filter(isHoldable);
   const key = keys.filter((k) => ITEMS[k].kind === 'key');
   const section = (title, list, note, fn) => (list.length ? `<h3>${title}</h3>${note ? `<p class="muted">${note}</p>` : ''}<div class="bag-list">${list.map(fn).join('')}</div>` : '');
   return section('Items', items, '', (k) => row(k, ITEMS[k].kind !== 'ball' ? `<button class="btn small" data-act="useitem" data-item="${k}">Use</button>` : '<small class="muted">Use in battle</small>'))
     + section('Held items', held, 'Give one to a Pokémon to hold. A Pokémon can hold one item. Berries are eaten in battle when needed.', (k) => row(k, `<button class="btn small" data-act="give" data-item="${k}">Give</button>`))
-    + section('Key items', key, 'Only one gimmick can be used per battle.', (k) => row(k, '<small class="muted">Use in battle</small>'));
+    + section('Key items', key, 'Only one gimmick can be used per battle.', (k) => row(k, ITEMS[k].toggle
+      ? `<button class="btn small ${S[ITEMS[k].toggle] ? 'primary' : 'ghost'}" data-act="toggle" data-item="${k}">${S[ITEMS[k].toggle] ? 'On' : 'Off'}</button>`
+      : '<small class="muted">Use in battle</small>'));
 }
 
 // ----- PC
@@ -282,6 +302,24 @@ const ACT = {
   tab(d) { ui.tab = d.tab; render(); },
   loc(d) { ui.loc = d.id; render(); },
   heal() { S.party.forEach(healMon); saveGame(); render(); toast('Your Pokémon are fully healed!'); },
+  fastxp() { S.fastXp = !S.fastXp; saveGame(); render(); toast(S.fastXp ? 'Fast XP is on: all Exp. Points are doubled.' : 'Fast XP is off.'); },
+  toggle(d) {
+    const it = ITEMS[d.item];
+    if (!it.toggle || !ownsItem(d.item)) return;
+    S[it.toggle] = !S[it.toggle];
+    saveGame(); render();
+    toast(`The ${it.name} is ${S[it.toggle] ? 'on' : 'off'}.`);
+  },
+  training() {
+    if (firstAlive() < 0) { toast('Your Pokémon need rest! Visit the Pokémon Center.'); return; }
+    const title = `${TRAINING_COACH.cls} ${TRAINING_COACH.name}`;
+    startBattle({
+      kind: 'trainer', enemy: buildTeam(trainingTeam(S.badges, S.champion, teamAverage())), bg: 'training', xpMult: TRAINING_XP,
+      trainer: { title, sprite: trainerSpriteUrl(TRAINING_COACH.cls), reward: 0, item: trainerHealItem('route', S.badges),
+        intro: `${title} wants to train! Every win here is worth double Exp. Points.` },
+      onEnd() { saveGame(); return false; },
+    });
+  },
   save() { saveGame(); toast('Game saved.'); },
   dexinfo(d) { dexInfo(+d.id); },
 
@@ -311,7 +349,9 @@ const ACT = {
       toast(`A weak wild ${POKEMON[wild.id].name} ran away from your ${monName(lead)}'s ${ABILITIES[leadAb].name}.`);
       return;
     }
-    startBattle({ kind: 'wild', enemy: [wild], bg: loc.id });
+    const lucky = !!wild.lucky;
+    delete wild.lucky;
+    startBattle({ kind: 'wild', enemy: [wild], bg: loc.id, lucky, xpMult: lucky ? SWARM_XP : 1 });
   },
 
   challenge(d) {
@@ -429,6 +469,27 @@ const ACT = {
 
   async useitem(d) {
     const id = d.item, it = ITEMS[id];
+    if (it.kind === 'xpcandy') {
+      const cap = currentCap();
+      const idx = await pickPartyMember(`Use the ${it.name} on…`, (m) => m.level < cap, `Pokémon at the level cap (Lv ${cap}) can't use it. Earn the next badge to raise the cap.`);
+      if (idx === null) return;
+      const mon = S.party[idx], fainted = mon.hp <= 0, before = mon.xp, lv = mon.level;
+      S.bag[id]--;
+      const evs = gainXp(mon, it.xp, cap);
+      if (fainted) mon.hp = 0; // a candy doesn't revive
+      saveGame(); render();
+      const lines = [`${monName(mon)} gained ${mon.xp - before} Exp. Points!`];
+      for (const ev of evs) {
+        if (ev.levelUp) lines.push(`${monName(mon)} grew to level ${ev.levelUp}!`);
+        if (ev.learn) lines.push(`${monName(mon)} learned ${MOVES[ev.learn].name}!`);
+      }
+      if (mon.level >= cap) lines.push(`It has reached the level cap (Lv ${cap}).`);
+      await alertModal(it.name, lines.map((t) => `<p>${t}</p>`).join(''));
+      for (const ev of evs) if (ev.learnPending) await learnMoveFlow(mon, ev.learnPending);
+      if (mon.level > lv) { const to = levelEvolution(mon); if (to) await evolveFlow(mon, to); }
+      saveGame(); render();
+      return;
+    }
     if (it.kind === 'capsule' || it.kind === 'patch') {
       const capsule = it.kind === 'capsule';
       const ok = (m) => (capsule ? SPECIES_ABILITIES[m.id][0].length > 1 && m.ability !== 'H' : !!SPECIES_ABILITIES[m.id][1] && m.ability !== 'H');
@@ -484,8 +545,9 @@ const ACT = {
     if (S.money < it.price * q || (it.unique && ownsItem(d.item))) return;
     S.money -= it.price * q;
     S.bag[d.item] = (S.bag[d.item] || 0) + q;
+    if (it.toggle) S[it.toggle] = true; // a switch item starts on
     saveGame(); render();
-    toast(`Bought ${q} × ${it.name}.`);
+    toast(it.toggle ? `Bought the ${it.name}. It's on; switch it off from the Bag.` : `Bought ${q} × ${it.name}.`);
   },
 };
 

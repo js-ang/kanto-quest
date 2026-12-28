@@ -4,14 +4,14 @@
 const BATTLE_BG = {
   route1: 'grass', viridian: 'forest', mtmoon: 'cave', cerulean: 'grass', rocktunnel: 'cave', vermilion: 'water',
   celadon: 'grass', tower: 'night', safari: 'grass', powerplant: 'night', seafoam: 'water', cinnabar: 'night',
-  victory: 'cave', ceruleancave: 'cave', gym: 'gym', league: 'league',
+  victory: 'cave', ceruleancave: 'cave', gym: 'gym', league: 'league', training: 'grass',
 };
 const $id = (id) => document.getElementById(id);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // opts: { kind: 'wild'|'trainer', enemy: [mons], trainer: {title, sprite, reward, intro}, bg, onEnd(result) => bool (true = it took over) }
 function startBattle(opts) {
-  const b = new Battle({ kind: opts.kind, playerParty: S.party, enemyParty: opts.enemy, trainer: opts.trainer, bag: S.bag, keys: playerKeys() });
+  const b = new Battle({ kind: opts.kind, playerParty: S.party, enemyParty: opts.enemy, trainer: opts.trainer, bag: S.bag, keys: playerKeys(), xp: battleXp(opts) });
   b.keepForms = true; // reverted in finishBattle, after the last messages
   const startLevels = new Map(S.party.map((m) => [m.uid, m.level]));
   ui.screen = 'battle';
@@ -23,7 +23,7 @@ function startBattle(opts) {
   if (opts.kind === 'wild') {
     const p = POKEMON[opts.enemy[0].id];
     intro.push({ t: 'reveal' });
-    intro.push({ t: 'msg', text: p.legendary ? `The legendary ${p.name} appeared!` : `A wild ${p.name} appeared!` });
+    intro.push({ t: 'msg', text: p.legendary ? `The legendary ${p.name} appeared!` : opts.lucky ? `A lucky wild ${p.name} appeared! It's worth triple Exp. Points.` : `A wild ${p.name} appeared!` });
   } else {
     intro.push({ t: 'msg', text: opts.trainer.intro || `${opts.trainer.title} would like to battle!` });
     intro.push({ t: 'trainerOut' });
@@ -745,7 +745,7 @@ async function finishBattle() {
   } else if (result === 'win' && opts.trainer) {
     S.money += opts.trainer.reward;
     lines.push(`You defeated ${opts.trainer.title}!`);
-    lines.push(`You got ${money(opts.trainer.reward)} for winning!`);
+    if (opts.trainer.reward > 0) lines.push(`You got ${money(opts.trainer.reward)} for winning!`);
   } else if (result === 'lose') {
     const lost = Math.floor(S.money / 2);
     S.money -= lost;

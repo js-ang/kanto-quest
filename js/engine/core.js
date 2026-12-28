@@ -82,11 +82,13 @@ function xpYield(defeated, trainer) {
 
 // Adds XP. Returns a list of events: {levelUp: n} and {learn: moveId}. Moves are learned automatically
 // when there's room; otherwise they're returned as {learnPending: moveId} for the UI to ask about.
-function gainXp(mon, amount) {
+// cap: the level cap. XP past it is lost.
+function gainXp(mon, amount, cap = 100) {
   const events = [];
-  if (mon.level >= 100) return events;
-  mon.xp += amount;
-  while (mon.level < 100 && mon.xp >= xpForLevel(mon.level + 1)) {
+  cap = Math.min(100, cap);
+  if (mon.level >= cap) return events;
+  mon.xp = Math.min(mon.xp + amount, xpForLevel(cap));
+  while (mon.level < cap && mon.xp >= xpForLevel(mon.level + 1)) {
     const oldMax = mon.stats.hp;
     mon.level++;
     mon.stats = calcStats(mon);
@@ -180,6 +182,12 @@ function rollEncounter(loc, caught, leadAbility = null) {
       return createPokemon(leg.id, leg.level, { strong: true });
     }
   }
+  // Lucky swarm: a Chansey worth triple XP (the caller reads and removes .lucky).
+  if (RNG.chance(SWARM_PCT)) {
+    const mon = createPokemon(SWARM_ID, Math.min(100, fitLevel(POKEMON[SWARM_ID], RNG.int(loc.levels[0], loc.levels[1]))));
+    mon.lucky = true;
+    return mon;
+  }
   let pool = locationPool(loc);
   const magnet = MAGNET_TYPE[leadAbility];
   if (magnet && RNG.chance(50)) {
@@ -207,6 +215,21 @@ function locationTrainers(loc) {
       return { key: loc.id + '-' + i, cls, name: TRAINER_NAMES[(RNG.int(0, TRAINER_NAMES.length - 1) + i * 7) % TRAINER_NAMES.length], team };
     });
   });
+}
+
+// Training Grounds: Pokémon from every area you've unlocked, at your team's average level.
+// Team size follows the route trainers (1 + floor((badges + 1) / 3)).
+function trainingTeam(badges, champion, level) {
+  const byId = new Map();
+  for (const l of LOCATIONS) if (badges >= l.badges && (!l.champion || champion)) for (const p of locationPool(l)) byId.set(p.id, p);
+  const all = [...byId.values()];
+  const lv = Math.max(2, Math.min(100, Math.round(level)));
+  const fits = all.filter((p) => fitLevel(p, lv) === lv); // species that can be at this level
+  const pool = fits.length ? fits : all;
+  const size = Math.min(6, 1 + Math.floor((badges + 1) / 3));
+  const team = [];
+  for (let k = 0; k < size; k++) { const p = RNG.weighted(pool, encounterWeight); team.push([p.id, Math.min(100, fitLevel(p, lv))]); }
+  return team;
 }
 
 // boss: gym leaders, the Elite Four and the Champion use the abilities in BOSS_ABILITY.

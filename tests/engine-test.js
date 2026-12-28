@@ -422,6 +422,40 @@ const result = run(`(() => {
     if (a.type === 'switch') out.problems.push('AI reacted to a move it has not seen: ' + JSON.stringify(a));
   }
   out.ai = ai;
+  // 9. XP rules: multiplier, Exp. Share, Lucky Egg, level cap, candies, swarms and the Training Grounds.
+  {
+    const xpRun = (xp, egg = false) => {
+      const lead = createPokemon(4, 20), bench = createPokemon(7, 20);
+      if (egg) lead.item = 'luckyegg';
+      const foe = createPokemon(19, 20); foe.hp = 1;
+      const b = new Battle({ kind: 'wild', playerParty: [lead, bench], enemyParty: [foe], bag: {}, xp });
+      const x0 = lead.xp, y0 = bench.xp;
+      b.active('e').hp = 0; b.checkFaints();
+      return [lead.xp - x0, bench.xp - y0];
+    };
+    const base = xpRun({}), fast = xpRun({ mult: 2 }), shared = xpRun({ share: true }), egg = xpRun({}, true);
+    out.xpRules = { base, fast, shared, egg };
+    if (fast[0] !== Math.floor(base[0] * 2) && fast[0] !== Math.floor(xpYield(createPokemon(19, 20), false) * 2)) out.problems.push('Fast XP did not double XP: ' + fast + ' vs ' + base);
+    if (base[1] !== Math.floor(base[0] / 2)) out.problems.push('benched Pokémon should get half XP: ' + base);
+    if (shared[1] !== shared[0]) out.problems.push('Exp. Share should give benched Pokémon full XP: ' + shared);
+    if (egg[0] !== Math.floor(base[0] * 1.5)) out.problems.push('Lucky Egg should give 1.5x XP: ' + egg + ' vs ' + base);
+    // Level cap: XP stops at the cap and the extra is lost.
+    const m = createPokemon(4, 12);
+    gainXp(m, 100000, 13);
+    if (m.level !== 13 || m.xp !== xpForLevel(13)) out.problems.push('level cap did not stop at 13: Lv ' + m.level + ', ' + m.xp + ' XP');
+    if (gainXp(m, 5000, 13).length || m.xp !== xpForLevel(13)) out.problems.push('a Pokémon at the cap still gained XP');
+    out.caps = [0, 1, 7, 8].map(bd => levelCap(bd, false, 1)).concat(levelCap(8, true, 1));
+    if (out.caps.join() !== '15,22,52,65,100') out.problems.push('unexpected level caps: ' + out.caps);
+    // Swarms: about 3% lucky Chansey.
+    let lucky = 0;
+    for (let i = 0; i < 4000; i++) { const w = rollEncounter(LOCATIONS[0], new Set()); if (w.lucky) { lucky++; if (w.id !== 113) out.problems.push('lucky swarm was not Chansey'); } }
+    out.swarmPct = (lucky / 40).toFixed(1) + '%';
+    if (lucky < 70 || lucky > 180) out.problems.push('swarm rate off: ' + out.swarmPct);
+    // Training Grounds team: size by badges, at the given level.
+    const tt = trainingTeam(3, false, 27.4);
+    out.trainingTeam = JSON.stringify(tt);
+    if (tt.length !== 2 || tt.some(([id, lv]) => lv < 27 || !POKEMON[id])) out.problems.push('bad Training Grounds team: ' + out.trainingTeam);
+  }
   out.trainers = locationTrainers(LOCATIONS[0]).map(t => t.cls + ' ' + t.name + ' ' + JSON.stringify(t.team));
   return out;
 })()`);

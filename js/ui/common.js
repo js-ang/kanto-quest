@@ -41,6 +41,11 @@ function markSeen(id) { S.dex.seen[id] = 1; }
 function markCaught(id) { S.dex.seen[id] = 1; S.dex.caught[id] = 1; }
 function caughtSet() { return new Set(Object.keys(S.dex.caught).map(Number)); }
 function locUnlocked(loc) { return S.badges >= loc.badges && (!loc.champion || S.champion); }
+function currentCap() { return levelCap(S.badges, S.champion, S.starter); }
+// XP rules for a battle: Fast XP and the battle's own bonus multiply; the Exp. Share only counts while it's on.
+function battleXp(opts) {
+  return { mult: (S.fastXp ? FAST_XP : 1) * (opts.xpMult || 1), share: !!S.expShare && ownsItem('expshare'), cap: currentCap() };
+}
 
 // ---------- Held items and gimmicks ----------
 // Gimmicks the player has unlocked, from the key items in the bag.
@@ -52,7 +57,7 @@ function playerKeys() {
 // Owned = in the bag or held by any Pokémon.
 function ownsItem(id) { return (S.bag[id] || 0) > 0 || [...S.party, ...S.pc].some((m) => m.item === id); }
 function giveItem(id) { if (!ownsItem(id) || !ITEMS[id].unique) S.bag[id] = (S.bag[id] || 0) + 1; }
-const isHoldable = (id) => ['mega', 'zcrystal', 'berry'].includes(ITEMS[id].kind);
+const isHoldable = (id) => ['mega', 'zcrystal', 'berry', 'hold'].includes(ITEMS[id].kind);
 const genderSign = (m) => (m.gender ? `<span class="gender g-${m.gender}">${GENDER_SIGN[m.gender]}</span>` : '');
 function abilityLine(m) {
   const a = abilityOf(m);

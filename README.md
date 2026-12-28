@@ -16,6 +16,7 @@ Or open `index.html` in a browser. You need an internet connection, because spri
 - Catching with Poké, Great, Ultra and Master Balls. Strong Pokémon have lower catch rates.
 - Route trainers, 8 gym leaders, the Elite Four, and the Champion. Trainers read the battle: they switch to a better matchup, heal with the one item they carry, finish you off with priority moves, and only react to moves you have shown them
 - XP and leveling, move learning, a move reminder, Pokédex, PC storage and a Poké Mart
+- A level cap 2 levels above each gym leader's ace, plus optional ways to level faster: a Fast XP switch, the Exp. Share, Lucky Eggs, XP Candies, the Training Grounds and rare lucky Chansey
 - Battle gimmicks, one per battle: Mega Evolution, Z-Moves, Dynamax and Terastallization. Gym leaders hand out the key items (Misty, Erika, Sabrina, Giovanni), Mega Stones and Z-Crystals come from gyms, the Elite Four, the Poké Mart and special challenge trainers in each area, and bosses use gimmicks against you once you've unlocked them
 - Abilities: all 119 abilities of the Kanto Pokémon and their Mega forms, from the latest games, with hidden abilities in 1 of 50 wild Pokémon. Some abilities also work outside battle (Pickup, Static, Intimidate and more). The Ability Capsule and Ability Patch change them
 - Genders, 32 held berries, confusion, infatuation, multi-hit moves and Disable

@@ -38,8 +38,12 @@ function trainerHealItem(rank, badges) {
 }
 
 class Battle {
-  constructor({ kind, playerParty, enemyParty, trainer, bag, keys }) {
+  // xp: { mult, share, cap }: an XP multiplier (Fast XP, Training Grounds, lucky Chansey), the Exp. Share
+  // (benched Pokémon get full XP) and the level cap.
+  constructor({ kind, playerParty, enemyParty, trainer, bag, keys, xp }) {
     this.kind = kind; // 'wild' | 'trainer'
+    this.xp = { mult: 1, share: false, cap: 100, ...xp };
+    this.capNoted = new Set(); // Pokémon already told they're at the level cap
     this.trainer = trainer || null;
     this.bag = bag;
     this.keys = keys || {};
@@ -619,15 +623,25 @@ class Battle {
   revertAll() { for (const m of [...this.sides.p.party, ...this.sides.e.party]) Battle.revert(m); }
 
   awardXp(defeated) {
-    const total = xpYield(defeated, this.kind === 'trainer');
+    const { mult, share, cap } = this.xp;
+    const total = Math.max(1, Math.floor(xpYield(defeated, this.kind === 'trainer') * mult));
     const party = this.sides.p.party;
     const lead = this.active('p');
     for (const mon of party) {
       if (mon.hp <= 0 || mon.level >= 100) continue;
       const fought = mon === lead || this.participants.has(mon.uid);
-      const amount = fought ? total : Math.floor(total / 2);
-      const evs = gainXp(mon, amount);
-      if (fought) this.msg(`${monName(mon)} gained ${amount} Exp. Points!`);
+      if (mon.level >= cap) {
+        if (fought && !this.capNoted.has(mon.uid)) {
+          this.capNoted.add(mon.uid);
+          this.msg(`${monName(mon)} is at the level cap (Lv ${cap}). Earn the next badge to raise it.`);
+        }
+        continue;
+      }
+      let amount = fought || share ? total : Math.floor(total / 2);
+      if (mon.item && ITEMS[mon.item].xpBoost) amount = Math.floor(amount * ITEMS[mon.item].xpBoost);
+      const before = mon.xp;
+      const evs = gainXp(mon, amount, cap);
+      if (fought) this.msg(`${monName(mon)} gained ${mon.xp - before} Exp. Points!`);
       for (const ev of evs) {
         if (ev.levelUp) this.msg(`${monName(mon)} grew to level ${ev.levelUp}!`);
         if (ev.learn) this.msg(`${monName(mon)} learned ${MOVES[ev.learn].name}!`);

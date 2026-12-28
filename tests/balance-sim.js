@@ -1,6 +1,8 @@
 // Simulates full playthroughs to measure pacing. Run: node tests/balance-sim.js [runs]
 // The simulated player grinds in the newest unlocked location, catches strong Pokémon it meets,
 // beats the location's trainers, and challenges the next gym whenever its team looks ready.
+// It plays without the optional boosts (Fast XP, Exp. Share, Lucky Egg, candies, Training Grounds), but with
+// the level cap and the lucky Chansey swarms, which are part of normal play.
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -33,10 +35,11 @@ const out = vm.runInContext(`(() => {
   }
   // Gimmicks unlock with badges (Mega at 2, Z at 4, Dynamax at 6, Tera at 8), like the real game.
   const keysFor = (badges) => ({ mega: badges >= 2, z: badges >= 4, dmax: badges >= 6, tera: badges >= 8 });
-  function fight(party, enemy, kind, st, gimmick = null, item = null) {
+  function fight(party, enemy, kind, st, gimmick = null, item = null, xpMult = 1) {
     if (!party.some(m => m.hp > 0)) return 'lose';
     if (gimmick && gimmick.item) enemy[gimmick.slot].item = gimmick.item;
-    const b = new Battle({ kind, playerParty: party, enemyParty: enemy, trainer: { title: 'T', gimmick, item }, bag: st.bag, keys: keysFor(st.badges) });
+    const xp = { mult: xpMult, cap: levelCap(st.badges, false, st.starter) };
+    const b = new Battle({ kind, playerParty: party, enemyParty: enemy, trainer: { title: 'T', gimmick, item }, bag: st.bag, keys: keysFor(st.badges), xp });
     b.start();
     let n = 0;
     while (b.state !== 'over' && n++ < 300) {
@@ -71,7 +74,7 @@ const out = vm.runInContext(`(() => {
   const teamPower = (party) => party.reduce((s, m) => s + m.level, 0) / party.length;
 
   function playthrough(starter) {
-    const st = { party: [createPokemon(starter, 5, { strong: true })], money: 3000, badges: 0,
+    const st = { starter, party: [createPokemon(starter, 5, { strong: true })], money: 3000, badges: 0,
       bag: { pokeball: 5, potion: 3 }, wild: 0, log: [], beaten: {} };
     const shop = () => {
       const ball = st.badges >= 4 ? 'ultraball' : st.badges >= 2 ? 'greatball' : 'pokeball';
@@ -122,6 +125,7 @@ const out = vm.runInContext(`(() => {
         // Wild battle
         st.party.forEach(healMon);
         const wild = rollEncounter(loc, new Set());
+        const lucky = !!wild.lucky; delete wild.lucky;
         st.wild++; wildAtStage++;
         const weakest = st.party.reduce((a, m) => (POKEMON[m.id].bst < POKEMON[a.id].bst ? m : a), st.party[0]);
         if ((st.party.length < 6 || POKEMON[wild.id].bst > POKEMON[weakest.id].bst + 60) && tryCatchWild(st, wild)) {
@@ -129,7 +133,7 @@ const out = vm.runInContext(`(() => {
           if (st.party.length < 6) st.party.push(wild); else st.party[st.party.indexOf(weakest)] = wild;
           continue;
         }
-        fight(st.party, [wild], 'wild', st);
+        fight(st.party, [wild], 'wild', st, null, null, lucky ? SWARM_XP : 1);
       }
     }
     return st;

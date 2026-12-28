@@ -70,6 +70,18 @@ function championTeam(starterId) {
   const support = { 1: 130, 4: 103, 7: 59 }[starterId] || 130;
   return [[18, 59], [65, 57], [112, 59], [support, 59], [143, 60], [counter, 63]];
 }
+// Level cap: no Pokémon can level more than 2 past the next gym leader's ace. With 8 badges it's the Champion's ace + 2;
+// after becoming Champion there's no cap.
+const CAP_ROOM = 2; // levels allowed past the ace
+function levelCap(badges, champion, starterId) {
+  if (champion) return 100;
+  const team = badges < GYMS.length ? GYMS[badges].team : championTeam(starterId);
+  return Math.min(100, Math.max(...team.map((x) => x[1])) + CAP_ROOM);
+}
+// Fast XP doubles all XP; the Training Grounds give 2× and a lucky Chansey 3×. Boosts multiply.
+const FAST_XP = 2, TRAINING_XP = 2, SWARM_XP = 3;
+const SWARM_PCT = 3, SWARM_ID = 113; // a 3% chance of a lucky wild Chansey in every area
+
 // The Champion Terastallizes the starter at the end of the team.
 const CHAMPION_GIMMICK = { type: 'tera', slot: 5 };
 
@@ -94,6 +106,12 @@ const ITEMS = {
   dynamaxband:  { name: 'Dynamax Band', kind: 'key', gimmick: 'dmax', desc: 'Lets a Pokémon Dynamax for three turns.' },
   teraorb:      { name: 'Tera Orb', kind: 'key', gimmick: 'tera', desc: 'Lets a Pokémon Terastallize into its Tera type.' },
   terashard:    { name: 'Tera Shard', price: 5000, kind: 'terashard', badges: 8, desc: "Changes a Pokémon's Tera type to the type you choose." },
+  // Optional XP boosts.
+  expshare:     { name: 'Exp. Share', price: 3000, kind: 'key', toggle: 'expShare', unique: true, desc: 'While it is on, Pokémon that sit out a battle get full Exp. Points instead of half.' },
+  luckyegg:     { name: 'Lucky Egg', price: 20000, badges: 2, kind: 'hold', xpBoost: 1.5, desc: 'Held by a Pokémon, it gives that Pokémon 1.5× Exp. Points.' },
+  xpcandys:     { name: 'Small XP Candy', price: 500, kind: 'xpcandy', xp: 800, desc: 'Gives a Pokémon 800 Exp. Points.' },
+  xpcandym:     { name: 'Medium XP Candy', price: 1500, badges: 3, kind: 'xpcandy', xp: 3000, desc: 'Gives a Pokémon 3,000 Exp. Points.' },
+  xpcandyl:     { name: 'Large XP Candy', price: 4000, badges: 6, kind: 'xpcandy', xp: 10000, desc: 'Gives a Pokémon 10,000 Exp. Points.' },
 };
 // Mega Stones and Z-Crystals are held items: give one to a Pokémon from the Bag.
 for (const [id, m] of Object.entries(MEGA_FORMS)) {
@@ -148,6 +166,7 @@ ITEMS.abilitycapsule = { name: 'Ability Capsule', price: 20000, badges: 5, kind:
 ITEMS.abilitypatch = { name: 'Ability Patch', price: 50000, badges: 8, kind: 'patch', desc: 'Gives a Pokémon its hidden ability.' };
 
 const SHOP_ORDER = ['pokeball', 'greatball', 'ultraball', 'potion', 'superpotion', 'hyperpotion', 'fullheal', 'revive',
+  'expshare', 'luckyegg', 'xpcandys', 'xpcandym', 'xpcandyl',
   'firestone', 'waterstone', 'thunderstone', 'leafstone', 'moonstone', 'normaliumz', 'terashard',
   'venusaurite', 'charizarditex', 'charizarditey', 'blastoisinite', 'abilitycapsule', 'abilitypatch',
   ...BERRY_LIST.map((b) => b[0])];
