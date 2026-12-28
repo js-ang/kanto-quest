@@ -4,7 +4,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ctx = vm.createContext({ console, Math, Date, JSON, Set, Map });
-for (const f of ['i18n/lang.js', 'i18n/zh-text.js', 'i18n/zh-names.js', 'data/types.js', 'data/pokemon.js', 'data/moves.js', 'data/learnsets.js', 'data/gimmicks.js', 'data/abilities.js', 'data/world.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'i18n/zh-data.js']) {
+for (const f of ['i18n/lang.js', 'i18n/zh-text.js', 'i18n/zh-names.js', 'i18n/zh-moves.js', 'data/types.js', 'data/pokemon.js', 'data/moves.js', 'data/move-desc.js', 'data/learnsets.js', 'data/gimmicks.js', 'data/abilities.js', 'data/world.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'i18n/zh-data.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
 }
 const run = (code) => vm.runInContext(code, ctx);
@@ -622,10 +622,39 @@ const result = run(`(() => {
 
 for (const p of result.problems.slice(0, 30)) check(false, p);
 
-// 13. Chinese: every text in the code and every name in the data has a translation, and battles show no English.
+// 13. Events carry the HP and max HP of their moment, so the HP box is right when Dynamax starts or ends mid-turn.
+{
+  const r = run(`(() => {
+    const bad = new Set(); let on = 0, off = 0, faint = 0;
+    for (let n = 0; n < 600; n++) {
+      const side = () => [0, 1].map(() => createPokemon(RNG.int(1, 151), 45));
+      const b = new Battle({ kind: 'trainer', playerParty: side(), enemyParty: side(), bag: {}, trainer: { title: 'x', gimmick: { type: 'dmax', slot: 0 } }, keys: { dmax: true }, xp: { cap: 1 } });
+      const max = {};
+      const read = (evs) => {
+        for (const e of evs) {
+          if (e.t === 'send') max[e.side] = e.max;
+          if (e.t === 'dmax') { if (e.max !== max[e.side] * (e.on ? 2 : 0.5)) bad.add('dmax max ' + e.on); max[e.side] = e.max; e.on ? on++ : off++; if (!e.on && e.hp <= 0) faint++; }
+          if (e.t === 'hp' && (e.max !== max[e.side] || e.hp > e.max)) bad.add('hp event over its max');
+          if (e.t === 'refresh') for (const s of ['p', 'e']) if (max[s] && e.max[s] !== max[s]) bad.add('refresh max');
+        } };
+      max.p = b.active('p').stats.hp; max.e = b.active('e').stats.hp;
+      read(b.start());
+      for (let t = 0; t < 20 && b.state !== 'over'; t++) {
+        if (b.state === 'forceSwitch' || b.state === 'pivot') { read(b.turn({ type: 'switch', idx: b.benched('p')[0] })); continue; }
+        const can = b.usableMoves('p');
+        read(b.turn(b.forcedAction('p') || { type: 'move', idx: can.length ? RNG.pick(can) : -1, gimmick: b.gimmicksFor('p').includes('dmax') ? 'dmax' : null }));
+      }
+    }
+    return { bad: [...bad], on, off, faint };
+  })()`);
+  for (const p of r.bad) check(false, 'Dynamax HP: ' + p);
+  check(r.on > 100 && r.off > 100 && r.faint > 10, 'Dynamax HP test saw too few cases');
+}
+
+// 14. Chinese: every text in the code and every name in the data has a translation, and battles show no English.
 {
   const { textKeys } = require('./text-keys');
-  const keys = textKeys(['engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'ui/common.js', 'ui/screens.js', 'ui/battle-ui.js']);
+  const keys = textKeys(['data/move-desc.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'ui/common.js', 'ui/screens.js', 'ui/battle-ui.js']);
   check(keys.length > 500, 'text-keys.js found only ' + keys.length + ' texts');
   const zhText = run('ZH_TEXT');
   for (const { key, file } of keys) check(key in zhText, `no Chinese text in zh-text.js for "${key}" (${file})`);
@@ -637,9 +666,30 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
     const problems = [], shown = new Set();
     const latin = (s) => /[A-Za-z]{2}/.test(String(s).replace(/HP|PP|Lv/g, ''));
     const en = MOVES.tackle.name, save = JSON.stringify(createPokemon(25, 20));
+    // Every move, and the Max Moves and Z-Moves made from them, has a description.
+    const probe = new Battle({ kind: 'wild', playerParty: [createPokemon(25, 50)], enemyParty: [createPokemon(1, 50)], bag: {}, keys: {} });
+    const powered = [];
+    for (const m of Object.values(MOVES)) {
+      if (!MOVE_DESC[m.id]) problems.push('no description for ' + m.id);
+      powered.push(probe.maxMove(m));
+      for (const [k, it] of Object.entries(ITEMS)) {
+        if (it.kind !== 'zcrystal') continue;
+        const mon = probe.active('p');
+        mon.item = k; mon.id = it.zexclusive ? Z_EXCLUSIVE[k].species : 25;
+        const z = probe.zMove('p', m);
+        if (z) powered.push(z);
+      }
+    }
+    for (const m of [...Object.values(MOVES), ...powered]) {
+      const text = moveDesc(m);
+      if (!/^[A-Z].*\.$/.test(text) || /undefined|  /.test(text)) problems.push('bad description for ' + m.id + ': ' + text);
+    }
+    for (const id of Object.keys(MOVE_DESC)) if (!MOVES[id]) problems.push('description for unknown move ' + id);
     LANG = 'zh';
     const need = (what, s) => { if (!s || latin(s)) problems.push('not in Chinese: ' + what + ' = ' + s); };
     POKEMON.slice(1).forEach((p) => need('Pokémon ' + p.id, p.name));
+    for (const m of [...Object.values(MOVES), ...powered]) need('description of ' + m.id, moveDesc(m));
+    for (const id of Object.keys(ITEMS)) need('text of ' + id, itemDesc(id));
     for (const [table, list] of Object.entries({ MOVES, ABILITIES, ITEMS, MEGA_FORMS, MAX_MOVES, WEATHER, TERRAIN, LOCATIONS, TRAINER_HEALS })) {
       for (const [id, x] of Object.entries(list)) for (const k of ['name', 'desc', 'start', 'end', 'tick']) if (x[k] !== undefined && typeof x[k] === 'string') need(table + '.' + id + '.' + k, x[k]);
     }

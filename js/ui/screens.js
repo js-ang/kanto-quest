@@ -44,10 +44,23 @@ function starterScreen() {
 }
 
 // ---------- Hub ----------
-const TABS = [['explore', 'Explore'], ['gyms', 'Gyms'], ['party', 'Party'], ['bag', 'Bag'], ['pc', 'PC'], ['dex', 'Pokédex'], ['mart', 'Poké Mart']];
+// The icons only show on phones, where the tabs are a bar at the bottom of the screen.
+const TABS = [['explore', 'Explore', '🌿'], ['gyms', 'Gyms', '🏅'], ['party', 'Party', '🐾'], ['bag', 'Bag', '🎒'], ['pc', 'PC', '💻'], ['dex', 'Pokédex', '📖'], ['mart', 'Poké Mart', '🛒']];
+
+// Phones, upright or sideways (the same limits as in style.css). Their long pages fold: tap a heading to open it.
+const PHONE = matchMedia('(max-width: 720px), (max-height: 500px) and (orientation: landscape)');
+PHONE.addEventListener('change', () => { if (ui.screen === 'hub') render(); });
+
+// A part of a page. On phones it's folded until you tap its title; ui.folds remembers which are open.
+// `wide` is the heading on bigger screens, where the part is always open.
+function foldPart(key, title, body, wide = `<h3>${title}</h3>`) {
+  if (!PHONE.matches) return wide + body;
+  return `<section class="fold ${ui.folds[key] ? 'open' : ''}"><h3>${foldButton(key, title)}</h3><div class="fold-body">${body}</div></section>`;
+}
+const foldButton = (key, label, cls = '') => `<button class="fold-btn ${cls}" data-act="fold" data-key="${key}" aria-expanded="${!!ui.folds[key]}"><span>${label}</span></button>`;
 
 function hubScreen() {
-  const badgeIcons = GYMS.map((g, i) => `<span class="badge ${i < S.badges ? 'earned' : ''}" style="--c:${TYPE_COLORS[g.type]}" title="${g.badge}${i < S.badges ? '' : T(' (not earned)')}"></span>`).join('');
+  const badgeIcons = GYMS.map((g, i) => badgeImg(i, i < S.badges)).join('');
   const caughtN = Object.keys(S.dex.caught).length;
   const body = { explore: exploreTab, gyms: gymsTab, party: partyTab, bag: bagTab, pc: pcTab, dex: dexTab, mart: martTab }[ui.tab]();
   return `<div class="hub">
@@ -66,10 +79,10 @@ function hubScreen() {
         ${langButton()}
       </div>
     </header>
-    <nav class="tabs">${TABS.map(([k, label]) => `<button class="tab ${ui.tab === k ? 'active' : ''}" data-act="tab" data-tab="${k}">${T(label)}${k === 'party' ? ` <small>${S.party.length}/6</small>` : ''}</button>`).join('')}</nav>
+    <nav class="tabs">${TABS.map(([k, label, icon]) => `<button class="tab ${ui.tab === k ? 'active' : ''}" data-act="tab" data-tab="${k}"><i class="tab-icon" aria-hidden="true">${icon}</i>${T(label)}${k === 'party' ? ` <small>${S.party.length}/6</small>` : ''}</button>`).join('')}</nav>
     <main class="tab-body">${body}</main>
     <div class="party-strip">${S.party.map((m) => `<div class="strip-mon ${m.hp <= 0 ? 'fainted' : ''}" title="${T`${esc(monName(m))} Lv${m.level}`}">
-      ${spriteImg(m.id, { cls: 'mini' })}<div class="strip-info"><small>Lv${m.level}</small>${hpBar(m.hp, m.stats.hp)}</div></div>`).join('')}</div>
+      ${partySprite(m, 'mini')}<div class="strip-info"><small>Lv${m.level}</small>${hpBar(m.hp, m.stats.hp)}</div></div>`).join('')}</div>
   </div>`;
 }
 
@@ -164,7 +177,7 @@ function gymsTab() {
     const earned = i < S.badges, open = i === S.badges;
     const maxLv = Math.max(...g.team.map((x) => x[1]));
     return `<div class="gym-card ${earned ? 'earned' : ''} ${open ? 'open' : ''}" style="--c:${TYPE_COLORS[g.type]}">
-      <div class="gym-badge"></div>
+      ${badgeImg(i, earned, 'med')}
       <div class="gym-info"><small>${T`${g.city} Gym`}</small><h3>${personName(g.leader)}</h3><div>${typeBadge(g.type)} <small>${T`${g.team.length} Pokémon · up to Lv${maxLv}`}</small></div></div>
       ${earned ? `<span class="earned-tag">${g.badge} ✓</span>`
         : open ? `<button class="btn primary" data-act="gym" data-idx="${i}">${T('Challenge')}</button>`
@@ -181,23 +194,24 @@ function gymsTab() {
 
 // ----- Party
 function partyTab() {
-  return `<p class="muted">${T`The first healthy Pokémon leads in battle. Use "Moves" to relearn moves from a Pokémon's level-up list.`}</p>
+  return `<p class="muted">${T`The first healthy Pokémon leads in battle. Tap a move to read what it does. Use "Moves" to relearn moves from a Pokémon's level-up list.`}</p>
   <div class="party-grid">${S.party.map((m, i) => monCard(m, i)).join('')}</div>`;
 }
 
 function monCard(m, i) {
   const p = POKEMON[m.id];
   const next = m.level >= 100 ? '—' : T`${xpForLevel(m.level + 1) - m.xp} to next level`;
-  return `<div class="moncard ${m.hp <= 0 ? 'fainted' : ''}">
-    <div class="mc-head">${spriteImg(m.id, { cls: 'med' })}
+  const key = 'party-' + m.uid;
+  return `<div class="moncard ${m.hp <= 0 ? 'fainted' : ''} ${PHONE.matches ? 'fold' : ''} ${ui.folds[key] ? 'open' : ''}">
+    <div class="mc-head">${PHONE.matches ? foldButton(key, p.name, 'cover') : ''}${partySprite(m, 'med')}
       <div class="mc-id"><h3>${p.name} ${genderSign(m)} <span class="lv">Lv${m.level}</span></h3>
-        <div>${typeBadges(p.types)} ${statusChip(m.status)}${m.hp <= 0 ? T('<span class="status st-fnt">FNT</span>') : ''}</div>
+        <div>${typeBadges(p.types)} ${koLabel(m) || statusChip(m.status)}</div>
         <div class="hprow">${hpBar(m.hp, m.stats.hp)}<small>${m.hp}/${m.stats.hp}</small></div>
         <div class="bar xp"><div class="fill" style="width:${(xpFrac(m) * 100).toFixed(1)}%"></div></div><small class="muted">${next}</small>
       </div></div>
     ${abilityLine(m)}
     <div class="mc-stats">${STAT_KEYS.slice(1).map((k) => `<span><small>${STAT_NAMES[k]}</small><b>${m.stats[k]}</b></span>`).join('')}</div>
-    <div class="movegrid">${m.moves.map(moveChip).join('')}</div>
+    <div class="movegrid">${m.moves.map((slot) => moveChip(slot, 'tap')).join('')}</div>
     <div class="mc-extra"><span>${T`Holds: ${m.item ? `<b>${ITEMS[m.item].name}</b> <button class="btn small ghost" data-act="take" data-idx="${i}">${T('Take')}</button>` : T('<span class="muted">nothing</span>')}`}</span>
       ${S.bag.teraorb ? `<span>${T`Tera type: ${teraBadge(teraTypeOf(m))}`}</span>` : ''}</div>
     <div class="mc-actions">
@@ -212,27 +226,36 @@ function monCard(m, i) {
 function bagTab() {
   const keys = Object.keys(S.bag).filter((k) => S.bag[k] > 0);
   if (!keys.length) return T('<p class="muted">Your bag is empty. Visit the Poké Mart!</p>');
-  const row = (k, action) => `<div class="bag-row"><div><b>${ITEMS[k].name}</b>${ITEMS[k].unique || ITEMS[k].kind === 'key' ? '' : ` <span class="muted">×${S.bag[k]}</span>`}<br><small class="muted">${ITEMS[k].desc}</small></div>${action}</div>`;
+  const row = (k, action) => `<div class="bag-row"><div><b>${ITEMS[k].name}</b>${ITEMS[k].unique || ITEMS[k].kind === 'key' ? '' : ` <span class="muted">×${S.bag[k]}</span>`}<br><small class="muted">${itemDesc(k)}</small></div>${action}</div>`;
   const items = keys.filter((k) => !['key', 'mega', 'zcrystal', 'berry', 'hold', 'tm'].includes(ITEMS[k].kind));
   const tms = keys.filter((k) => ITEMS[k].kind === 'tm').sort();
   const held = keys.filter(isHoldable);
   const key = keys.filter((k) => ITEMS[k].kind === 'key');
-  const section = (title, list, note, fn) => (list.length ? `<h3>${title}</h3>${note ? `<p class="muted">${note}</p>` : ''}<div class="bag-list">${list.map(fn).join('')}</div>` : '');
-  return section(T('Items'), items, '', (k) => row(k, ITEMS[k].kind !== 'ball' ? `<button class="btn small" data-act="useitem" data-item="${k}">${T('Use')}</button>` : T('<small class="muted">Use in battle</small>')))
-    + section(T('Held items'), held, T('Give one to a Pokémon to hold. A Pokémon can hold one item. Berries are eaten in battle when needed.'), (k) => row(k, `<button class="btn small" data-act="give" data-item="${k}">${T('Give')}</button>`))
-    + section(T('TMs'), tms, T('Teach a move to a Pokémon that can learn it. TMs are never used up.'), (k) => row(k, `<button class="btn small" data-act="teach" data-item="${k}">${T('Teach')}</button>`))
-    + section(T('Key items'), key, T('Only one gimmick can be used per battle.'), (k) => row(k, ITEMS[k].toggle
+  const section = (key, title, list, note, fn) => (list.length ? foldPart('bag-' + key, title, `${note ? `<p class="muted">${note}</p>` : ''}<div class="bag-list">${list.map(fn).join('')}</div>`) : '');
+  return section('items', T('Items'), items, '', (k) => row(k, ITEMS[k].kind !== 'ball' ? `<button class="btn small" data-act="useitem" data-item="${k}">${T('Use')}</button>` : T('<small class="muted">Use in battle</small>')))
+    + section('held', T('Held items'), held, T('Give one to a Pokémon to hold. A Pokémon can hold one item. Berries are eaten in battle when needed.'), (k) => row(k, `<button class="btn small" data-act="give" data-item="${k}">${T('Give')}</button>`))
+    + section('tms', T('TMs'), tms, T('Teach a move to a Pokémon that can learn it. TMs are never used up.'), (k) => row(k, `<button class="btn small" data-act="teach" data-item="${k}">${T('Teach')}</button>`))
+    + section('key', T('Key items'), key, T('Only one gimmick can be used per battle.'), (k) => row(k, ITEMS[k].toggle
       ? `<button class="btn small ${S[ITEMS[k].toggle] ? 'primary' : 'ghost'}" data-act="toggle" data-item="${k}">${S[ITEMS[k].toggle] ? T('On') : T('Off')}</button>`
       : T('<small class="muted">Use in battle</small>')));
 }
 
 // ----- PC
+// The party and the box on one screen: tap a Pokémon, then where it goes. ui.pcSel is the first tap ({ from, idx }).
 function pcTab() {
-  if (!S.pc.length) return T('<p class="muted">Your PC box is empty. Pokémon you catch with a full party are sent here.</p>');
-  return `<p class="muted">${T`${S.pc.length} Pokémon in storage. Your party holds up to 6.`}</p>
-  <div class="pc-grid">${S.pc.map((m, i) => `<div class="pc-mon">${spriteImg(m.id, { cls: 'med' })}
-    <b>${monName(m)}</b><small>Lv${m.level}</small>
-    <button class="btn small" data-act="withdraw" data-idx="${i}" ${S.party.length >= 6 ? T('disabled title="Party is full"') : ''}>${T('Withdraw')}</button></div>`).join('')}</div>`;
+  const sel = ui.pcSel;
+  const isSel = (from, i) => !!sel && sel.from === from && sel.idx === i;
+  const slot = (from, m, i) => `<button class="pc-mon ${isSel(from, i) ? 'selected' : ''} ${m.hp <= 0 ? 'fainted' : ''}" data-act="pcpick" data-from="${from}" data-idx="${i}" aria-pressed="${isSel(from, i)}">
+    ${partySprite(m, from === 'party' ? 'mini' : 'med')}<b>${monName(m)}</b><small>Lv${m.level}</small>${from === 'party' ? hpBar(m.hp, m.stats.hp) : ''}${koLabel(m)}</button>`;
+  const empty = (from, text, on) => `<button class="pc-mon empty ${on ? 'target' : ''}" data-act="pcpick" data-from="${from}" data-idx="-1" ${on ? '' : 'disabled'}>${text}</button>`;
+  const hint = sel ? T`Now tap where ${monName(S[sel.from][sel.idx])} should go. Tap it again to cancel.`
+    : T('Tap a Pokémon, then tap another one, and they trade places. Tap an empty slot or the box to just move it.');
+  return `<div class="pc-party"><p class="muted" aria-live="polite">${hint}</p>
+    <h3>${T('Party')} <small class="muted">${S.party.length}/6</small></h3>
+    <div class="pc-slots">${S.party.map((m, i) => slot('party', m, i)).join('')}${Array.from({ length: 6 - S.party.length }, () => empty('party', T('Empty'), !!sel && sel.from === 'pc')).join('')}</div></div>
+  <h3>${T('Box')} <small class="muted">${S.pc.length}</small></h3>
+  ${S.pc.length ? '' : `<p class="muted">${T('Your PC box is empty. Pokémon you catch with a full party are sent here.')}</p>`}
+  <div class="pc-grid">${empty('pc', T('Put in the box'), !!sel && sel.from === 'party')}${S.pc.map((m, i) => slot('pc', m, i)).join('')}</div>`;
 }
 
 // ----- Pokédex
@@ -281,7 +304,8 @@ function dexInfo(id) {
 function dexMoveRow(first, id, extra = '') {
   const mv = MOVES[id];
   const pow = mv.cat === 'X' ? '—' : mv.fixed ? T('Lv') : mv.pow || T('Varies');
-  return `<tr><td>${first}</td><td><b>${mv.name}</b>${extra}</td><td>${typeBadge(mv.type)}</td><td>${T(CAT_NAME[mv.cat])}</td><td>${pow}</td><td>${mv.acc ? mv.acc : '—'}</td></tr>`;
+  return `<tr class="dm-row" data-movedesc><td>${first}</td><td><button class="dm-name" aria-expanded="false">${mv.name}</button>${extra}</td><td>${typeBadge(mv.type)}</td><td>${T(CAT_NAME[mv.cat])}</td><td>${pow}</td><td>${mv.acc ? mv.acc : '—'}</td></tr>
+    <tr class="dm-desc" hidden><td colspan="6"><div>${moveDesc(mv)}</div></td></tr>`;
 }
 const DEX_MOVE_HEAD = '<tr><th></th><th>Move</th><th>Type</th><th>Category</th><th>Power</th><th>Acc.</th></tr>';
 
@@ -291,7 +315,7 @@ function dexMoves(id) {
   const tms = TM_LIST.filter(([n]) => tmNumbersOf(id).has(n))
     .map(([n, m]) => dexMoveRow(T`TM${String(n).padStart(3, '0')}`, m, ownsItem(tmId(n)) ? T(' <span class="earned-tag">Owned</span>') : '')).join('');
   const evoNote = evolutionMoves(id).length ? `<p class="muted">${T`"Evo" moves are learned when it evolves into ${POKEMON[id].name}.`}</p>` : '';
-  return `<h3>${T('By level-up')}</h3>${evoNote}
+  return `<p class="muted">${T('Tap a move to read what it does.')}</p><h3>${T('By level-up')}</h3>${evoNote}
     <div class="dex-table-wrap"><table class="dex-moves">${T(DEX_MOVE_HEAD)}${levelUp}</table></div>
     <h3>${T('By TM')}</h3>${tms ? `<div class="dex-table-wrap"><table class="dex-moves">${T(DEX_MOVE_HEAD)}${tms}</table></div>` : T('<p class="muted">It can\'t learn any TMs.</p>')}`;
 }
@@ -342,15 +366,16 @@ function martTab() {
   const all = shopOrder(S.starter);
   const berries = all.filter((k) => ITEMS[k].kind === 'berry');
   const tms = all.filter((k) => ITEMS[k].kind === 'tm');
-  const tier = (price) => tms.filter((k) => ITEMS[k].price === price);
+  const tmNote = `<p class="muted">${T("A TM teaches its move to any Pokémon that can learn it, as many times as you like. Stronger moves cost more and need more badges. Each Gym Leader also gives a TM that the Mart doesn't sell.")}</p>`;
+  const tier = (price, label) => foldPart('mart-tm' + price, `${T('TMs')} · ${money(price)}`,
+    (PHONE.matches ? `${tmNote}<p class="muted"><b>${label}</b></p>` : '') + martList(tms.filter((k) => ITEMS[k].price === price)), `<h4>${label}</h4>`);
   return `<p class="muted">${T`You have ${money(S.money)}. More items unlock as you earn badges.`}</p>
-  ${martList(all.filter((k) => ITEMS[k].kind !== 'berry' && ITEMS[k].kind !== 'tm'))}
-  <h3>${T('Berries')}</h3><p class="muted">${T("Give a berry to a Pokémon to hold; it eats the berry in battle when it's needed.")}</p>
-  ${martList(berries)}
-  <h3>${T('TMs')}</h3><p class="muted">${T("A TM teaches its move to any Pokémon that can learn it, as many times as you like. Stronger moves cost more and need more badges. Each Gym Leader also gives a TM that the Mart doesn't sell.")}</p>
-  <h4>${T`${money(3000)} · status moves and power up to 70`}</h4>${martList(tier(3000))}
-  <h4>${T`${money(6000)} · power 75 to 95, or power that varies (3 badges)`}</h4>${martList(tier(6000))}
-  <h4>${T`${money(12000)} · power 100 and up (6 badges)`}</h4>${martList(tier(12000))}`;
+  ${foldPart('mart-items', T('Items'), martList(all.filter((k) => ITEMS[k].kind !== 'berry' && ITEMS[k].kind !== 'tm')), '')}
+  ${foldPart('mart-berries', T('Berries'), `<p class="muted">${T("Give a berry to a Pokémon to hold; it eats the berry in battle when it's needed.")}</p>${martList(berries)}`)}
+  ${PHONE.matches ? '' : `<h3>${T('TMs')}</h3>${tmNote}`}
+  ${tier(3000, T`${money(3000)} · status moves and power up to 70`)}
+  ${tier(6000, T`${money(6000)} · power 75 to 95, or power that varies (3 badges)`)}
+  ${tier(12000, T`${money(12000)} · power 100 and up (6 badges)`)}`;
 }
 function martList(list) {
   return `<div class="bag-list">${list.map((k) => {
@@ -359,11 +384,11 @@ function martList(list) {
     if (it.unique) {
       const own = ownsItem(k);
       return `<div class="bag-row ${locked ? 'locked' : ''}"><div><b>${it.name}</b> <span class="muted">${money(it.price)}</span><br>
-        <small class="muted">${locked ? T`🔒 Needs ${it.badges} badges` : it.desc}</small></div>
+        <small class="muted">${locked ? T`🔒 Needs ${it.badges} badges` : itemDesc(k)}</small></div>
         ${locked ? '' : own ? T('<span class="earned-tag">Owned ✓</span>') : `<div class="buy"><button class="btn small" data-act="buy" data-item="${k}" data-q="1" ${S.money < it.price ? 'disabled' : ''}>${T('Buy')}</button></div>`}</div>`;
     }
     return `<div class="bag-row ${locked ? 'locked' : ''}"><div><b>${it.name}</b> <span class="muted">${money(it.price)}</span> <small class="muted">${T`(own ${S.bag[k] || 0})`}</small><br>
-      <small class="muted">${locked ? T`🔒 Needs ${it.badges} badge${it.badges === 1 ? '' : 's'}` : it.desc}</small></div>
+      <small class="muted">${locked ? T`🔒 Needs ${it.badges} badge${it.badges === 1 ? '' : 's'}` : itemDesc(k)}</small></div>
       ${locked ? '' : `<div class="buy">${[1, 5, 10].map((q) => `<button class="btn small" data-act="buy" data-item="${k}" data-q="${q}" ${S.money < it.price * q ? 'disabled' : ''}>×${q}</button>`).join('')}</div>`}</div>`;
   }).join('')}</div>`;
 }
@@ -386,7 +411,15 @@ const ACT = {
       <p>${T('Weaken wild Pokémon, then throw a ball to catch them. Strong Pokémon are rarer and harder to catch — legendaries most of all.')}</p>
       <p>${T("Pewter City's gym leader, Brock, is waiting. Good luck!")}</p>`);
   },
-  tab(d) { ui.tab = d.tab; render(); },
+  tab(d) {
+    ui.tab = d.tab; ui.pcSel = null; render();
+    if (PHONE.matches) scrollTo(0, 0); // the tab bar is always in reach there, also from far down a page
+  },
+  fold(d, el) {
+    ui.folds[d.key] = !ui.folds[d.key];
+    el.closest('.fold').classList.toggle('open', ui.folds[d.key]);
+    el.setAttribute('aria-expanded', ui.folds[d.key]);
+  },
   loc(d) { ui.loc = d.id; render(); },
   heal() { S.party.forEach(healMon); saveGame(); render(); toast(T('Your Pokémon are fully healed!')); },
   fastxp() { S.fastXp = !S.fastXp; saveGame(); render(); toast(S.fastXp ? T('Fast XP is on: all Exp. Points are doubled.') : T('Fast XP is off.')); },
@@ -494,7 +527,7 @@ const ACT = {
         ui.screen = 'hub'; render();
         const unlocked = LOCATIONS.filter((l) => l.badges === i + 1 && !l.champion).map((l) => l.name);
         const key = items.find((id) => ITEMS[id].kind === 'key');
-        await alertModal(T`You earned the ${g.badge}!`, `<div class="evo"><span class="badge earned huge" style="--c:${TYPE_COLORS[g.type]}"></span></div>
+        await alertModal(T`You earned the ${g.badge}!`, `<div class="evo">${badgeImg(i, true, 'huge')}</div>
           <p>${T`${personName(g.leader)}: "You've proven yourself. Take this ${g.badge}!"`}</p>
           ${items.length ? `<p>${T`${personName(g.leader)} also gave you:`}</p><ul class="reward-list">${rewardHtml(items)}</ul>` : ''}
           ${key ? `<p class="gimmick-note">${T`You can now use <b>${T(GIMMICK_NAME[ITEMS[key].gimmick])}</b> in battle! ${T(GIMMICK_HELP[ITEMS[key].gimmick])}`}</p>` : ''}
@@ -539,16 +572,29 @@ const ACT = {
     if (firstAlive() < 0) { S.party.push(S.pc.pop()); toast(T('You need at least one healthy Pokémon in your party.')); }
     saveGame(); render();
   },
-  withdraw(d) { if (S.party.length >= 6) return; const [m] = S.pc.splice(+d.idx, 1); S.party.push(m); saveGame(); render(); },
+  // PC screen: the first tap picks a Pokémon, the second says where it goes (idx -1 = an empty slot, or the box itself).
+  pcpick(d) {
+    const to = { from: d.from, idx: +d.idx }, sel = ui.pcSel;
+    if (!sel) { if (to.idx >= 0) ui.pcSel = to; render(); return; }
+    ui.pcSel = null;
+    if (sel.from === to.from && (sel.idx === to.idx || to.idx < 0)) { render(); return; }
+    const old = { party: [...S.party], pc: [...S.pc] };
+    const mon = S[sel.from][sel.idx];
+    if (to.idx < 0) { S[sel.from].splice(sel.idx, 1); S[to.from].push(mon); }
+    else { S[sel.from][sel.idx] = S[to.from][to.idx]; S[to.from][to.idx] = mon; }
+    if (firstAlive() < 0) { Object.assign(S, old); toast(T('You need at least one healthy Pokémon in your party.')); }
+    else saveGame();
+    render();
+  },
 
   async relearn(d) {
     const mon = S.party[+d.idx];
     const options = relearnableMoves(mon);
     if (!options.length) { toast(T`${monName(mon)} has no other moves to learn yet.`); return; }
     const body = `<p>${T`Pick a move for <b>${monName(mon)}</b> to learn. It can learn any move from its level-up list up to level ${mon.level}.`}</p>
-      <div class="movegrid">${options.map((m) => moveChip({ id: m, pp: MOVES[m].pp })).join('')}</div>`;
+      ${movePicks(options.map((m) => ({ id: m, pp: MOVES[m].pp })), T('Learn'))}`;
     const choice = await modal({ title: T('Move Reminder'), body, wide: true,
-      buttons: [...options.map((m) => ({ label: MOVES[m].name, value: m })), { label: T('Cancel'), value: null, cls: 'ghost' }] });
+      buttons: [...options.map((m) => ({ value: m, inBody: true })), { label: T('Cancel'), value: null, cls: 'ghost' }] });
     if (!choice) return;
     await learnMoveFlow(mon, choice);
     saveGame(); render();

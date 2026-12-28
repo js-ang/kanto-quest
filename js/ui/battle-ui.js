@@ -15,7 +15,7 @@ function startBattle(opts) {
   b.keepForms = true; // reverted in finishBattle, after the last messages
   const startLevels = new Map(S.party.map((m) => [m.uid, m.level]));
   ui.screen = 'battle';
-  ui.battle = { b, opts, startLevels, menu: 'busy', skip: null, view: { p: {}, e: {} }, moveHover: 0, gimmick: null };
+  ui.battle = { b, opts, startLevels, menu: 'busy', skip: null, view: { p: {}, e: {} }, moveSel: null, gimmick: null };
   markSeen(opts.enemy[0].id);
   renderBattle();
   const lead = b.active('p');
@@ -28,10 +28,10 @@ function startBattle(opts) {
     intro.push({ t: 'msg', text: opts.trainer.intro || T`${opts.trainer.title} would like to battle!` });
     intro.push({ t: 'trainerOut' });
     intro.push({ t: 'msg', text: T`${opts.trainer.title} sent out ${monName(opts.enemy[0])}!`, hold: 150 });
-    intro.push({ t: 'send', side: 'e', mon: opts.enemy[0] });
+    intro.push({ t: 'send', side: 'e', mon: opts.enemy[0], hp: opts.enemy[0].hp, max: opts.enemy[0].stats.hp });
   }
   intro.push({ t: 'msg', text: T`Go! ${monName(lead)}!`, hold: 150 });
-  intro.push({ t: 'send', side: 'p', mon: lead });
+  intro.push({ t: 'send', side: 'p', mon: lead, hp: lead.hp, max: lead.stats.hp });
   play(intro).then(() => play(b.start())).then(afterEvents); // then abilities like Intimidate and Drought
 }
 
@@ -80,7 +80,7 @@ function renderBattle() {
 // tight around the Pokémon, so it is drawn at a fixed size per pixel (--fpx for the foe,
 // --bpx for your Pokémon's back sprite, set on .arena) with its bottom on the platform.
 // Your Pokémon is drawn big, like in Black 2, and its cut-off bottom runs past the bottom
-// edge of the scene.
+// edge of the scene. On phones (--stand: 1 on .arena) it stands on its platform instead, like the foe.
 function battleSpriteUrl(id, back, form = null) { return spriteUrl(form || id, back); }
 
 // How far a floating foe rises, as a share of its sprite's height. One too tall to rise
@@ -107,6 +107,8 @@ function fitSprite(img) {
   if (img.closest('.pad.player')) {
     const arena = $id('arena'), wrap = img.closest('.spr-wrap');
     if (!arena || !wrap) return;
+    img.style.removeProperty('--fit');
+    if (getComputedStyle(arena).getPropertyValue('--stand').trim() === '1') { standOnPlatform(img, wrap); return; }
     const h = img.offsetHeight, wb = wrap.getBoundingClientRect().bottom;
     let sink = arena.getBoundingClientRect().bottom - wb + BACK_SINK * h;
     // A very tall sprite (like Fearow's wings) sinks further so it stays below the foe's HP box.
@@ -119,6 +121,15 @@ function fitSprite(img) {
   } else {
     img.style.setProperty('--lift', (floatLift(img) * 100).toFixed(2) + '%');
   }
+}
+// Phones: your Pokémon stands on its platform, drawn smaller if it would reach the foe's HP box.
+function standOnPlatform(img, wrap) {
+  const foeBox = $id('info-e'), top = foeBox ? foeBox.getBoundingClientRect().bottom : $id('arena').getBoundingClientRect().top;
+  const room = wrap.getBoundingClientRect().bottom - top, h = img.offsetHeight;
+  const floating = img.closest('.pad').classList.contains('floating');
+  const fit = h ? Math.min(1, (room * 0.97) / (h * (floating ? 1 + FLOAT_LIFT / 2 : 1))) : 1;
+  img.style.setProperty('--fit', fit.toFixed(3));
+  img.style.setProperty('--sink', floating ? `${(-h * fit * FLOAT_LIFT / 2).toFixed(1)}px` : '0px');
 }
 // Layout proportions change at the phone breakpoint, so fit again on resize.
 window.addEventListener('resize', () => {
@@ -181,7 +192,7 @@ function updateInfo(side) {
   const live = b.active(side) === mon;
   const name = v.tfId ? POKEMON[v.tfId].name : monName(mon);
   const types = mon._tera ? teraBadge(mon._tera) : typeBadges(v.tfId ? POKEMON[v.tfId].types : live ? b.baseTypes(side) : POKEMON[mon.id].types);
-  const dmax = mon._dmax ? T('<span class="dmax-chip">DYNAMAX</span>') : '';
+  const dmax = v.dmax ? T('<span class="dmax-chip">DYNAMAX</span>') : '';
   const caught = side === 'e' && ui.battle.opts.kind === 'wild' && S.dex.caught[mon.id] ? `<span class="caught-icon" title="${T('Caught before')}">${ballSvg()}</span>` : '';
   el.style.setProperty('--ty', TYPE_COLORS[mon._tera || (v.tfId ? POKEMON[v.tfId].types : live ? b.baseTypes(side) : POKEMON[mon.id].types)[0]]);
   el.innerHTML = `
@@ -198,7 +209,7 @@ function setHpVisual(side, hp) {
   const v = ui.battle.view[side];
   const el = $id('info-' + side);
   if (!el || !v.mon) return;
-  const max = v.mon.stats.hp;
+  const max = v.max;
   const f = Math.max(0, Math.min(1, hp / max));
   const fill = el.querySelector('.bar.hp .fill');
   fill.style.width = (f * 100).toFixed(1) + '%';
@@ -212,7 +223,7 @@ function animateHp(side, to) {
   return new Promise((resolve) => {
     const v = ui.battle.view[side];
     const from = v.hp;
-    const max = v.mon.stats.hp;
+    const max = v.max;
     const dur = Math.min(1100, 250 + (Math.abs(to - from) / max) * 900);
     const start = performance.now();
     const B = ui.battle;
@@ -296,53 +307,98 @@ function statFx(side, up) {
 }
 
 // ---------- Poké Balls ----------
-// Pixel-art balls on a 16x16 grid. K outline, R/D/L the top's main, shadow and shine colors,
-// W/w/g the white half and its shading, C/c the button. Each ball adds its own markings on top.
-const BALL_PIXELS = [
-  '....KKKKKKKK....',
-  '..KKLLRRRRRRKK..',
-  '.KLLLRRRRRRRRDK.',
-  '.KLLRRRRRRRRRDK.',
-  'KLLRRRRRRRRRRRDK',
-  'KLRRRRRRRRRRRRDK',
-  'KRRRRRKKKKRRRRDK',
-  'KKKKKKcCCcKKKKKK',
-  'KKKKKKcCCcKKKKKK',
-  'KWWWWWKKKKWWWWgK',
-  'KWWWWWWWWWWWWWgK',
-  'KwWWWWWWWWWWWWgK',
-  '.KwWWWWWWWWWWgK.',
-  '.KgwwWWWWWWwggK.',
-  '..KKggwwwwggKK..',
-  '....KKKKKKKK....',
-];
-const BALL_BASE = { K: '#202020', W: '#f8f8f8', w: '#d8d8dc', g: '#a0a0a8', C: '#ffffff', c: '#c4c4cc' };
-const BALL_LOOK = {
-  pokeball:   { R: '#e83030', D: '#a81818', L: '#ff8a70' },
-  greatball:  { R: '#3070e0', D: '#1a3f98', L: '#86b4ff',
-    marks: [['#e83030', [[2, 4], [2, 5], [3, 3], [3, 4], [4, 2], [4, 3], [5, 2], [2, 11], [2, 10], [3, 12], [3, 11], [4, 13], [4, 12], [5, 13]]]] },
-  ultraball:  { R: '#383838', D: '#181818', L: '#6a6a6a',
-    marks: [['#f8d038', [1, 2, 3, 4, 5, 6].flatMap((r) => [[r, 4], [r, 5], [r, 10], [r, 11]])]] },
-  masterball: { R: '#8838c8', D: '#58188c', L: '#c890f0',
-    marks: [['#f068b0', [[3, 2], [3, 3], [4, 2], [4, 3], [3, 12], [3, 13], [4, 12], [4, 13]]],
-            ['#ffffff', [[2, 6], [2, 9], [3, 6], [3, 7], [3, 8], [3, 9], [4, 6], [4, 9], [5, 6], [5, 9]]]] },
+// Pixel-art balls on a 16x16 grid, one letter per pixel (see BALL_COLORS). '.' is transparent.
+const BALL_COLORS = {
+  K: '#1a1a24', k: '#23232e', X: '#14141c', W: '#ffffff', c: '#c9cbd8', w: '#f4f4f8', g: '#d8d8e4', G: '#a8aabe',
+  a: '#ff9a86', b: '#f4483c', d: '#d92b2b', e: '#a81a24', f: '#9cc8ff', h: '#4a90f0', i: '#ffa08c', j: '#d42c30',
+  l: '#2c68d0', m: '#f04a40', n: '#9c1c28', o: '#1c469c', p: '#fff2a0', q: '#54545e', r: '#fcd83c', s: '#8a8a92',
+  t: '#e8b41c', u: '#3a3a44', v: '#26262e', x: '#a052d8', y: '#d6a2f4', z: '#7c34b4', A: '#ffc0e2', B: '#e0549c',
+  C: '#f87cbc', D: '#582088',
+};
+const BALL_PIXELS = {
+  pokeball: [
+    '.....KKKKKK.....',
+    '...KKabbbbbKK...',
+    '..KaaaabbbbddK..',
+    '.KaaaabbbbbdddK.',
+    '.KaaWWbbbbbdddK.',
+    'KbaabbkkkkddddeK',
+    'KbbbbkWWWWkddeeK',
+    'XkkkkkWWWckkkkkX',
+    'XkkkkkWWcckkkkkX',
+    'KwwwwkWccckwgggK',
+    'KwwwwwkkkkwggggK',
+    '.KwwwwwwwwggggK.',
+    '.KwwwwwwgggggGK.',
+    '..KwwwggggggGK..',
+    '...KKgggggGKK...',
+    '.....KKKKKK.....',
+  ],
+  greatball: [
+    '.....KKKKKK.....',
+    '...KKfhhhhhKK...',
+    '..KiiffhhhhjjK..',
+    '.KiiifhhhhhjjjK.',
+    '.KiiffhhhhhljjK.',
+    'KmiihhkkkklljjnK',
+    'KhhhhkWWWWkllooK',
+    'XkkkkkWWWckkkkkX',
+    'XkkkkkWWcckkkkkX',
+    'KwwwwkWccckwgggK',
+    'KwwwwwkkkkwggggK',
+    '.KwwwwwwwwggggK.',
+    '.KwwwwwwgggggGK.',
+    '..KwwwggggggGK..',
+    '...KKgggggGKK...',
+    '.....KKKKKK.....',
+  ],
+  ultraball: [
+    '.....KKKKKK.....',
+    '...KKpqqqqrKK...',
+    '..KsppsqqqrtuK..',
+    '.KssppqqqqrtuuK.',
+    '.KsppsqqqqqttuK.',
+    'KqsprqkkkkuttuvK',
+    'KqqrrkWWWWkttvvK',
+    'XkkkkkWWWckkkkkX',
+    'XkkkkkWWcckkkkkX',
+    'KwwwwkWccckwgggK',
+    'KwwwwwkkkkwggggK',
+    '.KwwwwwwwwggggK.',
+    '.KwwwwwwgggggGK.',
+    '..KwwwggggggGK..',
+    '...KKgggggGKK...',
+    '.....KKKKKK.....',
+  ],
+  masterball: [
+    '.....KKKKKK.....',
+    '...KKWxxxxWKK...',
+    '..KyyWWxxWWzzK..',
+    '.KAAAWxWWxWBBBK.',
+    '.KAAAWxxxxWBBBK.',
+    'KxAACxkkkkzBBBDK',
+    'KxxxxkWWWWkzzDDK',
+    'XkkkkkWWWckkkkkX',
+    'XkkkkkWWcckkkkkX',
+    'KwwwwkWccckwgggK',
+    'KwwwwwkkkkwggggK',
+    '.KwwwwwwwwggggK.',
+    '.KwwwwwwgggggGK.',
+    '..KwwwggggggGK..',
+    '...KKgggggGKK...',
+    '.....KKKKKK.....',
+  ],
 };
 const _ballSvgCache = {};
 function ballSvg(kind = 'pokeball') {
-  if (!BALL_LOOK[kind]) kind = 'pokeball';
+  if (!BALL_PIXELS[kind]) kind = 'pokeball';
   if (_ballSvgCache[kind]) return _ballSvgCache[kind];
-  const look = BALL_LOOK[kind], colors = { ...BALL_BASE, ...look };
-  const grid = BALL_PIXELS.map((row) => row.split('').map((ch) => (ch === '.' ? null : colors[ch])));
-  for (const [color, cells] of look.marks || []) {
-    for (const [r, c] of cells) if ('RDL'.includes(BALL_PIXELS[r][c])) grid[r][c] = color;
-  }
   let rects = '';
-  grid.forEach((row, y) => { // one rect per run of same-colored pixels
+  BALL_PIXELS[kind].forEach((row, y) => { // one rect per run of same-colored pixels
     for (let x = 0; x < 16;) {
-      const col = row[x];
       let n = 1;
-      while (x + n < 16 && row[x + n] === col) n++;
-      if (col) rects += `<rect x="${x}" y="${y}" width="${n}" height="1" fill="${col}"/>`;
+      while (row[x + n] === row[x]) n++;
+      if (row[x] !== '.') rects += `<rect x="${x}" y="${y}" width="${n}" height="1" fill="${BALL_COLORS[row[x]]}"/>`;
       x += n;
     }
   });
@@ -421,7 +477,7 @@ async function catchAnim(caught, shakes, kind = 'pokeball') {
 
 async function sendOut(e) {
   const view = ui.battle.view;
-  view[e.side] = { mon: e.mon, hp: e.mon.hp, tfId: e.tfId || null };
+  view[e.side] = { mon: e.mon, hp: e.hp, max: e.max, dmax: e.tfId ? view[e.side].dmax : false, tfId: e.tfId || null };
   if (e.side === 'e') markSeen(e.mon.id);
   const img = $id('spr-' + e.side);
   if (e.tfId) { // Transform: flash and swap
@@ -510,7 +566,7 @@ async function play(events) {
       case 'msg': await typeText(e.text); await wait(e.hold != null ? e.hold : 650); break;
       case 'reveal': {
         const mon = ui.battle.opts.enemy[0];
-        view.e = { mon, hp: mon.hp, tfId: null };
+        view.e = { mon, hp: mon.hp, max: mon.stats.hp, dmax: false, tfId: null };
         $id('spr-e').classList.remove('shadowed');
         updateInfo('e');
         $id('info-e').classList.remove('hidden');
@@ -571,10 +627,14 @@ async function play(events) {
           await sleep(300);
           pad.style.setProperty('--dscale', dmaxScale(e.side).toFixed(2));
           pad.classList.add('dmax');
+          Object.assign(view[e.side], { hp: e.hp, max: e.max, dmax: true });
+          updateInfo(e.side);
           restartClass($id('arena'), 'shake', 450);
           await sleep(700);
         } else {
           pad.classList.remove('dmax');
+          Object.assign(view[e.side], { hp: e.hp, max: e.max, dmax: false });
+          updateInfo(e.side);
           await sleep(500);
         }
         break;
@@ -605,7 +665,12 @@ async function play(events) {
       case 'hide': $id('spr-' + e.side).classList.toggle('offscreen', !!e.on); await sleep(350); break;
       case 'sub': $id('spr-' + e.side).classList.toggle('subbed', !!e.on); await sleep(e.on ? 450 : 300); break;
       case 'catch': await catchAnim(e.caught, e.shakes, e.ball); break;
-      case 'refresh': updateInfo('p'); updateInfo('e'); break;
+      case 'refresh':
+        for (const s of ['p', 'e']) {
+          if (view[s].max !== e.max[s]) Object.assign(view[s], { hp: e.hp[s], max: e.max[s] }); // a level up
+          updateInfo(s);
+        }
+        break;
     }
   }
 }
@@ -628,6 +693,7 @@ function afterEvents() {
 
 async function doAction(action) {
   ui.battle.menu = 'busy';
+  ui.battle.moveSel = null;
   renderControls();
   const events = ui.battle.b.turn(action);
   await play(events);
@@ -642,8 +708,11 @@ function shownMove(i) {
   const { b, gimmick } = ui.battle;
   return b.moveFor('p', i, gimmick === 'z' || gimmick === 'dmax' ? gimmick : null);
 }
+// The panel next to the moves. i = null: nothing picked yet, -1: Struggle.
 function moveInfoHtml(i) {
   const { b } = ui.battle;
+  if (i === null) return `<div class="mi-desc">${T('Tap a move to read what it does. Tap it again to use it.')}</div>`;
+  if (i < 0) return `<div class="mi-sub">${T('No moves left to use!')}</div><div class="mi-desc">${moveDesc('struggle')}</div>`;
   const slot = b.movesOf('p')[i];
   const base = MOVES[slot.id];
   const mv = shownMove(i);
@@ -651,11 +720,20 @@ function moveInfoHtml(i) {
   const hint = eff === null ? '' : eff === 0 ? T('No effect') : eff > 1 ? T('Super effective') : eff < 1 ? T('Not very effective') : '';
   const block = b.moveBlock('p', i);
   const pow = mv.fixed ? T('Lv dmg') : mv.pow ? T`Pow ${mv.pow}` : T('Pow varies');
-  const what = mv.id === 'maxguard' ? T('Status · Blocks all moves this turn')
-    : mv.cat === 'X' ? T('Status') : `${mv.cat === 'P' ? T('Physical') : T('Special')} · ${pow}`;
-  return `<div class="mi-row"><span>PP</span><b class="${slot.pp <= base.pp / 4 ? 'low' : ''}">${slot.pp}/${base.pp}</b></div>
-    <div class="mi-row"><span>${T('TYPE/')}</span><b>${typeName(mv.type).toUpperCase()}</b></div>
-    <div class="mi-sub">${what}${hint ? ` · <em>${hint}</em>` : ''}${block && block !== 'pp' ? ` · <b class="low">✕ ${T(BLOCK_TEXT[block])}</b>` : ''}</div>`;
+  const what = mv.cat === 'X' ? T('Status') : `${mv.cat === 'P' ? T('Physical') : T('Special')} · ${pow}`;
+  return `<div class="mi-row"><span>${T('TYPE/')}<b>${typeName(mv.type).toUpperCase()}</b></span><span>PP <b class="${slot.pp <= base.pp / 4 ? 'low' : ''}">${slot.pp}/${base.pp}</b></span></div>
+    <div class="mi-sub">${what}${hint ? ` · <em>${hint}</em>` : ''}${block && block !== 'pp' ? ` · <b class="low">✕ ${T(BLOCK_TEXT[block])}</b>` : ''}</div>
+    <div class="mi-desc">${moveDesc(mv)}</div>`;
+}
+// Marks a move button as picked and shows its description (without redrawing, so the keyboard focus stays).
+function showMove(i) {
+  document.querySelectorAll('.gba-btn.move').forEach((el) => {
+    const on = +el.dataset.idx === ui.battle.moveSel;
+    el.classList.toggle('picked', on);
+    el.setAttribute('aria-pressed', on);
+  });
+  const box = $id('move-info');
+  if (box) { box.innerHTML = moveInfoHtml(i); box.scrollTop = 0; }
 }
 const GIMMICK_LABEL = { mega: 'MEGA EVOLVE', z: 'Z-MOVE', dmax: 'DYNAMAX', tera: 'TERASTALLIZE' };
 
@@ -681,17 +759,19 @@ function renderControls() {
     const gims = anyPP ? b.gimmicksFor('p') : [];
     if (!gims.includes(ui.battle.gimmick)) ui.battle.gimmick = null;
     const sel = ui.battle.gimmick;
-    const hover = Math.min(ui.battle.moveHover, moves.length - 1);
+    const picked = ui.battle.moveSel;
+    const pickAttr = (i) => `aria-pressed="${picked === i}" data-bact="move" data-idx="${i}"`;
     const gimBtns = gims.map((g) => `<button class="gim-btn g-${g} ${sel === g ? 'on' : ''}" data-bact="gimmick" data-g="${g}"
       ${g === 'tera' ? `style="--tc:${TYPE_COLORS[teraTypeOf(b.active('p'))]}"` : ''}>${T(GIMMICK_LABEL[g])}${g === 'tera' ? ` ◆ ${typeName(teraTypeOf(b.active('p'))).toUpperCase()}` : ''}</button>`).join('');
     el.innerHTML = `<div class="move-box ${sel ? 'sel-' + sel : ''}">${anyPP ? moves.map((slot, i) => {
       const mv = shownMove(i);
       const noZ = sel === 'z' && !mv.z;
       const block = b.moveBlock('p', i), off = !!block && block !== 'pp';
-      return `<button class="gba-btn move ${mv.z || mv.max ? 'power' : ''}" style="--c:${TYPE_COLORS[mv.type]}" data-bact="move" data-idx="${i}" ${slot.pp <= 0 || noZ || off ? 'disabled' : ''} ${off ? `title="${T(BLOCK_TEXT[block])}"` : ''}>${mv.name.toUpperCase()}${off ? ' ✕' : ''}</button>`;
+      // A move that can't be used is only greyed out, so its description can still be read.
+      return `<button class="gba-btn move ${mv.z || mv.max ? 'power' : ''} ${picked === i ? 'picked' : ''}" style="--c:${TYPE_COLORS[mv.type]}" ${pickAttr(i)} ${slot.pp <= 0 || noZ || off ? 'aria-disabled="true"' : ''} ${off ? `title="${T(BLOCK_TEXT[block])}"` : ''}>${mv.name.toUpperCase()}${off ? ' ✕' : ''}</button>`;
     }).join('')
-      : `<button class="gba-btn move" style="--c:#888" data-bact="move" data-idx="-1">${T('STRUGGLE')}</button>`}<div class="gim-row">${back}${gimBtns}</div></div>
-      <div class="move-info" id="move-info">${anyPP ? moveInfoHtml(hover) : T('<div class="mi-sub">No moves left to use!</div>')}</div>`;
+      : `<button class="gba-btn move ${picked === -1 ? 'picked' : ''}" style="--c:#888" ${pickAttr(-1)}>${T('STRUGGLE')}</button>`}<div class="gim-row">${back}${gimBtns}</div></div>
+      <div class="move-info" id="move-info" aria-live="polite">${moveInfoHtml(picked)}</div>`;
   } else if (menu === 'bag') {
     setMode('list');
     const usable = Object.keys(S.bag).filter((k) => S.bag[k] > 0 && ['ball', 'heal', 'cure', 'revive'].includes(ITEMS[k].kind) &&
@@ -706,8 +786,8 @@ function renderControls() {
     el.innerHTML = `${trapped ? `<p class="trap-note">${trapText(b)}</p>` : ''}<div class="list-box party">${S.party.map((m, i) => {
       const isActive = i === b.sides.p.active;
       const ok = m.hp > 0 && !isActive && !trapped;
-      return `<button class="gba-btn item partyrow" data-bact="switch" data-idx="${i}" ${ok ? '' : 'disabled'}>
-        ${spriteImg(m.id, { cls: 'mini' })}<span class="pr-main"><b>${monName(m)}</b> <small>Lv${m.level}</small> ${statusChip(m.status)}${isActive ? T(' <em>in battle</em>') : ''}
+      return `<button class="gba-btn item partyrow ${m.hp <= 0 ? 'fainted' : ''}" data-bact="switch" data-idx="${i}" ${ok ? '' : 'disabled'}>
+        ${partySprite(m, 'mini')}<span class="pr-main"><b>${monName(m)}</b> <small>Lv${m.level}</small> ${koLabel(m) || statusChip(m.status)}${isActive ? T(' <em>in battle</em>') : ''}
         ${hpBar(m.hp, m.stats.hp)}<small>HP ${m.hp}/${m.stats.hp}</small></span></button>`;
     }).join('')}</div>${forced ? '' : back}`;
   }
@@ -722,23 +802,13 @@ function trapText(b) {
   return T`${name} can't switch out because of the foe's ${ABILITIES[b.ab('e')].name}!`;
 }
 
-document.addEventListener('mouseover', (e) => {
-  const btn = e.target.closest('.gba-btn.move');
-  if (!btn || !ui.battle || ui.battle.menu !== 'fight') return;
-  const i = +btn.dataset.idx;
-  if (i < 0) return;
-  ui.battle.moveHover = i;
-  const box = $id('move-info');
-  if (box) box.innerHTML = moveInfoHtml(i);
-});
-
 document.addEventListener('click', async (e) => {
   const btn = e.target.closest('[data-bact]');
   if (!btn || btn.disabled || !ui.battle || ui.battle.menu === 'busy') return;
   const act = btn.dataset.bact;
   if (act === 'gimmick') { ui.battle.gimmick = ui.battle.gimmick === btn.dataset.g ? null : btn.dataset.g; renderControls(); return; }
   if (act === 'back') { ui.battle.gimmick = null; ui.battle.menu = 'main'; setText(T`What will ${monName(ui.battle.b.active('p'))} do?`); renderControls(); return; }
-  if (act === 'fight' || act === 'bag' || act === 'party') { ui.battle.menu = act; renderControls(); return; }
+  if (act === 'fight' || act === 'bag' || act === 'party') { ui.battle.moveSel = null; ui.battle.menu = act; renderControls(); return; }
   if (act === 'run') return doAction({ type: 'run' });
   if (act === 'forfeit') {
     const league = ui.battle.opts.bg === 'league';
@@ -747,7 +817,13 @@ document.addEventListener('click', async (e) => {
     if (!ok || !ui.battle || ui.battle.menu === 'busy') return;
     return doAction({ type: 'forfeit' });
   }
-  if (act === 'move') { const gimmick = ui.battle.gimmick; ui.battle.gimmick = null; return doAction({ type: 'move', idx: +btn.dataset.idx, gimmick }); }
+  if (act === 'move') { // the first tap picks the move and shows what it does, the second one uses it
+    const idx = +btn.dataset.idx, gimmick = ui.battle.gimmick;
+    if (ui.battle.moveSel !== idx) { ui.battle.moveSel = idx; showMove(idx); return; }
+    if (btn.getAttribute('aria-disabled') === 'true') return;
+    ui.battle.gimmick = null;
+    return doAction({ type: 'move', idx, gimmick });
+  }
   if (act === 'switch') return doAction({ type: 'switch', idx: +btn.dataset.idx });
   if (act === 'item') {
     const id = btn.dataset.item;

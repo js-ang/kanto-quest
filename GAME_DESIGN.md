@@ -33,11 +33,12 @@ Contents:
 3. **The hub.** Everything else happens from the hub, which has these tabs:
    - **Explore**: pick an unlocked location, then walk through the grass (a wild battle or a found item), fight the route trainers, or take on the special challenges.
    - **Gyms**: the next gym is the only one you can challenge. Gym *n* (0-based) needs *n* badges.
-   - **Party**: up to 6 Pokémon. The first healthy one leads. From here you can reorder, use the Move Reminder (free), take held items, or send a Pokémon to the PC.
-   - **Bag**, **PC** (unlimited storage), **Pokédex** (seen/caught, below), **Poké Mart**.
+   - **Party**: up to 6 Pokémon. The first healthy one leads. From here you can reorder, use the Move Reminder (free), take held items, or send a Pokémon to the PC. Tap one of a Pokémon's moves to read what it does.
+   - **PC** (unlimited storage, `pcTab` and `ACT.pcpick`): the party and the box on one screen. Tap a Pokémon, then another one, and they trade places (this also reorders the party). Tap an empty party slot or "Put in the box" to just move it; tap the same one again to cancel. A move that would leave no healthy Pokémon in the party is refused. The party stays in view while the box scrolls.
+   - **Bag**, **Pokédex** (seen/caught, below), **Poké Mart**.
    - **Pokédex pages** (`dexInfo` in `screens.js`): unseen Pokémon show "???". A **seen** Pokémon shows its silhouette, types, rarity, catch rate, base total and base stats, plus a hint to catch it. A **caught** Pokémon's page has four tabs:
      - **Info:** the same stats, with its sprite.
-     - **Moves** (`dexMoves`): its level-up list ("Evo" for evolution moves), then every TM it can learn, with type, category, power and accuracy. TMs you own are marked "Owned".
+     - **Moves** (`dexMoves`): its level-up list ("Evo" for evolution moves), then every TM it can learn, with type, category, power and accuracy. TMs you own are marked "Owned". Tap a move to read what it does.
      - **Habitat** (`dexHabitat`): each location where it appears, with its normal encounter chance (no lead-ability effects; uncaught legendaries roll first, as in `rollEncounter`) and its level range there (after `fitLevel`). Locked places show what opens them. Legendaries show their own chance and fixed level.
      - **Evolution** (`dexEvolution`): the whole family as a tree with sprites, arrows and how each step happens (level or stone). Caught members show in full, seen ones as a silhouette with their name, unseen ones as a silhouette with "???". Tapping a seen member opens its page.
    - **Explore** also lists the **Training Grounds** first (§5).
@@ -92,13 +93,15 @@ Contents:
   - The Pokémon gains the HP difference.
   - A move learned at the new level is added automatically if there's room. If not, the game asks after the battle.
 - **Evolution:**
-  - **Level evolutions** are checked after a battle, only for Pokémon whose level changed. The player can stop an evolution.
+  - **Level evolutions** are checked after a battle, only for Pokémon whose level changed. The player can stop an evolution before it starts.
+  - The **evolution scene** (`evolutionScene`, 5.2 s, used for both kinds): the Pokémon glows white while light swirls in, a ball of light covers it, then it bursts open to show the new one.
   - **Stone evolutions** happen from the Bag. The stone is used up only if the Pokémon actually evolves.
   - After evolving, the Pokémon learns its new species' **evolution moves** (level 0 in the learnset; e.g. Charizard's Air Slash), asking which move to forget if it already knows 4. If the new species has no evolution move, it offers the strongest damaging move from its new learnset that it doesn't know (up to its level) instead.
   - HP lost is kept.
   - It keeps its **ability slot** (0/1/H).
 - **Default moves** (`defaultMoves`, for wild, trainer and new Pokémon): the last 4 moves learned up to its level. Evolution moves count as learned at the level the species evolves at (or Lv 1 if it evolves by stone or trade).
 - **Move Reminder** (Party card): any move from its learnset up to its level, evolution moves included.
+- **Choosing moves:** the Move Reminder and the "Learn a new move?" window list each move with its description and its own button (`movePicks`).
 
 ---
 
@@ -110,6 +113,11 @@ Contents:
   - **Flags:** `contact`, `punch`, `sound`, `pulse`, `powder`, `gravity`, `healMove`, `bypassSub`, `bounce`, `noProtect`, `noMirror`, `noMetronome`, `noSleepTalk`, `noCopycat`, `noEncore`. Abilities and the call moves read these. **Every new move needs its flags.**
   - A self stat change on a damaging move counts as an added effect only with `sec` (Flame Charge, Ancient Power); otherwise it always happens (Close Combat, Scale Shot).
   - Moves with their own rules (Knock Off, Substitute, Gyro Ball...) are handled by id in `battle-moves.js` (`STATUS_MOVES` and the `afterDamage` switch).
+- **Descriptions** (`js/data/move-desc.js`): every move has one, in our own wording, written for how the move works in this game.
+  - `MOVE_DESC` holds only what is special about the move. `moveDesc(move)` adds the effects that come from its fields (chance to burn, stat changes, recoil, two turns, "Usually goes first"...), so those always match `moves.js`. Don't repeat them in `MOVE_DESC`.
+  - `moveDesc` also describes Max Moves, Max Guard, Z-Moves and the Z-Power effects of status moves.
+  - A move whose rule or number changes in the engine (a power limit, a number of turns) needs its text checked in both languages (Chinese: `ZH_MOVE_DESC` in `js/i18n/zh-moves.js`).
+  - Shown in: the battle move panel, the Party tab, the learning windows, the Pokédex, and TMs in the Bag and the Mart (`itemDesc`).
 - **Learnsets** (`js/data/learnsets.js`, `learnsetOf`): the real level-up lists from the latest game each Pokémon is in: **Scarlet/Violet** (99 species), else **Sword/Shield** (40), else **Let's Go Pikachu/Eevee** (12). Each species is a string `'level:move ...'`; the game is noted after each line.
   - **Level 0** is an evolution move (§3).
   - **Extras on top of the real lists:** Volt Tackle for Pikachu at Lv 30 and Psychic for Mew at Lv 50 (for Pikanium Z and Mewnium Z), and Metal Claw at Lv 10 for the Charmander line. Snorlax (Giga Impact, Lv 56) and Eevee (Last Resort, Lv 55) already learn their Z-Crystal moves.
@@ -868,19 +876,34 @@ Every trainer carries one healing item, set from your badge count when the battl
   - Platforms slide in at the start.
   - Trainer battles show the trainer sprite.
   - Pokémon come out of Poké Balls, and text is typed out like a typewriter.
+- **On phones** the battle fills the whole screen with no scrolling (the last block of `css/style.css`). It applies to upright screens up to 720px wide and to sideways screens up to 500px tall.
+  - **Upright:** scene on top, and the bottom 42% (270 to 400px) for text and buttons.
+  - **Sideways:** scene on the left, and the right 43% (270 to 390px) for text and buttons.
+  - Both Pokémon stand on their platforms, fully in view (`--stand: 1` on `.arena`, `standOnPlatform`). Your HP box sits below your platform on tall screens and beside it on short ones.
+  - Sizes in the scene use `--u`, which follows the scene's smaller side, so everything fits on short screens too.
+  - Moves are four big buttons in two columns. Every move name and description fits without scrolling from 320×568 upright and 667×320 sideways, in both languages. Check this again when you add longer names or descriptions.
 - **Battle sprites** are the animated Black/White GIFs from PokeAPI (`versions/generation-v/black-white/animated/`, `back/` for your side). All 151 Pokémon and all 21 Mega forms have front and back GIFs; Megas use their PokeAPI form id.
-  - **Size:** each GIF is cropped tight around the Pokémon, so it is drawn at a fixed size per pixel: `--fpx` for the foe and `--bpx` for your back sprite, set on `.arena`. Desktop uses .23cqw and .36cqw; phones (≤ 720px, a taller scene) use .27cqw and .46cqw.
+  - **Size:** each GIF is cropped tight around the Pokémon, so it is drawn at a fixed size per pixel: `--fpx` for the foe and `--bpx` for your back sprite, set on `.arena`. Desktop uses .23cqw and .36cqw; small windows (≤ 720px wide) use .27cqw and .46cqw. Full-screen phone battles use .42 and .5 of `--u` upright, and .36 and .4 of `--u` sideways.
   - **The foe** stands with the GIF's bottom on the middle of its platform. Its sprite is clipped at the platform when it faints. A foe too tall to fit under the top of the scene (Mega Dragonite, and Pidgeotto slightly) sinks into its platform just enough to keep its top in view (`floatLift`).
   - **Your Pokémon** is drawn about twice as big in the bottom-left. Its cut-off bottom hangs `BACK_SINK` (10% of its height) below the bottom edge of the scene, and your platform is mostly off-screen, like in Black 2. A sprite so tall it would reach the foe's HP box (like Fearow) sinks further instead of shrinking.
+  - **On phones** your Pokémon stands on its platform like the foe does. One that would reach the foe's HP box is drawn smaller (`--fit`).
 - **Hovering and flying species** (`FLOATING_IDS`):
   - Hoverers: 12, 15, 41, 42, 49, 81, 82, 92, 93, 109, 110 and 151.
   - Flyers: 16, 17, 18, 21, 22, 83, 142, 144, 145, 146 and 149.
   - A floating foe rises up to 15% of its height, with a gentle bob and a shadow. It rises less if its head would leave the top of the screen.
-  - Your floating Pokémon bobs gently in place with no shadow, so the cut edge never shows.
+  - Your floating Pokémon bobs gently in place with no shadow, so the cut edge never shows. On phones it hovers over its platform with a shadow, like the foe.
 - **HP boxes:** slanted glass panels with a soft glow in the Pokémon's type color (`--ty`, its first type or its Tera type). The level sits in a type-colored tag. The HP bar is glossy and pulses when HP is low. The boxes slide in from the screen edge when a Pokémon comes out.
-- **Poké Balls** are 16×16 pixel art (`BALL_PIXELS`, `BALL_LOOK`, `ballSvg`): Poké, Great, Ultra and Master Ball. The thrown ball matches the ball used. The same drawing is used for the trainer's party row and the "caught before" icon.
-  - **Throws:** the ball flies in an arc while spinning.
+  - **HP in events:** the engine works out the whole turn before the screen plays it, so `hp`, `send`, `dmax` and `refresh` events carry the HP and max HP of their moment. The boxes show those, never the live `mon.hp` or `mon.stats.hp`. That keeps the total right when Dynamax starts or ends mid-turn.
+- **Fainted Pokémon** in every list of your party (Party tab, PC, the strip under the tabs, picking a Pokémon, the battle switch list) are gray and still, with a red border and a red "Fainted" label (`partySprite`, `koLabel`, the `.fainted` class). The small strip has no label.
+- **Badges** are the official art from the PokeAPI sprite repository (`badgeUrl`, `badgeImg`): in the top bar, on the gym cards and in the window when you win one. Badges not earned yet are dark silhouettes.
+- **Poké Balls** are 16×16 pixel art (`BALL_PIXELS`: one grid for each kind, one letter per pixel; `BALL_COLORS`; `ballSvg`): Poké, Great, Ultra and Master Ball. The thrown ball matches the ball used. The same drawing is used for the trainer's party row and the "caught before" icon.
+  - **Throws:** the ball flies in an arc while spinning. A thrown ball is 5.4% of the battle's width (`.ball-throw`).
   - **Catching:** the ball hits the Pokémon, then always drops onto the middle of the enemy platform (`platformSpot`), the same spot for every Pokémon. It wobbles there, and stars burst out when the catch clicks.
+- **Menus on phones** (`PHONE` in `screens.js`, "Menus on phones" in `style.css`; the same screen limits as the phone battle). Computers keep the normal header, tabs and open pages.
+  - The header is about half as tall.
+  - The tabs are a bar fixed to the bottom of the screen, each with an icon (third value in `TABS`). Changing tabs scrolls to the top.
+  - Long pages fold: each Pokémon in the Party tab, and the groups in the Bag and the Poké Mart. Tap a title to open or close it. They start closed, and `ui.folds` remembers the open ones until you reload the page.
+  - A new group in the Bag or Mart should go through `foldPart`, so it folds too.
 - **Gimmick visuals:** Dynamax scales the sprite up, to at most 1.8× for the foe and 1.25× for your (already big) Pokémon.
 - **Move effects** are based on the move's type. There are also stat-change, status, catch, Mega, Dynamax, Tera and Z-Power effects. Effects aim at the visible part of a sprite.
 - **Ability banners** slide out on the side of the Pokémon whose ability triggered.
@@ -889,7 +912,9 @@ Every trainer carries one healing item, set from your badge count when the battl
   - Moves the Pokémon can't use are greyed out; disabled moves show ✕.
   - Struggle appears when no move can be used.
   - Gimmick buttons appear when a gimmick can be used.
-  - A move info panel shows on hover.
+  - **Two taps:** the first tap (or click) picks a move and shows its type, PP, power and description in the panel. A second tap on the same move uses it. It's the same on computers and phones (`ui.battle.moveSel`, `showMove`).
+  - A move that can't be used can still be picked to read it, but the second tap does nothing.
+  - Turning a gimmick on keeps the picked move, and the panel shows its Z-Move or Max Move.
 - **Party menu:** shows a trapped note and greys out the rows when the active Pokémon is trapped.
 - **Order after the battle:**
   1. result text
@@ -927,7 +952,7 @@ Every trainer carries one healing item, set from your badge count when the battl
 - **Weather icons:** ☀ sun, ☂ rain, ≋ sand, ❄ hail, ❅ snow (`WEATHER_ICON`, CSS `.w-snow` is slower, softer flakes than hail).
 - **`hide`:** a Pokémon using Fly, Dig, Dive or Phantom Force fades out (`.offscreen`) until the move hits.
 - **`sub`:** a Pokémon behind a Substitute is drawn faded and grey (`.subbed`) until it breaks.
-- **Blocked moves:** a move that can't be picked shows ✕, the reason on hover and in the move info (`BLOCK_TEXT`: Disabled, Taunted, Encore, Imprisoned, Gravity, Heal Block, Throat Chop, "Eat a Berry first").
+- **Blocked moves:** a move that can't be picked shows ✕, the reason in the move info (`BLOCK_TEXT`: Disabled, Taunted, Encore, Imprisoned, Gravity, Heal Block, Throat Chop, "Eat a Berry first").
 - **Trapped:** the party menu says why (`trapText`): roots, a binding move, Mean Look / Block, or the foe's ability.
 
 ---
@@ -941,9 +966,11 @@ Scripts are plain classic `<script>` globals. They load in this order (index.htm
 | `js/i18n/lang.js` | `LANG`, `setLang`, `T`, `typeName`, `className`, `personName`, `trainerName`. Loads first |
 | `js/i18n/zh-text.js` | `ZH_TEXT`: the Chinese for every text sent through `T()` |
 | `js/i18n/zh-names.js` | `ZH_NAMES`: Chinese names by id (Pokémon, moves, abilities, items, trainers, cities, badges…) |
+| `js/i18n/zh-moves.js` | `ZH_MOVE_DESC`: the Chinese description of each move |
 | `js/data/types.js` | `TYPE_CHART`, `TYPE_COLORS`, `TYPES`, `typeEffectiveness` |
 | `js/data/pokemon.js` | `POKEMON_RAW` → `POKEMON` (base stats, BST, evolutions, preEvo, legendary, rare, catch rate), `WEIGHTS` (kg, for weight moves), `rarityOf`, `spriteUrl` |
 | `js/data/moves.js` | `MOVES` (475 moves, every field documented in its header) |
+| `js/data/move-desc.js` | `MOVE_DESC` (the English description of each move), `moveDesc` (the full text shown to the player), `itemDesc` |
 | `js/data/learnsets.js` | `LEARNSETS`, `learnsetOf`, `evolutionMoves`, `evoMoveLevel`, `TM_LIST`, `TM_COMPAT`, `tmNumbersOf`, `tmId`, `TM_MOVE`, `canLearnTm` |
 | `js/data/gimmicks.js` | `MEGA_FORMS`, `STARTER_STONES`, the Z-Move tables (`Z_MOVE_NAMES`, `Z_CRYSTAL_OF_TYPE`, `Z_EXCLUSIVE`, `zPower`, `Z_STATUS_EFFECTS`), `MAX_MOVES`, `maxPower`, `DYNAMAX_TURNS`, `WEATHER`, `TERRAIN`, `FIELD_TURNS`, `GIMMICK_KEY`, `teraTypeOf` |
 | `js/data/abilities.js` | `ABILITIES`, `SPECIES_ABILITIES`, `MEGA_ABILITY`, `BREAKABLE`, `UNTRACEABLE`, `HIDDEN_ABILITY_PCT`, `abilityOf`, `rollAbilitySlot`, `rollGender`, `BOSS_ABILITY`, `abilitySlotFor` |
@@ -975,9 +1002,11 @@ Scripts are plain classic `<script>` globals. They load in this order (index.htm
   - gimmick battles
   - abilities and berries: unit checks, plus 600 random battles that must show at least 25 different ability banners
   - XP rules: Fast XP, the Exp. Share, the Lucky Egg, the level cap and its values, the Training Grounds team, and that XP Candies are gone
+  - Dynamax HP: events carry the right HP and max HP when it starts, ends or the Pokémon faints
   - trainer AI: set situations (switching to a counter, healing, Quick Attack to finish a faster foe, no set-up when about to faint, smart send-outs, ignoring moves it hasn't seen), and trainers must switch and heal in the random battles
   - move mechanics: bad poison, Outrage, Hyper Beam, Fly, U-turn, Stealth Rock, Substitute, Protect, Taunt, Encore, Baton Pass, Leech Seed, snow, variable power, Pay Day and the crit rate
   - learnsets and TMs: every TM exists and can be got, gym TMs aren't sold, sample compatibility and prices, the Z-Crystal and Metal Claw extras, and default moves for every species
+  - descriptions: every move, and every Max Move and Z-Move made from it, has one in English and Chinese
   - Chinese: every text, name and description has a translation, and 1,500 random battles in Chinese show no English
 - **`node tests/balance-sim.js [runs]`** simulates greedy playthroughs for each starter and prints wild battles, attempts and levels for each stage. The sim plays without the optional boosts, but with the level cap (ace + 2). The latest numbers (24 runs each, after XP Candies and lucky Chansey swarms were removed; the numbers with swarms are in brackets):
 
@@ -1020,6 +1049,7 @@ Go through this list every time a region is added. **Ask the user about every op
   - Moves with their own rules need code in `battle-moves.js` (`STATUS_MOVES` or `afterDamage`), or in `movePower` / `fixedDamage` in `battle.js`. Teach the AI about them in `scoreStatus` / `aiFails` (`battle-ai.js`).
   - Give multi-hit moves `hits`, `zpow` and `maxpow`.
   - Add new status moves to `Z_STATUS_EFFECTS`.
+  - Write a description for each in `MOVE_DESC` (English) and `ZH_MOVE_DESC` (Chinese), with only what its fields don't already say (§4).
 - [ ] **Learnsets:** add a `LEARNSETS` string for each new species with its real level-up moves from its latest game (and note the game), level 0 for evolution moves.
   - Check that every Pokémon still learns a damaging move early.
 - [ ] **TMs:** add the species' TM numbers to `TM_COMPAT` from the same game. If the region has its own TM list, decide with the user how it fits with the Scarlet/Violet list and the gym TMs.
@@ -1037,6 +1067,7 @@ Go through this list every time a region is added. **Ask the user about every op
 - [ ] **Locations:** add `LOCATIONS` entries (id, name, badges, levels, types or species, cap, minBst, extra, legendary, desc, trainers).
   - Keep the level ranges rising smoothly between gyms (§5 table).
   - Give each one a `BATTLE_BG` biome, and add a new backdrop and platform to `backdrops.js` if no existing one fits.
+- [ ] **Badge art:** `badgeUrl` uses the gym's index (files 1–8 are Kanto). Point it at the new region's badge files.
 - [ ] **Gyms:** 8 `GYMS`-style entries with teams, badge names, rewards and gimmicks. Add `BOSS_ABILITY` entries for every boss species; the test checks they're legal.
   - Keep gym aces near the targets in §19, and use strong IVs from gym 5 on.
 - [ ] **Elite Four and Champion:** teams, rewards and gimmicks, and the Champion's counter-starter logic if the region has new starters.

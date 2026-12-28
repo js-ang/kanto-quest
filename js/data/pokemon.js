@@ -208,6 +208,8 @@ const SPRITE_BASE = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sp
 function spriteUrl(id, back) {
   return `${SPRITE_BASE}${back ? 'back/' : ''}${id}.gif`;
 }
+// The official art of a gym's badge (i = index in GYMS), from the same repository.
+const badgeUrl = (i) => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/badges/${i + 1}.png`;
 
 // Weight in kg for each species (index = id), for Low Kick, Grass Knot, Heavy Slam and Heat Crash.
 const WEIGHTS = [null,

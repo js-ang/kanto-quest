@@ -4,7 +4,9 @@
 //
 // Event shapes:
 //   { t: 'msg', text }            a line for the text box
-//   { t: 'hp', side, hp }         animate a side's HP bar to this value
+// A whole turn is worked out before the UI plays it, so events carry the HP and max HP of that moment: `hp` and
+// `max` on hp, send and dmax events, and { p, e } pairs of both on refresh.
+//   { t: 'hp', side }             animate a side's HP bar to this value
 //   { t: 'send', side, mon }      a new Pokémon comes out
 //   { t: 'faint', side }          the active Pokémon faints
 //   { t: 'attack', side, move, mtype, mcat, big } / { t: 'hit', side, eff, crit, move, mtype, big, sub }   animation cues
@@ -128,7 +130,11 @@ class Battle {
   }
   active(side) { const s = this.sides[side]; return s.party[s.active]; }
   foe(side) { return side === 'p' ? 'e' : 'p'; }
-  push(e) { this.events.push(e); }
+  push(e) {
+    if (e.t === 'hp' || e.t === 'send' || e.t === 'dmax') { const m = this.active(e.side); e.hp = m.hp; e.max = m.stats.hp; }
+    if (e.t === 'refresh') { const p = this.active('p'), f = this.active('e'); e.hp = { p: p.hp, e: f.hp }; e.max = { p: p.stats.hp, e: f.stats.hp }; }
+    this.events.push(e);
+  }
   msg(text) { this.push({ t: 'msg', text }); }
   label(side) {
     const name = monName(this.active(side));
@@ -138,7 +144,7 @@ class Battle {
   lower(side) { return this.label(side).replace(/^The/, 'the'); }
   sideName(side) { return side === 'p' ? T('your team') : T('the opposing team'); }
   SideName(side) { return side === 'p' ? T('Your team') : T('The opposing team'); }
-  hpEvent(side) { this.push({ t: 'hp', side, hp: this.active(side).hp }); }
+  hpEvent(side) { this.push({ t: 'hp', side }); }
   fieldEvent() { this.push({ t: 'field', weather: this.field.weather, terrain: this.field.terrain }); }
   fail() { this.msg(T('But it failed!')); }
   benched(side) {

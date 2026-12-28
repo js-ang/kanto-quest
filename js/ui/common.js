@@ -2,7 +2,7 @@
 
 const SAVE_KEY = 'kanto-quest-save-v1';
 let S = null; // the saved game state
-const ui = { screen: 'title', tab: 'explore', loc: 'route1', battle: null };
+const ui = { screen: 'title', tab: 'explore', loc: 'route1', battle: null, folds: {} };
 
 function newGameState(starterId) {
   const starter = createPokemon(starterId, 5, { strong: true, noHidden: true });
@@ -99,8 +99,25 @@ const money = (n) => `₽${n.toLocaleString()}`;
 const STATUS_LABEL = { brn: 'BRN', psn: 'PSN', tox: 'PSN', par: 'PAR', slp: 'SLP', frz: 'FRZ' }; // tox = badly poisoned
 const statusChip = (s) => (s ? `<span class="status st-${s}">${T(STATUS_LABEL[s])}</span>` : '');
 
-function spriteImg(id, { back = false, cls = '', silhouette = false } = {}) {
-  return `<img class="sprite ${cls}${silhouette ? ' silhouette' : ''}" src="${spriteUrl(id, back)}" alt="${esc(POKEMON[id].name)}" loading="lazy" onerror="this.classList.add('broken')">`;
+function spriteImg(id, { back = false, cls = '', silhouette = false, still = false } = {}) {
+  return `<img class="sprite ${cls}${silhouette ? ' silhouette' : ''}" src="${spriteUrl(id, back)}" alt="${esc(POKEMON[id].name)}" loading="lazy" onerror="this.classList.add('broken')"${still ? ' onload="freezeSprite(this)"' : ''}>`;
+}
+// Swaps an animated sprite for a still picture of it.
+function freezeSprite(img) {
+  const c = document.createElement('canvas');
+  c.width = img.naturalWidth; c.height = img.naturalHeight;
+  c.className = img.className;
+  c.setAttribute('role', 'img'); c.setAttribute('aria-label', img.alt);
+  c.getContext('2d').drawImage(img, 0, 0);
+  img.replaceWith(c);
+}
+// A party member's sprite and label: fainted ones are gray, still and marked "Fainted" (their card gets .fainted).
+const partySprite = (m, cls) => spriteImg(m.id, { cls: cls + (m.hp <= 0 ? ' ko' : ''), still: m.hp <= 0 });
+const koLabel = (m) => (m.hp <= 0 ? `<span class="status st-fnt">${T('Fainted')}</span>` : '');
+// A gym badge in full color, or as a dark silhouette until it's earned.
+function badgeImg(i, earned, cls = '') {
+  const name = GYMS[i].badge + (earned ? '' : T(' (not earned)'));
+  return `<img class="badge ${earned ? 'earned' : ''} ${cls}" src="${badgeUrl(i)}" alt="${name}" title="${name}">`;
 }
 function hpColor(frac) { return frac > 0.5 ? 'hp-good' : frac > 0.2 ? 'hp-mid' : 'hp-low'; }
 function hpBar(hp, max) {
@@ -112,11 +129,22 @@ function xpFrac(mon) {
   const a = xpForLevel(mon.level), b = xpForLevel(mon.level + 1);
   return Math.max(0, Math.min(1, (mon.xp - a) / (b - a)));
 }
-function moveChip(slot) {
+// A move with its type, power and PP. how = 'tap': tapping it opens its description; 'open': the description always shows.
+function moveChip(slot, how = 'open') {
   const mv = MOVES[slot.id];
   const pow = mv.cat === 'X' ? T('Status') : mv.fixed ? T('Lv dmg') : mv.pow ? T`Pow ${mv.pow}` : T('Pow varies');
-  return `<div class="movechip" style="--c:${TYPE_COLORS[mv.type]}"><b>${mv.name}</b><small>${typeName(mv.type)} · ${pow} · PP ${slot.pp}/${mv.pp}</small></div>`;
+  const inside = `<b>${mv.name}</b><small>${typeName(mv.type)} · ${pow} · PP ${slot.pp}/${mv.pp}</small><span class="move-desc" ${how === 'tap' ? 'hidden' : ''}>${moveDesc(mv)}</span>`;
+  return how === 'tap' ? `<button class="movechip" style="--c:${TYPE_COLORS[mv.type]}" data-movedesc aria-expanded="false">${inside}</button>`
+    : `<div class="movechip" style="--c:${TYPE_COLORS[mv.type]}">${inside}</div>`;
 }
+// Tapping a move in the party or in the Pokédex opens or closes its description.
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-movedesc]');
+  if (!el) return;
+  const text = el.querySelector('.move-desc') || el.nextElementSibling;
+  text.hidden = !text.hidden;
+  (el.querySelector('[aria-expanded]') || el).setAttribute('aria-expanded', !text.hidden);
+});
 
 // ---------- Toast ----------
 let _toastTimer = null;
@@ -130,13 +158,14 @@ function toast(text) {
 
 // ---------- Modal ----------
 // buttons: [{ label, value, cls, disabled }]. Resolves with the clicked button's value.
+// A button with `inBody: true` isn't drawn at the bottom: the body has its own button for it, data-mi="its index".
 function modal({ title, body = '', buttons = [{ label: T('OK'), value: true }], wide = false, dismissable = false }) {
   return new Promise((resolve) => {
     const wrap = document.createElement('div');
     wrap.className = 'modal-wrap';
     wrap.innerHTML = `<div class="modal${wide ? ' wide' : ''}" role="dialog" aria-modal="true">
       ${title ? `<h2>${title}</h2>` : ''}<div class="modal-body">${body}</div>
-      <div class="modal-buttons">${buttons.map((b, i) => `<button class="btn ${b.cls || ''}" data-mi="${i}" ${b.disabled ? 'disabled' : ''}>${b.label}</button>`).join('')}</div>
+      <div class="modal-buttons">${buttons.map((b, i) => (b.inBody ? '' : `<button class="btn ${b.cls || ''}" data-mi="${i}" ${b.disabled ? 'disabled' : ''}>${b.label}</button>`)).join('')}</div>
     </div>`;
     const close = (v) => { wrap.remove(); resolve(v); };
     wrap.addEventListener('click', (e) => {
@@ -146,7 +175,7 @@ function modal({ title, body = '', buttons = [{ label: T('OK'), value: true }], 
     });
     document.body.appendChild(wrap);
     const first = wrap.querySelector('[data-mi]:not([disabled])');
-    if (first) first.focus();
+    if (first) first.focus({ preventScroll: true }); // a long window opens at its top
   });
 }
 const alertModal = (title, body) => modal({ title, body });
@@ -157,8 +186,8 @@ const confirmModal = (title, body, yes = T('Yes'), no = T('No')) =>
 function pickPartyMember(title, filter, note = '') {
   const body = `${note ? `<p>${note}</p>` : ''}<div class="pick-list">${S.party.map((m, i) => {
     const ok = filter(m);
-    return `<button class="pick ${ok ? '' : 'disabled'}" data-pick="${i}" ${ok ? '' : 'disabled'}>
-      ${spriteImg(m.id, { cls: 'mini' })}<span><b>${monName(m)}</b> Lv${m.level} ${statusChip(m.status)}<br>
+    return `<button class="pick ${ok ? '' : 'disabled'} ${m.hp <= 0 ? 'fainted' : ''}" data-pick="${i}" ${ok ? '' : 'disabled'}>
+      ${partySprite(m, 'mini')}<span><b>${monName(m)}</b> Lv${m.level} ${koLabel(m) || statusChip(m.status)}<br>
       <small>${`HP ${m.hp}/${m.stats.hp}`}</small></span></button>`;
   }).join('')}</div>`;
   return new Promise((resolve) => {
@@ -172,6 +201,9 @@ function pickPartyMember(title, filter, note = '') {
 }
 
 // ---------- Move learning ----------
+// Moves with their descriptions, each with its own button (for modal() buttons marked inBody).
+const movePicks = (slots, label) => `<div class="move-picks">${slots.map((m, i) =>
+  `<div class="move-pick">${moveChip(m)}<button class="btn small" data-mi="${i}" aria-label="${label} ${MOVES[m.id].name}">${label}</button></div>`).join('')}</div>`;
 async function learnMoveFlow(mon, moveId) {
   const mv = MOVES[moveId];
   if (mon.moves.some((m) => m.id === moveId)) return;
@@ -180,11 +212,11 @@ async function learnMoveFlow(mon, moveId) {
     await alertModal(T('New move!'), `<p>${T`<b>${monName(mon)}</b> learned <b>${mv.name}</b>!`}</p>`);
     return;
   }
-  const buttons = mon.moves.map((m, i) => ({ label: T`Forget ${MOVES[m.id].name}`, value: i }));
+  const buttons = mon.moves.map((m, i) => ({ value: i, inBody: true }));
   buttons.push({ label: T`Don't learn ${mv.name}`, value: -1, cls: 'ghost' });
   const body = `<p>${T`<b>${monName(mon)}</b> wants to learn <b>${mv.name}</b>, but it already knows 4 moves.`}</p>
-    <div class="movegrid">${moveChip({ id: moveId, pp: mv.pp })}</div><p>${T('Current moves:')}</p>
-    <div class="movegrid">${mon.moves.map(moveChip).join('')}</div>`;
+    ${moveChip({ id: moveId, pp: mv.pp })}<p>${T('Current moves:')}</p>
+    ${movePicks(mon.moves, T('Forget'))}`;
   const choice = await modal({ title: T('Learn a new move?'), body, buttons, wide: true });
   if (choice >= 0) {
     const old = MOVES[mon.moves[choice].id].name;
@@ -194,6 +226,20 @@ async function learnMoveFlow(mon, moveId) {
 }
 
 // ---------- Evolution ----------
+// The Pokémon glows, light swirls in and covers it, then bursts open to show the new one. The timing of each part
+// is in style.css (.evo-scene).
+async function evolutionScene(fromId, toId, name) {
+  const wrap = document.createElement('div');
+  wrap.className = 'modal-wrap evo-scene';
+  const parts = (n, cls) => Array.from({ length: n }, (_, i) => `<i class="${cls}" style="--a:${Math.round(i * 360 / n)}deg;--d:${(i % 6) * 0.16}s;--r:${95 + (i * 37) % 45}px"></i>`).join('');
+  wrap.innerHTML = `<div class="modal" role="dialog" aria-modal="true"><div class="evo-stage">
+      ${spriteImg(fromId, { cls: 'big evo-old' })}${spriteImg(toId, { cls: 'big evo-new' })}
+      ${parts(24, 'evo-swirl')}<div class="evo-orb"></div><div class="evo-ring"></div>${parts(18, 'evo-spark')}
+    </div><p>${T`<b>${name}</b> is evolving!`}</p></div>`;
+  document.body.appendChild(wrap);
+  await sleep(5200);
+  wrap.remove();
+}
 async function evolveFlow(mon, toId) {
   const from = monName(mon);
   const go = await modal({
@@ -202,6 +248,7 @@ async function evolveFlow(mon, toId) {
     buttons: [{ label: T('Let it evolve'), value: true, cls: 'primary' }, { label: T('Stop'), value: false }],
   });
   if (!go) { toast(T`${from} did not evolve.`); return false; }
+  await evolutionScene(mon.id, toId, from);
   evolve(mon, toId);
   markCaught(toId);
   await alertModal(T('Congratulations!'), `<div class="evo">${spriteImg(toId, { cls: 'big' })}</div>

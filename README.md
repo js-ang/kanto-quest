@@ -18,7 +18,10 @@ Or open `index.html` in a browser. You need an internet connection, because spri
 - Every Pokémon's real level-up moves from its latest game (Scarlet/Violet, else Sword/Shield, else Let's Go), including evolution moves
 - 475 moves that work as in the games: two-turn moves, recharging, Outrage, U-turn and Baton Pass, entry hazards, screens, Substitute, Protect, Taunt, Encore, Leech Seed, Toxic, weight and speed based power, and many more
 - All 229 Scarlet/Violet TMs, reusable: each Gym Leader gives one and the Poké Mart sells the rest
-- XP and leveling, move learning, a move reminder, PC storage and a Poké Mart
+- A description for every move, in battle (tap a move to read it, tap it again to use it), in the party, when learning moves, in the Pokédex and on TMs
+- XP and leveling, move learning, a move reminder and a Poké Mart
+- PC storage on the same screen as your party: tap two Pokémon to swap them
+- The official art of the 8 Kanto badges, and an animated evolution scene
 - A Pokédex that shows, for each Pokémon you catch, its moves (level-up and TMs), where to find it (chances and levels) and its whole evolution family
 - A level cap 2 levels above each gym leader's ace, plus optional ways to level faster: a Fast XP switch, the Exp. Share, Lucky Eggs and the Training Grounds
 - Battle gimmicks, one per battle: Mega Evolution (21 forms, including the new Megas for Raichu, Clefable, Victreebel, Starmie and Dragonite), Z-Moves, Dynamax and Terastallization. Gym leaders hand out the key items (Misty, Erika, Sabrina, Giovanni), Mega Stones and Z-Crystals come from gyms, the Elite Four, the Poké Mart and special challenge trainers in each area, and bosses use gimmicks against you once you've unlocked them
@@ -27,14 +30,16 @@ Or open `index.html` in a browser. You need an internet connection, because spri
 - Genders, 32 held berries, confusion, infatuation and other battle effects
 - Weather (sun, rain, sandstorm, hail, snow) and terrains (Electric, Grassy, Psychic, Misty), set by moves, abilities, Max Moves and Z-Moves
 - Black 2-style battles: animated Black/White sprites (Mega forms included), your Pokémon drawn big in the bottom-left, glass HP boxes, pixel-art Poké, Great, Ultra and Master Balls, drawn backdrops for each area, trainer intros, send-outs and catches, and type-based move effects
+- Full-screen battles on phones: scene above the buttons when upright, scene beside the buttons when sideways
+- Phone-friendly menus: the tabs sit at the bottom of the screen, and the Party, Bag and Poké Mart pages fold
 - A night city look for the title screen and menus, with animated Black/White sprites everywhere
 - English and Simplified Chinese (简体中文), with a button on the title screen and in the top bar. Pokémon, moves, abilities and items use their official Chinese names
 
 ## Code layout
-- `js/data/`: type chart, Pokémon, moves, learnsets and TMs, gimmicks (Mega forms, Z-Moves, Max Moves, weather, terrain), abilities and genders, world data (locations, gyms, challenges, items)
+- `js/data/`: type chart, Pokémon, moves and their descriptions, learnsets and TMs, gimmicks (Mega forms, Z-Moves, Max Moves, weather, terrain), abilities and genders, world data (locations, gyms, challenges, items)
 - `js/engine/`: core helpers (stats, XP, encounters, catching) and the battle engine (`battle.js`, with move effects in `battle-moves.js` and the trainer AI in `battle-ai.js`)
 - `js/i18n/`: the language switch, and the Chinese texts, names and descriptions
 - `js/ui/`: shared UI and modals, battle screen, hub screens
 
 ## Test
-`node tests/engine-test.js` checks the data, encounter rarity, 1,500 random battles and the Chinese translation.
+`node tests/engine-test.js` checks the data, move descriptions, encounter rarity, 1,500 random battles and the Chinese translation.
