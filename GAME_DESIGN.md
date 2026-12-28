@@ -812,6 +812,7 @@ Scripts are plain classic `<script>` globals. They load in this order (index.htm
 | `js/ui/battle-ui.js` | `BATTLE_BG`, `startBattle`, battle sprites (`battleSpriteUrl`, `fitSprite`, `FLOATING_IDS`), the pixel balls (`ballSvg`) and catch animation, event playback (`play`), animations, the controls, `finishBattle` (catching, money, Pickup, evolution) |
 | `js/ui/screens.js` | title, starter and hub tabs, `ACT` (every hub action: explore, trainer, gym, league, challenge, give, use item, buy…), `bossTeam`, `leagueBattle` |
 | `css/style.css` | all styling, including the battle scene, banners and gimmick effects; the night city look for the title and menus is the last block |
+| `tools/stamp-assets.js`, `.githooks/pre-commit` | stamps each CSS/JS link in `index.html` with `?v=` and a short hash of the file, so browsers fetch a changed file instead of an old cached copy. The hook runs it before every commit; a new clone needs `git config core.hooksPath .githooks` once |
 | `tests/engine-test.js` | the data and engine test |
 | `tests/balance-sim.js` | full-playthrough pacing simulation |
 | `.claude/launch.json` | the dev server (`python -m http.server 8765`) |

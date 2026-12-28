@@ -1,0 +1,5 @@
+#!/bin/sh
+# Stamp fresh file versions into index.html (see tools/stamp-assets.js) and include it in
+# this commit, so visitors never get an old cached copy of a changed CSS or JS file.
+node tools/stamp-assets.js || exit 1
+git add index.html
