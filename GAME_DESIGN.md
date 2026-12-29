@@ -23,6 +23,7 @@ Contents:
 18. Code map
 19. Tests and balance targets
 20. New-region checklist
+21. Decisions already made
 
 ---
 
@@ -914,7 +915,7 @@ Every trainer except the Training Grounds coach carries one healing item, set fr
 Players can sign up with an email and a password to continue on other devices. It's optional: a guest's save stays on their device only.
 
 - **Service:** Firebase, called through its web addresses (no library to load). Authentication holds the logins; Firestore holds one document per player, `saves/{user id}`, with the save's text in one field, `save`. `firestore.rules` lets each player read and write only their own. It has to be pasted into the Firebase console after every change.
-- **Setup:** `js/data/cloud-config.js` holds the project's web API key and project id. Both are public by design. While they're empty, the game shows no account buttons.
+- **Setup:** `js/data/cloud-config.js` holds the project's web API key and project id. Both are public by design, so GitHub's "possible secret" alert about the key is a false alarm: don't revoke the key, because logging in would stop for everyone. The game uses the Identity Toolkit, Token Service and Cloud Firestore APIs. While they're empty, the game shows no account buttons.
 - **Free limits** (December 2026): 3,000 players a day, 150 password-reset emails a day, 50,000 reads and 20,000 writes a day, 1 MB per save. A save with 1,000 Pokémon takes about 0.36 MB.
 - **The device's copy leads.** The game always plays from `localStorage`. Logged in, each save is sent 5 seconds later, at most every 30 seconds (`UPLOAD_DELAY`, `UPLOAD_GAP`), when the page is left, and at once with the Save button.
 - **Comparing** (`syncPlan`): at log-in, when the game opens, when the player comes back to the page after a minute, and when an upload finds that another device saved in the meantime.
@@ -1044,7 +1045,21 @@ Players can sign up with an email and a password to continue on other devices. I
 - **Dynamax and Gigantamax** (about 7): the Pokémon goes back into its own ball (§7). The Dynamax Band's power turns that ball into a giant, glowing Premier Ball, as in Sword and Shield. It is thrown, and the Pokémon grows in three steps under red storm clouds.
 - **A finish for each form** (`Fx.POWERS` in `form-powers.js`): `mega` has the colors of each Mega Stone and what bursts out around that form, `tera` the color and the bits of each type, `gmax` what appears around each Gigantamax form. `fx-test.js` fails if a form has none.
 - Without WebGL 2, `battle-ui.js` shows a simple effect instead.
-- `tools/fx-review.html` plays these too.
+- `tools/fx-review.html` plays these too. There a Gigantamax scene is called `giga-<form id>`, because `gmax-…` is the G-Max Move. In `Fx.FORMS` it is `gmax-<form id>`.
+
+### Checking and writing animations
+
+- **How to look at them:** serve the folder and open `tools/fx-review.html`. Besides playing an animation, the page has functions for the console: `fixed(id, side)` builds a show that is the same every time, and `sheet(rows, { cols, w })` draws many moments of several shows next to each other. A row is `[id, { at: [ms, …], side: 'e' }]`. A still picture of each important moment shows faults that are easy to miss in motion.
+- **What to check:** both sides, phone size (375×812), a tap to skip, the console for shader errors, and one real battle. For Tera, look at the jewel on the first frame and on a later one.
+- **Flashing:** measure it, don't judge by eye. The limit: at most 1 flash in any second, where a flash is a quarter of the screen getting clearly brighter within 100 ms. All changes of form measured 0.
+- **Pitfalls that have caused faults before:**
+  - Colors below 0 or powers of negative numbers give patches of solid red, blue or black. In shaders use `sq(x)` instead of `pow(x, 2.)`, and `max(…, 0.)` around anything that is subtracted. The last pass also guards against it. A few `pow((…) * 9., 2.)` are still in `shaders.js` (the lines with `uOpen` and `uAt`); they have caused no visible fault so far.
+  - A shader is often one line of code, so a `//` comment inside it removes the rest.
+  - Every sampler needs a texture unit of its own type. If not, the thing isn't drawn at all, and only the console says so.
+  - `puffs({ kind: 'smoke' })` gets a hot orange tint unless `gain: 0`.
+  - Names set on a show (`Fx.build`) must not be the name of a tool. The ball option is called `caughtIn`, because `f.ball` draws a ball.
+  - `f.pillar('water')` looks like a solid block when it is large. The water jets in `form-powers.js` (`geyser`) are spray and mist around a thin core.
+  - Loading order matters: `forms.js` needs `Fx.ELEMENT` from `play.js`.
 
 ### Other effects on screen
 
@@ -1058,7 +1073,7 @@ Players can sign up with an email and a password to continue on other devices. I
 
 ## 18. Code map
 
-Scripts are plain classic `<script>` globals. They load in this order (index.html, and the same order in both test files). `battle-moves.js` and `battle-ai.js` must load right after `battle.js`:
+Scripts are plain classic `<script>` globals. They load in this order in `index.html`. A new script also goes into `tools/fx-review.html` and `tests/engine-test.js` if they need it; `fx-test.js` reads its list from `index.html`. `battle-moves.js` and `battle-ai.js` must load right after `battle.js`:
 
 | File | Holds |
 |---|---|
@@ -1068,6 +1083,7 @@ Scripts are plain classic `<script>` globals. They load in this order (index.htm
 | `js/i18n/zh-moves.js` | `ZH_MOVE_DESC`: the Chinese description of each move |
 | `js/data/types.js` | `TYPE_CHART`, `TYPE_COLORS`, `TYPES`, `typeEffectiveness` |
 | `js/data/pokemon.js` | `POKEMON_RAW` → `POKEMON` (base stats, BST, evolutions, preEvo, legendary, rare, catch rate), `WEIGHTS` (kg, for weight moves), `rarityOf`, `spriteUrl`, `CALM_SPRITES`, `drawnSize`, `menuScale`, `battleScale` |
+| `js/data/sprite-sizes.js` | `SPRITE_SIZES`: official heights and measured sprite sizes. Made by `node tools/sprite-sizes.js` |
 | `js/data/moves.js` | `MOVES` (475 moves, every field documented in its header) |
 | `js/data/move-desc.js` | `MOVE_DESC` (the English description of each move), `moveDesc` (the full text shown to the player), `itemDesc` |
 | `js/data/learnsets.js` | `LEARNSETS`, `learnsetOf`, `evolutionMoves`, `evoMoveLevel`, `TM_LIST`, `TM_COMPAT`, `tmNumbersOf`, `tmId`, `TM_MOVE`, `canLearnTm` |
@@ -1089,6 +1105,7 @@ Scripts are plain classic `<script>` globals. They load in this order (index.htm
 | `js/fx/art.js` | the elements and shapes the animations are drawn with |
 | `js/fx/kit.js` | the tools that scripts use (`stream`, `beam`, `bolt`, `waves`, `boom`, `dash`, `hit`…) |
 | `js/fx/shaders.js` | the materials (water, ice, rock, lightning, leaves, light…) that `gpu.js` adds to its shaders and `kit-rich.js` draws with |
+| `js/fx/shaders-forms.js` | the shaders for the changes of form: stones, balls, the Tera Orb, the Dynamax Band, crystals, the Mega shell |
 | `js/fx/gpu.js` | `Fx.gpu`: the graphics card: shaders for particles, bodies of fire, ribbons, rings, light, fangs, the Z-Crystal and places, and the glow |
 | `js/fx/kit3d.js` | the tools that rich scripts use (`puffs`, `body`, `ribbon`, `shock`, `light`, `fangs`, `crystal`, `shot`, `nameplate`…) |
 | `js/fx/moves-1.js`, `moves-2.js`, `moves-3.js` | `Fx.MOVES`: a script for each move, by type. `Fx.CHARGE`: the first turn of two-turn moves |
@@ -1096,14 +1113,12 @@ Scripts are plain classic `<script>` globals. They load in this order (index.htm
 | `js/fx/kit-rich.js` | the tools of `kit.js` again, made for the graphics card |
 | `js/fx/crystals.js` | `Fx.CRYSTALS`: the color and symbol of each Z-Crystal |
 | `js/fx/rich.js`, `rich-z.js` | `Fx.RICH`: Fire Fang, and all Z-Moves with their Z-Power |
-| `js/fx/shaders-forms.js` | the shaders for the changes of form: stones, balls, the Tera Orb, the Dynamax Band, crystals, the Mega shell |
 | `js/fx/form-powers.js` | `Fx.POWERS`: what is special about each Mega, Tera type and Gigantamax form in its scene |
 | `js/fx/play.js` | `Fx.perform`: finds the script for a move and runs it |
 | `js/fx/forms.js` | `Fx.FORMS`: the scenes for Mega Evolution, Terastallization, Dynamax and Gigantamax. Loads after `play.js` |
 | `js/ui/battle-ui.js` | `BATTLE_BG`, `startBattle`, battle sprites (`battleSpriteUrl`, `fitSprite`, `FLOATING_IDS`), the pixel balls (`ballSvg`) and catch animation, event playback (`play`), animations, the controls, `finishBattle` (catching, money, Pickup, evolution) |
 | `js/ui/screens.js` | title, starter and hub tabs, `ACT` (every hub action: explore, trainer, gym, league, challenge, give, use item, teach a TM, buy…), `bossTeam`, `leagueBattle` |
 | `css/style.css` | all styling, including the battle scene, banners and gimmick effects; the night city look for the title and menus is the last block |
-| `js/data/sprite-sizes.js` | `SPRITE_SIZES`: official heights and measured sprite sizes. Made by `node tools/sprite-sizes.js` |
 | `img/sprites` | the calm sprites (§2), named like the PokeAPI files |
 | `tools/stamp-assets.js`, `.githooks/pre-commit` | stamps each CSS/JS link in `index.html` with `?v=` and a short hash of the file, so browsers fetch a changed file instead of an old cached copy. The hook runs it before every commit; a new clone needs `git config core.hooksPath .githooks` once |
 | `tests/engine-test.js` | the data and engine test |
@@ -1241,7 +1256,7 @@ Go through this list every time a region is added. **Ask the user about every op
   - new ability banners
   - the Mart
   - an old save loading correctly
-  - Then clear localStorage.
+  - Use a test address with storage of its own, such as `http://127.0.0.1:8766/` (`node tests/fake-firebase.js 8766`). Never clear or overwrite the save at `localhost:8765`; it may be the user's own.
 - [ ] Update `README.md` and **this file**.
 
 ### Questions to ask the user before building a region
@@ -1257,3 +1272,37 @@ Go through this list every time a region is added. **Ask the user about every op
 - Which gimmicks, and where are they unlocked in the new region?
 - Any new mechanics needed by that generation's abilities or moves (e.g. new weather, new statuses, double battles)?
 - Sprite style for Pokémon that don't have animated Black/White sprites.
+
+---
+
+## 21. Decisions already made
+
+The user chose these. Keep to them, and ask before changing one. The numbers are in the sections above.
+
+**The game**
+- It runs in the browser with plain HTML, CSS and JavaScript, and has menus instead of a map to walk on.
+- Rules follow the real games, from the latest one that has the Pokémon or the move. Exceptions the user wanted: Metal Claw for the Charmander line, Volt Tackle at 30 for Pikachu, Psychic at 50 for Mew, and shorter ways to evolve trade evolutions.
+- One gimmick per battle, once. Bosses use them only after the player has unlocked them. Only Lorelei and Bruno use Gigantamax.
+- Trainers all play equally smart, know only what they've seen, and carry one healing item.
+- Leveling faster is optional. The gyms stay a challenge through the level cap. XP Candies were removed on purpose, and so were the wild Chansey swarms and the items of the Training Grounds trainer.
+- Easy mode starts off, works in all trainer battles, and doesn't tell which Pokémon comes next.
+- Catching follows Scarlet and Violet, with critical captures, the low-level bonus and the badge penalty.
+
+**The look**
+- Animated Black/White sprites everywhere, in sizes that follow the official heights. Poké Balls are pixel art in the classic design. Menus have the night city look, and HP boxes are glass panels.
+- The old pixel font was hard to read. Letters must be clear at small sizes.
+- Phones have their own layout for battles and menus. Computers keep the normal one.
+- In battle, the first tap on a move shows what it does and the second uses it.
+- The details of a Pokémon in the PC are only for looking.
+
+**Animations**
+- Like the 3D games: detailed and glowing, never plain shapes. Items (Z-Crystals, Mega Stones, balls, jewels) must look like the official ones, so look up the official art first.
+- A normal move takes about 1.5 seconds. Z-Moves and changes of form are full scenes, and a tap always skips them. They show the item but no trainer.
+- Nothing may hurt the eyes: no strobing or hard flashes.
+- When a Pokémon with a Tera jewel faints, the crystal breaks first and then it faints.
+- Dynamax starts from the Pokémon's own ball, which then becomes the Premier Ball.
+
+**Offered and turned down**
+- Recalling a Pokémon with its ball when it switches, showing the ball in its details, and showing the real balls in a trainer's party row.
+- Making an account necessary to play. A guest can always play.
+- Traditional Chinese.

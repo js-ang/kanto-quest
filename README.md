@@ -33,6 +33,8 @@ Or open `index.html` in a browser. You need an internet connection, because spri
 - Weather (sun, rain, sandstorm, hail, snow) and terrains (Electric, Grassy, Psychic, Misty), set by moves, abilities, Max Moves and Z-Moves
 - Black 2-style battles: animated Black/White sprites (Mega forms included), your Pokémon drawn big in the bottom-left, glass HP boxes, pixel-art Poké, Great, Ultra and Master Balls, drawn backdrops for each area, trainer intros, send-outs and catches
 - An animation for every move, with sounds you can turn off. Max Moves and G-Max Moves have big ones of their own, and all 22 Z-Moves have a full scene, which a tap skips
+- A full scene for every Mega Evolution, Terastallization, Dynamax and Gigantamax, with a finish of its own for each form
+- Pokémon come out of the ball you caught them in, and trainers use better balls later in the game
 - Full-screen battles on phones: scene above the buttons when upright, scene beside the buttons when sideways
 - Phone-friendly menus: the tabs sit at the bottom of the screen, and the Party, Bag and Poké Mart pages fold
 - A night city look for the title screen and menus, with animated Black/White sprites everywhere
@@ -43,12 +45,12 @@ Or open `index.html` in a browser. You need an internet connection, because spri
 - `js/data/`: type chart, Pokémon, moves and their descriptions, learnsets and TMs, gimmicks (Mega forms, Z-Moves, Max Moves, weather, terrain), abilities and genders, world data (locations, gyms, challenges, items)
 - `js/engine/`: core helpers (stats, XP, encounters, catching) and the battle engine (`battle.js`, with move effects in `battle-moves.js` and the trainer AI in `battle-ai.js`)
 - `js/i18n/`: the language switch, and the Chinese texts, names and descriptions
-- `js/fx/`: the move animations and their sounds
+- `js/fx/`: the animations of moves and changes of form, and their sounds
 - `js/ui/`: shared UI and modals, accounts, battle screen, hub screens
 
 ## Test
 `node tests/engine-test.js` checks the data, move descriptions, encounter rarity, 1,500 random battles and the Chinese translation.
 
-`node tests/fx-test.js` checks the move animations.
+`node tests/fx-test.js` checks the animations of moves and changes of form.
 
 `node tests/account-test.js` checks accounts and syncing between devices, with a stand-in for Firebase.
