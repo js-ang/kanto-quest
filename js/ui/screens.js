@@ -656,7 +656,7 @@ const ACT = {
     if (i < S.badges) { gymRematch(i); return; }
     const maxLv = Math.max(...g.team.map((x) => x[1]));
     startBattle({
-      kind: 'trainer', enemy: bossTeam(g.team, g.gimmick, i >= 4, i), bg: 'gym',
+      kind: 'trainer', enemy: bossTeam(g.team, g.gimmick, i >= 4, i), bg: `gym${i}`,
       trainer: { title: T`Leader ${personName(g.leader)}`, sprite: trainerSpriteUrl(g.leader), reward: maxLv * 100, intro: T`${g.city} Gym Leader ${personName(g.leader)} wants to battle!`, gimmick: g.gimmick, item: trainerHealItem('gym', i) },
       async onEnd(result) {
         if (result !== 'win') return false;
@@ -890,7 +890,7 @@ function gymRematch(i) {
     }
   }
   startBattle({
-    kind: 'trainer', enemy, bg: 'gym',
+    kind: 'trainer', enemy, bg: `gym${i}`,
     trainer: { title: T`Leader ${personName(g.leader)}`, sprite: trainerSpriteUrl(g.leader), reward: Math.max(...spec.map((x) => x[1])) * 100,
       intro: T`Leader ${personName(g.leader)} wants a rematch!`, gimmick, smart: S.champion, item: trainerHealItem('gym', S.badges) },
     onEnd(result) {
@@ -921,7 +921,7 @@ function leagueBattle(stage) {
   const foe = isChamp ? { leader: 'Blue', team: championTeam(S.starter), gimmick: CHAMPION_GIMMICK } : ELITE_FOUR[stage];
   const maxLv = Math.max(...foe.team.map((x) => x[1]));
   startBattle({
-    kind: 'trainer', enemy: bossTeam(foe.team, foe.gimmick, false, 8), bg: 'league',
+    kind: 'trainer', enemy: bossTeam(foe.team, foe.gimmick, false, 8), bg: isChamp ? 'league' : `league${stage}`,
     trainer: {
       gimmick: foe.gimmick,
       item: trainerHealItem('league'),

@@ -179,13 +179,7 @@ Contents:
 | Cerulean Cave | Champion | 50–65 | every type (min BST 420) | 999 | Mewtwo |
 
 - **Pool:** either `species` (a fixed list) or every non-legendary that has one of `types`, with `minBst ≤ BST ≤ cap`. `extra` adds species on top.
-- **Battle backdrop for each location** (`BATTLE_BG`):
-  - grass: Route 1, Nugget Bridge, Celadon, Safari
-  - forest: Viridian Forest
-  - cave: Mt. Moon, Rock Tunnel, Victory Road, Cerulean Cave
-  - water: Vermilion, Seafoam
-  - night: Pokémon Tower, Power Plant, Cinnabar
-  - Gyms use `gym` and the League uses `league`.
+- **Battle stage:** every location has a stage of its own, under its id in `STAGES` (§17). So do the Training Grounds (`training`) and the Battle Tower (`battletower`), each gym (`gym0` to `gym7`, in gym order), each of the Elite Four (`league0` to `league3`) and the Champion (`league`).
 
 ### Training Grounds (`trainingTeam`, `ACT.training`)
 
@@ -1055,12 +1049,20 @@ Players can sign up with an email and a password to continue on other devices. I
 
 ---
 
-## 17. Battle presentation (`js/ui/battle-ui.js`, `backdrops.js`, `css/style.css`)
+## 17. Battle presentation (`js/ui/battle-ui.js`, `stages*.js`, `css/style.css`)
 
-- **Look:** a Black 2-style layout on FireRed-style SVG backdrops and platforms for each biome (grass, forest, cave, water, night, gym, league).
+- **Look:** a Black 2-style layout on a pixel-art stage for each place, gym and League room.
   - Platforms slide in at the start.
   - Trainer battles show the trainer sprite.
   - Pokémon come out of Poké Balls, and text is typed out like a typewriter.
+- **Stages** are pixel art in the style of Black/White, painted by code when the battle starts (`mountStage`).
+  - **Pixels:** one pixel of the stage is about one pixel of the foe's sprite, in whole pixels of the screen (`--fpx`). A stage is about 400×190 on a computer, 235×295 on an upright phone and 290×235 on a sideways one. It is painted to fit, never stretched.
+  - **A stage** is `{ paint({ W, H, hy, K }), pad(px, side) }`. `hy` is where the ground begins (40% of the height) and `K` is the size of things. `paint` returns layers from back to front: pictures, and functions `(ctx, t)` for what moves. `pad` paints a platform.
+  - **Colors** come in ramps from dark to light (`inks`), mixed with a dither pattern (`tone`). Shadows lean to blue or purple, and light comes from something in the picture.
+  - **What shows:** the foe's HP box covers the top left, yours the bottom right, and the foe stands right of the middle. Put what makes the place special in the middle. Keep the ground calm where Pokémon stand.
+  - **Movement** is gentle and small: leaves, water, clouds, flames, mist, sparkles. Nothing flashes, and the brightness of the whole picture stays the same. It stops for players who turned movement off on their device.
+  - Moving layers must use whole pixels, colors like `#rrggbb`, and set `globalAlpha` back to 1.
+  - **Check** a new stage at all three sizes. It should paint in under 50 ms on a computer.
 - **On phones** the battle fills the whole screen with no scrolling (the last block of `css/style.css`). It applies to upright screens up to 720px wide and to sideways screens up to 500px tall.
   - **Upright:** scene on top, and the bottom 42% (270 to 400px) for text and buttons.
   - **Sideways:** scene on the left, and the right 43% (270 to 390px) for text and buttons.
@@ -1226,7 +1228,9 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/i18n/zh-data.js` | the Chinese descriptions (items, abilities, locations, weather, terrain), and the getters that put Chinese on the data tables. Loads after the data and the engine |
 | `js/ui/common.js` | the save state `S`, save/load and migration, `ownsItem`/`giveItem`, `pickupPool`, HTML helpers, modals, the learn-move and evolution flows |
 | `js/ui/account.js` | accounts (§16): sign up, log in, `syncSave`, `uploadSave`, `syncPlan`, the account windows |
-| `js/ui/backdrops.js` | `BACKDROPS`, `PLATFORMS` (SVG for each biome) |
+| `js/ui/stage-art.js` | the tools that paint pixel art: colors, noise, `Pix`, and skies, trees, rocks, caves, columns, boxes, floors and platforms |
+| `js/ui/stages.js` | `STAGES`: what moves on a stage (`flames`, `misting`, `falling`…), the first four stages, and `mountStage` |
+| `js/ui/stages-wild.js`, `stages-gyms.js`, `stages-league.js` | the other stages: places, gyms, Elite Four |
 | `js/ui/tera-sprite.js` | the crystal sprites with a jewel for Terastallized Pokémon (§17): `TERA_JEWEL_ART`, `HEAD_BACK`, `HEAD_FRONT`, reading and writing GIFs, `teraSpriteUrl` |
 | `js/fx/stage.js` | `Fx`: the canvases, `Fx.anchor` (where a Pokémon stands), `Fx.Show` (plays one animation). The files in `js/fx` load in this order |
 | `js/fx/sound.js` | `Snd`: the sounds of the moves and the mute setting |
@@ -1244,7 +1248,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/fx/form-powers.js` | `Fx.POWERS`: what is special about each Mega, Tera type and Gigantamax form in its scene |
 | `js/fx/play.js` | `Fx.perform`: finds the script for a move and runs it |
 | `js/fx/forms.js` | `Fx.FORMS`: the scenes for Mega Evolution, Terastallization, Dynamax and Gigantamax. Loads after `play.js` |
-| `js/ui/battle-ui.js` | `BATTLE_BG`, `startBattle`, battle sprites (`battleSpriteUrl`, `fitSprite`, `FLOATING_IDS`), the balls (`ballPic`), loading pictures (`preload`) and catch animation, event playback (`play`), animations, the controls, `finishBattle` (catching, money, Pickup, evolution) |
+| `js/ui/battle-ui.js` | `startBattle`, battle sprites (`battleSpriteUrl`, `fitSprite`, `FLOATING_IDS`), the balls (`ballPic`), loading pictures (`preload`) and catch animation, event playback (`play`), animations, the controls, `finishBattle` (catching, money, Pickup, evolution) |
 | `js/ui/tower.js` | the Battle Tower's page, shop, battles and prizes |
 | `js/ui/screens.js` | title, starter and hub tabs, `ACT` (every hub action: explore, trainer, gym, league, challenge, give, use item, teach a TM, buy…), `bossTeam`, `leagueBattle` |
 | `css/style.css` | all styling, including the battle scene, banners and gimmick effects; the night city look for the title and menus is the last block |
@@ -1383,10 +1387,11 @@ Go through this list every time a region is added. **Ask the user about every op
 
 - [ ] **Locations:** add `LOCATIONS` entries (id, name, badges, levels, types or species, cap, minBst, extra, desc, trainers).
   - Keep the level ranges rising smoothly between gyms (§5 table).
-  - Give each one a `BATTLE_BG` biome, and add a new backdrop and platform to `backdrops.js` if no existing one fits.
+  - Paint a battle stage of its own for each one, under its id in `STAGES` (§17).
 - [ ] **Badge art:** `badgeUrl` uses the gym's index (files 1–8 are Kanto). Point it at the new region's badge files.
 - [ ] **Gyms:** 8 `GYMS`-style entries with teams, badge names, rewards and gimmicks. Add `BOSS_ABILITY` entries for every boss species; the test checks they're legal.
   - Keep gym aces near the targets in §19, and use strong IVs from gym 5 on.
+  - Paint a stage for each gym and each League room (§17). The keys `gym0`–`gym7` and `league0`–`league3` are Kanto's, so new ones need other names.
 - [ ] **Elite Four and Champion:** teams, rewards and gimmicks, and the Champion's counter-starter logic if the region has new starters.
 - [ ] **Challenges** for the region's Mega Stones and Z-Crystals.
 - [ ] **Legendaries:** a `LEGENDS` entry for each, with its trainers (§6). The test fails if one has none.
@@ -1416,7 +1421,7 @@ Go through this list every time a region is added. **Ask the user about every op
 - [ ] Play-test in the browser preview (show the pane first; a hidden pane freezes animations):
   - a wild battle
   - a gym
-  - the new backdrops
+  - the new battle stages, on a computer and on a phone, upright and sideways
   - floating sprites
   - new ability banners
   - the Mart
@@ -1463,6 +1468,7 @@ The user chose these. Keep to them, and ask before changing one. The numbers are
 
 **The look**
 - Animated Black/White sprites everywhere, in sizes that follow the official heights. Poké Balls look like those of Platinum (Gen 4), roll in the air and are small. Menus have the night city look, and HP boxes are glass panels.
+- Battle stages are pixel art like in Black/White (Gen 5), one for every place, gym and League room, with gentle movement only. Route 1, Mt. Moon, Vermilion Harbor and the Champion's hall are the samples the user approved. New ones should match them.
 - The old pixel font was hard to read. Letters must be clear at small sizes.
 - Phones have their own layout for battles and menus. Computers keep the normal one.
 - In battle, the first tap on a move shows what it does and the second uses it.

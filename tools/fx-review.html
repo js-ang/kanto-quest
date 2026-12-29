@@ -66,7 +66,11 @@
   <script src="../js/i18n/zh-data.js"></script>
   <script src="../js/ui/common.js"></script>
   <script src="../js/ui/account.js"></script>
-  <script src="../js/ui/backdrops.js"></script>
+  <script src="../js/ui/stage-art.js"></script>
+  <script src="../js/ui/stages.js"></script>
+  <script src="../js/ui/stages-wild.js"></script>
+  <script src="../js/ui/stages-gyms.js"></script>
+  <script src="../js/ui/stages-league.js"></script>
   <script src="../js/ui/tera-sprite.js"></script>
   <script src="../js/fx/stage.js"></script>
   <script src="../js/fx/sound.js"></script>
@@ -144,7 +148,7 @@
     async function sheet(rows, { cols = 5, per = 1, side = 'p', w = 256, from = 0.04, to = 0.92 } = {}) {
       document.getElementById('sheet')?.remove(); const st = Fx.stage(), A = $id('arena'), W = st.w, H = st.h, h = Math.round((w * H) / W), c = document.createElement('canvas'), x = c.getContext('2d'), info = []; c.id = 'sheet'; c.width = cols * per * w; c.height = Math.ceil(rows.length / per) * h;
       const cine = document.createElement('img'); cine.className = 'cine'; cine.src = $id('spr-p').src.replace('/back', '').replace('-back', ''); await cine.decode().catch(() => {}); cine.style.setProperty('--nw', cine.naturalWidth || 80); document.querySelector('#pad-p .float-box').append(cine);
-      const svg = document.querySelector('.backdrop').cloneNode(true); svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); svg.setAttribute('width', W); svg.setAttribute('height', H); const bg = new Image(); bg.src = 'data:image/svg+xml,' + encodeURIComponent(svg.outerHTML); await bg.decode().catch(() => {}); const pics = new Map(); for (const i of [$id('spr-e'), $id('spr-p'), cine]) { const p = new Image(); p.crossOrigin = 'anonymous'; p.src = i.src + '?c'; await p.decode().catch(() => {}); pics.set(i, p); } const sprite = (img) => { const r = img.getBoundingClientRect(), a = A.getBoundingClientRect(), wrap = img.closest('.spr-wrap'), s = getComputedStyle(wrap), cs = getComputedStyle(img); if (cs.visibility === 'hidden' || !r.width) return; const sc = s.scale === 'none' ? [1, 1] : s.scale.split(' ').map(Number), rot = parseFloat(s.rotate) || 0; x.save(); x.translate(r.left - a.left + r.width / 2, r.top - a.top + r.height / 2); x.rotate((rot * Math.PI) / 180); x.scale(sc[0] * (img.classList.contains('cine') && img.closest('.player') ? -1 : 1), sc[1] ?? sc[0]); x.globalAlpha = +s.opacity; x.imageSmoothingEnabled = false; x.drawImage(pics.get(img), -img.offsetWidth / 2, -img.offsetHeight / 2, img.offsetWidth, img.offsetHeight); x.restore(); };
+      const bg = document.querySelector('canvas.backdrop'); const pics = new Map(); for (const i of [$id('spr-e'), $id('spr-p'), cine]) { const p = new Image(); p.crossOrigin = 'anonymous'; p.src = i.src + '?c'; await p.decode().catch(() => {}); pics.set(i, p); } const sprite = (img) => { const r = img.getBoundingClientRect(), a = A.getBoundingClientRect(), wrap = img.closest('.spr-wrap'), s = getComputedStyle(wrap), cs = getComputedStyle(img); if (cs.visibility === 'hidden' || !r.width) return; const sc = s.scale === 'none' ? [1, 1] : s.scale.split(' ').map(Number), rot = parseFloat(s.rotate) || 0; x.save(); x.translate(r.left - a.left + r.width / 2, r.top - a.top + r.height / 2); x.rotate((rot * Math.PI) / 180); x.scale(sc[0] * (img.classList.contains('cine') && img.closest('.player') ? -1 : 1), sc[1] ?? sc[0]); x.globalAlpha = +s.opacity; x.imageSmoothingEnabled = false; x.drawImage(pics.get(img), -img.offsetWidth / 2, -img.offsetHeight / 2, img.offsetWidth, img.offsetHeight); x.restore(); };
       // A transformation needs its two pictures on that side
       const dress = async (id, s) => { const e = FORM[id]; document.querySelectorAll('.cine').forEach((c) => { if (c !== cine) c.remove(); else if (e) c.remove(); }); if (!e) { document.querySelector('#pad-p .float-box').append(cine); return []; }
         const front = spriteUrl(e.of), gem = e.t === 'tera' && (await teraSpriteUrl(front, e.type, HEAD_FRONT[e.of])), next = gem ? gem.url : spriteUrl(e.form || e.of), out = []; if (gem) out.spot = gem.jewel;

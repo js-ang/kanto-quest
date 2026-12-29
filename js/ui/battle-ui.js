@@ -1,15 +1,10 @@
-// Battle screen in the style of FireRed/LeafGreen: drawn backdrops and platforms, sliding intro,
+// Battle screen in the style of Black/White: a pixel-art stage for each place (js/ui/stages.js), sliding intro,
 // Poké Ball send-outs, typewriter text, and the classic command boxes. The moves' animations are in js/fx.
 
-const BATTLE_BG = {
-  route1: 'grass', viridian: 'forest', mtmoon: 'cave', cerulean: 'grass', rocktunnel: 'cave', vermilion: 'water',
-  celadon: 'grass', tower: 'night', safari: 'grass', powerplant: 'night', seafoam: 'water', cinnabar: 'night',
-  victory: 'cave', ceruleancave: 'cave', gym: 'gym', league: 'league', training: 'grass', battletower: 'league',
-};
 const $id = (id) => document.getElementById(id);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// opts: { kind: 'wild'|'trainer', enemy: [mons], trainer: {title, sprite, reward, intro}, bg, run (one of several battles in a row),
+// opts: { kind: 'wild'|'trainer', enemy: [mons], trainer: {title, sprite, reward, intro}, bg (a key of STAGES), run (one of several battles in a row),
 // tower (Battle Tower: no Bag, XP or money), party (your Pokémon, if not S.party), onEnd(result) => bool (true = it took over) }
 function startBattle(opts) {
   const party = opts.party || S.party;
@@ -44,18 +39,17 @@ function startBattle(opts) {
 
 function renderBattle() {
   const { opts, b } = ui.battle;
-  const bg = BATTLE_BG[opts.bg] || 'grass';
   const wildMon = opts.kind === 'wild' ? opts.enemy[0] : null;
   $id('app').innerHTML = `
     <div class="battle">
       <div class="arena" id="arena">
-        ${backdropSvg(bg)}
-        <div class="pad enemy intro" id="pad-e">${platformSvg(bg)}
+        ${stageHtml('backdrop')}
+        <div class="pad enemy intro" id="pad-e">${stageHtml('platform')}
           <div class="float-shadow"></div>
           <div class="spr-wrap"><div class="float-box"><img id="spr-e" class="bsprite ${wildMon ? 'shadowed' : 'gone'}" alt="" crossorigin="anonymous"></div></div>
           ${opts.kind === 'trainer' && opts.trainer.sprite ? `<img id="trainer-e" class="trainer-spr" src="${opts.trainer.sprite}" alt="" onerror="this.remove()">` : ''}
         </div>
-        <div class="pad player intro" id="pad-p">${platformSvg(bg)}
+        <div class="pad player intro" id="pad-p">${stageHtml('platform')}
           <div class="float-shadow"></div>
           <div class="spr-wrap"><div class="float-box"><img id="spr-p" class="bsprite back gone" alt="" crossorigin="anonymous"></div></div>
         </div>
@@ -73,6 +67,7 @@ function renderBattle() {
         <div class="controls" id="bctrl"></div>
       </div>
     </div>`;
+  mountStage(STAGES[opts.bg] ? opts.bg : 'route1');
   const skip = () => ui.battle && ui.battle.skip && ui.battle.skip();
   $id('btext').addEventListener('click', skip);
   $id('arena').addEventListener('click', skip);
@@ -925,7 +920,7 @@ document.addEventListener('click', async (e) => {
   if (act === 'fight' || act === 'bag' || act === 'party') { ui.battle.moveSel = null; ui.battle.menu = act; renderControls(); return; }
   if (act === 'run') return doAction({ type: 'run' });
   if (act === 'forfeit') {
-    const league = ui.battle.opts.bg === 'league', tower = ui.battle.opts.tower;
+    const league = ui.battle.opts.bg.startsWith('league'), tower = ui.battle.opts.tower;
     const ok = await confirmModal(T('Forfeit the battle?'), `<p>${tower ? T('It counts as a loss, so your streak ends.') : T`It counts as a loss: you lose ${money(lossMoney())} and your team is healed.`}</p>
       ${league ? T('<p>This also ends your League run.</p>') : ui.battle.opts.run ? T('<p>This also ends your run against the Ace Trainers.</p>') : ''}`, T('Forfeit'), T('Keep battling'));
     if (!ok || !ui.battle || ui.battle.menu === 'busy') return;

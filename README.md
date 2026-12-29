@@ -35,7 +35,7 @@ Or open `index.html` in a browser. Opened as a file, it needs an internet connec
 - Abilities: all 123 abilities of the Kanto Pokémon and their Mega forms, from the latest games, with hidden abilities in 1 of 50 wild Pokémon. Some abilities also work outside battle (Pickup, Static, Intimidate and more). The Ability Capsule and Ability Patch change them
 - Genders, 32 held berries, confusion, infatuation and other battle effects
 - Weather (sun, rain, sandstorm, hail, snow) and terrains (Electric, Grassy, Psychic, Misty), set by moves, abilities, Max Moves and Z-Moves
-- Black 2-style battles: animated Black/White sprites (Mega forms included), your Pokémon drawn big in the bottom-left, glass HP boxes, Gen 4-style Poké, Great, Ultra and Master Balls that roll through the air, drawn backdrops for each area, trainer intros, send-outs and catches
+- Black 2-style battles: animated Black/White sprites (Mega forms included), your Pokémon drawn big in the bottom-left, glass HP boxes, Gen 4-style Poké, Great, Ultra and Master Balls that roll through the air, a pixel-art stage with gentle movement for every place, gym and League room, trainer intros, send-outs and catches
 - An animation for every move, with sounds you can turn off. Max Moves and G-Max Moves have big ones of their own, and all 22 Z-Moves have a full scene, which a tap skips
 - A full scene for every Mega Evolution, Terastallization, Dynamax and Gigantamax, with a finish of its own for each form
 - Pokémon come out of the ball you caught them in, and trainers use better balls later in the game
