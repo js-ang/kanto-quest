@@ -270,17 +270,22 @@ function trainingTeam(badges, champion, level) {
   return team;
 }
 
-// A gym leader's team for a rematch (GYM_REMATCH), after `wins` rematches won: 3 levels and one Pokémon more for each win,
-// the first one over the badge included, but never above `cap`. Each is as evolved as its level allows. The ace is last.
-function gymRematchTeam(i, wins, cap) {
-  const team = GYMS[i].team, top = Math.min(cap, Math.max(...team.map((x) => x[1])) + 3 * (wins + 1));
-  return GYM_REMATCH[i].slice(0, Math.min(6, team.length + wins + 1)).map((id, k) => {
-    const lv = top - Math.ceil(k / 2);
+// A gym leader's team for a rematch. It follows your level cap: the ace is at the cap and the others 1-3 levels below, each
+// as evolved as its level allows, and your badges add Pokémon (3 with one badge, 6 from the seventh). Once you're the
+// Champion there's no cap, and it's their team from GYM_CHAMPION. The ace is last.
+function gymRematchTeam(i, badges, champion, starterId) {
+  if (champion) return GYM_CHAMPION[i].map((id) => [id, REMATCH_LEVEL]);
+  const cap = levelCap(badges, false, starterId), size = Math.max(GYMS[i].team.length, Math.min(6, 2 + Math.ceil(badges / 2)));
+  return GYM_REMATCH[i].slice(0, size).map((id, k) => {
+    const lv = cap - Math.ceil(k / 2);
     let p = POKEMON[id];
     while (p.preEvo && fitLevel(p, lv) > lv) p = POKEMON[p.preEvo.id];
     return [p.id, lv];
   }).reverse();
 }
+
+// How a leader thinks in a rematch (trainer.smart): the normal AI, the smarter one on about half of the turns, or always.
+const rematchSmart = (badges, champion) => (champion || badges >= 7 ? true : badges >= 4 ? 0.5 : false);
 
 // boss: gym leaders, the League, Ace Trainers and Professor Oak use the abilities in BOSS_ABILITY and trained Pokémon (trainBoss).
 // badges: how many you need to get to this trainer. evs: in each of the two stats a boss trains.

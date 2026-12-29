@@ -9,7 +9,7 @@ function newGameState(starterId) {
   const starter = createPokemon(starterId, 5, { strong: true, noHidden: true });
   return {
     version: SAVE_VERSION, starter: starterId, party: [starter], pc: [],
-    bag: { pokeball: 5, potion: 3 }, money: 3000, badges: 0, champion: false,
+    bag: { pokeball: 5, potion: 3 }, money: 3000, badges: 0, champion: false, autoHeal: true,
     dex: { seen: { [starterId]: 1 }, caught: { [starterId]: 1 } }, beaten: {},
   };
 }
@@ -43,6 +43,7 @@ function readSave(raw) {
       for (const m of [...st.party, ...st.pc]) m.moves = defaultMoves(m.id, m.level);
       GYM_TMS.slice(0, st.badges || 0).forEach((tm) => { st.bag[tm] = 1; });
     }
+    if (st.autoHeal === undefined) { st.autoHeal = true; st.party.forEach(healMon); } // saves from when there was a Pokémon Center
     // XP Candies were removed from the game: any left in the Bag are refunded at their Mart price.
     const CANDY_REFUND = { xpcandys: 500, xpcandym: 1500, xpcandyl: 4000 };
     for (const [k, price] of Object.entries(CANDY_REFUND)) {
@@ -288,3 +289,10 @@ async function evolveFlow(mon, toId) {
 
 // Party slot first-alive helper.
 function firstAlive() { return S.party.findIndex((m) => m.hp > 0); }
+// Can the party battle? With Auto heal on it always can, also with a hurt Pokémon fresh from the PC.
+function teamReady() {
+  if (S.autoHeal) S.party.forEach(healMon);
+  if (firstAlive() >= 0) return true;
+  toast(T('Your Pokémon need rest! Turn on Auto heal or use a Revive.'));
+  return false;
+}

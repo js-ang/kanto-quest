@@ -472,17 +472,37 @@ const result = run(`(() => {
   if (TIER_WEIGHT.some((w, i) => i && w >= TIER_WEIGHT[i - 1])) out.problems.push('TIER_WEIGHT must fall');
   out.rarity = [16, 17, 18, 130, 143, 1, 3, 147, 149, 150].map((id) => POKEMON[id].name + ': ' + rarityOf(POKEMON[id])).join(', ');
   if (out.rarity !== 'Pidgey: Common, Pidgeotto: Uncommon, Pidgeot: Rare, Gyarados: Rare, Snorlax: Rare, Bulbasaur: Very Rare, Venusaur: Very Rare, Dratini: Very Rare, Dragonite: Very Rare, Mewtwo: Legendary') out.problems.push('rarity: ' + out.rarity);
-  // Gym rematches: each win makes the team stronger, up to the cap; every species fits its level; the gimmick is the ace's.
+  // Gym rematches: the team follows the level cap and the badges; every species fits its level; the gimmick is the ace's.
   GYMS.forEach((g, i) => {
-    let last = null;
-    for (let wins = 0; wins < 40; wins++) for (const cap of [levelCap(i + 1, false, 1), 100]) {
-      const t = gymRematchTeam(i, wins, cap), top = Math.max(...t.map((x) => x[1])), old = Math.max(...g.team.map((x) => x[1]));
-      const ok = t.length === Math.min(6, g.team.length + wins + 1) && top === Math.min(cap, old + 3 * (wins + 1)) && t[t.length - 1][1] === top
-        && t.every(([id, lv]) => lv >= 1 && fitLevel(POKEMON[id], lv) === lv) && new Set(t.map((x) => x[0])).size === t.length;
-      if (!ok) out.problems.push(g.leader + "'s rematch " + wins + ' with cap ' + cap + ': ' + JSON.stringify(t));
-      if (g.gimmick && g.gimmick.item && MEGA_FORMS[g.gimmick.item] && t[t.length - 1][0] !== MEGA_FORMS[g.gimmick.item].species) out.problems.push(g.leader + ' cannot Mega Evolve in a rematch');
+    const bad = (m) => out.problems.push(g.leader + "'s rematch " + m), stone = g.gimmick && g.gimmick.item && MEGA_FORMS[g.gimmick.item];
+    for (let badges = i + 1; badges <= 8; badges++) {
+      const cap = levelCap(badges, false, 1), t = gymRematchTeam(i, badges, false, 1);
+      if (t.length !== Math.max(g.team.length, Math.min(6, 2 + Math.ceil(badges / 2))) || t[t.length - 1][1] !== cap || t.some(([id, lv]) => lv > cap || lv < cap - 3 || fitLevel(POKEMON[id], lv) !== lv)
+        || new Set(t.map((x) => x[0])).size !== t.length) bad('with ' + badges + ' badges: ' + JSON.stringify(t));
+      if (stone && t[t.length - 1][0] !== stone.species) bad('cannot Mega Evolve');
     }
+    // As the Champion: six fully evolved Lv 90 Pokémon, four of the leader's type, and an answer to everything that beats that type.
+    const t = gymRematchTeam(i, 8, true, 1), ids = t.map((x) => x[0]), types = ids.map((id) => POKEMON[id].types);
+    if (new Set(ids).size !== 6 || t.some((x) => x[1] !== 90) || ids.some((id) => POKEMON[id].evolutions.length || POKEMON[id].legendary)) bad('at Lv 90: ' + ids);
+    if (types.filter((x) => x.includes(g.type)).length !== 4 || !types[5].includes(g.type) || (stone && ids[5] !== stone.species)) bad('at Lv 90 has the wrong types');
+    const team = buildTeam(t, true, true, 8);
+    if (stone || g.gimmick && g.gimmick.item) team[5].item = g.gimmick.item;
+    gearTeam(team, bossEvs(8));
+    for (const w of Object.keys(TYPE_CHART).filter((x) => typeEffectiveness(x, [g.type]) > 1)) {
+      if (!types.some((x) => x.some((y) => TYPE_CHART[y].x2.includes(w)))) bad('has nothing against ' + w);
+    }
+    if (new Set(team.map((m) => m.item)).size !== 6 || team.some((m) => !m.item)) bad('items: ' + team.map((m) => m.item));
+    for (const m of team) {
+      const hits = m.moves.map((x) => MOVES[x.id]).filter((x) => x.cat !== 'X');
+      if (m.moves.length !== 4 || new Set(hits.map((x) => x.type)).size < 3 || evTotal(m) !== 2 * bossEvs(8)) bad(POKEMON[m.id].name + ': ' + m.moves.map((x) => x.id));
+    }
+    if (g.gimmick && g.gimmick.type === 'z' && !team[5].moves.some((x) => MOVES[x.id].type === ITEMS[g.gimmick.item].ztype)) bad('has no move for its Z-Crystal');
   });
+  if ([1, 3, 4, 6, 7, 8].map((n) => rematchSmart(n, false)).join() !== 'false,false,0.5,0.5,true,true' || rematchSmart(8, true) !== true) out.problems.push('rematchSmart');
+  {
+    const n = 4000, count = (smart) => { const b = new Battle({ kind: 'trainer', playerParty: [createPokemon(25, 20)], enemyParty: [createPokemon(74, 20)], trainer: { title: 'T', smart }, bag: {}, keys: {} }); let c = 0; for (let i = 0; i < n; i++) c += b.thinksAhead(); return c / n; };
+    if (count(true) !== 1 || count(false) !== 0 || Math.abs(count(0.5) - 0.5) > 0.05) out.problems.push('thinksAhead');
+  }
   // The Pokédex tells where every Mega Stone comes from: a challenge, Misty (the starter's own) or the Mart.
   for (const [stone, f] of Object.entries(MEGA_FORMS)) {
     if (!ABILITIES[MEGA_ABILITY[f.form]] || STAT_KEYS.some((k) => !(f.base[k] > 0))) out.problems.push(f.name + ' lacks an ability or a stat');

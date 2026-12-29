@@ -50,7 +50,6 @@ p { margin: .4em 0 .7em; }
 .btn.ghost:hover:not(:disabled) { background: #fff; border-color: var(--ink); }
 .btn.big { font-size: 17px; padding: 12px 22px; }
 .btn.small { font-size: 13px; padding: 5px 10px; box-shadow: 0 2px 0 var(--ink); }
-.btn.heal { background: #ffe1e6; }
 .btn:focus-visible, .tab:focus-visible, .loc:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 
 /* ---------- Type & status chips ---------- */
@@ -555,6 +554,13 @@ canvas:is(.backdrop, .platform) { image-rendering: pixelated; }
 .pr-main em { font-size: .75em; color: #787878; }
 .pr-main .status { margin: 0; }
 .pr-main .bar.hp { height: 9px; }
+/* The groups of the Bag in battle, on the light box. */
+.list-box.bag { display: block; }
+.list-box.bag .fold > h3 { margin: 0 0 .6cqw; }
+.list-box.bag .fold-btn { font-size: clamp(13px, 2.2cqw, 20px); padding: 1cqw 1.6cqw; color: #404048; background: #e6e4f0; border: 2px solid #cfcadc; border-radius: 4px; }
+.list-box.bag .fold-btn::after { color: #706880; }
+.list-box.bag .fold-body { display: grid; grid-template-columns: 1fr 1fr; gap: .6cqw; }
+.list-box.bag .fold.open > .fold-body { padding-bottom: 1cqw; }
 .list-foot { flex: 0 0 16cqw; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; }
 .list-foot .search { box-sizing: border-box; width: 100%; min-width: 0; font: 600 16px var(--body); color: #fff; background: #3c3c44; border: 2px solid #706880; border-radius: 6px; padding: 7px 10px; }
 .list-foot .search:focus-visible { outline: 2px solid #8fb8ff; }
@@ -789,7 +795,6 @@ h2, h3 { color: #fff; }
 .btn:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
 .btn.primary { background: linear-gradient(180deg, #ff5a68, #c8202f); border-color: #ff8a94; box-shadow: 0 0 14px rgba(255,74,90,.45); }
 .btn.primary:hover:not(:disabled) { background: linear-gradient(180deg, #ff6d7a, #d72c3b); }
-.btn.heal { background: rgba(255,140,170,.2); }
 .btn.ghost { background: transparent; border-color: rgba(255,255,255,.35); }
 .btn.ghost:hover:not(:disabled) { background: rgba(255,255,255,.12); border-color: #fff; }
 .btn.grass-btn { background: linear-gradient(180deg, #3fd47a, #1f8f4c); border-color: #7cf0a8; box-shadow: 0 0 18px rgba(63,212,122,.45); }
@@ -847,9 +852,17 @@ h2, h3 { color: #fff; }
 }
 
 /* ---------- Menus on phones ----------
-   A low header, the tabs as a bar at the bottom of the screen, and long pages that fold (foldPart). */
+   A low header, the tabs as a bar at the bottom of the screen, and long pages that fold (foldPart). The Bag and the Mart
+   fold on every screen. */
 .tab-icon { display: none; font-style: normal; }
-.fold-btn { cursor: pointer; }
+.fold > h3 { margin: 0 0 7px; }
+.fold-btn { cursor: pointer; width: 100%; display: flex; justify-content: space-between; align-items: center; text-align: left; padding: 11px 12px; color: #fff;
+  font: 700 16px var(--display); background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.2); border-radius: 0; }
+.fold-btn::after { content: '▾'; color: #93a3c8; }
+.fold-btn[aria-expanded="true"]::after { content: '▴'; }
+.fold-btn:focus-visible { outline: 3px solid var(--blue); outline-offset: -3px; }
+.fold.open > .fold-body { padding-bottom: 12px; }
+.fold-btn:hover { border-color: rgba(255,255,255,.5); }
 .fold:not(.open) > :not(h3, .mc-head) { display: none; }
 @media (max-width: 720px), (max-height: 500px) and (orientation: landscape) {
   .topbar { padding: 8px 10px; gap: 6px; }
@@ -862,7 +875,7 @@ h2, h3 { color: #fff; }
   .badge { width: 20px; height: 20px; }
   .badge.med { width: 44px; height: 44px; }
   .badge.huge { width: 110px; height: 110px; }
-  .top-actions { order: 2; width: 100%; display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; } /* the switches and the Center, then the rest */
+  .top-actions { order: 2; width: 100%; display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; } /* the switches, then the rest */
   .top-actions > * { grid-column: span 2; }
   .top-actions .btn { flex: 1 1 auto; min-width: 0; padding: 7px 3px; font-size: 11.5px; white-space: nowrap; }
   .top-actions .accountbtn span { display: none; }
@@ -880,13 +893,6 @@ h2, h3 { color: #fff; }
   .loclist { max-height: calc(100dvh - 80px); } /* sideways: ends above the tabs */
   .toast { bottom: 66px; }
 
-  .fold > h3 { margin: 0 0 7px; }
-  .fold-btn { width: 100%; display: flex; justify-content: space-between; align-items: center; text-align: left; padding: 11px 12px; color: #fff;
-    font: 700 16px var(--display); background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.2); border-radius: 0; }
-  .fold-btn::after { content: '▾'; color: #93a3c8; }
-  .fold-btn[aria-expanded="true"]::after { content: '▴'; }
-  .fold-btn:focus-visible { outline: 3px solid var(--blue); outline-offset: -3px; }
-  .fold.open > .fold-body { padding-bottom: 12px; }
   .bag-row .earned-tag { white-space: nowrap; }
   .party-grid { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
   /* A party card: the whole top part opens and closes it. */
@@ -972,6 +978,10 @@ h2, h3 { color: #fff; }
   .list-box { grid-template-columns: 1fr; gap: 6px; }
   .gba-btn.item { font-size: 16px; padding: 7px 10px; gap: 0 8px; }
   .gba-btn.item small { font-size: 12.5px; }
+  .list-box.bag .fold > h3 { margin: 0 0 6px; }
+  .list-box.bag .fold-btn { font-size: 16px; padding: 9px 12px; }
+  .list-box.bag .fold-body { grid-template-columns: 1fr; gap: 6px; }
+  .list-box.bag .fold.open > .fold-body { padding-bottom: 8px; }
   /* The slots are narrow here: name, level and state next to the picture, and HP below them. */
   .list-box.party { gap: 5px; padding: 6px; }
   .gba-btn.partyrow { display: grid; grid-template: auto auto / auto minmax(0, 1fr); align-content: center; gap: 3px 5px; padding: 0 5px; }

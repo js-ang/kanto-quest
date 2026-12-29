@@ -45,7 +45,11 @@ Contents:
      - **Mega** (`dexMega`): each Mega form's picture, types, ability, stats with ▲ and ▼ against the normal form, and where its Mega Stone comes from (`stoneSource`). Megas don't count toward the 151.
    - The list of places in **Explore** keeps its scroll position. On computers and tablets it scrolls by itself and stays in view next to the page of the place. Tapping a place only redraws that page (`ACT.loc`), and `render()` puts the list back where it was (`keepLocScroll`). The page groups the Pokémon by rarity, with each group's share of the encounters.
    - **Explore** also lists the **Training Grounds** (§5) and the **Battle Tower** (§6) first.
-   - The top bar has **Fast XP** (an on/off switch, §3), **Easy mode** (an on/off switch, §9), **Pokémon Center** (a free full heal at any time), **Save**, the account button (§16) and the **English / 中文** button. It also shows the current **level cap**.
+   - The top bar has **Fast XP** (an on/off switch, §3), **Easy mode** (an on/off switch, §9), **Auto heal** (an on/off switch, see below), **Save**, the account button (§16) and the **English / 中文** button. It also shows the current **level cap**.
+   - **Auto heal** (`S.autoHeal`, `ACT.autoheal`) replaced the Pokémon Center. It starts on, also for older saves.
+     - **On:** the team is fully healed (HP, PP and status) after every battle, and so is a Pokémon you catch. The exception is a run against the Ace Trainers: no healing between those battles. `teamReady` also heals before a battle, for hurt Pokémon taken from the PC.
+     - **Off:** only items heal, plus the heals that come with losing a battle, the League and the legendaries.
+     - Switching it on always heals the team right away.
 4. **Progress.** Each badge unlocks new locations, Mart items and Pickup items. Gym rewards hand out the gimmick key items.
 5. **The Pokémon League** opens at 8 badges: the Elite Four plus the Champion, 5 battles in a row. Your team is fully healed between battles, and one loss sends you back to the start. After a win you can "Defend your title" again.
 6. **After the Champion.** The first win gives a **Master Ball** and opens **Cerulean Cave** (champion-only). The Ace Trainers who guard the legendaries can be challenged from then on, and Professor Oak once the other 150 are caught. The **Battle Tower** opens too (§6).
@@ -247,12 +251,28 @@ Contents:
 ### Gym rematches (`gymRematch`, `gymRematchTeam`, `GYM_REMATCH`)
 
 - Any leader you've beaten can be battled again, any time and as often as you like.
-- **Every win makes them stronger** (the first one, for the badge, counts too): the ace gains 3 levels and the team one more Pokémon, up to 6. The others are 1–3 levels below the ace.
-- **Levels** stop at your level cap until you're the Champion, then at Lv 100.
-- **Team:** `GYM_REMATCH` lists six species for each leader, the ace first, then in the order they join. Each is as evolved as its level allows. No species appears twice. The ace is sent out last and uses the leader's gimmick.
-- **Once you're the Champion** they also use the smarter AI and hold battle items.
+- **Before you're the Champion** their strength follows your **level cap** and badges. Winning again changes nothing.
+  - **Levels:** the ace is at your level cap (§3), the others 1–3 levels below.
+  - **Team:** 3 Pokémon with 1–2 badges, 4 with 3–4, 5 with 5–6 and 6 from the seventh, but never fewer than in the first battle. `GYM_REMATCH` lists six species for each leader, the ace first, then in the order they join. Each is as evolved as its level allows.
+  - **AI** (`rematchSmart`): the normal one with 1–3 badges, the smarter one (§15) on about half of the turns with 4–6, and always from 7.
+- **Once you're the Champion** there's no level cap, and each leader has a team of six at **Lv 90** (`REMATCH_LEVEL`, `GYM_CHAMPION`), always with the smarter AI:
+
+| Leader | Leader's type (ace last) | Against what beats that type |
+|---|---|---|
+| Brock | Golem, Omastar, Kabutops, Aerodactyl | Exeggutor, Arcanine |
+| Misty | Lapras, Tentacruel, Gyarados, Starmie | Nidoking, Venusaur |
+| Lt. Surge | Magneton, Electabuzz, Jolteon, Raichu | Gyarados, Exeggutor |
+| Erika | Vileplume, Exeggutor, Venusaur, Victreebel | Aerodactyl, Starmie |
+| Koga | Muk, Venomoth, Gengar, Weezing | Gyarados, Scyther |
+| Sabrina | Mr. Mime, Slowbro, Jynx, Alakazam | Gengar, Charizard |
+| Blaine | Rapidash, Magmar, Charizard, Arcanine | Venusaur, Poliwrath |
+| Giovanni | Nidoqueen, Dugtrio, Nidoking, Rhydon | Arcanine, Jolteon |
+
+  - All are fully evolved, and each type that beats the leader's is hit super effectively by the type of at least one of them.
+  - `gearTeam` gives each a different battle item, planned moves (`plannedMoves`, TMs included) with `cover` on, so the attacks hit as many types as possible, and training to match. An ace with a Mega Stone is planned with its Mega form's stats. They have strong IVs and 144 EVs in two stats, like the League.
+- No species appears twice. The ace is sent out last and uses the leader's gimmick (Brock and Misty have none).
 - **Prize:** `highest level × 100`, plus normal XP and EVs. No badge, TM or item again.
-- The gym card shows the size and top level of the next team, and how many rematches you've won (`S.gyms`).
+- The gym card shows the size and top level of the team, and how many rematches you've won (`S.gyms`).
 
 ### The Pokémon League (`ELITE_FOUR` and `championTeam`)
 
@@ -317,6 +337,7 @@ Contents:
 
 ### Legendaries: the Ace Trainers and Professor Oak (`LEGENDS`, `legendBattle`, `legendEncounter`)
 
+- **Levels:** every Ace Trainer has Pokémon at Lv 88–90 and Oak at Lv 93–98, because there's no level cap anymore by then. The legendaries stay at Lv 70 and 80.
 - **When:** only for the Champion. Mewtwo also needs all three birds caught, and Mew the other 150 species. Oak's card on Route 1 is hidden until you're the Champion; the others show what is missing.
 - **The run:** three Ace Trainers in a row with **no healing in between**: HP, PP, status and used-up items carry over. Items work during a battle, not between battles. Losing, forfeiting or leaving the game ends the run, and it starts over. A loss costs the usual money (§1), like any other. If both sides' last Pokémon faint together you win the battle, but the run ends (not after the last one).
 - **The legendary:** after the last Ace your team is fully healed and the legendary appears, with strong IVs. There is **one chance**: if it faints, you run or you lose, only the last Ace (or Oak) has to be beaten again. `S.beaten[key]` is set just before it appears, so closing the game there counts the same.
@@ -326,20 +347,20 @@ Contents:
 
 | Legendary | Ace Trainer | Team | Gimmick |
 |---|---|---|---|
-| **Zapdos** Lv 70, Power Plant | Quinn | Electabuzz 64, Arcanine 64, Tentacruel 65, Hypno 65, Golem 65, Pinsir 66 | Mega |
-|  | Nadia | Jolteon 65, Machamp 66, Exeggutor 66, Cloyster 66, Clefable 67, Rhydon 68 | Z-Move |
-|  | Silas | Aerodactyl 67, Poliwrath 68, Alakazam 68, Magmar 68, Gengar 69, Snorlax 70 | Dynamax |
-| **Articuno** Lv 70, Seafoam Islands | Freya | Rapidash 64, Electrode 64, Scyther 65, Rhydon 65, Golduck 65, Kangaskhan 66 | Mega |
-|  | Edwin | Hitmonlee 65, Gyarados 66, Hypno 66, Golem 66, Flareon 67, Venusaur 68 | Tera |
-|  | Helga | Cloyster 67, Nidoking 68, Electabuzz 68, Arcanine 68, Clefable 69, Dragonite 70 | Z-Move |
-| **Moltres** Lv 70, Victory Road | Marcus | Pinsir 64, Victreebel 64, Vaporeon 65, Jolteon 65, Hitmonchan 65, Aerodactyl 66 | Z-Move |
-|  | Elena | Tauros 65, Exeggutor 66, Magmar 66, Blastoise 66, Rhydon 67, Gengar 68 | Mega |
-|  | Victor | Raichu 67, Machamp 68, Vaporeon 68, Muk 68, Alakazam 69, Charizard 70 | Tera |
-| **Mewtwo** Lv 80, Cerulean Cave | Simone | Aerodactyl 72, Flareon 72, Blastoise 73, Electabuzz 73, Exeggutor 74, Machamp 75 | Dynamax |
-|  | Adrian | Poliwrath 74, Arcanine 75, Scyther 75, Golem 75, Snorlax 76, Alakazam 77 | Mega |
-|  | Vera | Kabutops 78, Jolteon 78, Nidoking 78, Clefable 78, Hitmonlee 79, Dragonite 80 | Tera Flying |
+| **Zapdos** Lv 70, Power Plant | Quinn | Electabuzz 88, Arcanine 88, Tentacruel 89, Hypno 89, Golem 90, Pinsir 90 | Mega |
+|  | Nadia | Jolteon 88, Machamp 88, Exeggutor 89, Cloyster 89, Clefable 90, Rhydon 90 | Z-Move |
+|  | Silas | Aerodactyl 88, Poliwrath 88, Alakazam 89, Magmar 89, Gengar 90, Snorlax 90 | Dynamax |
+| **Articuno** Lv 70, Seafoam Islands | Freya | Rapidash 88, Electrode 88, Scyther 89, Rhydon 89, Golduck 90, Kangaskhan 90 | Mega |
+|  | Edwin | Hitmonlee 88, Gyarados 88, Hypno 89, Golem 89, Flareon 90, Venusaur 90 | Tera |
+|  | Helga | Cloyster 88, Nidoking 88, Electabuzz 89, Arcanine 89, Clefable 90, Dragonite 90 | Z-Move |
+| **Moltres** Lv 70, Victory Road | Marcus | Pinsir 88, Victreebel 88, Vaporeon 89, Jolteon 89, Hitmonchan 90, Aerodactyl 90 | Z-Move |
+|  | Elena | Tauros 88, Exeggutor 88, Magmar 89, Blastoise 89, Rhydon 90, Gengar 90 | Mega |
+|  | Victor | Raichu 88, Machamp 88, Vaporeon 89, Muk 89, Alakazam 90, Charizard 90 | Tera |
+| **Mewtwo** Lv 80, Cerulean Cave | Simone | Aerodactyl 88, Flareon 88, Blastoise 89, Electabuzz 89, Exeggutor 90, Machamp 90 | Dynamax |
+|  | Adrian | Poliwrath 88, Arcanine 88, Scyther 89, Golem 89, Snorlax 90, Alakazam 90 | Mega |
+|  | Vera | Kabutops 88, Jolteon 88, Nidoking 89, Clefable 89, Hitmonlee 90, Dragonite 90 | Tera Flying |
 
-- **Professor Oak** (Route 1, before **Mew** Lv 80; `oakFoe`): Tauros 80, Exeggutor 81, Arcanine 82, Gyarados 83, Snorlax 84 and a starter 85 that Mega Evolves. This is his team from the unused battle in Red and Blue, plus Snorlax. The starter is the one neither you nor Blue took: Blastoise if you chose Bulbasaur, Venusaur for Charmander, Charizard (Mega Y) for Squirtle. He has 252 EVs in two stats, because with 144 he was easier than the Aces.
+- **Professor Oak** (Route 1, before **Mew** Lv 80; `oakFoe`): Tauros 93, Exeggutor 94, Arcanine 95, Gyarados 96, Snorlax 97 and a starter 98 that Mega Evolves. This is his team from the unused battle in Red and Blue, plus Snorlax. The starter is the one neither you nor Blue took: Blastoise if you chose Bulbasaur, Venusaur for Charmander, Charizard (Mega Y) for Squirtle. He has 252 EVs in two stats, because with 144 he was easier than the Aces.
 
 ### The Battle Tower (`js/engine/tower.js`, `js/ui/tower.js`)
 
@@ -363,7 +384,7 @@ An endless streak of battles for the Champion, in sets of 7. The 7th battle of e
   | 7 | same | 50 | 252 | best | battle items | planned | smarter | everyone | Blue | 5 / 25 |
   | 8+ | same | +1 per set, up to 60 | 252 | best | battle items | planned | smarter | everyone | all 13 in turn | 5 / 25 |
 
-- **Planned moves** (`plannedMoves`): the best attack of each of its types, a status move that suits it, then attacks that hit what those don't, mostly from its better attacking stat. Only attacks with a Choice item or Assault Vest.
+- **Planned moves** (`plannedMoves`): the best attack of each of its types, a status move that suits it, then its other strongest attacks of new types, mostly from its better attacking stat. (Gym leaders' Lv 90 teams also prefer attacks that are super effective against types the others don't hit, with `cover`. The Tower doesn't use it.) Only attacks with a Choice item or Assault Vest.
 - **Bosses** (`TOWER_BOSSES`): their best-known Pokémon plus partners that cover their weakness. Blue has his Champion team. The gimmick is always the last Pokémon's. The order is random for each streak, and never the same boss twice in a row.
 - **Shop** (`TOWER_SHOP`), paid with Battle Points (BP): vitamins 2, Mints 15, Ability Capsule 15, Bottle Cap 20, each battle item 25, Ability Patch 40, Gold Bottle Cap 80.
 - **Prizes** (`TOWER_PRIZES`), once each, for wins in a row: 7 Leftovers, 21 Gold Bottle Cap, 35 Master Ball, 49 Ability Patch and the title **Tower Master**, which replaces "Champion" in the top bar.
@@ -579,7 +600,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 - **Moves that block status:** Safeguard (5 turns, your side) and Uproar (no one can fall asleep). Rest puts the user to sleep for 2 turns and heals it fully.
 - **Misty Terrain** blocks all status and confusion on grounded Pokémon. **Electric Terrain** blocks sleep.
 - **Order of "can't move" checks:** recharge, sleep (Snore and Sleep Talk still work), freeze (Flame Wheel, Flare Blitz, Scald and Scorching Sands thaw the user), flinch, a move that can't be used now (Disable, Taunt, Encore, Imprison, Gravity, Heal Block, Throat Chop), confusion, infatuation, paralysis.
-- **Hub status:** status stays after battle until it's healed at the Pokémon Center or with Full Heal. Bad poison stays bad poison. Confusion, infatuation and the other volatiles end with the battle.
+- **Hub status:** status stays after battle until it's healed by Auto heal (§1) or with Full Heal. Bad poison stays bad poison. Confusion, infatuation and the other volatiles end with the battle.
 
 ---
 
@@ -925,7 +946,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 ## 15. Enemy AI (`chooseEnemyAction`, in `js/engine/battle-ai.js`)
 
 - **Wild Pokémon** pick a random usable move.
-- **Trainers** (route trainers, challenges, gyms and the League all use the same AI) look at the situation every turn. Trainers with `smart: true` use the smarter AI at the end of this section: the Ace Trainers, Professor Oak and the Battle Tower from set 4 on. A trainer that is recharging or locked into a move skips the choice (`forcedAction`), like you.
+- **Trainers** (route trainers, challenges, gyms and the League all use the same AI) look at the situation every turn. Trainers with `smart: true` use the smarter AI at the end of this section: the Ace Trainers, Professor Oak, the Battle Tower from set 4 on, and gym leaders in rematches from 7 badges on. `smart` can also be a number: how often they use it (`thinksAhead`), like 0.5 for rematches with 4–6 badges. A trainer that is recharging or locked into a move skips the choice (`forcedAction`), like you.
 
 ### What a trainer knows (`foeView`)
 
@@ -1013,6 +1034,7 @@ Every trainer except the Training Grounds coach carries one healing item, set fr
   - `beaten` (route trainer and challenge keys)
   - `gyms` (rematches won against each leader, by gym index; missing means none)
   - `fastXp`, `easyMode` and `expShare` (switches; missing means off, so older saves need no migration)
+  - `autoHeal` (switch; if it's missing, loading switches it on and heals the party)
   - `tower` (missing until the Tower is first opened): `points`, `best` (`streak` and `team`, a list of species), `prizes` (the wins already rewarded) and `run`, the streak in progress or null: `won`, `seed` and `team` (copies of your six, or null between sets)
   - `playedAt` (when it was last saved, shown when the player picks between two saves; may be missing)
 - **Each Pokémon stores:**
@@ -1092,8 +1114,9 @@ Players can sign up with an email and a password to continue on other devices. I
 - **Menus on phones** (`PHONE` in `screens.js`, "Menus on phones" in `style.css`; the same screen limits as the phone battle). Computers keep the normal header, tabs and open pages.
   - The header is about half as tall.
   - The tabs are a bar fixed to the bottom of the screen, each with an icon (third value in `TABS`). Changing tabs scrolls to the top.
-  - Long pages fold: each Pokémon in the Party tab, and the groups in the Bag and the Poké Mart. Tap a title to open or close it. They start closed, and `ui.folds` remembers the open ones until you reload the page.
-  - A new group in the Bag or Mart should go through `foldPart`, so it folds too.
+  - Long pages fold: each Pokémon in the Party tab, and the groups in the Bag and the Poké Mart. The Bag and the Mart fold on every screen, not only on phones. Tap a title to open or close it. They start closed, and `ui.folds` remembers the open ones until you reload the page.
+  - A new group in the Bag or Mart should go through `foldPart` with `always` set, so it folds too.
+  - The Bag in battle has two groups that fold the same way: Poké Balls (only in wild battles) and Medicine.
 - **Gimmick visuals:** Dynamax scales the sprite up, to at most 1.8× for the foe and 1.25× for your (already big) Pokémon. A Gigantamax form (its own animated sprite, `showForm`) grows less if it would leave the screen or cover the foe's HP box. Each change of form plays as a full scene first ("Changes of form" below).
 - **Terastallized sprites** (`js/ui/tera-sprite.js`): the Pokémon's own animated sprite, rebuilt as a crystal in its own colors, wearing its Tera type's jewel.
   - **How:** the GIF is read, every frame is cut into shiny facets, the jewel is drawn on the head, and a new GIF is made (`teraSpriteUrl`). The jewel follows the head from frame to frame (`trackHead`). It takes up to about a second, in short slices, starts as soon as the Tera button is chosen, and the result is kept until the page is closed. If it fails, the normal sprite stays.
@@ -1275,7 +1298,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 - **`node tests/engine-test.js`** must print "All checks passed". It covers:
   - the data: 151 Pokémon, every move referenced exists, every species can be obtained, and challenge locations exist
   - encounter rarity: the tiers, that evolutions are rarer, and that no legendary lives in the grass
-  - gym rematches: 40 wins against each leader, with and without the cap
+  - gym rematches: every leader with every number of badges, the Lv 90 teams (types, coverage, moves, items), and how often each AI is used
   - Mega forms: each has an ability, stats and a real source for its stone
   - the legendaries' trainers: full teams, no repeated type, gimmicks that work, EVs, pictures and Chinese names
   - 1,500 random battles with no `undefined`/`NaN` text, and every battle finishes
@@ -1319,14 +1342,19 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   - The simulated player gains EVs from its battles but never uses the training items.
   - The simulated player picks the move with the best expected damage (`aiHit`), never uses status moves or TMs, and handles U-turn switches and forced turns.
   - The cap stops the simulated player out-leveling a stage it struggles with, and it only grinds (it never changes its team or tactics). With the cap at the ace itself, 6 of 36 runs got stuck; at ace + 1, 2; at ace + 3, 1 (likely chance).
-- **Difficulty of the legendaries' trainers**, measured with a scratch script (24–60 runs each, so ± 10–20 points). The simulated player had six random fully evolved Pokémon with strong IVs and 170 EVs in two stats, played like the normal trainer AI, and used up to 5 Hyper Potions per battle. The same player beat the League every time at Lv 63.
+- **Difficulty of the Ace Trainers, Oak and the Lv 90 gym teams**, measured with a scratch script (24–40 runs each, so ± 10–20 points). Both simulated players use the best attack every turn, Terastallize, and never switch on their own, so a good player does better.
+  - *Simple:* six random fully evolved Pokémon, strong IVs, 170 EVs in two stats, no held items, 5 Hyper Potions per battle.
+  - *Prepared:* six strong ones (base total 490+), best IVs, 252 EVs in two stats, battle items, 10 Hyper Potions per battle.
 
-  | Challenge | Player's level → full run cleared |
-  |---|---|
-  | A bird (three Aces, Lv 64–70) | 72 → 3–7%, 78 → 30%, 85 → 88% |
-  | Mewtwo (three Aces, Lv 72–80) | 82 → 3%, 88 → 17%, 95 → 58% |
-  | Oak (Lv 80–85) | 85 → 50%, 90 → 88% |
-  | Only the last Ace, after a failed catch | bird at 72 → 67%, Mewtwo at 82 → 78% |
+  | Challenge | Simple | Prepared |
+  |---|---|---|
+  | A bird (three Aces, Lv 88–90) | Lv 90–100 → 0–3% | Lv 90 → 0%, Lv 100 → 38–50% |
+  | Mewtwo (three Aces, Lv 88–90) | Lv 100 → 0% | Lv 100 → 33% |
+  | Oak (Lv 93–98) | Lv 100 → 23% | Lv 100 → 90% |
+  | Only the last Ace, after a failed catch | Lv 100 → 70–93% | Lv 100 → 100% |
+  | A gym leader's Lv 90 team | Lv 90 → 5–18%, Lv 100 → 48–68% | Lv 90 → 43–53% |
+
+  - With the Aces at Lv 64–80, the simple player cleared a bird 39% of the time at Lv 85. Now nobody can out-level them by more than 10, so training, items and a good team matter.
 
 - **Difficulty of the Battle Tower**, measured with a scratch script: chance to win one battle, for a simulated player with six random fully evolved Pokémon, 252 EVs in two stats, battle items and planned moves (50–60 runs each, so ± 10–15 points). A streak needs all of them in a row, so late sets are rare for it. A real player can also build a team that works together.
 
@@ -1456,14 +1484,16 @@ The user chose these. Keep to them, and ask before changing one. The numbers are
 - It runs in the browser with plain HTML, CSS and JavaScript, and has menus instead of a map to walk on.
 - Rules follow the real games, from the latest one that has the Pokémon or the move. Exceptions the user wanted: Metal Claw for the Charmander line, Volt Tackle at 30 for Pikachu, Psychic at 50 for Mew, and shorter ways to evolve trade evolutions.
 - One gimmick per battle, once. Bosses use them only after the player has unlocked them. Only Lorelei and Bruno use Gigantamax.
-- Trainers up to the League all play equally smart and carry one healing item. Ace Trainers, Professor Oak and the later Battle Tower sets use the smarter AI. All of them know only what they've seen.
+- Trainers up to the League all play equally smart and carry one healing item. Ace Trainers, Professor Oak and the later Battle Tower sets use the smarter AI, and gym leaders in rematches grow into it with the player's badges. All of them know only what they've seen.
 - Legendaries are earned, never met at random: three Ace Trainers in a row without healing, only for the Champion, then one chance to catch it. After a failed catch only the last one has to be beaten again. Mewtwo needs the three birds, and Mew needs the other 150 and a win against Professor Oak. Ace teams are mixed, each Ace uses a gimmick, they give XP, EVs and money but no items, and they can be battled again for practice.
 - The Battle Tower is for the Champion: sets of 7 with a boss, everyone at Lv 50, no Bag, no legendaries, no money lost. The team can change between sets, a closed game restarts the battle, and only bosses use gimmicks in the first three sets. It climbs gently: smarter opponents from set 4, full training in set 7, higher levels from set 8. The battle items are sold only there.
 - Natures, IVs and EVs work as in the real games. EVs come from battles and from items (vitamins, EV-lowering berries, Power items), and Mints and Bottle Caps change natures and IVs. All gym leaders and the League are trained too, adjusted so the game stays about as hard as before. IVs show as numbers. In battle you see your own stats, never the foe's.
 - Leveling faster is optional. The gyms stay a challenge through the level cap. XP Candies were removed on purpose, and so were the wild Chansey swarms and the items of the Training Grounds trainer.
 - Easy mode starts off, works in all trainer battles, and doesn't tell which Pokémon comes next.
 - Losing costs what it does in the real games, by highest level and badges, instead of half your money.
-- Gym leaders can be battled again and get stronger with every win: a way to earn money.
+- Gym leaders can be battled again: a way to earn money. Their strength follows the level cap, not the number of wins. For the Champion they're all at Lv 90, fully evolved, with four Pokémon of their type and two against its weaknesses.
+- Ace Trainers are around Lv 90 and Oak at Lv 93–98. The legendaries they guard stay at Lv 70 and 80.
+- There's no Pokémon Center button. Auto heal is a switch that starts on; switching it on heals right away.
 - Rarity is "rare but fair": Common 100, Uncommon 35, Rare 10, Very Rare 3, and evolving is one tier rarer. Starters and Dratini are Very Rare.
 - Every move has a TM, except the official signature moves. Whoever could learn a move in any real game can use its new TM.
 - Megas have a tab on their Pokémon's page, and the Pokédex count stays at 151.

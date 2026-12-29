@@ -81,15 +81,17 @@ const TOWER_STATUS = {
 const towerBulk = (id) => { const b = POKEMON[id].base; return b.hp + b.def + b.spd; };
 const TOWER_SKIP = ['dreameater', 'snore', 'lastresort', 'belch', 'focuspunch', 'futuresight', 'suckerpunch', 'fakeout', 'fling', 'steelbeam', 'poltergeist'];
 // A planned moveset: the best attack of each of its types, a status move that suits it, and attacks that hit what those don't.
-// It keeps to the Pokémon's better attacking stat where it can.
-function plannedMoves(id, level, attacksOnly = false) {
+// It keeps to the Pokémon's better attacking stat where it can. cover: prefer moves that are super effective against types
+// the others don't hit. Only gym leaders ask for it: the Tower never had it, and its difficulty was measured without.
+// stats: base stats to plan with, if not its own (a Mega form's).
+function plannedMoves(id, level, attacksOnly = false, { cover = false, stats } = {}) {
   const learns = new Set(learnsetOf(id).filter(([lv]) => lv <= level).map(([, m]) => m));
   for (const [n, m] of TM_LIST) if (n <= OFFICIAL_TMS && tmNumbersOf(id).has(n)) learns.add(m); // the others would change how hard the Tower is
-  const { base, types } = POKEMON[id], main = base.atk >= base.spa ? 'atk' : 'spa';
+  const { types } = POKEMON[id], base = stats || POKEMON[id].base, main = base.atk >= base.spa ? 'atk' : 'spa';
   const attacks = [...learns].map((m) => MOVES[m]).filter((m) => m.cat !== 'X' && m.pow >= 40 && !m.charge && !m.recharge && !m.selfdestruct
     && !m.lock && !m.ohko && !TOWER_SKIP.includes(m.id));
   const list = []; // the moves picked so far
-  const hits = (t) => Object.keys(TYPE_CHART).filter((x) => TYPE_CHART[t][x] > 1); // the types it's super effective against
+  const hits = (t) => (cover ? TYPE_CHART[t].x2 : []); // the types it's super effective against
   const value = (m) => {
     const stat = m.cat === 'P' ? 'atk' : 'spa', weakens = m.stat && m.stat.who === 'self' && m.stat.ch[stat] < 0; // like Overheat
     const chosen = list.filter((x) => x.cat !== 'X'), covered = new Set(chosen.flatMap((x) => hits(x.type)));
@@ -113,6 +115,17 @@ function towerItemsFor(id, known) {
   return [bulk >= 240 && 'leftovers', base.def >= 95 && 'rockyhelmet', bulk >= 240 && noStatus && 'assaultvest', bulk <= 215 && 'focussash',
     power >= 90 && 'lifeorb', power >= 80 && (!attacks || new Set(attacks.map((m) => m.type)).size >= 3) && 'expertbelt',
     power >= 95 && noStatus && main && (phys ? 'choiceband' : 'choicespecs'), power >= 90 && base.spe >= 65 && base.spe <= 105 && noStatus && 'choicescarf'].filter(Boolean);
+}
+
+// Gives a gym leader's team what fits it: a battle item each, unless it holds one already, planned moves and training.
+function gearTeam(mons, evs) {
+  const taken = new Set(mons.map((m) => m.item));
+  for (const m of mons) {
+    if (!m.item) { m.item = towerItemsFor(m.id).find((k) => !taken.has(k)) || null; taken.add(m.item); }
+    m.moves = plannedMoves(m.id, m.level, !!m.item && !!(ITEMS[m.item].choice || ITEMS[m.item].noStatus), { cover: true, stats: MEGA_FORMS[m.item] && MEGA_FORMS[m.item].base });
+    trainBoss(m, evs);
+  }
+  return mons;
 }
 
 // ---------- Opponents ----------

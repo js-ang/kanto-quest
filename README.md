@@ -15,12 +15,13 @@ Or open `index.html` in a browser. Opened as a file, it needs an internet connec
 - 14 locations unlocked by badges. Wild Pokémon are Common, Uncommon, Rare or Very Rare: evolved ones are rarer, and starters and Dratini are the hardest to find
 - Catching with Poké, Great, Ultra and Master Balls. Strong Pokémon have lower catch rates.
 - Route trainers, 8 gym leaders, the Elite Four, and the Champion. Trainers read the battle: they switch to a better matchup, heal with the one item they carry, finish you off with priority moves, and only react to moves you have shown them
-- Gym rematches as often as you like: leaders come back stronger after every win, with more Pokémon, higher levels and more prize money
+- Gym rematches as often as you like: leaders grow with your level cap and get smarter with your badges. Once you're the Champion, each has six fully evolved Lv 90 Pokémon with moves for every matchup
+- An Auto heal switch: on, your team is healed after every battle; off, you get by with items
 - Legendaries you have to earn: once you're the Champion, beat three Ace Trainers in a row, without healing in between, for one chance to catch each. They plan ahead and are stronger than the Champion. Professor Oak himself stands before Mew, once you have caught the other 150
 - A Battle Tower for the Champion: an endless streak at Lv 50 against ever stronger trainers, with a boss every 7th battle. Battle Points buy items you can't get anywhere else, such as Leftovers and the Life Orb, and long streaks earn prizes and a title
 - Every Pokémon's real level-up moves from its latest game (Scarlet/Violet, else Sword/Shield, else Let's Go), including evolution moves
 - 475 moves that work as in the games: two-turn moves, recharging, Outrage, U-turn and Baton Pass, entry hazards, screens, Substitute, Protect, Taunt, Encore, Leech Seed, Toxic, weight and speed based power, and many more
-- 462 reusable TMs, colored by type: all 229 from Scarlet/Violet, and one for every other move except signature moves. Each Gym Leader gives one and the Poké Mart sells the rest. The Mart and your Bag both have a search
+- 462 reusable TMs, colored by type: all 229 from Scarlet/Violet, and one for every other move except signature moves. Each Gym Leader gives one and the Poké Mart sells the rest. The Mart and your Bag, also in battle, have categories that open with a tap, and a search
 - A description for every move, in battle (tap a move to read it, tap it again to use it), in the party, when learning moves, in the Pokédex and on TMs
 - Natures, IVs and EVs as in the real games, shown on every Pokémon's card. Defeated Pokémon give EVs, and the Poké Mart sells vitamins, EV-lowering berries, Power items, Mints and Bottle Caps to change them. Gym leaders and the League train their Pokémon too
 - XP and leveling, move learning, a move reminder and a Poké Mart

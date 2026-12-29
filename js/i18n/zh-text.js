@@ -226,7 +226,8 @@ const ZH_TEXT = {
   Explore: '探索', Gyms: '道馆', Party: '同行', Bag: '包包', PC: '电脑', 'Pokédex': '图鉴', 'Poké Mart': '友好商店', ' (not earned)': '（未获得）', ' <span class="champ">★ Champion</span>': ' <span class="champ">★ 冠军</span>',
   'Pokédex {0}/151': '图鉴 {0}/151', 'Level cap {0}': '等级上限 {0}', "Your Pokémon can't level past this until you earn the next badge.": '在获得下一枚徽章之前，宝可梦的等级无法超过这个上限。',
   'Fast XP: {0}': '快速升级：{0}', "Doubles all Exp. Points while it's on.": '开启后，获得的经验值全部翻倍。', 'Fast XP is on: all Exp. Points are doubled.': '快速升级已开启：经验值全部翻倍。', 'Fast XP is off.': '快速升级已关闭。',
-  'Pokémon Center': '宝可梦中心', 'Your Pokémon are fully healed!': '你的宝可梦已完全恢复健康！', Save: '保存', 'Game saved.': '游戏已保存。', '{0} Lv{1}': '{0} Lv{1}',
+  'Auto heal: {0}': '自动恢复：{0}', "Heals your team after every battle while it's on.": '开启后，每场对战结束后队伍都会恢复健康。',
+  'Auto heal is on: your team is healed now and after every battle.': '自动恢复已开启：队伍现在已恢复健康，以后每场对战后也会恢复。', 'Auto heal is off: heal your team with items.': '自动恢复已关闭：请用道具来恢复队伍。', Save: '保存', 'Game saved.': '游戏已保存。', '{0} Lv{1}': '{0} Lv{1}',
 
   // ---------- Explore ----------
   '<b>Training Grounds</b>': '<b>训练场</b>', 'Training Grounds': '训练场', '2× Exp. Points': '经验值2倍', 'Champion only': '仅限冠军', '{0} badge{1}': '{0}枚徽章', 'Needs {0}': '需要：{0}',
@@ -237,14 +238,15 @@ const ZH_TEXT = {
   "{0} trains with Pokémon from every area you've opened, at your team's level. Battle as often as you like: every win is worth double Exp. Points, but there's no prize money.": '{0}会用你已开放区域的宝可梦陪你训练，等级与你的队伍相当。可以无限次对战：每次获胜都能获得双倍经验值，但没有奖金。',
   '✦ Challenges': '✦ 特别挑战', 'Tough trainers who each hold a rare item. Beat them once to win it.': '每位强大的训练家都持有一件稀有道具。战胜一次即可获得。', 'Holds: <b>{0}</b>': '持有：<b>{0}</b>',
   '<span class="earned-tag">Won ✓</span>': '<span class="earned-tag">已获胜 ✓</span>', Challenge: '挑战', '🔒 Needs the {0}': '🔒 需要{0}',
-  'Your Pokémon need rest! Visit the Pokémon Center.': '你的宝可梦需要休息！去宝可梦中心吧。', '{0} wants to train! Every win here is worth double Exp. Points.': '{0}想和你一起训练！在这里获胜可获得双倍经验值。',
+  'Your Pokémon need rest! Turn on Auto heal or use a Revive.': '你的宝可梦需要休息！请开启自动恢复，或使用活力碎片。', '{0} wants to train! Every win here is worth double Exp. Points.': '{0}想和你一起训练！在这里获胜可获得双倍经验值。',
   'You found {0} on the ground!': '你在地上发现了{0}！', 'You found a {0}!': '你发现了{0}！', "A weak wild {0} ran away from your {1}'s {2}.": '弱小的野生{0}因你的{1}的{2}逃走了。',
   "{0} wants to battle! They're holding a {1}.": '{0}向你发起了挑战！对方持有{1}。', 'You won the challenge!': '挑战成功！', '{0}: "You earned this. Take good care of it!"': '{0}：“这是你应得的。好好珍惜它吧！”', 'Give it to a Pokémon from the Bag.': '可以从包包里交给宝可梦携带。',
 
   // ---------- Searching, rematches and Mega pages ----------
   'Search items': '搜索道具', 'Search by name or number': '按名字或编号搜索', 'Nothing found.': '没有找到。', Type: '属性', 'All types': '全部属性', Order: '顺序', 'Box order': '盒子顺序', 'Pokédex order': '图鉴顺序',
-  'You can battle gym leaders again as often as you like. Each time you beat one, their team grows stronger, and so does the prize money.': '你可以随时再次挑战道馆馆主。每次获胜后，对方的队伍都会变强，奖金也会增加。',
-  'Rematches won: {0}': '再战胜利：{0}', 'Leader {0} wants a rematch!': '道馆馆主 {0}想要再战一场！', '{0} will be stronger next time!': '{0}下次会变得更强！',
+  'You can battle gym leaders again as often as you like. Their team grows with your level cap, and they get smarter the more badges you have.': '你可以随时再次挑战道馆馆主。对方的队伍会随你的等级上限变强，你的徽章越多，他们也越聪明。',
+  "You can battle gym leaders again as often as you like. There's no level cap anymore, so all six of their Pokémon are Lv 90, and they plan every move.": '你可以随时再次挑战道馆馆主。等级上限已经解除，所以他们的6只宝可梦都是Lv 90，而且每一步都会深思熟虑。',
+  'Rematches won: {0}': '再战胜利：{0}', 'Leader {0} wants a rematch!': '道馆馆主 {0}想要再战一场！',
   'It counts as a loss: you lose {0} and your team is healed.': '将视为落败：你会失去{0}，队伍会恢复健康。',
   Mega: '超级进化', 'Ability: {0}': '特性：{0}', 'Base total': '种族值总和', 'Beat {0} at {1}.': '在{1}战胜{0}后获得。', 'Beat {0} in {1}.': '在{1}战胜{0}后获得。', 'Sold in the Poké Mart for {0}, from {1} badges on.': '获得{1}枚徽章后可在友好商店购买，价格为{0}。',
 
@@ -282,7 +284,7 @@ const ZH_TEXT = {
   // ---------- Gyms and League ----------
   '{0} Gym': '{0}道馆', '{0} Pokémon · up to Lv{1}': '{0}只宝可梦 · 最高Lv{1}', '🔒 Needs {0} badge{1}': '🔒 需要{0}枚徽章', '🔒 Needs {0} badges': '🔒 需要{0}枚徽章', '🔒 Needs all 8 badges': '🔒 需要全部8枚徽章',
   'Pokémon League': '宝可梦联盟', 'Face the Elite Four — {0} — and then the Champion, back to back. Your team is healed between battles, but losing any battle sends you back to the start.': '连续挑战四天王（{0}）和冠军。每场对战之间队伍会恢复健康，但只要输掉一场就必须从头开始。',
-  'Defend your title': '卫冕冠军', 'Enter the League': '挑战联盟', 'Heal your Pokémon before challenging a gym!': '挑战道馆前，先让宝可梦恢复健康吧！', 'Heal your Pokémon first!': '先让宝可梦恢复健康吧！',
+  'Defend your title': '卫冕冠军', 'Enter the League': '挑战联盟',
   'Leader {0}': '道馆馆主 {0}', '{0} Gym Leader {1} wants to battle!': '{0}道馆馆主{1}向你发起了挑战！', 'You earned the {0}!': '你获得了{0}！', '{0}: "You\'ve proven yourself. Take this {1}!"': '{0}：“你证明了自己的实力。收下这枚{1}吧！”',
   '{0} also gave you:': '{0}还送给了你：', '{0} gave you:': '{0}送给了你：', 'You can now use <b>{0}</b> in battle! {1}': '现在可以在对战中使用<b>{0}</b>了！{1}', 'New areas: <b>{0}</b>': '新开放的区域：<b>{0}</b>', '<p>You have all 8 badges! The Pokémon League awaits.</p>': '<p>你集齐了8枚徽章！宝可梦联盟正在等着你。</p>',
   'Give a Mega Stone to the Pokémon it belongs to, then choose MEGA EVOLVE before picking a move.': '让对应的宝可梦携带超级石，在选择招式前选择“超级进化”。',
@@ -311,7 +313,7 @@ const ZH_TEXT = {
   'What?': '咦……？', '<b>{0}</b> is evolving!': '<b>{0}</b>的样子……！', 'Let it evolve': '让它进化', '{0} did not evolve.': '{0}没有进化。', 'Congratulations!': '恭喜！', 'Your <b>{0}</b> evolved into <b>{1}</b>!': '你的<b>{0}</b>进化成了<b>{1}</b>！',
 
   // ---------- Bag and items ----------
-  '<p class="muted">Your bag is empty. Visit the Poké Mart!</p>': '<p class="muted">包包是空的。去友好商店看看吧！</p>', Items: '道具', Use: '使用', '<small class="muted">Use in battle</small>': '<small class="muted">在对战中使用</small>',
+  '<p class="muted">Your bag is empty. Visit the Poké Mart!</p>': '<p class="muted">包包是空的。去友好商店看看吧！</p>', Items: '道具', 'Poké Balls': '精灵球', Medicine: '药品', Use: '使用', '<small class="muted">Use in battle</small>': '<small class="muted">在对战中使用</small>',
   'Held items': '携带物品', 'Give one to a Pokémon to hold. A Pokémon can hold one item. Berries are eaten in battle when needed.': '可以交给宝可梦携带。每只宝可梦只能携带一件。树果会在对战中需要时食用。', Give: '携带',
   TMs: '招式学习器', 'Teach a move to a Pokémon that can learn it. TMs are never used up.': '让能够学习的宝可梦学会招式。招式学习器可以反复使用。', Teach: '学习', 'Key items': '重要物品', 'Only one gimmick can be used per battle.': '每场对战只能使用一种特殊力量。',
   'The {0} is {1}.': '{0}已{1}。', 'Give {0} to…': '把{0}交给……', 'If the Pokémon already holds an item, it goes back to your Bag.': '如果宝可梦已经携带了道具，原来的道具会放回包包。', '{0} is now holding the {1}.': '{0}携带了{1}。', 'Took the {0} from {1}.': '从{1}身上取下了{0}。',

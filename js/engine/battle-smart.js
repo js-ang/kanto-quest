@@ -1,4 +1,4 @@
-// The smarter trainer AI, for trainers with `smart: true`. Adds methods to Battle (battle.js).
+// The smarter trainer AI, for trainers with `smart: true` (or a number: how often they use it, see thinksAhead). Adds methods to Battle (battle.js).
 // It plays the next two turns out in a copy of the battle: each of its good options against each of yours, switches
 // included. Then it picks what works best against the likely answers. It knows only what it has seen, like the other
 // trainers (battle-ai.js): your Pokémon's stats are estimated, moves it hasn't used are guessed from what the species

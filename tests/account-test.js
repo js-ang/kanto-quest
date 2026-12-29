@@ -39,6 +39,13 @@ function device(db) {
   d.money = () => (store['kanto-quest-save-v1'] ? JSON.parse(store['kanto-quest-save-v1']).money : null);
   return d;
 }
+// Auto heal: a new game starts with it on, a save from before it gets it (and a healed team), and off stays off.
+{
+  const d = device(fakeFirebase());
+  d.start(4);
+  const load = (code) => d.run(`(() => { const st = JSON.parse(JSON.stringify(S)); st.party[0].hp = 0; ${code}; const r = readSave(JSON.stringify(st)); return r.autoHeal + ' ' + (r.party[0].hp > 0); })()`);
+  check(d.run('S.autoHeal') === true && load('delete st.autoHeal') === 'true true' && load('st.autoHeal = false') === 'false false' && load('') === 'true false', 'Auto heal in saves');
+}
 const cloudMoney = (db) => JSON.parse(Object.values(db.docs)[0].fields.save.stringValue).money;
 
 (async () => {

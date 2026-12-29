@@ -871,7 +871,7 @@ function renderControls() {
       <div class="move-info" id="move-info" aria-live="polite">${moveInfoHtml(picked)}</div>`;
   } else if (menu === 'bag') {
     setMode('list');
-    el.innerHTML = `<div class="list-box" id="battle-bag">${battleBag()}</div><div class="list-foot">${usableItems().length ? searchBox('battle', T('Search items')) : ''}${back}</div>`;
+    el.innerHTML = `<div class="list-box bag" id="battle-bag">${battleBag()}</div><div class="list-foot">${usableItems().length ? searchBox('battle', T('Search items')) : ''}${back}</div>`;
   } else if (menu === 'party') {
     setMode('list');
     const forced = b.state === 'forceSwitch' || b.state === 'pivot';
@@ -886,13 +886,19 @@ function renderControls() {
   }
 }
 
-// The Bag in battle: what you can use now and what matches the search.
+// The Bag in battle: what you can use now, in groups that open with a tap (ui.folds), or what matches the search.
 const usableItems = () => Object.keys(S.bag).filter((k) => S.bag[k] > 0 && ['ball', 'heal', 'cure', 'revive'].includes(ITEMS[k].kind) &&
   (ITEMS[k].kind !== 'ball' || ui.battle.b.kind === 'wild'));
 function battleBag() {
   const usable = usableItems(), found = findItems(usable, ui.search.battle);
   if (!found.length) return usable.length ? `<p class="muted">${T('Nothing found.')}</p>` : T('<p class="muted">No usable items.</p>');
-  return found.map((k) => `<button class="gba-btn item" data-bact="item" data-item="${k}"><b>${ITEMS[k].name}</b><span>×${S.bag[k]}</span><small>${ITEMS[k].desc}</small></button>`).join('');
+  const finding = !!plain(ui.search.battle);
+  const group = (key, title, list) => {
+    if (!list.length) return '';
+    const open = finding || !!ui.folds[key], rows = list.map((k) => `<button class="gba-btn item" data-bact="item" data-item="${k}"><b>${ITEMS[k].name}</b><span>×${S.bag[k]}</span><small>${ITEMS[k].desc}</small></button>`).join('');
+    return `<section class="fold ${open ? 'open' : ''}">${finding ? '' : `<h3><button class="fold-btn" data-bact="fold" data-key="${key}" aria-expanded="${open}"><span>${title}</span></button></h3>`}<div class="fold-body">${rows}</div></section>`;
+  };
+  return group('battle-balls', T('Poké Balls'), found.filter((k) => ITEMS[k].kind === 'ball')) + group('battle-medicine', T('Medicine'), found.filter((k) => ITEMS[k].kind !== 'ball'));
 }
 
 // Why your Pokémon can't switch out.
@@ -908,6 +914,7 @@ document.addEventListener('click', async (e) => {
   const btn = e.target.closest('[data-bact]');
   if (!btn || btn.disabled || !ui.battle || ui.battle.menu === 'busy') return;
   const act = btn.dataset.bact;
+  if (act === 'fold') { ACT.fold(btn.dataset, btn); return; }
   if (act === 'gimmick') {
     ui.battle.gimmick = ui.battle.gimmick === btn.dataset.g ? null : btn.dataset.g;
     if (ui.battle.gimmick === 'tera') { // start making its crystal sprite, so it's ready in time
@@ -968,6 +975,7 @@ async function finishBattle() {
     markCaught(mon.id);
     if (S.party.length < 6) { S.party.push(mon); lines.push(T`${monName(mon)} joined your party!`); }
     else { S.pc.push(mon); lines.push(T`Your party is full. ${monName(mon)} was sent to the PC.`); }
+    if (S.autoHeal) healMon(mon); // also when it goes to the PC
   } else if (result === 'win' && opts.trainer) {
     S.money += opts.trainer.reward;
     lines.push(T`You defeated ${opts.trainer.title}!`);
@@ -1004,6 +1012,8 @@ async function finishBattle() {
       if (to) await evolveFlow(mon, to);
     }
   }
+  // Auto heal, but not in the middle of a run against the Ace Trainers.
+  if (S.autoHeal && !opts.tower && !(opts.run && result === 'win')) S.party.forEach(healMon);
   const battle = ui.battle;
   ui.battle = null;
   saveGame();

@@ -55,10 +55,19 @@ const GYMS = [
     rewards: ['tm149', 'teraorb', 'groundiumz'], gimmick: { type: 'dmax', slot: 4 } },
 ];
 
-// Gym leaders in rematches (gymRematchTeam in core.js), in gym order: the ace first, then in the order they join the team.
+// Gym leaders in rematches before you're the Champion (gymRematchTeam in core.js), in gym order: the ace first, then in
+// the order they join the team.
 const GYM_REMATCH = [
   [95, 76, 139, 141, 142, 112], [121, 55, 131, 134, 130, 73], [26, 101, 25, 82, 125, 135], [71, 114, 45, 103, 47, 3],
   [110, 89, 49, 73, 42, 24], [65, 122, 49, 80, 124, 103], [59, 78, 38, 126, 136, 6], [112, 34, 31, 51, 28, 105],
+];
+
+// Their teams once you're the Champion, all at REMATCH_LEVEL: fully evolved, four of the leader's type and two that beat
+// what that type is weak to. The ace is last.
+const REMATCH_LEVEL = 90;
+const GYM_CHAMPION = [
+  [103, 59, 76, 139, 141, 142], [34, 3, 131, 73, 130, 121], [130, 103, 82, 125, 135, 26], [142, 121, 45, 103, 3, 71],
+  [130, 123, 89, 49, 94, 110], [94, 6, 122, 80, 124, 65], [3, 62, 78, 126, 6, 59], [59, 135, 31, 51, 34, 112],
 ];
 
 // The money you drop when you lose: your highest level times this, by badges (as in the real games).
@@ -289,24 +298,24 @@ const CHALLENGES = [
 const ACE = (name, sprite, team, gimmick) => ({ name, sprite, team, gimmick });
 const LEGENDS = [
   { key: 'lg-zapdos', loc: 'powerplant', id: 145, level: 70, needs: [], foes: [
-    ACE('Quinn', 'Ace Trainer', [[125, 64], [59, 64], [73, 65], [97, 65], [76, 65], [127, 66]], { type: 'mega', slot: 5, item: 'pinsirite' }),
-    ACE('Nadia', 'Ace Trainer F', [[135, 65], [68, 66], [103, 66], [91, 66], [36, 67], [112, 68]], { type: 'z', slot: 5, item: 'rockiumz' }),
-    ACE('Silas', 'Ace Trainer', [[142, 67], [62, 68], [65, 68], [126, 68], [94, 69], [143, 70]], { type: 'dmax', slot: 5 }),
+    ACE('Quinn', 'Ace Trainer', [[125, 88], [59, 88], [73, 89], [97, 89], [76, 90], [127, 90]], { type: 'mega', slot: 5, item: 'pinsirite' }),
+    ACE('Nadia', 'Ace Trainer F', [[135, 88], [68, 88], [103, 89], [91, 89], [36, 90], [112, 90]], { type: 'z', slot: 5, item: 'rockiumz' }),
+    ACE('Silas', 'Ace Trainer', [[142, 88], [62, 88], [65, 89], [126, 89], [94, 90], [143, 90]], { type: 'dmax', slot: 5 }),
   ] },
   { key: 'lg-articuno', loc: 'seafoam', id: 144, level: 70, needs: [], foes: [
-    ACE('Freya', 'Ace Trainer F', [[78, 64], [101, 64], [123, 65], [112, 65], [55, 65], [115, 66]], { type: 'mega', slot: 5, item: 'kangaskhanite' }),
-    ACE('Edwin', 'Ace Trainer', [[106, 65], [130, 66], [97, 66], [76, 66], [136, 67], [3, 68]], { type: 'tera', slot: 5 }),
-    ACE('Helga', 'Ace Trainer F', [[91, 67], [34, 68], [125, 68], [59, 68], [36, 69], [149, 70]], { type: 'z', slot: 5, item: 'flyiniumz' }),
+    ACE('Freya', 'Ace Trainer F', [[78, 88], [101, 88], [123, 89], [112, 89], [55, 90], [115, 90]], { type: 'mega', slot: 5, item: 'kangaskhanite' }),
+    ACE('Edwin', 'Ace Trainer', [[106, 88], [130, 88], [97, 89], [76, 89], [136, 90], [3, 90]], { type: 'tera', slot: 5 }),
+    ACE('Helga', 'Ace Trainer F', [[91, 88], [34, 88], [125, 89], [59, 89], [36, 90], [149, 90]], { type: 'z', slot: 5, item: 'flyiniumz' }),
   ] },
   { key: 'lg-moltres', loc: 'victory', id: 146, level: 70, needs: [], foes: [
-    ACE('Marcus', 'Ace Trainer', [[127, 64], [71, 64], [134, 65], [135, 65], [107, 65], [142, 66]], { type: 'z', slot: 5, item: 'rockiumz' }),
-    ACE('Elena', 'Ace Trainer F', [[128, 65], [103, 66], [126, 66], [9, 66], [112, 67], [94, 68]], { type: 'mega', slot: 5, item: 'gengarite' }),
-    ACE('Victor', 'Ace Trainer', [[26, 67], [68, 68], [134, 68], [89, 68], [65, 69], [6, 70]], { type: 'tera', slot: 5 }),
+    ACE('Marcus', 'Ace Trainer', [[127, 88], [71, 88], [134, 89], [135, 89], [107, 90], [142, 90]], { type: 'z', slot: 5, item: 'rockiumz' }),
+    ACE('Elena', 'Ace Trainer F', [[128, 88], [103, 88], [126, 89], [9, 89], [112, 90], [94, 90]], { type: 'mega', slot: 5, item: 'gengarite' }),
+    ACE('Victor', 'Ace Trainer', [[26, 88], [68, 88], [134, 89], [89, 89], [65, 90], [6, 90]], { type: 'tera', slot: 5 }),
   ] },
   { key: 'lg-mewtwo', loc: 'ceruleancave', id: 150, level: 80, needs: [144, 145, 146], foes: [
-    ACE('Simone', 'Ace Trainer F', [[142, 72], [136, 72], [9, 73], [125, 73], [103, 74], [68, 75]], { type: 'dmax', slot: 5 }),
-    ACE('Adrian', 'Ace Trainer', [[62, 74], [59, 75], [123, 75], [76, 75], [143, 76], [65, 77]], { type: 'mega', slot: 5, item: 'alakazite' }),
-    ACE('Vera', 'Ace Trainer F', [[141, 78], [135, 78], [34, 78], [36, 78], [106, 79], [149, 80]], { type: 'tera', slot: 5, tera: 'Flying' }),
+    ACE('Simone', 'Ace Trainer F', [[142, 88], [136, 88], [9, 89], [125, 89], [103, 90], [68, 90]], { type: 'dmax', slot: 5 }),
+    ACE('Adrian', 'Ace Trainer', [[62, 88], [59, 88], [123, 89], [76, 89], [143, 90], [65, 90]], { type: 'mega', slot: 5, item: 'alakazite' }),
+    ACE('Vera', 'Ace Trainer F', [[141, 88], [135, 88], [34, 89], [36, 89], [106, 90], [149, 90]], { type: 'tera', slot: 5, tera: 'Flying' }),
   ] },
   { key: 'lg-mew', loc: 'route1', id: 151, level: 80, needs: POKEMON.slice(1, 151).map((p) => p.id), oak: true },
 ];
@@ -314,7 +323,7 @@ const LEGENDS = [
 // you nor Blue took. He has full EVs: with the League's, he was easier than the Ace Trainers.
 function oakFoe(starterId) {
   const [id, stone] = { 1: [9, 'blastoisinite'], 4: [3, 'venusaurite'], 7: [6, 'charizarditey'] }[starterId] || [9, 'blastoisinite'];
-  return { name: 'Oak', sprite: 'Oak', team: [[128, 80], [103, 81], [59, 82], [130, 83], [143, 84], [id, 85]], gimmick: { type: 'mega', slot: 5, item: stone }, evs: MAX_EV };
+  return { name: 'Oak', sprite: 'Oak', team: [[128, 93], [103, 94], [59, 95], [130, 96], [143, 97], [id, 98]], gimmick: { type: 'mega', slot: 5, item: stone }, evs: MAX_EV };
 }
 const legendFoes = (l, starterId) => (l.oak ? [oakFoe(starterId)] : l.foes);
 

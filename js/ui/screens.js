@@ -68,9 +68,9 @@ const PHONE = matchMedia('(max-width: 720px), (max-height: 500px) and (orientati
 PHONE.addEventListener('change', () => { if (ui.screen === 'hub') render(); });
 
 // A part of a page. On phones it's folded until you tap its title; ui.folds remembers which are open.
-// `wide` is the heading on bigger screens, where the part is always open.
-function foldPart(key, title, body, wide = `<h3>${title}</h3>`) {
-  if (!PHONE.matches) return wide + body;
+// On bigger screens it's always open, unless `always` is set (the Bag and the Mart fold everywhere).
+function foldPart(key, title, body, always = false) {
+  if (!PHONE.matches && !always) return `<h3>${title}</h3>${body}`;
   return `<section class="fold ${ui.folds[key] ? 'open' : ''}"><h3>${foldButton(key, title)}</h3><div class="fold-body">${body}</div></section>`;
 }
 const foldButton = (key, label, cls = '') => `<button class="fold-btn ${cls}" data-act="fold" data-key="${key}" aria-expanded="${!!ui.folds[key]}"><span>${label}</span></button>`;
@@ -91,7 +91,7 @@ function hubScreen() {
       <div class="top-actions">
         <button class="btn ${S.fastXp ? 'primary' : 'ghost'} fastxp" data-act="fastxp" title="${T("Doubles all Exp. Points while it's on.")}">${T`Fast XP: ${S.fastXp ? T('On') : T('Off')}`}</button>
         <button class="btn ${S.easyMode ? 'primary' : 'ghost'} easymode" data-act="easymode" title="${T("In trainer battles, you may switch Pokémon each time you defeat one of the trainer's Pokémon.")}">${T`Easy mode: ${S.easyMode ? T('On') : T('Off')}`}</button>
-        <button class="btn heal" data-act="heal">${T('Pokémon Center')}</button>
+        <button class="btn ${S.autoHeal ? 'primary' : 'ghost'} autoheal" data-act="autoheal" title="${T("Heals your team after every battle while it's on.")}">${T`Auto heal: ${S.autoHeal ? T('On') : T('Off')}`}</button>
         <button class="btn ghost" data-act="save">${T('Save')}</button>
         ${accountButton()}
         ${langButton()}
@@ -228,7 +228,7 @@ const gymWins = (i) => (S.gyms && S.gyms[i]) || 0; // rematches won against this
 function gymsTab() {
   const gyms = GYMS.map((g, i) => {
     const earned = i < S.badges, open = i === S.badges;
-    const team = earned ? gymRematchTeam(i, gymWins(i), currentCap()) : g.team;
+    const team = earned ? gymRematchTeam(i, S.badges, S.champion, S.starter) : g.team;
     const maxLv = Math.max(...team.map((x) => x[1]));
     return `<div class="gym-card ${earned ? 'earned' : ''} ${open ? 'open' : ''}" style="--c:${TYPE_COLORS[g.type]}">
       ${badgeImg(i, earned, 'med')}
@@ -240,7 +240,8 @@ function gymsTab() {
     </div>`;
   }).join('');
   const leagueOpen = S.badges >= 8;
-  return `${S.badges ? `<p class="muted">${T('You can battle gym leaders again as often as you like. Each time you beat one, their team grows stronger, and so does the prize money.')}</p>` : ''}
+  return `${S.badges ? `<p class="muted">${S.champion ? T("You can battle gym leaders again as often as you like. There's no level cap anymore, so all six of their Pokémon are Lv 90, and they plan every move.")
+    : T('You can battle gym leaders again as often as you like. Their team grows with your level cap, and they get smarter the more badges you have.')}</p>` : ''}
     <div class="gyms">${gyms}</div>
     <div class="league-card ${leagueOpen ? 'open' : ''}">
       <div><h3>${T('Pokémon League')}</h3><p class="muted">${T`Face the Elite Four — ${listText(ELITE_FOUR.map((e) => personName(e.leader)))} — and then the Champion, back to back. Your team is healed between battles, but losing any battle sends you back to the start.`}</p></div>
@@ -301,7 +302,7 @@ function bagBody() {
   const section = (key, title, list, note, fn) => {
     const rows = `<div class="bag-list">${list.map(fn).join('')}</div>`;
     if (!list.length) return '';
-    return finding ? `<h3>${title}</h3>${rows}` : foldPart('bag-' + key, title, (note ? `<p class="muted">${note}</p>` : '') + rows); // results are never folded away
+    return finding ? `<h3>${title}</h3>${rows}` : foldPart('bag-' + key, title, (note ? `<p class="muted">${note}</p>` : '') + rows, true); // results are never folded away
   };
   return section('items', T('Items'), items, '', (k) => row(k, ITEMS[k].kind !== 'ball' ? `<button class="btn small" data-act="useitem" data-item="${k}">${T('Use')}</button>` : T('<small class="muted">Use in battle</small>')))
     + section('held', T('Held items'), held, T('Give one to a Pokémon to hold. A Pokémon can hold one item. Berries are eaten in battle when needed.'), (k) => row(k, `<button class="btn small" data-act="give" data-item="${k}">${T('Give')}</button>`))
@@ -483,11 +484,10 @@ function martBody() {
   const tms = all.filter((k) => ITEMS[k].kind === 'tm');
   const tmNote = `<p class="muted">${T("A TM teaches its move to any Pokémon that can learn it, as many times as you like. Stronger moves cost more and need more badges. Each Gym Leader also gives a TM that the Mart doesn't sell.")}</p>`;
   const tier = (price, label) => foldPart('mart-tm' + price, `${T('TMs')} · ${money(price)}`,
-    (PHONE.matches ? `${tmNote}<p class="muted"><b>${label}</b></p>` : '') + martList(tms.filter((k) => ITEMS[k].price === price)), `<h4>${label}</h4>`);
-  return `${foldPart('mart-items', T('Items'), martList(all.filter((k) => ITEMS[k].kind !== 'berry' && ITEMS[k].kind !== 'tm' && !isTraining(ITEMS[k]))), '')}
-  ${foldPart('mart-training', T('Stat training'), `<p class="muted">${T('Pokémon gain EVs from every Pokémon you defeat: up to 252 in a stat and 510 in total. 4 EVs are worth 1 point at Lv 100.')}</p>${martList(TRAINING_ITEMS)}`)}
-  ${foldPart('mart-berries', T('Berries'), `<p class="muted">${T("Give a berry to a Pokémon to hold; it eats the berry in battle when it's needed.")}</p>${martList(berries)}`)}
-  ${PHONE.matches ? '' : `<h3>${T('TMs')}</h3>${tmNote}`}
+    `${tmNote}<p class="muted"><b>${label}</b></p>${martList(tms.filter((k) => ITEMS[k].price === price))}`, true);
+  return `${foldPart('mart-items', T('Items'), martList(all.filter((k) => ITEMS[k].kind !== 'berry' && ITEMS[k].kind !== 'tm' && !isTraining(ITEMS[k]))), true)}
+  ${foldPart('mart-training', T('Stat training'), `<p class="muted">${T('Pokémon gain EVs from every Pokémon you defeat: up to 252 in a stat and 510 in total. 4 EVs are worth 1 point at Lv 100.')}</p>${martList(TRAINING_ITEMS)}`, true)}
+  ${foldPart('mart-berries', T('Berries'), `<p class="muted">${T("Give a berry to a Pokémon to hold; it eats the berry in battle when it's needed.")}</p>${martList(berries)}`, true)}
   ${tier(3000, T`${money(3000)} · status moves and power up to 70`)}
   ${tier(6000, T`${money(6000)} · power 75 to 95, or power that varies (3 badges)`)}
   ${tier(12000, T`${money(12000)} · power 100 and up (6 badges)`)}`;
@@ -549,7 +549,12 @@ const ACT = {
     box.querySelector('.locdetail').innerHTML = placeDetail();
     if (box.getBoundingClientRect().top < 0) box.scrollIntoView();
   },
-  heal() { S.party.forEach(healMon); saveGame(); render(); toast(T('Your Pokémon are fully healed!')); },
+  autoheal() {
+    S.autoHeal = !S.autoHeal;
+    if (S.autoHeal) S.party.forEach(healMon);
+    saveGame(); render();
+    toast(S.autoHeal ? T('Auto heal is on: your team is healed now and after every battle.') : T('Auto heal is off: heal your team with items.'));
+  },
   fastxp() { S.fastXp = !S.fastXp; saveGame(); render(); toast(S.fastXp ? T('Fast XP is on: all Exp. Points are doubled.') : T('Fast XP is off.')); },
   easymode() { S.easyMode = !S.easyMode; saveGame(); render(); toast(S.easyMode ? T("Easy mode is on: you may switch each time you defeat a trainer's Pokémon.") : T('Easy mode is off.')); },
   toggle(d) {
@@ -560,7 +565,7 @@ const ACT = {
     toast(T`The ${it.name} is ${S[it.toggle] ? T('on') : T('off')}.`);
   },
   training() {
-    if (firstAlive() < 0) { toast(T('Your Pokémon need rest! Visit the Pokémon Center.')); return; }
+    if (!teamReady()) return;
     const title = trainerName(TRAINING_COACH);
     startBattle({
       kind: 'trainer', enemy: buildTeam(trainingTeam(S.badges, S.champion, teamAverage()), false, false, S.badges), bg: 'training', xpMult: TRAINING_XP,
@@ -582,7 +587,7 @@ const ACT = {
 
   async explore() {
     const loc = LOCATIONS.find((l) => l.id === ui.loc);
-    if (firstAlive() < 0) { toast(T('Your Pokémon need rest! Visit the Pokémon Center.')); return; }
+    if (!teamReady()) return;
     const lead = S.party[firstAlive()], leadAb = abilityOf(lead);
     // Stench makes finding items more likely; Illuminate and Arena Trap make it less likely.
     const itemPct = leadAb === 'stench' ? 20 : leadAb === 'illuminate' || leadAb === 'arenatrap' ? 5 : 10;
@@ -612,7 +617,7 @@ const ACT = {
   async legend(d) {
     const l = LEGENDS.find((x) => x.key === d.key);
     if (!l || legendLock(l)) return;
-    if (firstAlive() < 0) { toast(T('Your Pokémon need rest! Visit the Pokémon Center.')); return; }
+    if (!teamReady()) return;
     const foes = legendFoes(l, S.starter), last = foes.length - 1, caught = S.dex.caught[l.id];
     const from = S.beaten[l.key] && !caught ? last : 0; // it got away: only the last trainer has to be beaten again
     const one = from === last;
@@ -625,7 +630,7 @@ const ACT = {
   challenge(d) {
     const c = CHALLENGES.find((x) => x.key === d.key);
     if (!c || S.beaten[c.key] || !ownsItem(c.needs)) return;
-    if (firstAlive() < 0) { toast(T('Your Pokémon need rest! Visit the Pokémon Center.')); return; }
+    if (!teamReady()) return;
     const title = trainerName(c);
     startBattle({
       kind: 'trainer', enemy: buildTeam(c.team, true, false, LOCATIONS.find((l) => l.id === c.loc).badges), bg: c.loc,
@@ -647,7 +652,7 @@ const ACT = {
   trainer(d) {
     const loc = LOCATIONS.find((l) => l.id === ui.loc);
     const t = locationTrainers(loc).find((x) => x.key === d.key);
-    if (firstAlive() < 0) { toast(T('Your Pokémon need rest! Visit the Pokémon Center.')); return; }
+    if (!teamReady()) return;
     const rematch = !!S.beaten[t.key];
     const maxLv = Math.max(...t.team.map((x) => x[1]));
     const title = trainerName(t);
@@ -661,7 +666,7 @@ const ACT = {
   gym(d) {
     const i = +d.idx;
     const g = GYMS[i];
-    if (firstAlive() < 0) { toast(T('Heal your Pokémon before challenging a gym!')); return; }
+    if (!teamReady()) return;
     if (i < S.badges) { gymRematch(i); return; }
     const maxLv = Math.max(...g.team.map((x) => x[1]));
     startBattle({
@@ -688,7 +693,7 @@ const ACT = {
   },
 
   async league() {
-    if (firstAlive() < 0) { toast(T('Heal your Pokémon first!')); return; }
+    if (!teamReady()) return;
     const ok = await confirmModal(T('Enter the Pokémon League?'), T('<p>You will face 5 trainers in a row. Your team is healed between battles, but one loss and you start over.</p>'), T('Let\'s go!'), T('Not yet'));
     if (ok) leagueBattle(0);
   },
@@ -885,25 +890,19 @@ async function trainWith(id) {
   saveGame(); render();
 }
 
-// A rematch with a gym leader you've beaten. Their team grows with every win (gymRematchTeam). Once you're the Champion
-// they also use the smarter AI and battle items.
+// A rematch with a gym leader you've beaten. Their team follows your level cap (gymRematchTeam) and their AI your badges
+// (rematchSmart). Once you're the Champion they also have battle items and planned moves.
 function gymRematch(i) {
-  const g = GYMS[i], spec = gymRematchTeam(i, gymWins(i), currentCap());
+  const g = GYMS[i], spec = gymRematchTeam(i, S.badges, S.champion, S.starter);
   const gimmick = g.gimmick && { ...g.gimmick, slot: spec.length - 1 };
   const enemy = bossTeam(spec, gimmick, i >= 4 || S.champion, S.badges);
-  if (S.champion) {
-    const used = new Set();
-    for (const m of enemy) {
-      if (!m.item) m.item = towerItemsFor(m.id, m.moves).find((k) => !used.has(k)) || null;
-      used.add(m.item);
-    }
-  }
+  if (S.champion) gearTeam(enemy, bossEvs(8));
   startBattle({
     kind: 'trainer', enemy, bg: `gym${i}`,
     trainer: { title: T`Leader ${personName(g.leader)}`, sprite: trainerSpriteUrl(g.leader), reward: Math.max(...spec.map((x) => x[1])) * 100,
-      intro: T`Leader ${personName(g.leader)} wants a rematch!`, gimmick, smart: S.champion, item: trainerHealItem('gym', S.badges) },
+      intro: T`Leader ${personName(g.leader)} wants a rematch!`, gimmick, smart: rematchSmart(S.badges, S.champion), item: trainerHealItem('gym', S.badges) },
     onEnd(result) {
-      if (result === 'win') { S.gyms = { ...S.gyms, [i]: gymWins(i) + 1 }; saveGame(); toast(T`${personName(g.leader)} will be stronger next time!`); }
+      if (result === 'win') { S.gyms = { ...S.gyms, [i]: gymWins(i) + 1 }; saveGame(); }
       return false;
     },
   });
@@ -990,6 +989,7 @@ function legendBattle(l, i) {
           : `<p>${T('Your team rests and is fully healed.')}</p><p>${T('Something is coming… Get ready to catch it!')}</p>`);
         if (!caught) legendEncounter(l);
       } else if (firstAlive() < 0) { // both sides' last Pokémon fainted together
+        if (S.autoHeal) { S.party.forEach(healMon); saveGame(); }
         await alertModal(T`${title} defeated!`, `<p>${T('But none of your Pokémon can go on, so your run ends here.')}</p>`);
       } else {
         await modal({ title: T`${title} defeated!`, body: `<p>${T('There is no time to rest.')}</p><p>${T`Next up: <b>${legendTitle(l, foes[i + 1])}</b>.`}</p>`,
