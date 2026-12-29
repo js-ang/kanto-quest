@@ -3,7 +3,7 @@
 const SAVE_KEY = 'kanto-quest-save-v1';
 const SAVE_VERSION = 5;
 let S = null; // the saved game state
-const ui = { screen: 'title', tab: 'explore', loc: 'route1', battle: null, folds: {} };
+const ui = { screen: 'title', tab: 'explore', loc: 'route1', battle: null, folds: {}, search: { mart: '', pc: '' }, pcType: '', pcSort: 'box' };
 
 function newGameState(starterId) {
   const starter = createPokemon(starterId, 5, { strong: true, noHidden: true });
@@ -104,7 +104,14 @@ function rewardHtml(ids) {
   return ids.map((id) => `<li><b>${ITEMS[id].name}</b> — <small>${ITEMS[id].desc}</small></li>`).join('');
 }
 
+// What losing a battle costs now.
+const lossMoney = () => Math.min(S.money, Math.max(...S.party.map((m) => m.level)) * LOSS_PAYOUT[S.badges]);
+
 // ---------- HTML helpers ----------
+// Search boxes: small letters, without spaces, accents or signs.
+const plain = (s) => String(s).toLowerCase().normalize('NFD').replace(/[^\p{L}\p{N}]/gu, '');
+const searchBox = (key, label) => `<input class="search" type="search" data-search="${key}" value="${esc(ui.search[key])}" placeholder="${label}" aria-label="${label}" autocomplete="off" spellcheck="false">`;
+const heldPic = (m) => (m.item ? `<img class="held-pic" src="${itemPicUrl(m.item)}" alt="${esc(ITEMS[m.item].name)}" title="${esc(ITEMS[m.item].name)}">` : '');
 const listText = (names) => names.join(T(', '));
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const typeBadge = (t) => `<span class="type" style="--c:${TYPE_COLORS[t]}">${typeName(t)}</span>`;

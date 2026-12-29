@@ -55,6 +55,15 @@ const GYMS = [
     rewards: ['tm149', 'teraorb', 'groundiumz'], gimmick: { type: 'dmax', slot: 4 } },
 ];
 
+// Gym leaders in rematches (gymRematchTeam in core.js), in gym order: the ace first, then in the order they join the team.
+const GYM_REMATCH = [
+  [95, 76, 139, 141, 142, 112], [121, 55, 131, 134, 130, 73], [26, 101, 25, 82, 125, 135], [71, 114, 45, 103, 47, 3],
+  [110, 89, 49, 73, 42, 24], [65, 122, 49, 80, 124, 103], [59, 78, 38, 126, 136, 6], [112, 34, 31, 51, 28, 105],
+];
+
+// The money you drop when you lose: your highest level times this, by badges (as in the real games).
+const LOSS_PAYOUT = [8, 16, 24, 36, 48, 64, 80, 100, 120];
+
 const ELITE_FOUR = [
   { leader: 'Lorelei', type: 'Ice', team: [[87, 52], [91, 51], [80, 52], [124, 54], [131, 54]],
     rewards: ['iciumz'], gimmick: { type: 'dmax', slot: 4, gmax: true } },
@@ -309,7 +318,7 @@ function oakFoe(starterId) {
 }
 const legendFoes = (l, starterId) => (l.oak ? [oakFoe(starterId)] : l.foes);
 
-// Gen 3 trainer sprites (Pokémon Showdown's sprite set), by trainer class or leader name.
+// Gen 3 trainer sprites (Pokémon Showdown's sprite set, copied to img/trainers), by trainer class or leader name.
 const TRAINER_SPRITES = {
   'Youngster': 'youngster-gen3', 'Lass': 'lass-gen3', 'Bug Catcher': 'bugcatcher-gen3', 'Hiker': 'hiker-gen3',
   'Super Nerd': 'supernerd-gen3', 'Camper': 'camper-gen3', 'Picnicker': 'picnicker-gen3', 'Black Belt': 'blackbelt-gen3',
@@ -323,5 +332,5 @@ const TRAINER_SPRITES = {
 };
 function trainerSpriteUrl(key) {
   const f = TRAINER_SPRITES[key];
-  return f ? `https://play.pokemonshowdown.com/sprites/trainers/${f}.png` : null;
+  return f ? `img/trainers/${f}.png` : null;
 }

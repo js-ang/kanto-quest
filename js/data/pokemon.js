@@ -157,7 +157,7 @@ const POKEMON_RAW = [
 ];
 
 const LEGENDARY_IDS = [144, 145, 146, 150, 151];
-// Hard-to-find species (starters, fossils, the Safari rares, etc.) get a lower encounter weight.
+// Hard-to-find species get a lower weight in the teams of route trainers (trainerWeight in core.js).
 const RARE_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 83, 106, 107, 108, 113, 115, 122, 123, 124, 125, 126, 127, 128,
   131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 147, 148, 149];
 
@@ -182,6 +182,15 @@ POKEMON.forEach((p) => {
   if (!p) return;
   for (const e of p.evolutions) POKEMON[e.to].preEvo = { id: p.id, level: e.level || null };
 });
+
+// How rare each species is in the wild: 0 Common, 1 Uncommon, 2 Rare, 3 and up Very Rare. Evolving moves it one tier up.
+// Others start as Common, or Uncommon from a base stat total of 330. With 520 or more they are at least Rare.
+const VERY_RARE_LINES = [1, 4, 7, 147]; // the starters and Dratini
+const RARE_LINES = [83, 106, 107, 108, 113, 115, 122, 123, 124, 125, 126, 127, 128, 131, 132, 133, 137, 138, 140, 142, 143];
+const RARITIES = ['Common', 'Uncommon', 'Rare', 'Very Rare'];
+const rarityTier = (p) => Math.max(p.bst >= 520 ? 2 : 0, p.preEvo ? rarityTier(POKEMON[p.preEvo.id]) + 1
+  : VERY_RARE_LINES.includes(p.id) ? 3 : RARE_LINES.includes(p.id) ? 2 : p.bst >= 330 ? 1 : 0);
+for (const p of POKEMON.slice(1)) p.tier = rarityTier(p);
 
 // The official catch rates (from PokeAPI), in Pokédex order: 255 is the easiest, 3 the hardest.
 const CATCH_RATES = [
@@ -222,18 +231,15 @@ const NATURES = Object.fromEntries([
 
 // Rarity label shown in the Pokédex and encounter text.
 function rarityOf(p) {
-  if (p.legendary) return 'Legendary';
-  const score = p.bst + (p.rare ? 120 : 0);
-  if (score < 330) return 'Common';
-  if (score < 430) return 'Uncommon';
-  if (score < 520) return 'Rare';
-  return 'Very Rare';
+  return p.legendary ? 'Legendary' : RARITIES[Math.min(3, p.tier)];
 }
 
 // Animated Black/White sprites from the PokeAPI sprite repository, used everywhere. id can be a
-// Mega form's PokeAPI id.
-const SPRITE_BASE = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/';
-// Sprites that flashed too much, as calmer copies in img/sprites (the same file names as at PokeAPI):
+// Mega form's PokeAPI id. The game has its own copy in img/sprites, with the same file names. Opened as a file, the
+// page can't read the pixels of its own pictures (needed for crystals and faint effects), so it uses the originals there.
+const REMOTE_SPRITES = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/';
+const SPRITE_BASE = typeof location !== 'undefined' && location.protocol === 'file:' ? REMOTE_SPRITES : 'img/sprites/';
+// Sprites that flashed too much are calmer in img/sprites than at PokeAPI:
 // Gigantamax Butterfree keeps one wing color, the others play at half speed.
 const CALM_SPRITE_BASE = 'img/sprites/';
 const CALM_SPRITES = new Set(['10198', 'back/10198', '49', 'back/49', 'back/15', 'back/117', 'back/121', 'back/142', 'back/10042', 'back/10280']);
@@ -251,7 +257,9 @@ const menuScale = (id) => Math.min(1.25, drawnSize(id) * SPRITE_SIZES[id][2] / S
 const BATTLE_BODY = 80;
 const battleScale = (id, back) => (SPRITE_SIZES[id] ? BATTLE_BODY * drawnSize(id) / SPRITE_SIZES[id][back ? 3 : 1] : 1);
 // The official art of a gym's badge (i = index in GYMS), from the same repository.
-const badgeUrl = (i) => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/badges/${i + 1}.png`;
+const badgeUrl = (i) => `img/badges/${i + 1}.png`;
+// The official picture of a held item.
+const itemPicUrl = (id) => `img/items/${id}.png`;
 
 // Weight in kg for each species (index = id), for Low Kick, Grass Knot, Heavy Slam and Heat Crash.
 const WEIGHTS = [null,

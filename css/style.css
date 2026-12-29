@@ -157,7 +157,9 @@ p { margin: .4em 0 .7em; }
 
 /* Explore */
 .explore { display: grid; grid-template-columns: 230px 1fr; gap: 16px; }
-.loclist { display: flex; flex-direction: column; gap: 6px; }
+/* On wider screens the list of places scrolls by itself and stays in view next to the page of the place. */
+.loclist { display: flex; flex-direction: column; gap: 6px; position: sticky; top: 12px; align-self: start; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-right: 4px; }
+.loclist .loc { flex: none; }
 .loc {
   font: inherit; text-align: left; cursor: pointer; background: #f7f2e8; color: var(--ink); border: 2px solid transparent;
   border-radius: 10px; padding: 7px 10px; display: flex; flex-direction: column;
@@ -171,6 +173,29 @@ p { margin: .4em 0 .7em; }
 .btn.grass-btn:hover:not(:disabled) { background: linear-gradient(180deg, #67c85a, #44a03a); }
 .locked-box { background: #efe8da; border-radius: 10px; padding: 24px; text-align: center; font-weight: 700; margin-top: 16px; }
 .species-row { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+.rarity-group { margin-bottom: 10px; }
+.rarity-group .species-row { margin: 5px 0 0; }
+.rarity { display: inline-block; font-size: 13px; font-weight: 800; line-height: 1.5; padding: 0 9px; border-radius: 999px; color: #10182e; background: var(--rc, #c3cbdd); }
+.r-uncommon { --rc: #7fdc9a; }
+.r-rare { --rc: #6fb8ff; }
+.r-veryrare { --rc: #d59bff; }
+.r-legendary { --rc: #ffd25a; }
+.find-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
+.find-row p { margin: 0; flex: 1 1 240px; }
+.find-row :is(input, select) { box-sizing: border-box; min-width: 0; font: 600 16px var(--body); color: #fff; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.3); border-radius: 8px; padding: 8px 12px; }
+.find-row input { flex: 1 1 220px; }
+.find-row select { flex: 0 1 auto; }
+.find-row option { color: #fff; background: #16203a; }
+.find-row :is(input, select):focus-visible { outline: 3px solid var(--blue); outline-offset: 1px; }
+.pc-pic { position: relative; display: block; }
+.held-pic { position: absolute; right: -8px; bottom: -4px; width: 26px; height: 26px; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 2px rgba(0,0,0,.7)); }
+.pc-slots .held-pic { width: 22px; height: 22px; }
+.statbar.mega { grid-template-columns: 84px 1fr 36px 46px; }
+.statbar .up { color: #6fe08a; } .statbar .down { color: #ff8078; }
+.dex-mega + .dex-mega { margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.18); }
+.dex-mega h3 { margin-top: 0; }
+.mega-stone { display: flex; align-items: center; gap: 8px; }
+.mega-stone img { width: 30px; height: 30px; object-fit: contain; image-rendering: pixelated; flex: none; }
 .species { width: 52px; height: 52px; border-radius: 10px; border: 2px solid var(--line); background: #f7f2e8; cursor: pointer; padding: 0; display: grid; place-items: center; }
 .species.caught { background: #e6f5df; border-color: #a9d79a; }
 .species.legend { border-color: #d4a017; background: #fff6d6; }
@@ -226,6 +251,7 @@ button.movechip:focus-visible, .dm-name:focus-visible { outline: 2px solid var(-
 .bag-list { display: flex; flex-direction: column; gap: 6px; }
 .bag-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; border: 2px solid var(--line); border-radius: 10px; padding: 8px 12px; }
 .bag-row.locked { opacity: .55; }
+.bag-row.tm { border-left: 6px solid var(--c) !important; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 26%, transparent), rgba(255,255,255,.04) 70%) !important; }
 .buy { display: flex; gap: 5px; }
 .pc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
 .pc-mon { font: inherit; font-size: 14px; cursor: pointer; border-radius: 10px; padding: 8px 4px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; transition: background .15s, border-color .15s; }
@@ -325,11 +351,11 @@ button.pick:hover:not(:disabled) { border-color: var(--ink); }
 .float-shadow { position: absolute; left: 50%; bottom: 17%; width: 34%; height: 9%; translate: -50% 0; border-radius: 50%; background: rgba(0,0,0,.28); opacity: 0; transition: opacity .3s; pointer-events: none; }
 .pad.player .float-shadow { display: none; }
 .pad.floating .float-shadow { opacity: 1; animation: shadowBob 2.4s ease-in-out infinite; }
-.pad.floating:has(.bsprite.gone, .bsprite.faint, .bsprite.recall, .bsprite.broken) .float-shadow { opacity: 0; }
+.pad.floating:has(.bsprite.gone, .bsprite.faint, .bsprite.recall, .bsprite.broken, .bsprite.waiting) .float-shadow { opacity: 0; }
 @keyframes shadowBob { 50% { transform: scale(.8); } }
 .bsprite { flex: none; width: calc(var(--nw, 80) * var(--fpx)); image-rendering: pixelated; translate: 0 calc(-1 * var(--lift, 0%)); transform-origin: 50% 100%; transition: filter .5s, opacity .2s; }
 .pad.player .bsprite { width: calc(var(--nw, 80) * var(--bpx) * var(--fit, 1)); translate: 0 var(--sink, 0px); transform-origin: 50% 55%; }
-.bsprite.broken { visibility: hidden; }
+.bsprite.broken, .bsprite.waiting { visibility: hidden; }
 .bsprite.gone { opacity: 0; transform: scale(0); }
 .bsprite.shadowed { filter: brightness(.25) saturate(0); }
 .bsprite.appear { animation: appear .42s ease-out; }
@@ -450,13 +476,16 @@ button.pick:hover:not(:disabled) { border-color: var(--ink); }
 .statfx.down i { color: #ff4a4a; animation-name: statDown; }
 @keyframes statUp { 0% { opacity: 0; transform: translate(var(--ox), 5cqw); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--ox), -6cqw); } }
 @keyframes statDown { 0% { opacity: 0; transform: translate(var(--ox), -6cqw); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--ox), 5cqw); } }
-.ball-throw { position: absolute; width: 5.4cqw; height: 5.4cqw; margin: -2.7cqw; }
-.ball-throw svg, .pball svg, .caught-icon svg { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
-/* Thrown balls fly in an arc (left moves evenly, top rises then falls) while spinning. */
-.ball-throw.fly { animation: ballX var(--dur) linear forwards, ballY var(--dur) forwards, ballSpin var(--dur) linear forwards; }
+.ball-throw { position: absolute; width: 3.6cqw; height: 3.6cqw; margin: -1.8cqw; }
+.ball-pic { display: block; width: 100%; height: 100%; background: 0 0 / 800% 100% no-repeat; image-rendering: pixelated; }
+.ball-pic.open { height: 150%; margin-top: -25%; background-size: 100% 100%; }
+/* Thrown balls fly in an arc (left moves evenly, top rises then falls) while rolling over. */
+.ball-throw.fly { animation: ballX var(--dur) linear forwards, ballY var(--dur) forwards; }
+.ball-throw.fly .ball-pic { animation: ballRoll .24s steps(8, jump-none) infinite; }
+.ball-throw.fly.back .ball-pic { animation-direction: reverse; }
 @keyframes ballX { from { left: var(--sx); } to { left: var(--tx); } }
 @keyframes ballY { 0% { top: var(--sy); animation-timing-function: cubic-bezier(.25,.6,.55,1); } 45% { top: var(--py); animation-timing-function: cubic-bezier(.45,0,.75,.4); } 100% { top: var(--ty); } }
-@keyframes ballSpin { from { transform: rotate(0); } to { transform: rotate(var(--spin)); } }
+@keyframes ballRoll { from { background-position: 0 0; } to { background-position: 100% 0; } }
 .ball-throw.drop { top: var(--ry) !important; transition: top .38s cubic-bezier(.5,0,.8,1.6), left .38s ease-out; }
 .ball-throw.wobble { animation: wobble .6s ease-in-out; transform-origin: 50% 100%; }
 @keyframes wobble { 25% { transform: rotate(-28deg); } 75% { transform: rotate(28deg); } }
@@ -640,7 +669,7 @@ button.pick:hover:not(:disabled) { border-color: var(--ink); }
 @media (max-width: 720px) {
   #app { padding: 10px; }
   .explore { grid-template-columns: 1fr; }
-  .loclist { flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
+  .loclist { flex-direction: row; overflow: auto hidden; position: static; max-height: none; min-width: 0; align-self: auto; padding: 0 0 4px; }
   .loc { min-width: 150px; }
   .arena { aspect-ratio: 240 / 150; --fpx: .27cqw; --bpx: .46cqw; }
   .battle-bottom { aspect-ratio: auto; min-height: 168px; flex-direction: column; }
@@ -837,6 +866,7 @@ h2, h3 { color: #fff; }
   .hub { padding-bottom: 58px; }
   .tab-body { margin-top: 10px; padding: 12px; }
   .pc-party { margin: -12px -12px 12px; padding: 10px 12px; }
+  .loclist { max-height: calc(100dvh - 80px); } /* sideways: ends above the tabs */
   .toast { bottom: 66px; }
 
   .fold > h3 { margin: 0 0 7px; }
@@ -881,7 +911,7 @@ h2, h3 { color: #fff; }
   .pad.player .bsprite { transform-origin: 50% 100%; }
   .pad.player .float-shadow { display: block; }
   .pad.player .spr-wrap { clip-path: inset(-200% -200% 0 -200%); } /* it sinks into the platform when it faints */
-  .ball-throw { width: calc(8 * var(--u)); height: calc(8 * var(--u)); margin: calc(-4 * var(--u)); }
+  .ball-throw { width: calc(5.2 * var(--u)); height: calc(5.2 * var(--u)); margin: calc(-2.6 * var(--u)); }
 
   .infobox { padding: 4px 10px 5px; }
   .infobox.enemy { left: 8px; top: 8px; width: 56%; max-width: 250px; }

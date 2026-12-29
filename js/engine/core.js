@@ -189,8 +189,11 @@ function relearnableMoves(mon) {
 
 // ---------- Encounters ----------
 
-// Encounter weight: drops steeply as base stat total rises, so strong Pokémon are rare.
-function encounterWeight(p) {
+// Encounter weight in the wild, by rarity tier (see rarityTier). The last two are evolutions of Very Rare Pokémon.
+const TIER_WEIGHT = [100, 35, 10, 3, 1.2, 0.5];
+const encounterWeight = (p) => TIER_WEIGHT[p.tier];
+// How often route trainers and the Training Grounds pick a species: drops steeply as base stat total rises.
+function trainerWeight(p) {
   let w = Math.pow(300 / p.bst, 4);
   if (p.rare) w *= 0.3;
   return w;
@@ -243,7 +246,7 @@ function locationTrainers(loc) {
       const size = Math.min(6, 1 + Math.floor((loc.badges + 1) / 3) + (i % 2));
       const team = [];
       for (let k = 0; k < size; k++) {
-        const p = RNG.weighted(pool, encounterWeight);
+        const p = RNG.weighted(pool, trainerWeight);
         const lv = Math.min(100, fitLevel(p, loc.levels[1] - 1 + RNG.int(0, 2) + k));
         team.push([p.id, lv]);
       }
@@ -263,8 +266,20 @@ function trainingTeam(badges, champion, level) {
   const pool = fits.length ? fits : all;
   const size = Math.min(6, 1 + Math.floor((badges + 1) / 3));
   const team = [];
-  for (let k = 0; k < size; k++) { const p = RNG.weighted(pool, encounterWeight); team.push([p.id, Math.min(100, fitLevel(p, lv))]); }
+  for (let k = 0; k < size; k++) { const p = RNG.weighted(pool, trainerWeight); team.push([p.id, Math.min(100, fitLevel(p, lv))]); }
   return team;
+}
+
+// A gym leader's team for a rematch (GYM_REMATCH), after `wins` rematches won: 3 levels and one Pokémon more for each win,
+// the first one over the badge included, but never above `cap`. Each is as evolved as its level allows. The ace is last.
+function gymRematchTeam(i, wins, cap) {
+  const team = GYMS[i].team, top = Math.min(cap, Math.max(...team.map((x) => x[1])) + 3 * (wins + 1));
+  return GYM_REMATCH[i].slice(0, Math.min(6, team.length + wins + 1)).map((id, k) => {
+    const lv = top - Math.ceil(k / 2);
+    let p = POKEMON[id];
+    while (p.preEvo && fitLevel(p, lv) > lv) p = POKEMON[p.preEvo.id];
+    return [p.id, lv];
+  }).reverse();
 }
 
 // boss: gym leaders, the League, Ace Trainers and Professor Oak use the abilities in BOSS_ABILITY and trained Pokémon (trainBoss).

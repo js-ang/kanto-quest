@@ -33,21 +33,23 @@ Contents:
 2. **Starter.** Bulbasaur, Charmander or Squirtle at Lv 5. The starter has strong IVs (20–31) and never gets its hidden ability. Professor Oak also gives **5 Poké Balls, 3 Potions and ₽3,000**.
 3. **The hub.** Everything else happens from the hub, which has these tabs:
    - **Explore**: pick an unlocked location, then walk through the grass (a wild battle or a found item), fight the route trainers, or take on the special challenges.
-   - **Gyms**: the next gym is the only one you can challenge. Gym *n* (0-based) needs *n* badges.
+   - **Gyms**: the next gym (gym *n*, 0-based, needs *n* badges), and rematches with every leader you've beaten (§6).
    - **Party**: up to 6 Pokémon. The first healthy one leads. From here you can reorder, use the Move Reminder (free), take held items, or send a Pokémon to the PC. Tap one of a Pokémon's moves to read what it does.
-   - **PC** (unlimited storage, `pcTab` and `ACT.pcpick`): the party and the box on one screen. Tap a Pokémon, then another one, and they trade places (this also reorders the party). Tap an empty party slot or "Put in the box" to just move it; tap the same one again to cancel. A move that would leave no healthy Pokémon in the party is refused. The party stays in view while the box scrolls. While a Pokémon is picked, a **Details** button opens a window with everything its party card shows (`monCard` with `look`), to read only (`ACT.pcinfo`).
+   - **PC** (unlimited storage, `pcTab` and `ACT.pcpick`): the party and the box on one screen. Tap a Pokémon, then another one, and they trade places (this also reorders the party). Tap an empty party slot or "Put in the box" to just move it; tap the same one again to cancel. A held item shows as a small picture in the corner of its Pokémon (`heldPic`). The box has a search (name or Pokédex number), a type filter and an order (box or Pokédex); these only change what `pcBox` shows, never `S.pc` itself. A move that would leave no healthy Pokémon in the party is refused. The party stays in view while the box scrolls. While a Pokémon is picked, a **Details** button opens a window with everything its party card shows (`monCard` with `look`), to read only (`ACT.pcinfo`).
    - **Bag**, **Pokédex** (seen/caught, below), **Poké Mart**.
-   - **Pokédex pages** (`dexInfo` in `screens.js`): unseen Pokémon show "???". A **seen** Pokémon shows its silhouette, types, rarity, catch rate, base total and base stats, plus a hint to catch it. A **caught** Pokémon's page has four tabs:
+   - **Pokédex pages** (`dexInfo` in `screens.js`): unseen Pokémon show "???". A **seen** Pokémon shows its silhouette, types, rarity, catch rate, base total and base stats, plus a hint to catch it. A **caught** Pokémon's page has four tabs, and a fifth if it can Mega Evolve:
      - **Info:** the same stats, with its sprite.
      - **Moves** (`dexMoves`): its level-up list ("Evo" for evolution moves), then every TM it can learn, with type, category, power and accuracy. TMs you own are marked "Owned". Tap a move to read what it does.
      - **Habitat** (`dexHabitat`): each location where it appears, with its normal encounter chance (no lead-ability effects) and its level range there (after `fitLevel`). Locked places show what opens them. For a legendary it says which trainers to beat, where, and its level.
      - **Evolution** (`dexEvolution`): the whole family as a tree with sprites, arrows and how each step happens (level or stone). Caught members show in full, seen ones as a silhouette with their name, unseen ones as a silhouette with "???". Tapping a seen member opens its page.
+     - **Mega** (`dexMega`): each Mega form's picture, types, ability, stats with ▲ and ▼ against the normal form, and where its Mega Stone comes from (`stoneSource`). Megas don't count toward the 151.
+   - The list of places in **Explore** keeps its scroll position. On computers and tablets it scrolls by itself and stays in view next to the page of the place. Tapping a place only redraws that page (`ACT.loc`), and `render()` puts the list back where it was (`keepLocScroll`). The page groups the Pokémon by rarity, with each group's share of the encounters.
    - **Explore** also lists the **Training Grounds** (§5) and the **Battle Tower** (§6) first.
    - The top bar has **Fast XP** (an on/off switch, §3), **Easy mode** (an on/off switch, §9), **Pokémon Center** (a free full heal at any time), **Save**, the account button (§16) and the **English / 中文** button. It also shows the current **level cap**.
 4. **Progress.** Each badge unlocks new locations, Mart items and Pickup items. Gym rewards hand out the gimmick key items.
 5. **The Pokémon League** opens at 8 badges: the Elite Four plus the Champion, 5 battles in a row. Your team is fully healed between battles, and one loss sends you back to the start. After a win you can "Defend your title" again.
 6. **After the Champion.** The first win gives a **Master Ball** and opens **Cerulean Cave** (champion-only). The Ace Trainers who guard the legendaries can be challenged from then on, and Professor Oak once the other 150 are caught. The **Battle Tower** opens too (§6).
-7. **Losing any battle.** You lose half your money (rounded down) and the whole party is healed. There is no other penalty.
+7. **Losing any battle.** You lose your highest level × 8, 16, 24, 36, 48, 64, 80, 100 or 120, for 0 to 8 badges (`LOSS_PAYOUT`, `lossMoney`), as in the real games, but never more than you have. The whole party is healed. The Battle Tower costs nothing. There is no other penalty.
 
 ---
 
@@ -58,16 +60,24 @@ Contents:
 - **Trade evolutions are level evolutions:** Kadabra at 36, Machoke, Graveler and Haunter at 40, and Slowpoke→Slowbro at 37.
 - **Legendaries:** 144, 145, 146, 150 and 151. Each can be caught once, after its trainers are beaten (§6). The birds and Mewtwo have catch rate 3, Mew has 45 (the official rates).
 - **`RARE_IDS`** marks hard-to-find species: the starter lines, Farfetch'd, the Hitmons, Lickitung, Chansey, Kangaskhan, Mr. Mime, Scyther, Jynx, Electabuzz, Magmar, Pinsir, Tauros, Lapras, Ditto, the Eeveelutions, Porygon, the fossils, Snorlax and the Dratini line.
-  - A rare species gets **×0.3 encounter weight**.
+  - It only matters for the teams of route trainers and the Training Grounds (`trainerWeight`: `(300/BST)⁴`, ×0.3 if rare). Wild Pokémon use the tiers below.
 - **Catch rate:** the official one of each species (`CATCH_RATES`, from PokeAPI), from 255 (easiest) to 3 (hardest).
-- **Rarity label** (shown in the Pokédex), based on the score `BST + 120 if rare`:
-  - under 330: Common
-  - under 430: Uncommon
-  - under 520: Rare
-  - 520 or more: Very Rare
-  - Legendaries are always labelled Legendary.
+- **Rarity** (`rarityTier`, `POKEMON[id].tier`, `rarityOf`): shown in the Pokédex and on every place's page. It sets how often a species is met (`TIER_WEIGHT` in `core.js`).
+
+  | Tier | Weight | First stages in it |
+  |---|---|---|
+  | 0 Common | 100 | base total under 330 |
+  | 1 Uncommon | 35 | base total 330 or more |
+  | 2 Rare | 10 | `RARE_LINES`: fossils, Snorlax, Lapras, Eevee, Chansey, Ditto, the Safari rares… |
+  | 3 Very Rare | 3 | `VERY_RARE_LINES`: the starters and Dratini |
+  | 4, 5 (label Very Rare) | 1.2, 0.5 | evolutions of Very Rare Pokémon |
+
+  - **Each evolution is one tier rarer** than what it evolves from.
+  - A species with a base total of 520 or more is at least Rare.
+  - Legendaries are labelled Legendary and never appear at random.
 - **Abilities and gender:** `SPECIES_ABILITIES[id] = [[regular1, regular2?], hidden|null, femaleEighths]`. The last value is the female share in eighths, or −1 for genderless (see §13).
 - **Sprites:** the animated Black/White sprites from PokeAPI (`versions/generation-v/black-white/animated/`, `spriteUrl`) are used everywhere: title screen, menus and battles (§17).
+  - **The game has its own copy** of every sprite (151, Megas and Gigantamax forms, front and back) in `img/sprites`, so they load fast and always. When `index.html` is opened as a file, they come from PokeAPI (`REMOTE_SPRITES`) instead, because browsers don't let a page read its own files for the Tera crystals.
   - **Sizes** follow the official heights (`SPRITE_SIZES` in `js/data/sprite-sizes.js`), so an evolution is drawn bigger than what it evolved from, unless its official height is smaller (Gengar 1.5 m, Haunter 1.6 m).
     - `drawnSize` = √(height ÷ 2 m), at least 0.35 and at most 1. It sets the longer side of the Pokémon's body, not of its picture, because many pictures have empty space for their movement.
     - **Menus** (`menuScale`, in `spriteImg`): the share of the box the Pokémon fills. Used in the evolution scene, Pokédex, Party, PC, Hall of Fame and all lists. The title screen and the starter choice show everyone at full size (`full: true`).
@@ -139,7 +149,10 @@ Contents:
 - **Learnsets** (`js/data/learnsets.js`, `learnsetOf`): the real level-up lists from the latest game each Pokémon is in: **Scarlet/Violet** (99 species), else **Sword/Shield** (40), else **Let's Go Pikachu/Eevee** (12). Each species is a string `'level:move ...'`; the game is noted after each line.
   - **Level 0** is an evolution move (§3).
   - **Extras on top of the real lists:** Volt Tackle for Pikachu at Lv 30 and Psychic for Mew at Lv 50 (for Pikanium Z and Mewnium Z), and Metal Claw at Lv 10 for the Charmander line. Snorlax (Giga Impact, Lv 56) and Eevee (Last Resort, Lv 55) already learn their Z-Crystal moves.
-- **TMs** (`TM_LIST`, `TM_COMPAT`, `canLearnTm`): the full Scarlet/Violet list of 229 TMs. Which Pokémon can learn each one comes from the same game as its learnset. A TM move a Pokémon can't learn in that game isn't allowed. Getting them: §8.
+- **TMs** (`TM_LIST`, `TM_COMPAT`, `canLearnTm`): 462 TMs. TM001–TM229 are the full Scarlet/Violet list. Which Pokémon can learn each one comes from the same game as its learnset. Getting them: §8.
+  - **TM230–TM462** (`EXTRA_TMS`): every other move, ordered by type and then name. Any Pokémon that could learn the move in any real game (level-up, TM, tutor or egg) can use it, and so can its evolutions.
+  - **No TM** for the signature moves (`SIGNATURE_MOVES`): Conversion, Conversion 2, Lovely Kiss, Raging Bull, Kinesis, Psystrike, Rage Fist, Volt Tackle, Bonemerang and Transform. Fairy Wind and Spirit Break have none either, as no Kanto Pokémon can learn them.
+  - The Battle Tower's opponents only plan with the first 229 (`OFFICIAL_TMS`), so its difficulty stays as measured.
 - **Struggle** is used only when no move can be picked (no PP, Disable, Taunt...). It is typeless, never misses, and costs the user 1/4 of its max HP, through Rock Head and Magic Guard.
 
 ---
@@ -177,7 +190,7 @@ Contents:
 ### Training Grounds (`trainingTeam`, `ACT.training`)
 
 - Listed first in Explore and always open. One trainer, **Cool Trainer Coach Rowan**, who can be battled any number of times.
-- **Team:** new every battle. Species come from every area you've unlocked (by encounter weight), at your party's average level (rounded, at least 2), using only species that can be at that level. Team size is `min(6, 1 + floor((badges + 1)/3))`, like route trainers.
+- **Team:** new every battle. Species come from every area you've unlocked (by `trainerWeight`, §2), at your party's average level (rounded, at least 2), using only species that can be at that level. Team size is `min(6, 1 + floor((badges + 1)/3))`, like route trainers.
 - Normal IVs, rolled abilities, and no items: unlike other trainers, the coach carries no healing item, and the Pokémon hold nothing.
 - **Wins give ×2 XP and no prize money.**
 
@@ -192,7 +205,7 @@ Contents:
      - Ultra Ball and Hyper Potion (4+ badges)
 2. **Wild Pokémon** (`rollEncounter`), otherwise:
    - Legendaries never appear here (§6).
-   - **Weight:** `(300/BST)⁴`, times 0.3 if the species is rare.
+   - **Weight:** by rarity tier (`encounterWeight`, §2).
    - **Level:** random within the location's range, then raised to at least the level the species evolves at (`fitLevel`).
      - For a species that evolves by stone, the floor is the pre-evolution's own level evolution, or 20 if there isn't one.
      - Capped at 100.
@@ -210,7 +223,7 @@ Contents:
 
 - **Fixed:** each location's trainers come from a seeded RNG (`'trainers-' + loc.id`), so they're the same on every visit. Each trainer class in `loc.trainers` is one trainer.
 - **Team size:** `min(6, 1 + floor((loc.badges + 1)/3) + (i % 2))`, where i is the trainer's index.
-- **Species:** drawn from the location pool by encounter weight.
+- **Species:** drawn from the location pool by `trainerWeight` (§2).
 - **Levels:** Pokémon k gets `locMax − 1 + (0–2) + k`, run through `fitLevel` and capped at 100.
 - **IVs and abilities:** normal IVs, and abilities roll like wild Pokémon (2% hidden).
 - **Reward:** `maxLevel × 30`, halved for a rematch. Trainers can be rematched any number of times.
@@ -236,6 +249,16 @@ Contents:
 - **Unique items:** reward items you already own are skipped.
 - **Healing item:** every trainer, gym leader and League member carries one healing item (§15).
 - The badge popup lists the locations the new badge unlocks.
+
+### Gym rematches (`gymRematch`, `gymRematchTeam`, `GYM_REMATCH`)
+
+- Any leader you've beaten can be battled again, any time and as often as you like.
+- **Every win makes them stronger** (the first one, for the badge, counts too): the ace gains 3 levels and the team one more Pokémon, up to 6. The others are 1–3 levels below the ace.
+- **Levels** stop at your level cap until you're the Champion, then at Lv 100.
+- **Team:** `GYM_REMATCH` lists six species for each leader, the ace first, then in the order they join. Each is as evolved as its level allows. No species appears twice. The ace is sent out last and uses the leader's gimmick.
+- **Once you're the Champion** they also use the smarter AI and hold battle items.
+- **Prize:** `highest level × 100`, plus normal XP and EVs. No badge, TM or item again.
+- The gym card shows the size and top level of the next team, and how many rematches you've won (`S.gyms`).
 
 ### The Pokémon League (`ELITE_FOUR` and `championTeam`)
 
@@ -301,7 +324,7 @@ Contents:
 ### Legendaries: the Ace Trainers and Professor Oak (`LEGENDS`, `legendBattle`, `legendEncounter`)
 
 - **When:** only for the Champion. Mewtwo also needs all three birds caught, and Mew the other 150 species. Oak's card on Route 1 is hidden until you're the Champion; the others show what is missing.
-- **The run:** three Ace Trainers in a row with **no healing in between**: HP, PP, status and used-up items carry over. Items work during a battle, not between battles. Losing, forfeiting or leaving the game ends the run, and it starts over. A loss costs half your money, like any other. If both sides' last Pokémon faint together you win the battle, but the run ends (not after the last one).
+- **The run:** three Ace Trainers in a row with **no healing in between**: HP, PP, status and used-up items carry over. Items work during a battle, not between battles. Losing, forfeiting or leaving the game ends the run, and it starts over. A loss costs the usual money (§1), like any other. If both sides' last Pokémon faint together you win the battle, but the run ends (not after the last one).
 - **The legendary:** after the last Ace your team is fully healed and the legendary appears, with strong IVs. There is **one chance**: if it faints, you run or you lose, only the last Ace (or Oak) has to be beaten again. `S.beaten[key]` is set just before it appears, so closing the game there counts the same.
 - **After catching it** the whole run can be repeated for practice, with the same rewards, but the legendary doesn't come back. This also goes for legendaries caught in the grass before this system. They stay with the player.
 - **The trainers:** six Pokémon each with strong IVs, abilities from `BOSS_ABILITY`, trained like the League (144 EVs in two stats), a Full Restore and the smarter AI (§15). No type repeats within an Ace's team, and the three Aces of a legendary each use a different gimmick (always on the last Pokémon). They hold nothing but their Mega Stone or Z-Crystal, and know the last 4 level-up moves, like everyone else.
@@ -398,6 +421,8 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 | TMs (power 75–95, or power that varies) | 6,000 | 3 | |
 | TMs (power 100+) | 12,000 | 6 | |
 
+- **Search** (`martBody`): the box at the top finds items by name, and TMs also by their type.
+- **TMs show their type** in the Bag and the Mart: a badge and a row in the type's color (`tmClass`, `tmColor`, `tmBadge`).
 - **Using items in battle:** balls, healing items, Full Heal and Revive. Balls only in wild battles. Using an item takes your turn.
 - **In the hub:** all of the above (except balls), plus the stones, Max Soup, Tera Shard, Capsule, Patch, vitamins, EV-lowering berries, Mints and Bottle Caps.
 - **The Mart lists** everything about natures, IVs and EVs under "Stat training" (`TRAINING_ITEMS`).
@@ -417,9 +442,9 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 
   - Their HP amounts count with max HP without Dynamax (`baseMax`). `itemMul` gives the stat multipliers; your stats window in battle includes them.
 - **Unique items** (Mega Stones, Z-Crystals and TMs): you can own only one of each. "Owned" means in the Bag or held by any Pokémon.
-- **TMs** (`kind: 'tm'`, ids `tm001`–`tm229`, named like "TM036 Rock Tomb"): use one from the Bag's TMs section to teach its move to a party Pokémon that can learn it (`canLearnTm`) and doesn't know it yet. It's never used up.
+- **TMs** (`kind: 'tm'`, ids `tm001`–`tm462`, named like "TM036 Rock Tomb"): use one from the Bag's TMs section to teach its move to a party Pokémon that can learn it (`canLearnTm`) and doesn't know it yet. It's never used up.
   - **Gym TMs** (`GYM_TMS`): each Gym Leader gives one, and the Mart doesn't sell them: Brock TM036 Rock Tomb, Misty TM011 Water Pulse, Lt. Surge TM048 Volt Switch, Erika TM111 Giga Drain, Koga TM175 Toxic, Sabrina TM129 Calm Mind, Blaine TM141 Fire Blast, Giovanni TM149 Earthquake.
-  - **The other 221** are in the Mart's TMs section, grouped by price (`tmPrice`). Moves whose power varies (Low Kick, Gyro Ball, Super Fang, Night Shade...) sit in the middle price.
+  - **The other 454** are in the Mart's TMs section, grouped by price (`tmPrice`). Moves whose power varies (Low Kick, Gyro Ball, Super Fang, Night Shade...) sit in the middle price.
 - **Key items:**
   - Mega Bracelet, Z-Ring, Dynamax Band and Tera Orb come from gyms.
   - The Master Ball comes from the first Champion win, and another one from 35 wins in a row in the Battle Tower.
@@ -430,12 +455,12 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   | Start | ₽3,000 |
   | Route trainer | Lv × 30 (rematch ×0.5) |
   | Challenge | Lv × 60 |
-  | Gym | Lv × 100 |
+  | Gym, and its rematches | Lv × 100 |
   | Elite Four | Lv × 120 |
   | Champion | Lv × 200 |
   | Found in the grass | see §5 |
   | Pay Day (your own) | 5 × user's level per use, picked up after the battle unless you lose |
-  | Losing a battle | −50% |
+  | Losing a battle | − highest level × 8–120, by badges (§1) |
 
 ---
 
@@ -464,7 +489,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   - An enemy that faints gives XP right away. A wild battle ends; a trainer sends in the teammate with the best matchup (§15).
   - If the player's Pokémon faints, the state becomes `forceSwitch`. If none are left, you lose.
   - If both sides run out at once (Explosion, Destiny Bond, recoil), the side whose move caused it loses.
-- **Forfeit** (trainer battles only, `{type:'forfeit'}`): the RUN button reads FORFEIT in trainer battles. After a confirm pop-up the battle ends at once as a loss (`battle.forfeited`): you lose half your money (not in the Battle Tower) and the team is healed, the same as blacking out. In the League it ends the run. It works in every trainer battle (route, challenge, Training Grounds, gym, League).
+- **Forfeit** (trainer battles only, `{type:'forfeit'}`): the RUN button reads FORFEIT in trainer battles. After a confirm pop-up the battle ends at once as a loss (`battle.forfeited`): you lose the usual money (§1) (not in the Battle Tower) and the team is healed, the same as blacking out. In the League it ends the run. It works in every trainer battle (route, challenge, Training Grounds, gym, League).
 - **Running** (wild battles only):
   - Run Away always escapes.
   - A trapped Pokémon can't run.
@@ -992,6 +1017,7 @@ Every trainer except the Training Grounds coach carries one healing item, set fr
   - `money`, `badges` (a number, 0–8) and `champion` (true or false)
   - `dex.seen` and `dex.caught`
   - `beaten` (route trainer and challenge keys)
+  - `gyms` (rematches won against each leader, by gym index; missing means none)
   - `fastXp`, `easyMode` and `expShare` (switches; missing means off, so older saves need no migration)
   - `tower` (missing until the Tower is first opened): `points`, `best` (`streak` and `team`, a list of species), `prizes` (the wins already rewarded) and `run`, the streak in progress or null: `won`, `seed` and `team` (copies of your six, or null between sets)
   - `playedAt` (when it was last saved, shown when the player picks between two saves; may be missing)
@@ -1041,7 +1067,7 @@ Players can sign up with an email and a password to continue on other devices. I
   - Both Pokémon stand on their platforms, fully in view (`--stand: 1` on `.arena`, `standOnPlatform`). Your HP box sits below your platform on tall screens and beside it on short ones.
   - Sizes in the scene use `--u`, which follows the scene's smaller side, so everything fits on short screens too.
   - Moves are four big buttons in two columns. Every move name and description fits without scrolling from 320×568 upright and 667×320 sideways, in both languages. Check this again when you add longer names or descriptions.
-- **Battle sprites** are the animated Black/White GIFs from PokeAPI (`versions/generation-v/black-white/animated/`, `back/` for your side). All 151 Pokémon and all 21 Mega forms have front and back GIFs; Megas use their PokeAPI form id.
+- **Battle sprites** are the animated Black/White GIFs (`img/sprites`, with `back/` for your side; §2). All 151 Pokémon and all 21 Mega forms have front and back GIFs; Megas use their PokeAPI form id.
   - **Size:** each GIF is cropped tight around the Pokémon, so it is drawn at a size per pixel (`--fpx` for the foe and `--bpx` for your back sprite, set on `.arena`) times its `battleScale` (its official height, §2). Desktop uses .23cqw and .36cqw; small windows (≤ 720px wide) use .27cqw and .46cqw. Full-screen phone battles use .42 and .5 of `--u` upright, and .36 and .4 of `--u` sideways.
   - **The foe** stands with the GIF's bottom on the middle of its platform. Its sprite is clipped at the platform when it faints. A foe too tall to fit under the top of the scene (Mega Dragonite, and Pidgeotto slightly) sinks into its platform just enough to keep its top in view (`floatLift`).
   - **Your Pokémon** is drawn about twice as big in the bottom-left. Its cut-off bottom hangs `BACK_SINK` (10% of its height) below the bottom edge of the scene, and your platform is mostly off-screen, like in Black 2. A sprite so tall it would reach the foe's HP box (like Fearow) sinks further instead of shrinking.
@@ -1056,10 +1082,11 @@ Players can sign up with an email and a password to continue on other devices. I
 - **HP boxes:** slanted glass panels with a soft glow in the Pokémon's type color (`--ty`, its first type or its Tera type). The level sits in a type-colored tag. The HP bar is glossy and pulses when HP is low. The boxes slide in from the screen edge when a Pokémon comes out.
   - **HP in events:** the engine works out the whole turn before the screen plays it, so `hp`, `send`, `dmax` and `refresh` events carry the HP and max HP of their moment. The boxes show those, never the live `mon.hp` or `mon.stats.hp`. That keeps the total right when Dynamax starts or ends mid-turn.
 - **Fainted Pokémon** in every list of your party (Party tab, PC, the strip under the tabs, picking a Pokémon, the battle switch list) are gray and still, with a red border and a red "Fainted" label (`partySprite`, `koLabel`, the `.fainted` class). The small strip has no label.
-- **Badges** are the official art from the PokeAPI sprite repository (`badgeUrl`, `badgeImg`): in the top bar, on the gym cards and in the window when you win one. Badges not earned yet are dark silhouettes.
-- **Poké Balls** are 16×16 pixel art (`BALL_PIXELS`: one grid for each kind, one letter per pixel; `BALL_COLORS`; `ballSvg`): Poké, Great, Ultra and Master Ball. The thrown ball matches the ball used, and a Pokémon is sent out of its own ball (§7). The same drawing is used for the trainer's party row and the "caught before" icon.
-  - **Throws:** the ball flies in an arc while spinning. A thrown ball is 5.4% of the battle's width (`.ball-throw`).
-  - **Catching:** the ball hits the Pokémon, then always drops onto the middle of the enemy platform (`platformSpot`), the same spot for every Pokémon. It wobbles there, and stars burst out when the catch clicks. In a critical capture (§7) it rattles in the air before it drops.
+- **No late or wrong sprites:** `startBattle` loads the pictures of both teams and all balls right away, and the hub already loads your party's (`preload` keeps each one). A Pokémon only comes out once its picture is there, waiting 3 seconds at most (`picture`). While a new picture loads, the sprite is hidden (`.waiting`), so it never shows another Pokémon.
+- **Badges** are the official art from the PokeAPI sprite repository (`img/badges`, `badgeUrl`, `badgeImg`): in the top bar, on the gym cards and in the window when you win one. Badges not earned yet are dark silhouettes.
+- **Poké Balls** are the ones of Platinum (Gen 4), in `img/balls` (`BALLS`, `ballUrl`, `ballPic`): for the Poké, Great, Ultra and Master Ball a strip of 8 frames of the ball rolling over (16×16 each, the first one at rest) and a picture of it open (16×24). The thrown ball matches the ball used, and a Pokémon is sent out of its own ball (§7). The same pictures are used for the trainer's party row and the "caught before" icon.
+  - **Throws:** the ball flies in an arc while rolling over. It is 3.6% of the battle's width, or 5.2 `--u` on phones (`.ball-throw`). It opens when a Pokémon comes out.
+  - **Catching:** the ball hits the Pokémon, opens, pulls it in and closes, then always drops onto the middle of the enemy platform (`platformSpot`), the same spot for every Pokémon. It wobbles there, and stars burst out when the catch clicks. In a critical capture (§7) it rattles in the air before it drops.
 - **Menus on phones** (`PHONE` in `screens.js`, "Menus on phones" in `style.css`; the same screen limits as the phone battle). Computers keep the normal header, tabs and open pages.
   - The header is about half as tall.
   - The tabs are a bar fixed to the bottom of the screen, each with an icon (third value in `TABS`). Changing tabs scrolls to the top.
@@ -1217,11 +1244,12 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/fx/form-powers.js` | `Fx.POWERS`: what is special about each Mega, Tera type and Gigantamax form in its scene |
 | `js/fx/play.js` | `Fx.perform`: finds the script for a move and runs it |
 | `js/fx/forms.js` | `Fx.FORMS`: the scenes for Mega Evolution, Terastallization, Dynamax and Gigantamax. Loads after `play.js` |
-| `js/ui/battle-ui.js` | `BATTLE_BG`, `startBattle`, battle sprites (`battleSpriteUrl`, `fitSprite`, `FLOATING_IDS`), the pixel balls (`ballSvg`) and catch animation, event playback (`play`), animations, the controls, `finishBattle` (catching, money, Pickup, evolution) |
+| `js/ui/battle-ui.js` | `BATTLE_BG`, `startBattle`, battle sprites (`battleSpriteUrl`, `fitSprite`, `FLOATING_IDS`), the balls (`ballPic`), loading pictures (`preload`) and catch animation, event playback (`play`), animations, the controls, `finishBattle` (catching, money, Pickup, evolution) |
 | `js/ui/tower.js` | the Battle Tower's page, shop, battles and prizes |
 | `js/ui/screens.js` | title, starter and hub tabs, `ACT` (every hub action: explore, trainer, gym, league, challenge, give, use item, teach a TM, buy…), `bossTeam`, `leagueBattle` |
 | `css/style.css` | all styling, including the battle scene, banners and gimmick effects; the night city look for the title and menus is the last block |
-| `img/sprites` | the calm sprites (§2), named like the PokeAPI files |
+| `img/sprites` | every Pokémon sprite, front and `back/`, named like the PokeAPI files. The calm ones (§2) are changed copies: don't overwrite them |
+| `img/balls`, `img/items`, `img/badges`, `img/trainers` | the balls (§17), held items by item id, gym badges, trainer sprites |
 | `tools/stamp-assets.js`, `.githooks/pre-commit` | stamps each CSS/JS link in `index.html` with `?v=` and a short hash of the file, so browsers fetch a changed file instead of an old cached copy. The hook runs it before every commit; a new clone needs `git config core.hooksPath .githooks` once |
 | `tests/engine-test.js` | the data and engine test |
 | `firestore.rules` | who can read and write the saves in Firestore. Paste it into the Firebase console after a change |
@@ -1239,7 +1267,9 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 
 - **`node tests/engine-test.js`** must print "All checks passed". It covers:
   - the data: 151 Pokémon, every move referenced exists, every species can be obtained, and challenge locations exist
-  - encounter rarity, and that no legendary lives in the grass
+  - encounter rarity: the tiers, that evolutions are rarer, and that no legendary lives in the grass
+  - gym rematches: 40 wins against each leader, with and without the cap
+  - Mega forms: each has an ability, stats and a real source for its stone
   - the legendaries' trainers: full teams, no repeated type, gimmicks that work, EVs, pictures and Chinese names
   - 1,500 random battles with no `undefined`/`NaN` text, and every battle finishes
   - gimmick battles
@@ -1250,7 +1280,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   - Gigantamax: all 12 forms, their G-Max Moves and effects, only after Max Soup and only for moves of the form's type
   - Terastallized sprites: a jewel for every type, the GIF reader and writer agree, and the jewel follows the head
   - sizes: every species and Mega form has one, and taller evolutions are never drawn smaller
-  - calm sprites: every listed one has its file, and Gigantamax Butterfree doesn't strobe
+  - pictures: every sprite, item, badge, trainer and ball has its file, and Gigantamax Butterfree doesn't strobe
   - trainer AI: set situations (switching to a counter, healing, Quick Attack to finish a faster foe, no set-up when about to faint, smart send-outs, ignoring moves it hasn't seen), and trainers must switch and heal in the random battles
   - battle items: what each one does, and when it doesn't work
   - smarter AI: thinking never changes the real battle, hidden information never changes a choice, random battles with every move, item and gimmick, and obvious choices
@@ -1259,25 +1289,25 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   - easy mode: the offer after a trainer's Pokémon faints, staying, switching, Intimidate, and no offer when it's off or nobody can switch
   - stat change events: the right stages, also after Haze
   - catching: official rates, every factor of the formula, critical captures, the Master Ball, the ball a Pokémon keeps, trainers' balls, the real chance over 40,000 throws, and the number of shakes
-  - learnsets and TMs: every TM exists and can be got, gym TMs aren't sold, sample compatibility and prices, the Z-Crystal and Metal Claw extras, and default moves for every species
+  - learnsets and TMs: every TM exists and can be got, every move but the signature ones has one, whoever learns a move by level-up can use its new TM, gym TMs aren't sold, sample compatibility and prices, the Z-Crystal and Metal Claw extras, and default moves for every species
   - descriptions: every move, and every Max Move, G-Max Move and Z-Move made from it, has one in English and Chinese
   - Chinese: every text, name and description has a translation, and 1,500 random battles in Chinese show no English
 - **`node tests/fx-test.js`** must print "All animation checks passed". It covers: every move, Z-Move, Max and G-Max Move and first turn has an animation of its own; each can be built and drawn from both sides, for a hit, a miss, a block and no effect; how long they take; how often they light up the scene; the `Fx.RICH` ones too, and that each has a simple one to fall back on; that every Mega, Tera type and Gigantamax form has a scene of the right length; and that every sound exists.
-- **`node tests/balance-sim.js [runs] [starter]`** simulates greedy playthroughs for each starter (or only 1, 4 or 7, so three can run at the same time: about a minute for 48 runs each) and prints wild battles, attempts and levels for each stage. The sim plays without the optional boosts, but with the level cap (ace + 2). The latest numbers (48 runs for each starter, with natures, EVs and trained bosses; the numbers from before them are in brackets):
+- **`node tests/balance-sim.js [runs] [starter]`** simulates greedy playthroughs for each starter (or only 1, 4 or 7, so three can run at the same time: about a minute for 48 runs each) and prints wild battles, attempts and levels for each stage. The sim plays without the optional boosts, but with the level cap (ace + 2). The latest numbers (48 runs for each starter, with the rarity tiers of §2; the numbers from before them are in brackets):
 
   | Stage | Top Lv | Attempts |
   |---|---|---|
-  | Brock | 9.8–11.1 (9.5–11.4) | 1.5–3.3 (1.2–3.5) |
-  | Misty | 17.9–19.9 (17.7–20.2) | 3.9–5.9 (3.9–6.1) |
-  | Lt. Surge | 25.8–27.9 (23.8–28.6) | 2.4–4.6 (2.3–6.0) |
-  | Erika | 28.1–29.2 (27.3–29.9) | 1.4–2.4 (1.4–2.0) |
-  | Koga | 35.9–37.3 (35.8–36.5) | 2.9–3.4 (3.1–3.2) |
-  | Sabrina | 40.5–41.2 (40.2–41.2) | 7.5–8.7 (6.9–8.3) |
-  | Blaine | 42.3–43.1 (42.0–43.1) | 1.1–1.9 (1.1–1.9) |
-  | Giovanni | 45.2–46.6 (44.1–46.8) | 2.2–4.9 (1.6–4.7) |
-  | League | 62.6–63.4 (62.4–62.7) | 17.2–17.3 (15.8–17.0) |
+  | Brock | 9.6–10.6 (9.8–11.1) | 1.4–2.6 (1.5–3.3) |
+  | Misty | 17.8–19.6 (17.9–19.9) | 3.8–5.0 (3.9–5.9) |
+  | Lt. Surge | 27.0–29.5 (25.8–27.9) | 2.5–5.7 (2.4–4.6) |
+  | Erika | 30.2–31.2 (28.1–29.2) | 1.8–3.5 (1.4–2.4) |
+  | Koga | 35.1–36.4 (35.9–37.3) | 2.5–3.0 (2.9–3.4) |
+  | Sabrina | 40.6–41.3 (40.5–41.2) | 6.7–8.3 (7.5–8.7) |
+  | Blaine | 42.5–43.6 (42.3–43.1) | 1.0–1.8 (1.1–1.9) |
+  | Giovanni | 45.0–46.9 (45.2–46.6) | 2.0–3.6 (2.2–4.9) |
+  | League | 63.1–63.7 (62.6–63.4) | 16.6–18.0 (17.2–17.3) |
 
-  - None of the 144 runs got stuck (1 of 144 before, at Lt. Surge).
+  - None of the 144 runs got stuck.
   - The bosses' 18 EVs per badge were picked with the sim. With 36 (252 for Giovanni and the League), Giovanni took up to 9 attempts and the League 20–24; with 24 the League took 18–21; with 12 it was a little easier than before.
   - The simulated player gains EVs from its battles but never uses the training items.
   - The simulated player picks the move with the best expected damage (`aiHit`), never uses status moves or TMs, and handles U-turn switches and forced turns.
@@ -1317,7 +1347,7 @@ Go through this list every time a region is added. **Ask the user about every op
 - [ ] **Pokémon:**
   - add the new species to `POKEMON_RAW` with real base stats, types and evolution strings
   - cross-generation evolutions too (e.g. Golbat → Crobat if that's wanted)
-  - update `LEGENDARY_IDS` and `RARE_IDS`
+  - update `LEGENDARY_IDS`, `RARE_IDS`, `RARE_LINES` and `VERY_RARE_LINES`
 - [ ] **Catch rate and rarity:** check them with the formulas in §2, and add their official catch rates to `CATCH_RATES` and the EVs they give to `EV_YIELDS`.
 - [ ] **Abilities:** add `SPECIES_ABILITIES` rows with the real regular and hidden abilities and the gender ratio (latest games).
   - Add any new ability to `ABILITIES` with a `desc`.
@@ -1332,6 +1362,7 @@ Go through this list every time a region is added. **Ask the user about every op
 - [ ] **Learnsets:** add a `LEARNSETS` string for each new species with its real level-up moves from its latest game (and note the game), level 0 for evolution moves.
   - Check that every Pokémon still learns a damaging move early.
 - [ ] **TMs:** add the species' TM numbers to `TM_COMPAT` from the same game. If the region has its own TM list, decide with the user how it fits with the Scarlet/Violet list and the gym TMs.
+  - Moves without a TM: add them to `EXTRA_TMS`, or to `SIGNATURE_MOVES`. New gym leaders need a `GYM_REMATCH` row, and `LOSS_PAYOUT` one number for each new badge.
 - [ ] **Weights:** add each species' weight to `WEIGHTS` (and `weight` to new Mega forms).
 - [ ] **Mega forms:** if the region adds any, add a `MEGA_FORMS` entry (base stats, types, PokeAPI form id), a `MEGA_ABILITY` entry, the stone's name in the `ITEMS` name map, and a source for the stone.
 - [ ] **Animations:** write a script in `js/fx` for every new move, Max or G-Max Move and exclusive Z-Move (§17). `fx-test.js` lists what is missing. Then watch it in the game, from both sides and on a phone size.
@@ -1339,6 +1370,7 @@ Go through this list every time a region is added. **Ask the user about every op
 - [ ] **Z-Crystals:** add any new exclusive Z-Crystals to `Z_EXCLUSIVE` and make sure their base move is in the species' learnset.
 - [ ] **Sprites:**
   - Check that the animated Black/White path has the new ids, front and back, including any new Mega forms. If any are missing, ask the user which sprites to use.
+  - Copy the new sprites, held items, badges and trainers into `img` (§18).
   - Run `node tools/sprite-sizes.js` after adding species or Mega forms, so they get their size (§2).
   - Watch each new sprite for strobing colors or very fast wing beats, and add a calmer copy to `img/sprites` and `CALM_SPRITES` if it's over the limit in §2.
   - Add hovering and flying species to `FLOATING_IDS`.
@@ -1422,10 +1454,15 @@ The user chose these. Keep to them, and ask before changing one. The numbers are
 - Natures, IVs and EVs work as in the real games. EVs come from battles and from items (vitamins, EV-lowering berries, Power items), and Mints and Bottle Caps change natures and IVs. All gym leaders and the League are trained too, adjusted so the game stays about as hard as before. IVs show as numbers. In battle you see your own stats, never the foe's.
 - Leveling faster is optional. The gyms stay a challenge through the level cap. XP Candies were removed on purpose, and so were the wild Chansey swarms and the items of the Training Grounds trainer.
 - Easy mode starts off, works in all trainer battles, and doesn't tell which Pokémon comes next.
+- Losing costs what it does in the real games, by highest level and badges, instead of half your money.
+- Gym leaders can be battled again and get stronger with every win: a way to earn money.
+- Rarity is "rare but fair": Common 100, Uncommon 35, Rare 10, Very Rare 3, and evolving is one tier rarer. Starters and Dratini are Very Rare.
+- Every move has a TM, except the official signature moves. Whoever could learn a move in any real game can use its new TM.
+- Megas have a tab on their Pokémon's page, and the Pokédex count stays at 151.
 - Catching follows Scarlet and Violet, with critical captures, the low-level bonus and the badge penalty.
 
 **The look**
-- Animated Black/White sprites everywhere, in sizes that follow the official heights. Poké Balls are pixel art in the classic design. Menus have the night city look, and HP boxes are glass panels.
+- Animated Black/White sprites everywhere, in sizes that follow the official heights. Poké Balls look like those of Platinum (Gen 4), roll in the air and are small. Menus have the night city look, and HP boxes are glass panels.
 - The old pixel font was hard to read. Letters must be clear at small sizes.
 - Phones have their own layout for battles and menus. Computers keep the normal one.
 - In battle, the first tap on a move shows what it does and the second uses it.

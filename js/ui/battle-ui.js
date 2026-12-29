@@ -16,6 +16,9 @@ function startBattle(opts) {
   const b = new Battle({ kind: opts.kind, playerParty: party, enemyParty: opts.enemy, trainer: opts.trainer, bag: opts.tower ? {} : S.bag, keys: playerKeys(), xp: battleXp(opts), easy: S.easyMode,
     catching: { badges: S.badges, caught: Object.keys(S.dex.caught).length } });
   Fx.warmGpu();
+  for (const m of party) preload(battleSpriteUrl(m.id, true));
+  for (const m of opts.enemy) preload(battleSpriteUrl(m.id, false));
+  for (const kind of BALLS) for (const open of [false, true]) preload(ballUrl(kind, open));
   b.keepForms = true; // reverted in finishBattle, after the last messages
   const startLevels = new Map(party.map((m) => [m.uid, m.level]));
   ui.screen = 'battle';
@@ -80,7 +83,7 @@ function renderBattle() {
   if (balls) new ResizeObserver(() => { if (box.offsetHeight) balls.style.top = `${box.offsetTop + box.offsetHeight + 5}px`; }).observe(box);
   for (const img of document.querySelectorAll('.bsprite')) {
     img.onerror = () => img.classList.add('broken');
-    img.addEventListener('load', () => fitSprite(img));
+    img.addEventListener('load', () => { img.classList.remove('waiting', 'broken'); fitSprite(img); });
   }
   if (wildMon) setSprite($id('spr-e'), wildMon.id, false);
 }
@@ -168,6 +171,7 @@ function setSprite(img, id, back, form = null) {
   const url = battleSpriteUrl(id, back, form);
   img._sprite = { id: form || id, url, head: (back ? HEAD_BACK : HEAD_FRONT)[form || id], scale: battleScale(form || id, back) };
   img.dataset.top = 0; // rows a Tera jewel adds above the Pokémon
+  img.classList.add('waiting'); // never shows the last Pokémon's picture while this one loads
   img.src = url;
   if (img.complete) fitSprite(img);
 }
@@ -198,9 +202,19 @@ function showForm(img, { mon, tfId }, back, form) {
     setTimeout(done, 1500);
   });
 }
+// Loads a picture ahead of time and keeps it, so it shows at once later. Each is loaded only once, unless it failed.
+const _pictures = new Map(); // url → { img, ready }
 function preload(url) {
-  return new Promise((done) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = i.onerror = done; i.src = url; });
+  if (!_pictures.has(url)) {
+    const img = new Image();
+    const ready = new Promise((done) => { img.onload = done; img.onerror = () => { _pictures.delete(url); done(); }; });
+    _pictures.set(url, { img, ready });
+    img.crossOrigin = 'anonymous';
+    img.src = url;
+  }
+  return _pictures.get(url).ready;
 }
+const picture = (url) => Promise.race([preload(url), sleep(3000)]); // waits for it, but not forever
 // Changes the picture and waits until it shows (at most a second), so sizes can be measured after it.
 function swapPicture(img, url) {
   return new Promise((done) => {
@@ -254,7 +268,7 @@ function updateInfo(side) {
   const name = v.tfId ? POKEMON[v.tfId].name : monName(mon);
   const types = mon._tera ? teraBadge(mon._tera) : typeBadges(v.tfId ? POKEMON[v.tfId].types : live ? b.baseTypes(side) : POKEMON[mon.id].types);
   const dmax = !v.dmax ? '' : v.gmax ? T('<span class="dmax-chip">GIGANTAMAX</span>') : T('<span class="dmax-chip">DYNAMAX</span>');
-  const caught = side === 'e' && ui.battle.opts.kind === 'wild' && S.dex.caught[mon.id] ? `<span class="caught-icon" title="${T('Caught before')}">${ballSvg()}</span>` : '';
+  const caught = side === 'e' && ui.battle.opts.kind === 'wild' && S.dex.caught[mon.id] ? `<span class="caught-icon" title="${T('Caught before')}">${ballPic()}</span>` : '';
   el.style.setProperty('--ty', TYPE_COLORS[mon._tera || (v.tfId ? POKEMON[v.tfId].types : live ? b.baseTypes(side) : POKEMON[mon.id].types)[0]]);
   el.innerHTML = `
     <div class="ib-name"><span>${name}${v.tfId ? '' : genderSign(mon)}</span>${caught}<span class="ib-lv">Lv${mon.level}</span></div>
@@ -339,7 +353,7 @@ function animateHp(side, to) {
 function updateEnemyBalls() {
   const el = $id('balls-e');
   if (!el) return;
-  el.innerHTML = ui.battle.b.sides.e.party.map((m) => `<span class="pball ${m.hp > 0 ? '' : 'out'}">${ballSvg()}</span>`).join('');
+  el.innerHTML = ui.battle.b.sides.e.party.map((m) => `<span class="pball ${m.hp > 0 ? '' : 'out'}">${ballPic()}</span>`).join('');
 }
 
 // ---------- Animations ----------
@@ -405,112 +419,19 @@ function statFx(side, up) {
 }
 
 // ---------- Poké Balls ----------
-// Pixel-art balls on a 16x16 grid, one letter per pixel (see BALL_COLORS). '.' is transparent.
-const BALL_COLORS = {
-  K: '#1a1a24', k: '#23232e', X: '#14141c', W: '#ffffff', c: '#c9cbd8', w: '#f4f4f8', g: '#d8d8e4', G: '#a8aabe',
-  a: '#ff9a86', b: '#f4483c', d: '#d92b2b', e: '#a81a24', f: '#9cc8ff', h: '#4a90f0', i: '#ffa08c', j: '#d42c30',
-  l: '#2c68d0', m: '#f04a40', n: '#9c1c28', o: '#1c469c', p: '#fff2a0', q: '#54545e', r: '#fcd83c', s: '#8a8a92',
-  t: '#e8b41c', u: '#3a3a44', v: '#26262e', x: '#a052d8', y: '#d6a2f4', z: '#7c34b4', A: '#ffc0e2', B: '#e0549c',
-  C: '#f87cbc', D: '#582088',
-};
-const BALL_PIXELS = {
-  pokeball: [
-    '.....KKKKKK.....',
-    '...KKabbbbbKK...',
-    '..KaaaabbbbddK..',
-    '.KaaaabbbbbdddK.',
-    '.KaaWWbbbbbdddK.',
-    'KbaabbkkkkddddeK',
-    'KbbbbkWWWWkddeeK',
-    'XkkkkkWWWckkkkkX',
-    'XkkkkkWWcckkkkkX',
-    'KwwwwkWccckwgggK',
-    'KwwwwwkkkkwggggK',
-    '.KwwwwwwwwggggK.',
-    '.KwwwwwwgggggGK.',
-    '..KwwwggggggGK..',
-    '...KKgggggGKK...',
-    '.....KKKKKK.....',
-  ],
-  greatball: [
-    '.....KKKKKK.....',
-    '...KKfhhhhhKK...',
-    '..KiiffhhhhjjK..',
-    '.KiiifhhhhhjjjK.',
-    '.KiiffhhhhhljjK.',
-    'KmiihhkkkklljjnK',
-    'KhhhhkWWWWkllooK',
-    'XkkkkkWWWckkkkkX',
-    'XkkkkkWWcckkkkkX',
-    'KwwwwkWccckwgggK',
-    'KwwwwwkkkkwggggK',
-    '.KwwwwwwwwggggK.',
-    '.KwwwwwwgggggGK.',
-    '..KwwwggggggGK..',
-    '...KKgggggGKK...',
-    '.....KKKKKK.....',
-  ],
-  ultraball: [
-    '.....KKKKKK.....',
-    '...KKpqqqqrKK...',
-    '..KsppsqqqrtuK..',
-    '.KssppqqqqrtuuK.',
-    '.KsppsqqqqqttuK.',
-    'KqsprqkkkkuttuvK',
-    'KqqrrkWWWWkttvvK',
-    'XkkkkkWWWckkkkkX',
-    'XkkkkkWWcckkkkkX',
-    'KwwwwkWccckwgggK',
-    'KwwwwwkkkkwggggK',
-    '.KwwwwwwwwggggK.',
-    '.KwwwwwwgggggGK.',
-    '..KwwwggggggGK..',
-    '...KKgggggGKK...',
-    '.....KKKKKK.....',
-  ],
-  masterball: [
-    '.....KKKKKK.....',
-    '...KKWxxxxWKK...',
-    '..KyyWWxxWWzzK..',
-    '.KAAAWxWWxWBBBK.',
-    '.KAAAWxxxxWBBBK.',
-    'KxAACxkkkkzBBBDK',
-    'KxxxxkWWWWkzzDDK',
-    'XkkkkkWWWckkkkkX',
-    'XkkkkkWWcckkkkkX',
-    'KwwwwkWccckwgggK',
-    'KwwwwwkkkkwggggK',
-    '.KwwwwwwwwggggK.',
-    '.KwwwwwwgggggGK.',
-    '..KwwwggggggGK..',
-    '...KKgggggGKK...',
-    '.....KKKKKK.....',
-  ],
-};
-const _ballSvgCache = {};
-function ballSvg(kind = 'pokeball') {
-  if (!BALL_PIXELS[kind]) kind = 'pokeball';
-  if (_ballSvgCache[kind]) return _ballSvgCache[kind];
-  let rects = '';
-  BALL_PIXELS[kind].forEach((row, y) => { // one rect per run of same-colored pixels
-    for (let x = 0; x < 16;) {
-      let n = 1;
-      while (row[x + n] === row[x]) n++;
-      if (row[x] !== '.') rects += `<rect x="${x}" y="${y}" width="${n}" height="1" fill="${BALL_COLORS[row[x]]}"/>`;
-      x += n;
-    }
-  });
-  return (_ballSvgCache[kind] = `<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`);
-}
-// A ball that flies in an arc from (sx, sy) to (tx, ty), spinning, in % of the arena.
-function flyBall(kind, from, to, ms, spin) {
+// The balls of Platinum, in img/balls: a strip of 8 frames of the ball rolling over (16x16 each; the first one is the ball
+// at rest), and a picture of it open (16x24).
+const BALLS = ['pokeball', 'greatball', 'ultraball', 'masterball'];
+const ballUrl = (kind, open) => `img/balls/${BALLS.includes(kind) ? kind : 'pokeball'}${open ? '-open' : ''}.png`;
+const ballPic = (kind, open = false) => `<i class="ball-pic ${open ? 'open' : ''}" style="background-image:url(${ballUrl(kind, open)})" aria-hidden="true"></i>`;
+// A ball that flies in an arc from (sx, sy) to (tx, ty), rolling, in % of the arena. back: it rolls to the left.
+function flyBall(kind, from, to, ms, back) {
   const ball = document.createElement('div');
-  ball.className = 'ball-throw fly';
-  ball.innerHTML = ballSvg(kind);
+  ball.className = `ball-throw fly ${back ? 'back' : ''}`;
+  ball.innerHTML = ballPic(kind);
   const peak = Math.min(from.y, to.y) - 22;
   for (const [k, v] of Object.entries({ sx: from.x, sy: from.y, tx: to.x, ty: to.y, py: peak })) ball.style.setProperty('--' + k, v + '%');
   ball.style.setProperty('--dur', ms + 'ms');
-  ball.style.setProperty('--spin', spin + 'deg');
   $id('fx').appendChild(ball);
   return ball;
 }
@@ -528,10 +449,13 @@ async function throwBall(side, kind) {
   const spot = platformSpot(side);
   const to = side === 'p' ? { x: spot.x, y: Math.min(spot.y - 12, 78) } : { x: spot.x, y: spot.y - 8 };
   const from = side === 'p' ? { x: -4, y: 74 } : { x: 104, y: 16 };
-  const ball = flyBall(kind, from, to, 480, side === 'p' ? 720 : -720);
+  const ball = flyBall(kind, from, to, 480, side === 'e');
   await sleep(480);
-  ball.remove();
+  Object.assign(ball.style, { left: to.x + '%', top: to.y + '%' });
+  ball.classList.remove('fly');
+  ball.innerHTML = ballPic(kind, true);
   ballPop(to.x, to.y);
+  setTimeout(() => ball.remove(), 260);
 }
 
 // Catching: the ball flies at the wild Pokémon, pulls it in, drops onto the middle of the platform
@@ -539,14 +463,16 @@ async function throwBall(side, kind) {
 async function catchAnim(caught, shakes, kind = 'pokeball', critical = false) {
   const img = $id('spr-e');
   const target = spriteCenter('e'), spot = platformSpot('e');
-  const ball = flyBall(kind, { x: 8, y: 86 }, target, 520, 900);
+  const ball = flyBall(kind, { x: 8, y: 86 }, target, 520);
   await sleep(520);
   ball.classList.remove('fly');
   ball.style.left = target.x + '%';
   ball.style.top = target.y + '%';
+  ball.innerHTML = ballPic(kind, true); // open while it pulls the Pokémon in
   restartClass(img, 'recall');
   await sleep(450);
   img.classList.add('gone');
+  ball.innerHTML = ballPic(kind);
   if (critical) { restartClass(ball, 'wobble', 600); await sleep(620); } // a critical capture rattles in the air first
   const rest = spot.y - (ball.offsetHeight / 2 / $id('arena').offsetHeight) * 100;
   ball.style.left = spot.x + '%';
@@ -566,7 +492,8 @@ async function catchAnim(caught, shakes, kind = 'pokeball', critical = false) {
     await sleep(700);
     setTimeout(() => ball.remove(), 3000);
   } else {
-    ball.remove();
+    ball.innerHTML = ballPic(kind, true);
+    setTimeout(() => ball.remove(), 260);
     ballPop(spot.x, rest);
     img.classList.remove('recall', 'gone');
     restartClass(img, 'appear', 450);
@@ -580,8 +507,10 @@ async function sendOut(e) {
   if (e.side === 'e') markSeen(e.mon.id);
   const img = $id('spr-' + e.side);
   if (e.tfId) { // Transform: flash and swap
+    const ready = picture(battleSpriteUrl(e.tfId, e.side === 'p'));
     restartClass(img, 'flash', 500);
     await sleep(220);
+    await ready;
     setSprite(img, e.tfId, e.side === 'p');
     updateInfo(e.side);
     if (view[e.side].mon._tera) await crystallize(e.side, view[e.side].mon._tera);
@@ -590,7 +519,9 @@ async function sendOut(e) {
   }
   img.classList.remove('faint', 'broken', 'appear', 'recall', 'shadowed', 'offscreen', 'subbed');
   img.classList.add('gone');
-  setSprite(img, e.mon.id, e.side === 'p', e.mon._mega ? MEGA_FORMS[e.mon._mega].form : null);
+  const form = e.mon._mega ? MEGA_FORMS[e.mon._mega].form : null;
+  await picture(battleSpriteUrl(e.mon.id, e.side === 'p', form));
+  setSprite(img, e.mon.id, e.side === 'p', form);
   syncPad(e.side, e.mon);
   const crystal = e.mon._tera && crystallize(e.side, e.mon._tera);
   await throwBall(e.side, ballOf(e.mon));
@@ -750,7 +681,7 @@ async function play(events) {
       }
       case 'mega': {
         const img = $id('spr-' + e.side), mon = view[e.side].mon;
-        if (Fx.formOf(e)) await Promise.race([preload(battleSpriteUrl(e.form, e.side === 'p')), sleep(3000)]);
+        if (Fx.formOf(e)) await picture(battleSpriteUrl(e.form, e.side === 'p'));
         if (await formFx(e, spriteUrl(e.form), () => showForm(img, view[e.side], e.side === 'p', e.form))) break;
         fxBurst(e.side, 'fx-mega', 1300);
         await sleep(650);
@@ -762,7 +693,7 @@ async function play(events) {
       case 'dmax': {
         const pad = $id('pad-' + e.side), img = $id('spr-' + e.side), now = view[e.side];
         if (e.on) {
-          if (e.form) await Promise.race([preload(battleSpriteUrl(e.form, e.side === 'p')), sleep(3000)]);
+          if (e.form) await picture(battleSpriteUrl(e.form, e.side === 'p'));
           const grow = async () => {
             if (e.form) await showForm(img, now, e.side === 'p', e.form); // Gigantamax: a form of its own
             pad.style.setProperty('--dscale', dmaxScale(e.side, !!e.form).toFixed(2));
@@ -995,7 +926,7 @@ document.addEventListener('click', async (e) => {
   if (act === 'run') return doAction({ type: 'run' });
   if (act === 'forfeit') {
     const league = ui.battle.opts.bg === 'league', tower = ui.battle.opts.tower;
-    const ok = await confirmModal(T('Forfeit the battle?'), `<p>${tower ? T('It counts as a loss, so your streak ends.') : T('It counts as a loss: you lose half your money and your team is healed.')}</p>
+    const ok = await confirmModal(T('Forfeit the battle?'), `<p>${tower ? T('It counts as a loss, so your streak ends.') : T`It counts as a loss: you lose ${money(lossMoney())} and your team is healed.`}</p>
       ${league ? T('<p>This also ends your League run.</p>') : ui.battle.opts.run ? T('<p>This also ends your run against the Ace Trainers.</p>') : ''}`, T('Forfeit'), T('Keep battling'));
     if (!ok || !ui.battle || ui.battle.menu === 'busy') return;
     return doAction({ type: 'forfeit' });
@@ -1044,7 +975,7 @@ async function finishBattle() {
   } else if (result === 'lose' && opts.tower) {
     lines.push(T`You lost to ${opts.trainer.title}.`);
   } else if (result === 'lose') {
-    const lost = Math.floor(S.money / 2);
+    const lost = lossMoney();
     S.money -= lost;
     S.party.forEach(healMon);
     lines.push(b.forfeited ? T`You forfeited and dropped ${money(lost)}...` : T`You blacked out and dropped ${money(lost)}...`);

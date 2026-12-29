@@ -464,6 +464,32 @@ const result = run(`(() => {
   out.squirtle16 = s.level + ' evo->' + (levelEvolution(s) ? POKEMON[levelEvolution(s)].name : 'none');
 
   // 7. Catch rates
+  // Rarity: evolving is always at least as rare, and one tier up unless strong ones are Rare already. A tier up is met less often.
+  for (const p of POKEMON.slice(1)) {
+    if (p.preEvo && p.tier <= POKEMON[p.preEvo.id].tier) out.problems.push(p.name + ' is not rarer than what it evolves from');
+    if (!p.legendary && !(encounterWeight(p) > 0)) out.problems.push(p.name + ' has no encounter weight');
+  }
+  if (TIER_WEIGHT.some((w, i) => i && w >= TIER_WEIGHT[i - 1])) out.problems.push('TIER_WEIGHT must fall');
+  out.rarity = [16, 17, 18, 130, 143, 1, 3, 147, 149, 150].map((id) => POKEMON[id].name + ': ' + rarityOf(POKEMON[id])).join(', ');
+  if (out.rarity !== 'Pidgey: Common, Pidgeotto: Uncommon, Pidgeot: Rare, Gyarados: Rare, Snorlax: Rare, Bulbasaur: Very Rare, Venusaur: Very Rare, Dratini: Very Rare, Dragonite: Very Rare, Mewtwo: Legendary') out.problems.push('rarity: ' + out.rarity);
+  // Gym rematches: each win makes the team stronger, up to the cap; every species fits its level; the gimmick is the ace's.
+  GYMS.forEach((g, i) => {
+    let last = null;
+    for (let wins = 0; wins < 40; wins++) for (const cap of [levelCap(i + 1, false, 1), 100]) {
+      const t = gymRematchTeam(i, wins, cap), top = Math.max(...t.map((x) => x[1])), old = Math.max(...g.team.map((x) => x[1]));
+      const ok = t.length === Math.min(6, g.team.length + wins + 1) && top === Math.min(cap, old + 3 * (wins + 1)) && t[t.length - 1][1] === top
+        && t.every(([id, lv]) => lv >= 1 && fitLevel(POKEMON[id], lv) === lv) && new Set(t.map((x) => x[0])).size === t.length;
+      if (!ok) out.problems.push(g.leader + "'s rematch " + wins + ' with cap ' + cap + ': ' + JSON.stringify(t));
+      if (g.gimmick && g.gimmick.item && MEGA_FORMS[g.gimmick.item] && t[t.length - 1][0] !== MEGA_FORMS[g.gimmick.item].species) out.problems.push(g.leader + ' cannot Mega Evolve in a rematch');
+    }
+  });
+  // The Pokédex tells where every Mega Stone comes from: a challenge, Misty (the starter's own) or the Mart.
+  for (const [stone, f] of Object.entries(MEGA_FORMS)) {
+    if (!ABILITIES[MEGA_ABILITY[f.form]] || STAT_KEYS.some((k) => !(f.base[k] > 0))) out.problems.push(f.name + ' lacks an ability or a stat');
+    if (!CHALLENGES.some((c) => c.reward === stone && LOCATIONS.some((l) => l.id === c.loc)) && !(SHOP_ORDER.includes(stone) && ITEMS[stone].badges)) out.problems.push('no source for ' + stone);
+  }
+  if (!GYMS[1].rewards.includes('starterstone')) out.problems.push('Misty should give the starter its Mega Stone');
+  if (LOSS_PAYOUT.length !== GYMS.length + 1) out.problems.push('LOSS_PAYOUT needs one number for each count of badges');
   out.catchRates = [16, 25, 1, 143, 149, 150].map(id => POKEMON[id].name + ':' + POKEMON[id].catchRate + ' (' + rarityOf(POKEMON[id]) + ')');
   // Catching follows Scarlet and Violet.
   {
@@ -747,7 +773,15 @@ const result = run(`(() => {
   // 12. Learnsets, TMs and old saves.
   {
     for (const [n, id] of TM_LIST) if (!MOVES[id] || !ITEMS[tmId(n)]) out.problems.push('TM' + n + ' broken: ' + id);
-    eq(TM_LIST.length, 229, 'number of TMs');
+    eq(TM_LIST.length, 462, 'number of TMs');
+    eq(TM_LIST.every(([n], i) => n === i + 1) && new Set(TM_LIST.map(([, m]) => m)).size === TM_LIST.length, true, 'TM numbers in order, each move once');
+    for (const id of Object.keys(MOVES)) if (!TM_LIST.some(([, m]) => m === id) && !SIGNATURE_MOVES.includes(id) && !['struggle', 'fairywind', 'spiritbreak'].includes(id)) out.problems.push('no TM for ' + id);
+    for (const id of SIGNATURE_MOVES) if (!MOVES[id] || TM_LIST.some(([, m]) => m === id)) out.problems.push('a TM for the signature move ' + id);
+    // Whoever learns a move by level-up can use its new TM too, and so can its evolutions.
+    for (const [n, m] of TM_LIST.slice(OFFICIAL_TMS)) for (const p of POKEMON.slice(1)) {
+      if (learnsetOf(p.id).some(([, x]) => x === m) && !tmNumbersOf(p.id).has(n)) out.problems.push(p.name + ' learns ' + m + ' but not from its TM');
+      if (p.preEvo && tmNumbersOf(p.preEvo.id).has(n) && !tmNumbersOf(p.id).has(n)) out.problems.push(p.name + ' lost ' + m + ' when evolving');
+    }
     const shop = new Set(shopOrder(1));
     for (const tm of GYM_TMS) if (shop.has(tm)) out.problems.push(tm + ' is a gym TM but sold in the Mart');
     GYMS.forEach((g, i) => { if (!g.rewards.includes(GYM_TMS[i])) out.problems.push(g.leader + ' does not give ' + GYM_TMS[i]); });
@@ -1094,12 +1128,16 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
   for (const p of problems.slice(0, 30)) check(false, p);
   console.log(`Chinese: ${keys.length} texts checked, ${shown} different battle messages`);
 }
-// Calm sprites: every listed one has its file, and Gigantamax Butterfree's brightness stays steady (it used to strobe).
+// Pictures: the game has its own copy of every one. Calm sprites aren't the originals, and Gigantamax Butterfree's brightness stays steady (it used to strobe).
 {
   const dir = path.join(__dirname, '..', 'img', 'sprites');
-  const listed = [...vm.runInContext('CALM_SPRITES', ctx)].map((n) => n + '.gif').sort();
-  const files = fs.readdirSync(dir, { recursive: true }).map((f) => String(f).replace(/\\/g, '/')).filter((f) => f.endsWith('.gif')).sort();
-  check(listed.join() === files.join(), 'CALM_SPRITES and img/sprites differ: ' + listed + ' / ' + files);
+  const urls = JSON.parse(vm.runInContext(`JSON.stringify([
+    ...[...POKEMON.slice(1).map((p) => p.id), ...Object.values(MEGA_FORMS).map((f) => f.form), ...Object.values(GMAX_FORMS).map((f) => f.form)].flatMap((id) => [spriteUrl(id), spriteUrl(id, true)]),
+    ...Object.keys(ITEMS).filter((k) => ['mega', 'zcrystal', 'berry', 'hold'].includes(ITEMS[k].kind)).map(itemPicUrl),
+    ...GYMS.map((g, i) => badgeUrl(i)), ...Object.keys(TRAINER_SPRITES).map(trainerSpriteUrl)])`, ctx));
+  for (const kind of ['pokeball', 'greatball', 'ultraball', 'masterball']) urls.push(`img/balls/${kind}.png`, `img/balls/${kind}-open.png`);
+  for (const url of urls) check(fs.existsSync(path.join(__dirname, '..', url)), 'no picture ' + url);
+  for (const n of vm.runInContext('[...CALM_SPRITES]', ctx)) check(fs.existsSync(path.join(dir, n + '.gif')), 'no calm sprite ' + n);
   for (const f of ['10198.gif', 'back/10198.gif']) {
     ctx.calmBytes = new Uint8Array(fs.readFileSync(path.join(dir, f)));
     const light = vm.runInContext(`decodeGif(calmBytes).frames.map(({ px }) => {

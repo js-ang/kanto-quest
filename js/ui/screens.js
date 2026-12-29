@@ -1,10 +1,25 @@
 // Title, starter selection, and the hub (explore, gyms, party, bag, PC, Pokédex, mart).
 
 function render() {
-  const app = document.getElementById('app');
+  const app = document.getElementById('app'), old = app.querySelector('.loclist');
+  if (old) ui.locScroll = [old.scrollLeft, old.scrollTop];
   if (ui.screen === 'title') app.innerHTML = titleScreen();
   else if (ui.screen === 'starter') app.innerHTML = starterScreen();
-  else if (ui.screen === 'hub') app.innerHTML = hubScreen();
+  else if (ui.screen === 'hub') {
+    app.innerHTML = hubScreen();
+    keepLocScroll(app.querySelector('.loclist'));
+    for (const m of S.party) preload(battleSpriteUrl(m.id, true)); // ready before the next battle
+  }
+}
+
+// The list of places stays where you scrolled it. The place you're at is always in view after a new page.
+function keepLocScroll(list) {
+  if (!list) return;
+  [list.scrollLeft, list.scrollTop] = ui.locScroll || [0, 0];
+  const at = list.querySelector('.loc.active'), a = at && at.getBoundingClientRect(), l = list.getBoundingClientRect();
+  if (!a) return;
+  if (a.left < l.left || a.right > l.right) list.scrollLeft += a.left - l.left - (l.width - a.width) / 2;
+  if (a.top < l.top || a.bottom > l.bottom) list.scrollTop += a.top - l.top - (l.height - a.height) / 2;
 }
 
 // Switches between English and Chinese (js/i18n/lang.js), on the title screen and in the top bar.
@@ -90,9 +105,11 @@ function hubScreen() {
 }
 
 // ----- Explore
+const placeNow = () => LOCATIONS.find((l) => l.id === ui.loc) || LOCATIONS[0];
+const placeDetail = () => (ui.loc === 'training' ? trainingDetail() : ui.loc === 'battletower' ? towerDetail() : locationDetail(placeNow()));
 function exploreTab() {
   const training = ui.loc === 'training', tower = ui.loc === 'battletower';
-  const loc = LOCATIONS.find((l) => l.id === ui.loc) || LOCATIONS[0];
+  const loc = placeNow();
   const list = `<button class="loc ${training ? 'active' : ''}" data-act="loc" data-id="training">
       ${T('<b>Training Grounds</b>')}<small>${T('2× Exp. Points')}</small></button>
     <button class="loc ${tower ? 'active' : ''} ${S.champion ? '' : 'locked'}" data-act="loc" data-id="battletower">
@@ -104,7 +121,7 @@ function exploreTab() {
   }).join('');
   return `<div class="explore">
     <aside class="loclist">${list}</aside>
-    <section class="locdetail">${training ? trainingDetail() : tower ? towerDetail() : locationDetail(loc)}</section>
+    <section class="locdetail">${placeDetail()}</section>
   </div>`;
 }
 
@@ -115,9 +132,12 @@ function locationDetail(loc) {
   }
   const pool = locationPool(loc);
   const caughtN = pool.filter((p) => S.dex.caught[p.id]).length;
-  const speciesHtml = pool.length > 60
-    ? `<p class="muted">${T('Every non-legendary Pokémon in Kanto can appear here.')}</p>`
-    : `<div class="species-row">${pool.map((p) => speciesIcon(p.id)).join('')}</div>`;
+  // By rarity, with how often you meet one of each kind.
+  const total = pool.reduce((s, p) => s + encounterWeight(p), 0);
+  const groups = RARITIES.map((name) => [name, pool.filter((p) => rarityOf(p) === name)]).filter(([, list]) => list.length);
+  const share = (list) => { const n = (list.reduce((s, p) => s + encounterWeight(p), 0) / total) * 100; return n >= 10 ? n.toFixed(0) : n.toFixed(1); };
+  const speciesHtml = groups.map(([name, list]) => `<div class="rarity-group">${rarityTag(name, ` ${share(list)}%`)}
+    <div class="species-row">${list.map((p) => speciesIcon(p.id)).join('')}</div></div>`).join('');
   const trainers = locationTrainers(loc);
   return `<div class="loc-head"><div><h2>${loc.name}</h2><p class="muted">${loc.desc}</p></div>
       <span class="stat-pill">Lv ${loc.levels[0]}–${loc.levels[1]}</span></div>
@@ -194,6 +214,7 @@ function challengesHtml(loc) {
     }).join('')}</div>`;
 }
 
+const rarityTag = (name, extra = '') => `<span class="rarity r-${name.replace(' ', '').toLowerCase()}">${T(name)}${extra}</span>`;
 function speciesIcon(id, legendary = false) {
   const caught = S.dex.caught[id], seen = S.dex.seen[id];
   const p = POKEMON[id];
@@ -203,20 +224,24 @@ function speciesIcon(id, legendary = false) {
 }
 
 // ----- Gyms
+const gymWins = (i) => (S.gyms && S.gyms[i]) || 0; // rematches won against this leader
 function gymsTab() {
   const gyms = GYMS.map((g, i) => {
     const earned = i < S.badges, open = i === S.badges;
-    const maxLv = Math.max(...g.team.map((x) => x[1]));
+    const team = earned ? gymRematchTeam(i, gymWins(i), currentCap()) : g.team;
+    const maxLv = Math.max(...team.map((x) => x[1]));
     return `<div class="gym-card ${earned ? 'earned' : ''} ${open ? 'open' : ''}" style="--c:${TYPE_COLORS[g.type]}">
       ${badgeImg(i, earned, 'med')}
-      <div class="gym-info"><small>${T`${g.city} Gym`}</small><h3>${personName(g.leader)}</h3><div>${typeBadge(g.type)} <small>${T`${g.team.length} Pokémon · up to Lv${maxLv}`}</small></div></div>
-      ${earned ? `<span class="earned-tag">${g.badge} ✓</span>`
+      <div class="gym-info"><small>${T`${g.city} Gym`}</small><h3>${personName(g.leader)}</h3><div>${typeBadge(g.type)} <small>${T`${team.length} Pokémon · up to Lv${maxLv}`}</small></div>
+        ${earned ? `<small class="earned-tag">${g.badge} ✓${gymWins(i) ? ` · ${T`Rematches won: ${gymWins(i)}`}` : ''}</small>` : ''}</div>
+      ${earned ? `<button class="btn ghost" data-act="gym" data-idx="${i}">${T('Rematch')}</button>`
         : open ? `<button class="btn primary" data-act="gym" data-idx="${i}">${T('Challenge')}</button>`
         : `<span class="muted">${T`🔒 Needs ${i} badge${i === 1 ? '' : 's'}`}</span>`}
     </div>`;
   }).join('');
   const leagueOpen = S.badges >= 8;
-  return `<div class="gyms">${gyms}</div>
+  return `${S.badges ? `<p class="muted">${T('You can battle gym leaders again as often as you like. Each time you beat one, their team grows stronger, and so does the prize money.')}</p>` : ''}
+    <div class="gyms">${gyms}</div>
     <div class="league-card ${leagueOpen ? 'open' : ''}">
       <div><h3>${T('Pokémon League')}</h3><p class="muted">${T`Face the Elite Four — ${listText(ELITE_FOUR.map((e) => personName(e.leader)))} — and then the Champion, back to back. Your team is healed between battles, but losing any battle sends you back to the start.`}</p></div>
       ${leagueOpen ? `<button class="btn primary big" data-act="league">${S.champion ? T('Defend your title') : T('Enter the League')}</button>` : `<span class="muted">${T('🔒 Needs all 8 badges')}</span>`}
@@ -256,10 +281,14 @@ function monCard(m, i, look = false) {
 }
 
 // ----- Bag
+// TMs show their move's type: a badge and a colored row.
+const tmClass = (k) => (ITEMS[k].kind === 'tm' ? 'tm' : '');
+const tmColor = (k) => (ITEMS[k].kind === 'tm' ? `style="--c:${TYPE_COLORS[MOVES[ITEMS[k].move].type]}"` : '');
+const tmBadge = (k) => (ITEMS[k].kind === 'tm' ? ` ${typeBadge(MOVES[ITEMS[k].move].type)}` : '');
 function bagTab() {
   const keys = Object.keys(S.bag).filter((k) => S.bag[k] > 0);
   if (!keys.length) return T('<p class="muted">Your bag is empty. Visit the Poké Mart!</p>');
-  const row = (k, action) => `<div class="bag-row"><div><b>${ITEMS[k].name}</b>${ITEMS[k].unique || ITEMS[k].kind === 'key' ? '' : ` <span class="muted">×${S.bag[k]}</span>`}<br><small class="muted">${itemDesc(k)}</small></div>${action}</div>`;
+  const row = (k, action) => `<div class="bag-row ${tmClass(k)}" ${tmColor(k)}><div><b>${ITEMS[k].name}</b>${tmBadge(k)}${ITEMS[k].unique || ITEMS[k].kind === 'key' ? '' : ` <span class="muted">×${S.bag[k]}</span>`}<br><small class="muted">${itemDesc(k)}</small></div>${action}</div>`;
   const items = keys.filter((k) => !['key', 'mega', 'zcrystal', 'berry', 'hold', 'tm'].includes(ITEMS[k].kind));
   const tms = keys.filter((k) => ITEMS[k].kind === 'tm').sort();
   const held = keys.filter(isHoldable);
@@ -275,12 +304,16 @@ function bagTab() {
 
 // ----- PC
 // The party and the box on one screen: tap a Pokémon, then where it goes. ui.pcSel is the first tap ({ from, idx }).
-function pcTab() {
+function pcParts() {
   const sel = ui.pcSel;
   const isSel = (from, i) => !!sel && sel.from === from && sel.idx === i;
   const slot = (from, m, i) => `<button class="pc-mon ${isSel(from, i) ? 'selected' : ''} ${m.hp <= 0 ? 'fainted' : ''}" data-act="pcpick" data-from="${from}" data-idx="${i}" aria-pressed="${isSel(from, i)}">
-    ${partySprite(m, from === 'party' ? 'mini' : 'med')}<b>${monName(m)}</b><small>Lv${m.level}</small>${from === 'party' ? hpBar(m.hp, m.stats.hp) : ''}${koLabel(m)}</button>`;
+    <span class="pc-pic">${partySprite(m, from === 'party' ? 'mini' : 'med')}${heldPic(m)}</span><b>${monName(m)}</b><small>Lv${m.level}</small>${from === 'party' ? hpBar(m.hp, m.stats.hp) : ''}${koLabel(m)}</button>`;
   const empty = (from, text, on) => `<button class="pc-mon empty ${on ? 'target' : ''}" data-act="pcpick" data-from="${from}" data-idx="-1" ${on ? '' : 'disabled'}>${text}</button>`;
+  return { sel, slot, empty };
+}
+function pcTab() {
+  const { sel, slot, empty } = pcParts();
   const hint = sel ? T`Now tap where ${monName(S[sel.from][sel.idx])} should go. Tap it again to cancel.`
     : T('Tap a Pokémon, then tap another one, and they trade places. Tap an empty slot or the box to just move it.');
   return `<div class="pc-party"><div class="pc-hint"><p class="muted" aria-live="polite">${hint}</p>${sel ? `<button class="btn small" data-act="pcinfo">${T('Details')}</button>` : ''}</div>
@@ -288,7 +321,19 @@ function pcTab() {
     <div class="pc-slots">${S.party.map((m, i) => slot('party', m, i)).join('')}${Array.from({ length: 6 - S.party.length }, () => empty('party', T('Empty'), !!sel && sel.from === 'pc')).join('')}</div></div>
   <h3>${T('Box')} <small class="muted">${S.pc.length}</small></h3>
   ${S.pc.length ? '' : `<p class="muted">${T('Your PC box is empty. Pokémon you catch with a full party are sent here.')}</p>`}
-  <div class="pc-grid">${empty('pc', T('Put in the box'), !!sel && sel.from === 'party')}${S.pc.map((m, i) => slot('pc', m, i)).join('')}</div>`;
+  ${S.pc.length ? `<div class="find-row">${searchBox('pc', T('Search by name or number'))}
+    <select data-pick="pcType" aria-label="${T('Type')}"><option value="">${T('All types')}</option>${TYPES.map((t) => `<option value="${t}" ${ui.pcType === t ? 'selected' : ''}>${typeName(t)}</option>`).join('')}</select>
+    <select data-pick="pcSort" aria-label="${T('Order')}"><option value="box">${T('Box order')}</option><option value="dex" ${ui.pcSort === 'dex' ? 'selected' : ''}>${T('Pokédex order')}</option></select></div>` : ''}
+  <div class="pc-grid" id="pc-body">${pcBox(slot, empty)}</div>`;
+}
+// The Pokémon in the box that match the search and the type, in the order you picked. Their numbers in S.pc stay the same.
+function pcBox(slot, empty) {
+  const q = plain(ui.search.pc), sel = ui.pcSel;
+  const list = S.pc.map((m, i) => [m, i]).filter(([m]) => (!ui.pcType || POKEMON[m.id].types.includes(ui.pcType))
+    && (!q || plain(monName(m)).includes(q) || (/^\d+$/.test(q) && (+q === m.id || String(m.id).padStart(3, '0').startsWith(q)))));
+  if (ui.pcSort === 'dex') list.sort(([a], [b]) => a.id - b.id || b.level - a.level);
+  return empty('pc', T('Put in the box'), !!sel && sel.from === 'party') + list.map(([m, i]) => slot('pc', m, i)).join('')
+    + (S.pc.length && !list.length ? `<p class="muted">${T('Nothing found.')}</p>` : '');
 }
 
 // ----- Pokédex
@@ -314,7 +359,7 @@ function dexInfo(id) {
   const stats = STAT_KEYS.map((k) => `<div class="statbar"><small>${STAT_NAMES[k]}</small><div class="bar"><div class="fill" style="width:${Math.min(100, (p.base[k] / maxStat) * 100)}%"></div></div><b>${p.base[k]}</b></div>`).join('');
   const info = `<div class="dex-info"><div class="dex-art">${spriteImg(id, { cls: 'big', silhouette: !caught })}</div>
       <div><div>${typeBadges(p.types)}</div>
-      <p>${T`<b>Rarity:</b> ${T(rarityOf(p))} · <b>Catch rate:</b> ${p.catchRate} · <b>Base total:</b> ${p.bst}`}</p></div></div>
+      <p>${T`<b>Rarity:</b> ${rarityTag(rarityOf(p))} · <b>Catch rate:</b> ${p.catchRate} · <b>Base total:</b> ${p.bst}`}</p></div></div>
     <div class="statbars">${stats}</div>`;
   const title = `#${String(id).padStart(3, '0')} ${p.name}`;
   if (!caught) {
@@ -322,6 +367,8 @@ function dexInfo(id) {
     return;
   }
   const tabs = [['info', T('Info'), info], ['moves', T('Moves'), dexMoves(id)], ['habitat', T('Habitat'), dexHabitat(id)], ['evo', T('Evolution'), dexEvolution(id)]];
+  const megas = Object.entries(MEGA_FORMS).filter(([, f]) => f.species === id);
+  if (megas.length) tabs.push(['mega', T('Mega'), megas.map(([stone, f]) => dexMega(p, stone, f)).join('')]);
   modal({ title, wide: true, body: `<div class="tabs dex-tabs">${tabs.map(([k, label], i) => `<button class="tab ${i ? '' : 'active'}" data-dextab="${k}">${label}</button>`).join('')}</div>
     ${tabs.map(([k, , html], i) => `<div class="dex-pane" data-pane="${k}" ${i ? 'hidden' : ''}>${html}</div>`).join('')}` });
   const wrap = document.querySelector('.modal-wrap:last-child');
@@ -331,6 +378,24 @@ function dexInfo(id) {
     wrap.querySelectorAll('[data-dextab]').forEach((b) => b.classList.toggle('active', b === t));
     wrap.querySelectorAll('[data-pane]').forEach((pane) => { pane.hidden = pane.dataset.pane !== t.dataset.dextab; });
   });
+}
+
+// Mega tab: what each Mega form looks like, its types, ability and stats next to the normal ones, and where its stone comes from.
+function dexMega(p, stone, f) {
+  const a = ABILITIES[MEGA_ABILITY[f.form]], sum = STAT_KEYS.reduce((s, k) => s + f.base[k], 0);
+  const row = (name, before, now, bar) => `<div class="statbar mega"><small>${name}</small>${bar}<b>${now}</b><small class="${now > before ? 'up' : now < before ? 'down' : ''}">${now === before ? '—' : `${now > before ? '▲' : '▼'} ${Math.abs(now - before)}`}</small></div>`;
+  return `<section class="dex-mega"><h3>${f.name}</h3>
+    <div class="dex-info"><div class="dex-art"><img class="sprite big" src="${spriteUrl(f.form)}" alt="${esc(f.name)}" loading="lazy" onerror="this.classList.add('broken')" style="--size:${menuScale(f.form).toFixed(3)}"></div>
+      <div><div>${typeBadges(f.types)}</div>
+        <p><b>${T`Ability: ${a.name}`}</b><br><small class="muted">${a.desc}</small></p>
+        <p class="mega-stone"><img src="${itemPicUrl(stone)}" alt=""><span><b>${ITEMS[stone].name}</b>${ownsItem(stone) ? T(' <span class="earned-tag">Owned</span>') : ''}<br><small class="muted">${stoneSource(stone)}</small></span></p></div></div>
+    <div class="statbars">${STAT_KEYS.map((k) => row(STAT_NAMES[k], p.base[k], f.base[k], `<div class="bar"><div class="fill" style="width:${Math.min(100, f.base[k] / 2)}%"></div></div>`)).join('')}
+      ${row(T('Base total'), p.bst, sum, '<span></span>')}</div></section>`;
+}
+function stoneSource(stone) {
+  const c = CHALLENGES.find((x) => x.reward === stone);
+  if (c) return T`Beat ${trainerName(c)} at ${LOCATIONS.find((l) => l.id === c.loc).name}.`;
+  return (STARTER_STONES[S.starter] || []).includes(stone) ? T`Beat ${personName('Misty')} in ${GYMS[1].city}.` : T`Sold in the Poké Mart for ${money(ITEMS[stone].price)}, from ${ITEMS[stone].badges} badges on.`;
 }
 
 // A row of the Pokédex move tables.
@@ -395,14 +460,22 @@ function dexEvolution(id) {
 
 // ----- Mart
 function martTab() {
-  const all = shopOrder(S.starter);
+  return `<div class="find-row"><p class="muted">${T`You have ${money(S.money)}. More items unlock as you earn badges.`}</p>${searchBox('mart', T('Search items'))}</div>
+    <div id="mart-body">${martBody()}</div>`;
+}
+// Everything by section, or only what matches the search: a name, or a TM's type.
+function martBody() {
+  const all = shopOrder(S.starter), q = plain(ui.search.mart);
+  if (q) {
+    const found = all.filter((k) => [ITEMS[k].name, k, ITEMS[k].kind === 'tm' ? typeName(MOVES[ITEMS[k].move].type) + ' ' + MOVES[ITEMS[k].move].type : ''].some((x) => plain(x).includes(q)));
+    return found.length ? martList(found) : `<p class="muted">${T('Nothing found.')}</p>`;
+  }
   const berries = all.filter((k) => ITEMS[k].kind === 'berry');
   const tms = all.filter((k) => ITEMS[k].kind === 'tm');
   const tmNote = `<p class="muted">${T("A TM teaches its move to any Pokémon that can learn it, as many times as you like. Stronger moves cost more and need more badges. Each Gym Leader also gives a TM that the Mart doesn't sell.")}</p>`;
   const tier = (price, label) => foldPart('mart-tm' + price, `${T('TMs')} · ${money(price)}`,
     (PHONE.matches ? `${tmNote}<p class="muted"><b>${label}</b></p>` : '') + martList(tms.filter((k) => ITEMS[k].price === price)), `<h4>${label}</h4>`);
-  return `<p class="muted">${T`You have ${money(S.money)}. More items unlock as you earn badges.`}</p>
-  ${foldPart('mart-items', T('Items'), martList(all.filter((k) => ITEMS[k].kind !== 'berry' && ITEMS[k].kind !== 'tm' && !isTraining(ITEMS[k]))), '')}
+  return `${foldPart('mart-items', T('Items'), martList(all.filter((k) => ITEMS[k].kind !== 'berry' && ITEMS[k].kind !== 'tm' && !isTraining(ITEMS[k]))), '')}
   ${foldPart('mart-training', T('Stat training'), `<p class="muted">${T('Pokémon gain EVs from every Pokémon you defeat: up to 252 in a stat and 510 in total. 4 EVs are worth 1 point at Lv 100.')}</p>${martList(TRAINING_ITEMS)}`)}
   ${foldPart('mart-berries', T('Berries'), `<p class="muted">${T("Give a berry to a Pokémon to hold; it eats the berry in battle when it's needed.")}</p>${martList(berries)}`)}
   ${PHONE.matches ? '' : `<h3>${T('TMs')}</h3>${tmNote}`}
@@ -416,7 +489,7 @@ function martList(list) {
     const locked = (it.badges || 0) > S.badges;
     if (it.unique) {
       const own = ownsItem(k);
-      return `<div class="bag-row ${locked ? 'locked' : ''}"><div><b>${it.name}</b> <span class="muted">${money(it.price)}</span><br>
+      return `<div class="bag-row ${tmClass(k)} ${locked ? 'locked' : ''}" ${tmColor(k)}><div><b>${it.name}</b>${tmBadge(k)} <span class="muted">${money(it.price)}</span><br>
         <small class="muted">${locked ? T`🔒 Needs ${it.badges} badges` : itemDesc(k)}</small></div>
         ${locked ? '' : own ? T('<span class="earned-tag">Owned ✓</span>') : `<div class="buy"><button class="btn small" data-act="buy" data-item="${k}" data-q="1" ${S.money < it.price ? 'disabled' : ''}>${T('Buy')}</button></div>`}</div>`;
     }
@@ -459,7 +532,14 @@ const ACT = {
     el.closest('.fold').classList.toggle('open', ui.folds[d.key]);
     el.setAttribute('aria-expanded', ui.folds[d.key]);
   },
-  loc(d) { ui.loc = d.id; render(); },
+  // Only the page of the place changes, so the list of places stays where it is.
+  loc(d) {
+    ui.loc = d.id;
+    const box = document.querySelector('.explore');
+    box.querySelectorAll('.loc').forEach((b) => b.classList.toggle('active', b.dataset.id === d.id));
+    box.querySelector('.locdetail').innerHTML = placeDetail();
+    if (box.getBoundingClientRect().top < 0) box.scrollIntoView();
+  },
   heal() { S.party.forEach(healMon); saveGame(); render(); toast(T('Your Pokémon are fully healed!')); },
   fastxp() { S.fastXp = !S.fastXp; saveGame(); render(); toast(S.fastXp ? T('Fast XP is on: all Exp. Points are doubled.') : T('Fast XP is off.')); },
   easymode() { S.easyMode = !S.easyMode; saveGame(); render(); toast(S.easyMode ? T("Easy mode is on: you may switch each time you defeat a trainer's Pokémon.") : T('Easy mode is off.')); },
@@ -573,6 +653,7 @@ const ACT = {
     const i = +d.idx;
     const g = GYMS[i];
     if (firstAlive() < 0) { toast(T('Heal your Pokémon before challenging a gym!')); return; }
+    if (i < S.badges) { gymRematch(i); return; }
     const maxLv = Math.max(...g.team.map((x) => x[1]));
     startBattle({
       kind: 'trainer', enemy: bossTeam(g.team, g.gimmick, i >= 4, i), bg: 'gym',
@@ -795,6 +876,30 @@ async function trainWith(id) {
   saveGame(); render();
 }
 
+// A rematch with a gym leader you've beaten. Their team grows with every win (gymRematchTeam). Once you're the Champion
+// they also use the smarter AI and battle items.
+function gymRematch(i) {
+  const g = GYMS[i], spec = gymRematchTeam(i, gymWins(i), currentCap());
+  const gimmick = g.gimmick && { ...g.gimmick, slot: spec.length - 1 };
+  const enemy = bossTeam(spec, gimmick, i >= 4 || S.champion, S.badges);
+  if (S.champion) {
+    const used = new Set();
+    for (const m of enemy) {
+      if (!m.item) m.item = towerItemsFor(m.id, m.moves).find((k) => !used.has(k)) || null;
+      used.add(m.item);
+    }
+  }
+  startBattle({
+    kind: 'trainer', enemy, bg: 'gym',
+    trainer: { title: T`Leader ${personName(g.leader)}`, sprite: trainerSpriteUrl(g.leader), reward: Math.max(...spec.map((x) => x[1])) * 100,
+      intro: T`Leader ${personName(g.leader)} wants a rematch!`, gimmick, smart: S.champion, item: trainerHealItem('gym', S.badges) },
+    onEnd(result) {
+      if (result === 'win') { S.gyms = { ...S.gyms, [i]: gymWins(i) + 1 }; saveGame(); toast(T`${personName(g.leader)} will be stronger next time!`); }
+      return false;
+    },
+  });
+}
+
 // A boss team: the gimmick Pokémon holds its Mega Stone or Z-Crystal, or can Gigantamax.
 function bossTeam(team, gimmick, strong, badges, evs) {
   const mons = buildTeam(team, strong, true, badges, evs);
@@ -900,6 +1005,15 @@ function legendEncounter(l) {
   });
 }
 
+// Searching and filtering only redraw the list, so the search box keeps the cursor.
+document.addEventListener('input', (e) => {
+  const { search, pick } = e.target.dataset;
+  if (search) ui.search[search] = e.target.value;
+  else if (pick) ui[pick] = e.target.value;
+  else return;
+  if (search === 'mart') $id('mart-body').innerHTML = martBody();
+  else { const { slot, empty } = pcParts(); $id('pc-body').innerHTML = pcBox(slot, empty); }
+});
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]');
   if (!el || el.disabled || ui.screen === 'battle') return;

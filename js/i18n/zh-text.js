@@ -164,7 +164,7 @@ const ZH_TEXT = {
   "{0} has put down roots and can't switch out!": '{0}扎了根，无法替换！', "{0} is trapped and can't switch out!": '{0}被困住了，无法替换！', "{0} can't escape!": '{0}无法逃走！',
   "{0} can't switch out because of the foe's {1}!": '因对手的{1}，{0}无法替换！',
   'No PP left': 'PP已用完', 'Locked by its item': '被携带物品锁定', 'Not with Assault Vest': '突击背心限制', Disabled: '被封住', Taunted: '被挑衅', Encore: '再来一次', Imprisoned: '被封印', Gravity: '重力', 'Heal Block': '回复封锁', 'Throat Chop': '深渊突刺', 'Eat a Berry first': '需先食用树果',
-  'Forfeit the battle?': '要放弃这场对战吗？', 'It counts as a loss: you lose half your money and your team is healed.': '将视为落败：你会失去一半的钱，队伍会恢复健康。',
+  'Forfeit the battle?': '要放弃这场对战吗？',
   '<p>This also ends your League run.</p>': '<p>联盟挑战也会到此结束。</p>', Forfeit: '放弃', 'Keep battling': '继续战斗',
 
   // ---------- Shared words ----------
@@ -231,7 +231,7 @@ const ZH_TEXT = {
   // ---------- Explore ----------
   '<b>Training Grounds</b>': '<b>训练场</b>', 'Training Grounds': '训练场', '2× Exp. Points': '经验值2倍', 'Champion only': '仅限冠军', '{0} badge{1}': '{0}枚徽章', 'Needs {0}': '需要：{0}',
   'Become the Pokémon League Champion to enter.': '成为宝可梦联盟冠军后才能进入。', 'Earn {0} gym badge{1} to travel here.': '获得{0}枚道馆徽章后才能前往。',
-  'Every non-legendary Pokémon in Kanto can appear here.': '关都地区除传说的宝可梦外，所有宝可梦都会在这里出现。', '🌿 Walk through the tall grass': '🌿 走进草丛',
+  '🌿 Walk through the tall grass': '🌿 走进草丛',
   'Pokémon here': '出现的宝可梦', '{0}/{1} caught': '已捕捉 {0}/{1}', ' · caught': ' · 已捕捉', 'Unknown Pokémon': '未知的宝可梦',
   Trainers: '训练家', '{0} Pokémon · Lv {1}–{2}': '{0}只宝可梦 · Lv {1}–{2}', '{0} Pokémon · Lv {1}': '{0}只宝可梦 · Lv {1}', Rematch: '再次对战', Battle: '对战',
   "{0} trains with Pokémon from every area you've opened, at your team's level. Battle as often as you like: every win is worth double Exp. Points, but there's no prize money.": '{0}会用你已开放区域的宝可梦陪你训练，等级与你的队伍相当。可以无限次对战：每次获胜都能获得双倍经验值，但没有奖金。',
@@ -240,6 +240,13 @@ const ZH_TEXT = {
   'Your Pokémon need rest! Visit the Pokémon Center.': '你的宝可梦需要休息！去宝可梦中心吧。', '{0} wants to train! Every win here is worth double Exp. Points.': '{0}想和你一起训练！在这里获胜可获得双倍经验值。',
   'You found {0} on the ground!': '你在地上发现了{0}！', 'You found a {0}!': '你发现了{0}！', "A weak wild {0} ran away from your {1}'s {2}.": '弱小的野生{0}因你的{1}的{2}逃走了。',
   "{0} wants to battle! They're holding a {1}.": '{0}向你发起了挑战！对方持有{1}。', 'You won the challenge!': '挑战成功！', '{0}: "You earned this. Take good care of it!"': '{0}：“这是你应得的。好好珍惜它吧！”', 'Give it to a Pokémon from the Bag.': '可以从包包里交给宝可梦携带。',
+
+  // ---------- Searching, rematches and Mega pages ----------
+  'Search items': '搜索道具', 'Search by name or number': '按名字或编号搜索', 'Nothing found.': '没有找到。', Type: '属性', 'All types': '全部属性', Order: '顺序', 'Box order': '盒子顺序', 'Pokédex order': '图鉴顺序',
+  'You can battle gym leaders again as often as you like. Each time you beat one, their team grows stronger, and so does the prize money.': '你可以随时再次挑战道馆馆主。每次获胜后，对方的队伍都会变强，奖金也会增加。',
+  'Rematches won: {0}': '再战胜利：{0}', 'Leader {0} wants a rematch!': '道馆馆主 {0}想要再战一场！', '{0} will be stronger next time!': '{0}下次会变得更强！',
+  'It counts as a loss: you lose {0} and your team is healed.': '将视为落败：你会失去{0}，队伍会恢复健康。',
+  Mega: '超级进化', 'Ability: {0}': '特性：{0}', 'Base total': '种族值总和', 'Beat {0} at {1}.': '在{1}战胜{0}后获得。', 'Beat {0} in {1}.': '在{1}战胜{0}后获得。', 'Sold in the Poké Mart for {0}, from {1} badges on.': '获得{1}枚徽章后可在友好商店购买，价格为{0}。',
 
   // ---------- Battle Tower ----------
   'Battle Tower': '对战塔', 'Win battles in a row': '挑战连胜', '{0} BP': '{0} BP', 'Streak: {0}': '连胜：{0}', 'No streak yet': '还没有连胜', 'Set {0}, battle {1} of {2}': '第{0}轮，第{1}/{2}场',

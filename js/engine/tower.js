@@ -84,7 +84,7 @@ const TOWER_SKIP = ['dreameater', 'snore', 'lastresort', 'belch', 'focuspunch', 
 // It keeps to the Pokémon's better attacking stat where it can.
 function plannedMoves(id, level, attacksOnly = false) {
   const learns = new Set(learnsetOf(id).filter(([lv]) => lv <= level).map(([, m]) => m));
-  for (const [n, m] of TM_LIST) if (tmNumbersOf(id).has(n)) learns.add(m);
+  for (const [n, m] of TM_LIST) if (n <= OFFICIAL_TMS && tmNumbersOf(id).has(n)) learns.add(m); // the others would change how hard the Tower is
   const { base, types } = POKEMON[id], main = base.atk >= base.spa ? 'atk' : 'spa';
   const attacks = [...learns].map((m) => MOVES[m]).filter((m) => m.cat !== 'X' && m.pow >= 40 && !m.charge && !m.recharge && !m.selfdestruct
     && !m.lock && !m.ohko && !TOWER_SKIP.includes(m.id));

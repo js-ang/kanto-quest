@@ -191,6 +191,3 @@ const GIMMICK_NAME = { mega: 'Mega Evolution', z: 'Z-Move', dmax: 'Dynamax', ter
 
 // Default Tera type: the Pokémon's first type, until a Tera Shard changes it.
 function teraTypeOf(mon) { return mon.teraType || POKEMON[mon.id].types[0]; }
-function megaSpriteUrl(formId, back) {
-  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${back ? 'back/' : ''}${formId}.png`;
-}

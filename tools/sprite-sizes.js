@@ -5,9 +5,9 @@ const path = require('path');
 const vm = require('vm');
 
 const js = path.join(__dirname, '..', 'js');
-const { decodeGif, SPRITE_BASE, POKEMON, MEGA_FORMS } = vm.runInThisContext(
+const { decodeGif, REMOTE_SPRITES, POKEMON, MEGA_FORMS } = vm.runInThisContext(
   ['data/types.js', 'data/pokemon.js', 'data/gimmicks.js', 'ui/tera-sprite.js'].map((f) => fs.readFileSync(path.join(js, f), 'utf8')).join('\n')
-  + ';({ decodeGif, SPRITE_BASE, POKEMON, MEGA_FORMS })');
+  + ';({ decodeGif, REMOTE_SPRITES, POKEMON, MEGA_FORMS })');
 
 async function get(url) {
   for (let tries = 1; ; tries++) {
@@ -37,8 +37,8 @@ function measure(bytes) {
   const queue = [...ids];
   await Promise.all(Array.from({ length: 8 }, async () => {
     for (let id; (id = queue.shift());) {
-      const [front, picture] = measure(await get(`${SPRITE_BASE}${id}.gif`));
-      const [back] = measure(await get(`${SPRITE_BASE}back/${id}.gif`));
+      const [front, picture] = measure(await get(`${REMOTE_SPRITES}${id}.gif`));
+      const [back] = measure(await get(`${REMOTE_SPRITES}back/${id}.gif`));
       rows[id] = [height[id], front, picture, back];
     }
   }));

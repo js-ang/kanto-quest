@@ -351,7 +351,7 @@ function teraSpriteUrl(url, type, head) {
   if (!teraCache.has(key)) {
     const made = (async () => {
       // A page opened as a file can't read its own img folder, so the original sprite is used there.
-      const res = await fetch(url).catch(() => fetch(url.replace(CALM_SPRITE_BASE, SPRITE_BASE)));
+      const res = await fetch(url).catch(() => fetch(url.replace(CALM_SPRITE_BASE, REMOTE_SPRITES)));
       if (!res.ok) throw new Error('no sprite');
       const work = teraGif(new Uint8Array(await res.arrayBuffer()), type, head);
       for (;;) {
