@@ -177,6 +177,16 @@ async function crystallize(side, type) {
   img.dataset.top = made.top;
   await swapPicture(img, made.url);
 }
+// A Terastallized Pokémon that faints: its crystal and jewel break apart and it has its normal look again.
+async function breakCrystal(side) {
+  const img = $id('spr-' + side), pad = $id('pad-' + side);
+  spawnFx(side, 'Ice', 14);
+  $id('fx').lastElementChild.style.setProperty('--c', pad.style.getPropertyValue('--tc'));
+  img.dataset.top = 0;
+  await swapPicture(img, img._sprite.url);
+  pad.classList.remove('tera');
+  await sleep(500);
+}
 // Changes a Pokémon to another form (null = its normal one) and waits until it shows.
 function showForm(img, { mon, tfId }, back, form) {
   return new Promise((done) => {
@@ -679,6 +689,7 @@ async function play(events) {
       case 'hp': await animateHp(e.side, e.hp); break;
       case 'faint': {
         const img = $id('spr-' + e.side);
+        if ($id('pad-' + e.side).classList.contains('tera')) await breakCrystal(e.side);
         img.classList.add('faint');
         await sleep(550);
         $id('info-' + e.side).classList.add('hidden');

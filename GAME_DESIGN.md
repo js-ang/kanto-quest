@@ -944,6 +944,7 @@ Players can sign up with an email and a password to continue on other devices. I
   - **The foe** stands with the GIF's bottom on the middle of its platform. Its sprite is clipped at the platform when it faints. A foe too tall to fit under the top of the scene (Mega Dragonite, and Pidgeotto slightly) sinks into its platform just enough to keep its top in view (`floatLift`).
   - **Your Pokémon** is drawn about twice as big in the bottom-left. Its cut-off bottom hangs `BACK_SINK` (10% of its height) below the bottom edge of the scene, and your platform is mostly off-screen, like in Black 2. A sprite so tall it would reach the foe's HP box (like Fearow) sinks further instead of shrinking.
   - **On phones** your Pokémon stands on its platform like the foe does. One that would reach the foe's HP box is drawn smaller (`--fit`).
+  - **Fainting** (`.bsprite.faint`): the Pokémon slides down its whole height, plus how high it hovers, and is hidden once it's down, so no part of it sticks out of the platform. A Terastallized Pokémon first loses its crystal and jewel: they break into shards of its Tera color and it has its normal look again (`breakCrystal`).
 - **Hovering and flying species** (`FLOATING_IDS`):
   - Hoverers: 12, 15, 41, 42, 49, 81, 82, 92, 93, 109, 110 and 151.
   - Flyers: 16, 17, 18, 21, 22, 83, 142, 144, 145, 146 and 149.

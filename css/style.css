@@ -331,7 +331,8 @@ button.pick:hover:not(:disabled) { border-color: var(--ink); }
 .bsprite.shadowed { filter: brightness(.25) saturate(0); }
 .bsprite.appear { animation: appear .42s ease-out; }
 @keyframes appear { 0% { transform: scale(0); filter: brightness(5); } 60% { transform: scale(1.08); filter: brightness(2.5); } 100% { transform: scale(1); filter: none; } }
-.bsprite.faint { transform: translateY(110%); transition: transform .55s ease-in; }
+/* Slides all the way down (a hovering foe starts --lift higher), then hides, so nothing can stick out. */
+.bsprite.faint { transform: translateY(calc(110% + max(0%, var(--lift, 0%)))); visibility: hidden; transition: transform .55s ease-in, visibility 0s .55s; }
 .bsprite.recall { animation: recall .45s forwards; }
 @keyframes recall { to { transform: scale(0); filter: sepia(1) saturate(6) hue-rotate(-30deg) brightness(1.4); } }
 .bsprite.hit { animation: hit .6s steps(1); }
