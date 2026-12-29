@@ -81,7 +81,7 @@ const genderSign = (m) => (m.gender ? `<span class="gender g-${m.gender}">${GEND
 function abilityLine(m) {
   const a = abilityOf(m);
   return `<div class="mc-ability"><b>${ABILITIES[a].name}</b>${m.ability === 'H' ? T(' <span class="hidden-tag">Hidden</span>') : ''}
-    <small class="muted">${abilityDesc(a)}</small></div>`;
+    <small class="muted">${ABILITIES[a].desc}</small></div>`;
 }
 // Its nature (▲ the stat it raises, ▼ the one it lowers) and EV total, and all six stats with their IVs and EVs.
 const natureArrows = (n) => (n.up ? `<span class="nat-up">▲ ${STAT_NAMES[n.up]}</span> <span class="nat-down">▼ ${STAT_NAMES[n.down]}</span>` : '');

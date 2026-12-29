@@ -22,7 +22,7 @@ Or open `index.html` in a browser. Opened as a file, it needs an internet connec
 - Every Pokémon's real level-up moves from its latest game (Scarlet/Violet, else Sword/Shield, else Let's Go), including evolution moves
 - 475 moves that work as in the games: two-turn moves, recharging, Outrage, U-turn and Baton Pass, entry hazards, screens, Substitute, Protect, Taunt, Encore, Leech Seed, Toxic, weight and speed based power, and many more
 - 462 reusable TMs, colored by type: all 229 from Scarlet/Violet, and one for every other move except signature moves. Each Gym Leader gives one and the Poké Mart sells the rest. The Mart and your Bag, also in battle, have categories that open with a tap, and a search
-- A description for every move, with the exact numbers: what rain or Electric Terrain changes, how much a stat goes up, what a burn does. In battle, tap a move to read a short one and Details for the rest (tap the move again to use it). The full text is also in the party, when learning moves, in the Pokédex and on TMs
+- A description for every move, with the exact numbers: how much a stat goes up, how power depends on weight or Speed, what a burn does. In battle, tap a move to read a short one and Details for the rest (tap the move again to use it). The full text is also in the party, when learning moves, in the Pokédex and on TMs
 - Natures, IVs and EVs as in the real games, shown on every Pokémon's card. Defeated Pokémon give EVs, and the Poké Mart sells vitamins, EV-lowering berries, Power items, Mints and Bottle Caps to change them. Gym leaders and the League train their Pokémon too
 - XP and leveling, move learning, a move reminder and a Poké Mart
 - PC storage on the same screen as your party: tap two Pokémon to swap them, or open the details of any Pokémon you caught. Search the box, filter it by type, sort it by Pokédex number, and see who holds an item
@@ -35,7 +35,7 @@ Or open `index.html` in a browser. Opened as a file, it needs an internet connec
 - Forfeit any trainer battle from the battle menu (it counts as a loss)
 - Abilities: all 123 abilities of the Kanto Pokémon and their Mega forms, from the latest games, with hidden abilities in 1 of 50 wild Pokémon. Some abilities also work outside battle (Pickup, Static, Intimidate and more). The Ability Capsule and Ability Patch change them
 - Genders, 32 held berries, confusion, infatuation and other battle effects
-- Weather (sun, rain, sandstorm, hail, snow) and terrains (Electric, Grassy, Psychic, Misty), set by moves, abilities, Max Moves and Z-Moves
+- Weather (sun, rain, sandstorm, hail, snow) and terrains (Electric, Grassy, Psychic, Misty), set by moves, abilities, Max Moves and Z-Moves. Tap the label in the battle scene to see everything active (also Trick Room, Reflect, Spikes and more), what it does and how many turns are left
 - Black 2-style battles: animated Black/White sprites (Mega forms included), your Pokémon drawn big in the bottom-left, glass HP boxes, Gen 4-style Poké, Great, Ultra and Master Balls that roll through the air, a pixel-art stage with gentle movement for every place, gym and League room, trainer intros, send-outs and catches
 - An animation for every move, with sounds you can turn off. Max Moves and G-Max Moves have big ones of their own, and all 22 Z-Moves have a full scene, which a tap skips
 - A full scene for every Mega Evolution, Terastallization, Dynamax and Gigantamax, with a finish of its own for each form

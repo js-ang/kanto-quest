@@ -55,7 +55,7 @@ function renderBattle() {
         </div>
         <div class="terrain" id="terrain"></div>
         <div class="weather" id="weather"></div>
-        <div class="field-chip" id="field-chip"></div>
+        <button class="field-chip" id="field-chip" type="button" data-bact="effects"></button>
         <div class="infobox enemy hidden" id="info-e" data-bact="stats" data-side="e" role="button" tabindex="0"></div>
         <div class="infobox player hidden" id="info-p" data-bact="stats" data-side="p" role="button" tabindex="0"></div>
         ${opts.kind === 'trainer' ? `<div class="enemy-balls" id="balls-e">${b.sides.e.party.map(() => '<span class="pball"></span>').join('')}</div>` : ''}
@@ -569,11 +569,47 @@ function showField(weather, terrain) {
   if (!w) return;
   w.className = 'weather' + (weather ? ' w-' + weather : '');
   t.className = 'terrain' + (terrain ? ' t-' + terrain : '');
-  const parts = [];
-  if (weather) parts.push(`${WEATHER_ICON[weather]} ${WEATHER[weather].name}`);
-  if (terrain) parts.push(TERRAIN[terrain].name);
-  chip.textContent = parts.join(' · ');
-  chip.classList.toggle('on', parts.length > 0);
+  // Until the turn is over, a new weather or terrain shows all its turns, and what was there keeps the number it had.
+  const old = ui.battle.view.effects || [], now = (key) => old.find((x) => x.key === key) || { key, turns: FIELD_TURNS };
+  ui.battle.view.effects = [weather, terrain].filter(Boolean).map(now).concat(old.filter((x) => !WEATHER[x.key] && !TERRAIN[x.key]));
+  showEffects();
+}
+// Everything active in the battle: weather, terrain and the rooms (no side), then each side's effects.
+// turns: how many are left, the one about to be played included; layers: for spikes, which stay.
+const SIDE_EFFECTS = ['reflect', 'lightscreen', 'auroraveil', 'tailwind', 'safeguard', 'mist', 'spikes', 'toxicspikes', 'stealthrock'];
+function activeEffects(b) {
+  const f = b.field, out = [];
+  if (f.weather) out.push({ key: f.weather, turns: f.weatherTurns });
+  if (f.terrain) out.push({ key: f.terrain, turns: f.terrainTurns });
+  for (const key of ['trickroom', 'wonderroom', 'gravity']) if (f[key]) out.push({ key, turns: f[key] });
+  for (const side of ['p', 'e']) {
+    const c = b.sides[side].cond;
+    for (const key of SIDE_EFFECTS) {
+      if (!c[key]) continue;
+      if (key === 'spikes' || key === 'toxicspikes') out.push({ key, side, layers: c[key] });
+      else out.push(key === 'stealthrock' ? { key, side } : { key, side, turns: c[key] });
+    }
+  }
+  return out;
+}
+const effectName = (key) => (WEATHER[key] || TERRAIN[key] || MOVES[key] || { name: T('Aurora Veil') }).name;
+// The label in the scene: the first effects with their turns left. Tapping it opens the whole list.
+function showEffects() {
+  const chip = $id('field-chip'), list = ui.battle.view.effects;
+  if (!chip) return;
+  const short = (x) => `<span>${WEATHER_ICON[x.key] ? WEATHER_ICON[x.key] + ' ' : ''}${x.side === 'p' ? T('You: ') : x.side ? T('Foe: ') : ''}${effectName(x.key)}${x.turns ? ` <b>${x.turns}</b>` : ''}</span>`;
+  chip.innerHTML = list.slice(0, 2).map(short).join('') + (list.length > 2 ? `<span>+${list.length - 2}</span>` : '');
+  chip.setAttribute('aria-label', T('Active effects'));
+  chip.classList.toggle('on', list.length > 0);
+}
+function effectsModal() {
+  const { b } = ui.battle, list = activeEffects(b);
+  if (!list.length) return;
+  const left = (x) => (x.turns ? (x.turns === 1 ? T('1 turn left') : T`${x.turns} turns left`) : x.layers ? (x.layers === 1 ? T('1 layer') : T`${x.layers} layers`) : T('Stays'));
+  const row = (x) => `<div class="effect"><div class="effect-head"><b>${WEATHER_ICON[x.key] ? WEATHER_ICON[x.key] + ' ' : ''}${effectName(x.key)}</b><span>${left(x)}</span></div>
+    <p>${fieldInfo(x.key).join(T(' '))}${WEATHER[x.key] && !b.weather() ? ` <b>${T('It does nothing while a Pokémon with Cloud Nine is out.')}</b>` : ''}</p></div>`;
+  const part = (title, items) => (items.length ? `<h3>${title}</h3>${items.map(row).join('')}` : '');
+  modal({ title: T('Active effects'), dismissable: true, body: `<div class="effects">${part(T('Whole field'), list.filter((x) => !x.side))}${part(T('Your side'), list.filter((x) => x.side === 'p'))}${part(T("Foe's side"), list.filter((x) => x.side === 'e'))}</div>` });
 }
 
 // Newer-game style ability banner that slides out from the Pokémon's side.
@@ -760,6 +796,8 @@ function afterEvents() {
   const b = ui.battle.b;
   if (b.state === 'over') { finishBattle(); return; }
   for (const s of ['p', 'e']) { ui.battle.view[s].stages = { ...b.sides[s].vol.stages }; showStages(s); }
+  ui.battle.view.effects = activeEffects(b);
+  showEffects();
   if (b.state === 'offer') { offerSwitch(); return; }
   // Recharging, the second turn of a two-turn move, or a move it's locked into (Outrage, Rollout):
   // there's nothing to choose, so the turn goes ahead by itself.
@@ -925,6 +963,7 @@ document.addEventListener('click', async (e) => {
     renderControls();
     return;
   }
+  if (act === 'effects') { effectsModal(); return; }
   if (act === 'stats') { if (!btn.classList.contains('hidden')) stagesModal(btn.dataset.side); return; }
   if (act === 'stay') return doAction({ type: 'stay' });
   if (act === 'back' && ui.battle.b.state === 'offer') { offerSwitch(); return; }

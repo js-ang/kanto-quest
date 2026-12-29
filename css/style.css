@@ -621,9 +621,21 @@ canvas:is(.backdrop, .platform) { image-rendering: pixelated; }
 .terrain.t-psychic { background: radial-gradient(circle, rgba(255,140,220,.6) 0 .3cqw, transparent .5cqw) 0 0 / 6cqw 5cqw, linear-gradient(rgba(220,80,200,0), rgba(220,80,200,.38)); }
 .terrain.t-misty { background: linear-gradient(rgba(255,190,240,0), rgba(255,200,245,.5)); }
 @keyframes terrainPulse { 50% { filter: brightness(1.25); } }
-.field-chip { position: absolute; left: 50%; top: 1.2cqw; translate: -50% 0; z-index: 4; font: 700 clamp(9px, 1.6cqw, 15px) var(--display); color: #fff;
-  background: rgba(20, 24, 40, .72); border-radius: 99px; padding: .3cqw 1.4cqw; white-space: nowrap; opacity: 0; transition: opacity .4s; pointer-events: none; }
-.field-chip.on { opacity: 1; }
+.field-chip { position: absolute; left: 45.5%; top: 1.2cqw; z-index: 4; font: 700 clamp(9px, 1.6cqw, 15px) var(--display); color: #fff;
+  display: flex; gap: 0 1.2em; background: rgba(20, 24, 40, .72); border: 1px solid rgba(255, 255, 255, .45); border-radius: 1.1em; padding: .4cqw 1.4cqw; white-space: nowrap; cursor: pointer;
+  opacity: 0; visibility: hidden; transition: opacity .4s; }
+.field-chip.on { opacity: 1; visibility: visible; }
+.field-chip b { color: #ffd84a; }
+.field-chip:hover { background: rgba(40, 48, 80, .85); }
+.field-chip:focus-visible { outline: 2px solid #fff; }
+.field-chip::after { content: ''; position: absolute; inset: -10px; } /* a bigger area to tap */
+/* The list of active effects */
+.effects h3 { margin: 14px 0 4px; font-size: 14px; opacity: .75; }
+.effects h3:first-child { margin-top: 0; }
+.effect { padding: 8px 0; border-top: 1px solid rgba(128, 140, 170, .35); }
+.effect-head { display: flex; justify-content: space-between; gap: 12px; }
+.effect-head span { color: #ffd84a; font-weight: 700; white-space: nowrap; }
+.effect p { margin: 2px 0 0; font-size: 14px; }
 /* Info box chips */
 .type.tera-type { background: linear-gradient(135deg, #fff -40%, var(--c) 45%, #fff 140%); box-shadow: 0 0 0 1px #fff inset, 0 0 6px var(--c); }
 .dmax-chip { display: inline-block; font: 800 clamp(7px, 1.2cqw, 11px) var(--body); color: #fff; background: #d8204f; border-radius: 4px; padding: .1cqw .7cqw; }
@@ -960,7 +972,7 @@ h2, h3 { color: #fff; }
   .ab-banner small { font-size: 11px; }
   .ab-banner b { font-size: 15px; }
   .sound-btn { right: auto; left: 8px; top: auto; bottom: 8px; width: 34px; padding: 7px; }
-  .field-chip { left: auto; right: 8px; top: 8px; translate: none; font-size: 11px; padding: 2px 9px; }
+  .field-chip { flex-direction: column; align-items: flex-end; left: auto; right: 8px; top: 8px; font-size: 11px; line-height: 1.35; padding: 3px 9px; }
 
   .battle-bottom { flex: 0 0 clamp(270px, 42%, 400px); aspect-ratio: auto; min-height: 0; flex-direction: column; }
   .cmd-box, .move-box, .move-info, .list-box { border-radius: 6px; padding: 9px; }

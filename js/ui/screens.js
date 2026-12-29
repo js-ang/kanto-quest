@@ -395,7 +395,7 @@ function dexMega(p, stone, f) {
   return `<section class="dex-mega"><h3>${f.name}</h3>
     <div class="dex-info"><div class="dex-art"><img class="sprite big" src="${spriteUrl(f.form)}" alt="${esc(f.name)}" loading="lazy" onerror="this.classList.add('broken')" style="--size:${menuScale(f.form).toFixed(3)}"></div>
       <div><div>${typeBadges(f.types)}</div>
-        <p><b>${T`Ability: ${a.name}`}</b><br><small class="muted">${abilityDesc(MEGA_ABILITY[f.form])}</small></p>
+        <p><b>${T`Ability: ${a.name}`}</b><br><small class="muted">${a.desc}</small></p>
         <p class="mega-stone"><img src="${itemPicUrl(stone)}" alt=""><span><b>${ITEMS[stone].name}</b>${ownsItem(stone) ? T(' <span class="earned-tag">Owned</span>') : ''}<br><small class="muted">${stoneSource(stone)}</small></span></p></div></div>
     <div class="statbars">${STAT_KEYS.map((k) => row(STAT_NAMES[k], p.base[k], f.base[k], `<div class="bar"><div class="fill" style="width:${Math.min(100, f.base[k] / 2)}%"></div></div>`)).join('')}
       ${row(T('Base total'), p.bst, sum, '<span></span>')}</div></section>`;
@@ -781,7 +781,7 @@ const ACT = {
       S.bag[id]--;
       saveGame(); render();
       await alertModal(T('Ability changed!'), `<p>${T`${monName(mon)}'s ability changed from <b>${before}</b> to <b>${ABILITIES[abilityOf(mon)].name}</b>!`}</p>
-        <p class="muted">${abilityDesc(abilityOf(mon))}</p>`);
+        <p class="muted">${ABILITIES[abilityOf(mon)].desc}</p>`);
       return;
     }
     if (isTraining(it)) { await trainWith(id); return; }

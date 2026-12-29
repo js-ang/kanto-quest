@@ -1078,7 +1078,7 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
 // 14b. The numbers in the full move texts are the ones the battle uses.
 {
   const bad = run(`(() => {
-    const bad = [], full = (id) => moveDesc(id, true);
+    const bad = [], full = (id) => [moveDesc(id, true), ...(fieldInfo(MOVES[id].weather || MOVES[id].terrain || id) || [])].join(' ');
     const says = (id, text, ok) => { if (!full(id).includes(text)) bad.push(id + ' does not say "' + text + '"'); if (!ok) bad.push(id + ': "' + text + '" is not what the battle does'); };
     const near = (a, b) => Math.abs(a - b) < 0.02;
     const fresh = (me = 143, foe = 143) => { // Snorlax against Snorlax unless told otherwise
@@ -1148,7 +1148,12 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
     says('hypnosis', '1 to 3 turns', [...turns.slp].sort().join() === '1,2,3'); says('confuseray', '1 to 4 turns', [...turns.conf].sort().join() === '1,2,3,4');
     // Each weather and terrain has a text, and every Ability that sets one is known.
     for (const k of [...Object.keys(WEATHER), ...Object.keys(TERRAIN)]) if (!fieldInfo(k)) bad.push('no text for ' + k);
-    for (const [id, f] of Object.entries(ABILITY_FIELD)) { const c = fresh(); c.sides.p.vol.ability = id; c.onEntry('p'); if (c.field.weather !== (f.weather || null) || c.field.terrain !== (f.terrain || null)) bad.push('ability ' + id + ' sets something else'); }
+    for (const k of ['trickroom', 'wonderroom', 'gravity', 'reflect', 'lightscreen', 'auroraveil', 'tailwind', 'safeguard', 'mist', 'spikes', 'toxicspikes', 'stealthrock']) if (!fieldInfo(k)) bad.push('no text for ' + k);
+    const wall = (k) => (b) => { b.sides.e.cond[k] = 5; };
+    says('reflect', 'Halves the damage of physical', near(ratio('bodyslam', wall('reflect')), 0.5) && near(ratio('surf', wall('reflect')), 1) && near(ratio('bodyslam', wall('reflect'), 143, 143, true), 1.5));
+    says('lightscreen', 'Halves the damage of special', near(ratio('surf', wall('lightscreen')), 0.5) && near(ratio('bodyslam', wall('lightscreen')), 1));
+    says('tailwind', "Doubles this side's Speed", (() => { const c = fresh(), s = c.speed('p'); c.sides.p.cond.tailwind = 4; return near(c.speed('p') / s, 2); })());
+    for (const [id, f] of Object.entries({ drought: { weather: 'sun' }, electricsurge: { terrain: 'electric' } })) { const c = fresh(); c.sides.p.vol.ability = id; c.onEntry('p'); if (c.field.weather !== (f.weather || null) || c.field.terrain !== (f.terrain || null)) bad.push('ability ' + id + ' sets something else'); }
     return [...new Set(bad)];
   })()`);
   for (const p of bad) check(false, 'move text: ' + p);
@@ -1199,7 +1204,7 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
     const need = (what, s) => { if (!s || latin(s)) problems.push('not in Chinese: ' + what + ' = ' + s); };
     POKEMON.slice(1).forEach((p) => need('Pokémon ' + p.id, p.name));
     for (const m of [...Object.values(MOVES), ...powered]) { need('description of ' + m.id, moveDesc(m)); need('full description of ' + m.id, moveDesc(m, true)); }
-    for (const id of Object.keys(ABILITIES)) need('ability ' + id, abilityDesc(id));
+    for (const k of [...Object.keys(WEATHER), ...Object.keys(TERRAIN), 'trickroom', 'wonderroom', 'gravity', 'reflect', 'lightscreen', 'auroraveil', 'tailwind', 'safeguard', 'mist', 'spikes', 'toxicspikes', 'stealthrock']) need('text of ' + k, fieldInfo(k).join(''));
     for (const id of Object.keys(ITEMS)) need('text of ' + id, itemDesc(id));
     for (const [table, list] of Object.entries({ MOVES, ABILITIES, ITEMS, MEGA_FORMS, MAX_MOVES, WEATHER, TERRAIN, LOCATIONS, TRAINER_HEALS })) {
       for (const [id, x] of Object.entries(list)) for (const k of ['name', 'desc', 'start', 'end', 'tick']) if (x[k] !== undefined && typeof x[k] === 'string') need(table + '.' + id + '.' + k, x[k]);

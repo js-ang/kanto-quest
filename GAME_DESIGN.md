@@ -152,8 +152,8 @@ Contents:
   - Moves with their own rules (Knock Off, Substitute, Gyro Ball...) are handled by id in `battle-moves.js` (`STATUS_MOVES` and the `afterDamage` switch).
 - **Descriptions** (`js/data/move-desc.js`): every move has one, in our own wording, written for how the move works in this game.
   - `MOVE_DESC` holds only what is special about the move. `moveDesc(move)` adds the effects that come from its fields (chance to burn, stat changes, recoil, two turns, "Usually goes first"...), so those always match `moves.js`. Don't repeat them in `MOVE_DESC`.
-  - **Two lengths:** `moveDesc(move)` is the short text, only for the battle panel. `moveDesc(move, true)` is the full text, with every number: what a stat stage is worth, critical-hit chances, priority, what each status condition does, and everything a weather or terrain changes (`fieldInfo`). A move whose short text is vague has its own full one in `MOVE_FULL` (Chinese: `ZH_MOVE_FULL`).
-  - Drought and Electric Surge explain their sunlight and terrain the same way (`abilityDesc`, `ABILITY_FIELD`). An Ability that sets a new weather or terrain goes there too.
+  - **Two lengths:** `moveDesc(move)` is the short text, only for the battle panel. `moveDesc(move, true)` is the full text, with every number: what a stat stage is worth, critical-hit chances, priority and what each status condition does (`conditionInfo`). A move whose short text is vague has its own full one in `MOVE_FULL` (Chinese: `ZH_MOVE_FULL`).
+  - **Effects that stay in play** (weather, terrain, Trick Room, Reflect, Spikes...) are only named and summed up in the texts of moves, Max Moves, Z-Moves and Abilities. Their details are in the battle's list of active effects (`fieldInfo`, §17). A new one needs its text in `fieldInfo` and a place in `activeEffects`.
   - `moveDesc` also describes Max Moves, Max Guard, Z-Moves and the Z-Power effects of status moves.
   - A move whose rule or number changes in the engine (a power limit, a number of turns) needs its short and full text checked in both languages (Chinese: `ZH_MOVE_DESC` and `ZH_MOVE_FULL` in `js/i18n/zh-moves.js`), and so does `fieldInfo` or `conditionInfo` when a weather, terrain or status condition changes.
   - Shown in: the battle move panel (short, with a Details button that opens the full text), and in full in the Party tab, the learning windows, the Pokédex, and on TMs in the Bag and the Mart (`itemDesc`).
@@ -1136,7 +1136,8 @@ Players can sign up with an email and a password to continue on other devices. I
   - Moves the Pokémon can't use are greyed out; disabled moves show ✕.
   - Struggle appears when no move can be used.
   - Gimmick buttons appear when a gimmick can be used.
-  - **Two taps:** the first tap (or click) picks a move and shows its type, PP, power and short description in the panel, with a Details button (`movemore`) when the full text says more. A second tap on the same move uses it. It's the same on computers and phones (`ui.battle.moveSel`, `showMove`).
+  - **Two taps:** the first tap (or click) picks a move and shows its type, PP, power and short description in the panel, with a Details button (`movemore`) when the full text says more.
+  - **Active effects:** a label at the top of the scene (`#field-chip`, `showEffects`) shows the first two active effects with the turns left, the one about to be played included, and how many more there are. Tapping it opens the whole list (`effectsModal`): what each one does and its turns or layers left, for the whole field, your side and the foe's side. It covers weather, terrain, Trick Room, Wonder Room, Gravity, Reflect, Light Screen, Aurora Veil, Tailwind, Safeguard, Mist, Spikes, Toxic Spikes and Stealth Rock. A second tap on the same move uses it. It's the same on computers and phones (`ui.battle.moveSel`, `showMove`).
   - A move that can't be used can still be picked to read it, but the second tap does nothing.
   - Turning a gimmick on keeps the picked move, and the panel shows its Z-Move or Max Move.
 - **Party menu:** all six Pokémon are in view without scrolling, on every screen: 3 rows of 2, from left to right (`.list-box.party`).
@@ -1246,7 +1247,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/data/pokemon.js` | `POKEMON_RAW` → `POKEMON` (base stats, BST, evolutions, preEvo, legendary, rare, catch rate, EVs it gives), `STAT_KEYS`, `STAT_NAMES`, `NATURES`, `WEIGHTS` (kg, for weight moves), `rarityOf`, `spriteUrl`, `CALM_SPRITES`, `drawnSize`, `menuScale`, `battleScale` |
 | `js/data/sprite-sizes.js` | `SPRITE_SIZES`: official heights and measured sprite sizes. Made by `node tools/sprite-sizes.js` |
 | `js/data/moves.js` | `MOVES` (475 moves, every field documented in its header) |
-| `js/data/move-desc.js` | `MOVE_DESC` (the English description of each move), `MOVE_FULL` (the full text of the vague ones), `moveDesc` (the text shown to the player, short or full), `fieldInfo`, `conditionInfo`, `abilityDesc`, `itemDesc` |
+| `js/data/move-desc.js` | `MOVE_DESC` (the English description of each move), `MOVE_FULL` (the full text of the vague ones), `moveDesc` (the text shown to the player, short or full), `conditionInfo`, `fieldInfo` (what each active effect does), `itemDesc` |
 | `js/data/learnsets.js` | `LEARNSETS`, `learnsetOf`, `evolutionMoves`, `evoMoveLevel`, `TM_LIST`, `TM_COMPAT`, `tmNumbersOf`, `tmId`, `TM_MOVE`, `canLearnTm` |
 | `js/data/gimmicks.js` | `MEGA_FORMS`, `STARTER_STONES`, the Z-Move tables (`Z_MOVE_NAMES`, `Z_CRYSTAL_OF_TYPE`, `Z_EXCLUSIVE`, `zPower`, `Z_STATUS_EFFECTS`), `MAX_MOVES`, `maxPower`, `DYNAMAX_TURNS`, `GMAX_FORMS`, `gmaxOf`, `WEATHER`, `TERRAIN`, `FIELD_TURNS`, `GIMMICK_KEY`, `teraTypeOf` |
 | `js/data/abilities.js` | `ABILITIES`, `SPECIES_ABILITIES`, `MEGA_ABILITY`, `BREAKABLE`, `UNTRACEABLE`, `HIDDEN_ABILITY_PCT`, `abilityOf`, `rollAbilitySlot`, `rollGender`, `BOSS_ABILITY`, `abilitySlotFor` |
