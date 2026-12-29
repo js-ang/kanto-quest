@@ -2,6 +2,8 @@
 // MOVE_DESC holds what is special about a move. moveDesc() adds the effects that every move of that kind shares
 // (chance to burn, stat changes, recoil, two turns...) from the move's own numbers in moves.js, so they always match.
 // Don't repeat those effects in MOVE_DESC. The Chinese text is in js/i18n/zh-moves.js.
+// moveDesc(move, true) is the full text, with every number. MOVE_FULL holds the full text of the moves whose short one
+// leaves something out. The battle panel shows the short text and a Details button; all other places show the full one.
 const MOVE_DESC = {
   // Normal
   acupressure: 'Sharply raises one of the user\'s stats at random.',
@@ -60,7 +62,7 @@ const MOVE_DESC = {
   megapunch: 'A punch packed with muscle power.',
   metronome: 'Waggles a finger to use almost any move at random.',
   mimic: 'Copies the target\'s last move and keeps it until the battle ends or the user switches out.',
-  minimize: 'Squeezes itself small. Stomp, Body Slam and some other moves then hurt it twice as much.',
+  minimize: 'Squeezes itself small, but Stomp and similar moves then hurt more.',
   painsplit: 'Adds up the HP of the user and the target and shares it equally.',
   payday: 'Throws coins at the target. You pick up extra money after the battle.',
   perishsong: 'Every Pokémon that hears it faints in 3 turns, unless it switches out.',
@@ -84,7 +86,7 @@ const MOVE_DESC = {
   scratch: 'Scratches the target with hard, sharp claws.',
   screech: 'Lets out an ear-splitting screech.',
   selfdestruct: 'The user blows itself up and faints.',
-  shellsmash: 'Breaks its own shell to move freely.',
+  shellsmash: 'Breaks its shell.',
   sing: 'Sings a soothing lullaby.',
   slackoff: 'Takes it easy for a while.',
   slam: 'Slams the target with a tail or vines.',
@@ -183,7 +185,7 @@ const MOVE_DESC = {
   grassknot: 'Trips the target with grass. The heavier the target, the stronger, up to 120 power.',
   grasspledge: 'Attacks with a column of grass.',
   grassyglide: 'Glides over the ground to attack. Goes first on Grassy Terrain.',
-  grassyterrain: 'Covers the field in grass for 5 turns. On the ground, Pokémon heal a little each turn and Grass moves get stronger.',
+  grassyterrain: 'Covers the field in grass for 5 turns. Pokémon heal a little each turn and Grass moves get stronger.',
   ingrain: 'Puts down roots that restore 1/16 of max HP each turn. The user can\'t switch out.',
   leafblade: 'Slashes with a sharp leaf like a sword.',
   leafstorm: 'Whips up a storm of sharp leaves.',
@@ -245,7 +247,7 @@ const MOVE_DESC = {
   icywind: 'Attacks with a gust of cold air.',
   mist: 'Protects the user\'s team from having its stats lowered for 5 turns.',
   powdersnow: 'Blows a gust of fine snow.',
-  sheercold: 'A blast of absolute-zero cold. Ice types are immune. Users of other types miss more often.',
+  sheercold: 'A blast of absolute-zero cold. Ice types are immune.',
   snowscape: 'Makes it snow for 5 turns, which raises the Defense of Ice types.',
   tripleaxel: 'Kicks up to 3 times: 20, then 40, then 60 power. It stops at the first miss.',
   // Fighting
@@ -365,7 +367,7 @@ const MOVE_DESC = {
   psychic: 'Hits with a strong wave of psychic power.',
   psychicfangs: 'Bites with psychic power. Also breaks Reflect and Light Screen.',
   psychicnoise: 'Attacks with unpleasant sound waves. The target can\'t heal for 2 turns.',
-  psychicterrain: 'Covers the field in psychic power for 5 turns. Protects Pokémon on the ground from moves that strike early, and makes Psychic moves stronger.',
+  psychicterrain: 'Covers the field in psychic power for 5 turns. Blocks moves that strike early and boosts Psychic moves.',
   psychocut: 'Slashes with blades of psychic power.',
   psyshock: 'Strikes with psychic waves. Uses the target\'s Defense instead of its Sp. Def.',
   psystrike: 'Hits with a strange psychic wave. Uses the target\'s Defense instead of its Sp. Def.',
@@ -412,11 +414,11 @@ const MOVE_DESC = {
   smackdown: 'Knocks the target to the ground, so Ground moves can hit it even if it flies or floats.',
   stealthrock: 'Floats sharp stones that hurt foes switching in. Weakness to Rock means more damage.',
   stoneedge: 'Stabs the target with sharp stones.',
-  wideguard: 'Protects the user\'s team from wide attacks like Surf and Earthquake this turn. More likely to fail when used in a row.',
+  wideguard: 'Protects the user\'s team from wide attacks like Surf this turn. More likely to fail when used in a row.',
   // Ghost
   astonish: 'Startles the target with a sudden shout.',
   confuseray: 'Shines a strange light at the target.',
-  curse: 'A Ghost type gives up half its max HP, and the target loses 1/4 of its HP each turn. Other types get slower but gain Attack and Defense.',
+  curse: 'A Ghost type pays half its HP for a curse. Others trade Speed for Attack and Defense.',
   destinybond: 'If the user is knocked out before its next move, the attacker faints too.',
   hex: 'Power doubles if the target has a status condition.',
   lick: 'Licks the target with a long tongue.',
@@ -490,7 +492,7 @@ const MOVE_DESC = {
   drainingkiss: 'Steals the target\'s energy with a kiss.',
   fairywind: 'Stirs up a fairy wind.',
   mistyexplosion: 'A huge explosion. The user faints. 1.5 times as strong when the user is on Misty Terrain.',
-  mistyterrain: 'Covers the field in mist for 5 turns. On the ground, Pokémon can\'t get status conditions and take half damage from Dragon moves.',
+  mistyterrain: 'Covers the field in mist for 5 turns. Blocks status conditions and halves the damage of Dragon moves.',
   moonblast: 'Borrows the power of the moon to attack.',
   moonlight: 'Restores half of the user\'s HP: more in harsh sunlight, less in other weather.',
   playrough: 'Plays rough with the target.',
@@ -499,23 +501,104 @@ const MOVE_DESC = {
 };
 for (const [id, text] of Object.entries(MOVE_DESC)) MOVES[id].desc = text;
 
+// The full text of the moves whose short one is vague. The numbers are the ones in js/engine; engine-test.js compares many
+// of them. Weather and terrain moves only need their first sentence: FIELD_INFO adds what the weather or terrain does.
+const HITS_LAYERS = ' Flying types and Pokémon with Levitate aren\'t hit';
+const LOW_HP = 'The less HP the user has left, the stronger it is: 20 power above 2/3 of its HP, 40 above 1/3, 80 above 1/5, 100 above 1/10, 150 above 1/24 and 200 below that.';
+const HEAVY = 'The heavier the user is next to the target, the stronger: 40 power, 60 at 2 times the weight, 80 at 3 times, 100 at 4 times and 120 at 5 times.';
+const WEIGHT = 'The heavier the target, the stronger: 20 power, 40 from 10 kg, 60 from 25 kg, 80 from 50 kg, 100 from 100 kg and 120 from 200 kg.';
+const SUN_HEAL = 'Restores half of the user\'s max HP. In harsh sunlight it restores 2/3, and in rain, sandstorm, hail or snow only 1/4.';
+const IN_A_ROW = 'Used in a row, its chance to work drops to 1/3, then 1/9, and so on.';
+const MOVE_FULL = {
+  acupressure: 'Raises one of the user\'s stats at random by 2 stages: ×2, or ×1.67 for Accuracy. If it\'s Evasion, moves hit the user ×0.6 as often.',
+  batonpass: 'The user switches out. The Pokémon that comes in takes over its stat changes, its substitute, and effects such as Focus Energy, Leech Seed, Aqua Ring and confusion.',
+  bellydrum: 'The user gives up half its max HP to raise its Attack as high as it goes (+6 stages: ×4). Fails if it has half its HP or less.',
+  echoedvoice: 'Attacks with an echoing voice. Gets stronger every turn in a row it\'s used: 40 power, then 80, 120, 160 and 200.',
+  endure: 'Survives any hit this turn with at least 1 HP. ' + IN_A_ROW,
+  flail: 'Thrashes about. ' + LOW_HP,
+  focusenergy: 'Takes a deep breath. The user\'s chance to land a critical hit goes from 4% to 50%, or to 100% for moves that land them more often. A critical hit does 50% more damage.',
+  minimize: 'Squeezes itself small. Stomp, Body Slam, Dragon Rush, Heat Crash and Heavy Slam then never miss it and do double damage.',
+  payday: 'Throws coins at the target. After the battle you pick up 5 times the user\'s level in money for each use.',
+  protect: 'Blocks almost every move aimed at the user this turn. ' + IN_A_ROW,
+  rage: 'After this, the user\'s Attack rises by 1 stage (×1.5) each time it\'s hit, as long as it keeps raging.',
+  safeguard: 'Protects the user\'s team from status conditions and confusion caused by the foe for 5 turns.',
+  spitup: 'Releases the power saved with Stockpile: 100 power after one use, 200 after two and 300 after three. This also ends the Defense and Sp. Def that Stockpile gave.',
+  stockpile: 'Saves up power and raises the user\'s Defense and Sp. Def by 1 stage (×1.5). Works up to 3 times.',
+  substitute: 'Gives up 1/4 of its max HP to make a copy with that much HP, which takes hits for the user. The copy also blocks status moves, but sound moves go past it.',
+  swallow: 'Heals the user with the power saved by Stockpile: 1/4, 1/2 or all of its HP after one, two or three uses. This also ends the Defense and Sp. Def that Stockpile gave.',
+  transform: 'Turns into a copy of the target, with the same types, stats, stat changes, Ability and moves. Each move has 5 PP, and the user keeps its own HP.',
+  weatherball: 'Normal type with 50 power. In weather it has 100 power and changes type: Fire in harsh sunlight, Water in rain, Rock in a sandstorm, Ice in hail or snow.',
+  heatcrash: 'Slams a burning body down. ' + HEAVY,
+  sunnyday: 'Makes the sun harsh for 5 turns.',
+  raindance: 'Makes it rain for 5 turns.',
+  grassknot: 'Trips the target with grass. ' + WEIGHT,
+  grassyglide: 'Glides over the ground to attack. Goes first (priority +1) if there is Grassy Terrain and the user is on the ground.',
+  grassyterrain: 'Covers the field in grass for 5 turns.',
+  solarbeam: 'Gathers light, then fires a beam. No charging in harsh sunlight, but only 60 power in rain, sandstorm, hail or snow.',
+  solarblade: 'Gathers light into a blade. No charging in harsh sunlight, but only 62 power in rain, sandstorm, hail or snow.',
+  synthesis: SUN_HEAL,
+  electricterrain: 'Electrifies the ground for 5 turns.',
+  electroball: 'Hurls an electric orb. The faster the user is next to the target, the stronger: 40 power if it\'s slower, 60 if it\'s at least as fast, 80 at 2 times the Speed, 120 at 3 times and 150 at 4 times.',
+  sheercold: 'A blast of absolute-zero cold. Ice types are immune.',
+  snowscape: 'Makes it snow for 5 turns.',
+  detect: 'Blocks almost every move aimed at the user this turn. ' + IN_A_ROW,
+  lowkick: 'Sweeps the target\'s legs. ' + WEIGHT,
+  quickguard: 'Protects the user\'s team this turn from moves that strike early (priority above 0). ' + IN_A_ROW,
+  reversal: 'Fights back with all it has. ' + LOW_HP,
+  toxicspikes: 'Lays poison spikes that poison foes switching in, or badly poison them with 2 layers.' + HITS_LAYERS + ', and a Poison type on the ground removes the spikes.',
+  spikes: 'Lays spikes that hurt foes switching in. Up to 3 layers: 1/8, 1/6 or 1/4 of max HP.' + HITS_LAYERS + '.',
+  gravity: 'Strong gravity for 5 turns. Accuracy is ×1.67. Ground moves hit Flying types and Pokémon with Levitate, and nobody can use Fly, High Jump Kick, Magnet Rise or Splash.',
+  lightscreen: 'A wall of light halves damage from special moves to the user\'s team for 5 turns. Critical hits go through it, and Brick Break, Psychic Fangs and Raging Bull break it.',
+  psychicterrain: 'Covers the field in psychic power for 5 turns.',
+  reflect: 'A strange wall halves damage from physical moves to the user\'s team for 5 turns. Critical hits go through it, and Brick Break, Psychic Fangs and Raging Bull break it.',
+  trickroom: 'For 5 turns, slower Pokémon move first. Moves with a higher priority, like Quick Attack, still go before others. Using it again ends it.',
+  furycutter: 'Slashes with claws or scythes. Power doubles each time it hits in a row: 40, then 80, then 160.',
+  meteorbeam: 'Gathers space power, which raises Sp. Atk on the first turn (+1 stage: ×1.5), then fires.',
+  rollout: 'Rolls into the target for up to 5 turns, until it misses. Power doubles with every hit: 30, 60, 120, 240 and 480. All of it is doubled again after Defense Curl.',
+  sandstorm: 'Starts a sandstorm for 5 turns.',
+  stealthrock: 'Floats sharp stones that hurt foes switching in: 1/8 of max HP, 1/4 or 1/2 for those weak to Rock, 1/16 or 1/32 for those that resist it.',
+  wideguard: 'Protects the user\'s team from wide attacks like Surf and Earthquake this turn. ' + IN_A_ROW,
+  curse: 'A Ghost type gives up half its max HP, and the target loses 1/4 of its max HP each turn. Other types lose 1 stage of Speed (×0.67) but gain 1 stage of Attack and Defense (×1.5).',
+  fling: 'Throws the user\'s held item and uses it up. The power depends on the item: 10 for Berries, 30 for most others, 80 for Mega Stones. The target gets the effect of a thrown Berry.',
+  gyroball: 'Spins its body into the target. The power is 25 times the target\'s Speed divided by the user\'s Speed, plus 1, up to 150.',
+  hardpress: 'Crushes the target. The power is 100 if the target has full HP and falls with its HP: 50 at half of it.',
+  heavyslam: 'Slams its heavy body down. ' + HEAVY,
+  mistyterrain: 'Covers the field in mist for 5 turns.',
+  moonlight: SUN_HEAL,
+};
+for (const [id, text] of Object.entries(MOVE_FULL)) MOVES[id].full = text;
+
 // The text of MOVE_DESC already says when these strike.
 const PRIO_IN_DESC = new Set(['extremespeed', 'suckerpunch', 'upperhand', 'vitalthrow', 'fakeout']);
 const joinNames = (names) => (names.length < 2 ? names.join('') : names.slice(0, -1).join(T(', ')) + T(' and ') + names[names.length - 1]);
 
+// Puts a note before a sentence's full stop: 'Raises Attack.' → 'Raises Attack (+1 stage: ×1.5).'
+const withNote = (text, note) => text.slice(0, -1) + note + text.slice(-1);
+// What a stat change of n stages is worth. base: 2 for the main stats, 3 for accuracy and evasion.
+const stageMul = (n, base = 2) => `×${+(n >= 0 ? (base + n) / base : base / (base - n)).toFixed(2)}`;
+function stageNote(n, keys) {
+  const worth = [], main = keys.some((k) => k !== 'acc' && k !== 'eva');
+  if (main) worth.push(stageMul(n));
+  if (keys.includes('acc')) worth.push(main ? T`Accuracy ${stageMul(n, 3)}` : stageMul(n, 3));
+  if (keys.includes('eva')) worth.push(T`moves hit it ${stageMul(-n, 3)} as often`);
+  const by = (n > 0 ? '+' : '−') + Math.abs(n), list = worth.join(T(', '));
+  return Math.abs(n) === 1 ? T` (${by} stage: ${list})` : T` (${by} stages: ${list})`;
+}
+
 // Sentences for stat changes. Stats that change by the same amount share one.
-function statSentences(ch, who, chance = 100) {
+function statSentences(ch, who, chance = 100, full = false) {
   const byAmount = {};
-  for (const [k, n] of Object.entries(ch)) (byAmount[n] = byAmount[n] || []).push(STAT_NAMES[k]);
-  return Object.entries(byAmount).sort((a, b) => b[0] - a[0]).map(([n, keys]) => {
-    const s = joinNames(keys), self = who === 'self';
+  for (const [k, n] of Object.entries(ch)) (byAmount[n] = byAmount[n] || []).push(k);
+  const sentence = (n, keys) => {
+    const s = joinNames(keys.map((k) => STAT_NAMES[k])), self = who === 'self';
     if (chance < 100) return self ? T`${chance}% chance to raise the user's ${s}.` : T`${chance}% chance to lower the target's ${s}.`;
     if (n >= 3) return T`Drastically raises the user's ${s}.`;
     if (n > 1) return self ? T`Sharply raises the user's ${s}.` : T`Sharply raises the target's ${s}.`;
     if (n > 0) return self ? T`Raises the user's ${s}.` : T`Raises the target's ${s}.`;
     if (n < -1) return self ? T`Harshly lowers the user's ${s}.` : T`Harshly lowers the target's ${s}.`;
     return self ? T`Lowers the user's ${s}.` : T`Lowers the target's ${s}.`;
-  });
+  };
+  return Object.entries(byAmount).sort((a, b) => b[0] - a[0]).map(([n, keys]) => (full ? withNote(sentence(+n, keys), stageNote(+n, keys)) : sentence(+n, keys)));
 }
 function statusSentence(s, chance) {
   if (chance >= 100) {
@@ -525,72 +608,123 @@ function statusSentence(s, chance) {
   return { brn: T`${chance}% chance to burn the target.`, par: T`${chance}% chance to paralyze the target.`, frz: T`${chance}% chance to freeze the target.`,
     psn: T`${chance}% chance to poison the target.`, tox: T`${chance}% chance to badly poison the target.` }[s];
 }
+// Moves whose own text (not their fields) names these conditions.
+const CONDITIONS_IN_DESC = { triattack: ['brn', 'par', 'frz'], burningjealousy: ['brn'], toxicspikes: ['psn', 'tox'], yawn: ['slp'], alluringvoice: ['conf'] };
+// What each condition does, for the full text.
+function conditionInfo(c) {
+  return { brn: T('A burn takes 1/16 of max HP each turn and halves the damage of physical moves.'),
+    par: T('Paralysis halves Speed, and each turn there is a 25% chance to be unable to move.'),
+    slp: T('Sleep lasts 1 to 3 turns.'),
+    frz: T("A frozen Pokémon can't move. It has a 20% chance to thaw each turn, and Fire moves thaw it too."),
+    psn: T('Poison takes 1/8 of max HP each turn.'),
+    tox: T('Bad poison takes 1/16 of max HP on the first turn, 2/16 on the second, and so on.'),
+    conf: T('Confusion lasts 1 to 4 turns, with a 33% chance each turn to hurt itself instead of moving.'),
+    flinch: T("A Pokémon that flinches can't move this turn. It only works if it hasn't moved yet."),
+    love: T('A Pokémon in love is unable to move half of the time.') }[c];
+}
+function conditionSentences(m) {
+  const list = [...(CONDITIONS_IN_DESC[m.id] || []), ...(m.status ? [m.status.s] : []), ...(m.confuse || m.lock === 'rampage' ? ['conf'] : []), ...(m.flinch ? ['flinch'] : [])];
+  return list.map(conditionInfo);
+}
+// What a weather or terrain does while it lasts, for the full text (the rules are in js/engine).
+function fieldInfo(key) {
+  const ball = (type) => T`Weather Ball becomes a ${typeName(type)} move with 100 power.`;
+  const dim = T('Solar Beam and Solar Blade have half power, and Synthesis and Moonlight restore only 1/4 of max HP.');
+  const air = T("Pokémon in the air, like Flying types and those with Levitate, aren't affected.");
+  return {
+    sun: [T('Fire moves do 50% more damage and Water moves 50% less.'), T('Solar Beam and Solar Blade strike at once, and Synthesis and Moonlight restore 2/3 of max HP.'),
+      T("Thunder and Hurricane are only 50% accurate, and Pokémon can't be frozen."), ball('Fire')],
+    rain: [T('Water moves do 50% more damage and Fire moves 50% less.'), T('Thunder and Hurricane never miss.'), dim, ball('Water')],
+    sand: [T('Each turn, all Pokémon except Rock, Ground and Steel types lose 1/16 of their max HP.'), T('Rock types have 50% more Sp. Def.'), dim, ball('Rock')],
+    hail: [T('Each turn, all Pokémon except Ice types lose 1/16 of their max HP.'), T('Blizzard never misses.'), dim, ball('Ice')],
+    snow: [T('Ice types have 50% more Defense.'), T('Blizzard never misses.'), dim, ball('Ice')],
+    electric: [T("Pokémon on the ground do 30% more damage with Electric moves and can't fall asleep."), air],
+    grassy: [T('Pokémon on the ground do 30% more damage with Grass moves and recover 1/16 of their max HP each turn.'),
+      T('Earthquake and Bulldoze do half damage to them, and their Grassy Glide goes first.'), air],
+    psychic: [T("Pokémon on the ground do 30% more damage with Psychic moves and can't be hit by moves that strike early (priority above 0), like Quick Attack."),
+      T('Their Expanding Force is 1.5 times as strong.'), air],
+    misty: [T("Pokémon on the ground can't get status conditions or become confused, and take half damage from Dragon moves."),
+      T('Their Misty Explosion is 1.5 times as strong.'), air],
+  }[key];
+}
 // The effects that come from a move's fields in moves.js.
-function effectSentences(m) {
+function effectSentences(m, full = false) {
   const out = [], hurts = m.cat !== 'X';
   if (m.target === 'ally') return out; // these always fail in single battles
-  if (m.prio && !PRIO_IN_DESC.has(m.id) && (hurts || m.prio < 0 || m.stat)) out.push(m.prio > 0 ? T('Usually goes first.') : T('Usually goes last.'));
+  const add = (text, note) => out.push(full ? withNote(text, note) : text);
+  const prio = (m.prio > 0 ? '+' : '−') + Math.abs(m.prio);
+  if (m.prio && !PRIO_IN_DESC.has(m.id) && (hurts || m.prio < 0 || m.stat)) add(m.prio > 0 ? T('Usually goes first.') : T('Usually goes last.'), T` (priority ${prio}, most moves have 0)`);
+  if (full && PRIO_IN_DESC.has(m.id)) out.push(T`Its priority is ${prio} (most moves have 0).`);
   if (m.charge) out.push(INVULN_MOVES[m.id] ? T('Strikes on the second turn. Until then, most moves miss the user.') : T('Strikes on the second turn.'));
   if (m.lock === 'rampage') out.push(T('Attacks for 2 to 3 turns, then the user becomes confused.'));
   if (m.hits === 2 && m.id !== 'bonemerang') out.push(T('Hits twice.'));
-  if (m.hits === 5) out.push(T('Hits 2 to 5 times in a row.'));
+  if (m.hits === 5) add(T('Hits 2 to 5 times in a row.'), T(' (35% each for 2 and 3 hits, 15% each for 4 and 5)'));
   if (hurts && !m.acc && !m.typeless) out.push(T('Never misses.'));
-  if (m.crit) out.push(m.crit >= 3 ? T('Always lands a critical hit.') : T('Critical hits are more likely.'));
+  if (m.crit) add(m.crit >= 3 ? T('Always lands a critical hit.') : T('Critical hits are more likely.'), m.crit >= 3 ? T(' (50% more damage)') : T(' (12.5% instead of 4%, for 50% more damage)'));
   if (m.fixed === 'level') out.push(T("The damage equals the user's level."));
   if (m.ohko) out.push(T('Knocks out the target in one hit. Fails if the target has a higher level.'));
+  if (m.ohko && full) out.push(m.ohko === 'Ice' ? T('It hits 30% of the time for Ice-type users and 20% for others, plus 1% for each level the user is above the target.')
+    : T('It hits 30% of the time, plus 1% for each level the user is above the target.'));
   if (m.bind) out.push(T("The target can't escape and loses 1/8 of its max HP each turn, for 4 to 5 turns."));
   if (m.status) out.push(statusSentence(m.status.s, m.status.chance));
   if (m.confuse) out.push(m.confuse >= 100 ? T('Confuses the target.') : T`${m.confuse}% chance to confuse the target.`);
   if (m.flinch) out.push(m.flinch >= 100 ? T('Makes the target flinch.') : T`${m.flinch}% chance to make the target flinch.`);
-  if (m.stat) out.push(...statSentences(m.stat.ch, m.stat.who, m.stat.chance));
+  if (m.stat) out.push(...statSentences(m.stat.ch, m.stat.who, m.stat.chance, full));
   if (m.drain) out.push(m.drain > 0.5 ? T('The user recovers 3/4 of the damage it deals.') : T('The user recovers half of the damage it deals.'));
   if (m.heal) out.push(m.heal < 0.5 ? T("Restores 1/4 of the user's max HP.") : T("Restores half of the user's max HP."));
   if (m.recoil) out.push(m.recoil > 0.3 ? T('The user takes 1/3 of the damage it deals.') : T('The user takes 1/4 of the damage it deals.'));
   if (m.crash) out.push(T('If it misses, the user loses half of its max HP.'));
   if (m.recharge) out.push(T('The user must rest on the next turn.'));
   if (m.pivot === true && hurts) out.push(T('The user then switches out.'));
+  if (full) out.push(...conditionSentences(m), ...(m.cat === 'X' && (m.weather || m.terrain) ? fieldInfo(m.weather || m.terrain) : []));
   return out;
 }
 // Effects of Max Moves and of the Pokémon-exclusive Z-Moves.
-function powerSentences(fx) {
-  return [...(fx.self || fx.stat ? statSentences(fx.self || fx.stat, 'self') : []), ...(fx.foe ? statSentences(fx.foe, 'foe') : []),
-    ...(fx.weather ? [T`Weather for ${FIELD_TURNS} turns: ${WEATHER[fx.weather].name}.`] : []), ...(fx.terrain ? [T`Terrain for ${FIELD_TURNS} turns: ${TERRAIN[fx.terrain].name}.`] : [])];
+function powerSentences(fx, full = false) {
+  return [...(fx.self || fx.stat ? statSentences(fx.self || fx.stat, 'self', 100, full) : []), ...(fx.foe ? statSentences(fx.foe, 'foe', 100, full) : []),
+    ...(fx.weather ? [T`Weather for ${FIELD_TURNS} turns: ${WEATHER[fx.weather].name}.`] : []), ...(fx.terrain ? [T`Terrain for ${FIELD_TURNS} turns: ${TERRAIN[fx.terrain].name}.`] : []),
+    ...(full && (fx.weather || fx.terrain) ? fieldInfo(fx.weather || fx.terrain) : [])];
 }
 // What Z-Power adds to a status move.
-function zPowerSentence(fx) {
+function zPowerSentence(fx, full = false) {
   if (!fx) return [];
-  if (fx.stat) return [T`Z-Power: ${statSentences(fx.stat, 'self').join(T(' '))}`];
-  if (fx.reset) return [T("Z-Power: resets the user's lowered stats.")];
+  if (fx.stat) return [T`Z-Power: ${statSentences(fx.stat, 'self', 100, full).join(T(' '))}`];
+  if (fx.reset) return [T('Z-Power: resets lowered stats.')];
   if (fx.heal) return [T("Z-Power: restores all of the user's HP.")];
-  if (fx.curse) return [T("Z-Power: raises the user's Attack, or restores all HP of a Ghost type.")];
-  if (fx.crit2) return [T('Z-Power: makes critical hits more likely.')];
+  if (fx.curse) return [T('Z-Power: raises Attack, or fully heals a Ghost type.')];
+  if (fx.crit2) return [full ? withNote(T('Z-Power: makes critical hits more likely.'), T(' (50% instead of 4%)')) : T('Z-Power: makes critical hits more likely.')];
   if (fx.healNext) return [T('Z-Power: fully heals the next Pokémon in.')];
   return [];
 }
 // Effects of G-Max Moves (GMAX_FORMS).
-function gmaxSentences(fx) {
-  const out = [];
+function gmaxSentences(fx, full = false) {
+  const out = [], add = (text, note) => out.push(full ? withNote(text, note) : text);
   if (fx.lash) out.push(T`For four turns, a foe that isn't ${typeName(fx.lash)} type loses 1/6 of its max HP each turn.`);
   if (fx.status) out.push(fx.status.length > 1 ? T('Poisons or paralyzes the foe, or puts it to sleep.') : T('Paralyzes the foe.'));
   if (fx.confuse) out.push(T('Confuses the foe.'));
-  if (fx.coins) out.push(T('Scatters coins you pick up after the battle, more each time it is used.'));
-  if (fx.crit) out.push(T('Raises the critical-hit ratio.'));
+  if (fx.coins) add(T('Scatters coins you pick up after the battle, more each time it is used.'), T(" (100 times the user's level, then 200 times, and so on)"));
+  if (fx.crit) add(T('Raises the critical-hit ratio.'), T(' (from 4% to 12.5%, then 50%, then 100%)'));
   if (fx.trap) out.push(T("The foe can't switch out or run."));
   if (fx.veil) out.push(T('For five turns, your side takes half damage from physical and special moves.'));
   if (fx.attract) out.push(T('A foe of the opposite gender falls in love.'));
   if (fx.berry) out.push(T('Has a 50% chance to bring back a Berry the user has eaten.'));
+  if (full) out.push(...[...(fx.status || []), ...(fx.confuse ? ['conf'] : []), ...(fx.attract ? ['love'] : [])].map(conditionInfo));
   return out;
 }
-// The full description of a move (or its id), as shown to the player. Also takes the Max Moves and Z-Moves
-// that the engine makes from a move.
-function moveDesc(move) {
+// The description of a move (or its id), as shown to the player: short, or full with every number. Also takes the
+// Max Moves and Z-Moves that the engine makes from a move.
+function moveDesc(move, full = false) {
   const m = typeof move === 'string' ? MOVES[move] : move;
   const join = (list) => list.join(T(' '));
-  if (m.special === 'maxguard') return T('Blocks all moves aimed at the user this turn. More likely to fail when used in a row.');
-  if (m.max) return join([T('Never misses.'), ...powerSentences(m.maxFx || {}), ...gmaxSentences(m.maxFx || {})]);
-  if (m.z && m.zfx) return join([T('A Z-Move that only this Pokémon can use.'), ...powerSentences(m.zfx)]);
+  if (m.special === 'maxguard') return full ? T('Blocks all moves aimed at the user this turn. Used in a row, its chance to work drops to 1/3, then 1/9, and so on.') : T('Blocks all moves aimed at the user this turn. More likely to fail when used in a row.');
+  if (m.max) return join([T('Never misses.'), ...powerSentences(m.maxFx || {}, full), ...gmaxSentences(m.maxFx || {}, full)]);
+  if (m.z && m.zfx) return join([T('A Z-Move that only this Pokémon can use.'), ...powerSentences(m.zfx, full)]);
   if (m.z && !m.desc) return T('A Z-Move that strikes with full force. Never misses.');
-  return join([m.z ? MOVES[m.from].desc : m.desc, ...effectSentences(m), ...(m.z ? zPowerSentence(m.zStatus) : [])]);
+  const own = m.z ? MOVES[m.from] : m;
+  return join([(full && own.full) || own.desc, ...effectSentences(m, full), ...(m.z ? zPowerSentence(m.zStatus, full) : [])]);
 }
+// An Ability's text. One that sets a weather or terrain also says how long it lasts and what it does.
+const ABILITY_FIELD = { drought: { weather: 'sun' }, electricsurge: { terrain: 'electric' } };
+const abilityDesc = (id) => [ABILITIES[id].desc, ...powerSentences(ABILITY_FIELD[id] || {}, true)].join(T(' '));
 // An item's text; a TM's also says what its move does.
-const itemDesc = (id) => (ITEMS[id].kind === 'tm' ? ITEMS[id].desc + T(' ') + moveDesc(ITEMS[id].move) : ITEMS[id].desc);
+const itemDesc = (id) => (ITEMS[id].kind === 'tm' ? ITEMS[id].desc + T(' ') + moveDesc(ITEMS[id].move, true) : ITEMS[id].desc);

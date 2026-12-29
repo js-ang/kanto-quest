@@ -530,6 +530,10 @@ canvas:is(.backdrop, .platform) { image-rendering: pixelated; }
 .move-box .gba-btn.back { grid-column: 1 / -1; justify-self: start; }
 .move-info { width: 40%; display: flex; flex-direction: column; justify-content: safe center; gap: .5cqw; color: #383838; overflow-y: auto; }
 .mi-desc { font: 600 clamp(12px, 1.65cqw, 16px)/1.3 var(--body); color: #383838; }
+.mi-more { position: relative; cursor: pointer; font: inherit; font-weight: 700; color: #2f4fc4; background: none; border: 0; padding: 2px 4px; margin: -2px 0; text-decoration: underline; white-space: nowrap; }
+/* A bigger area to tap, without taking more room. */
+.mi-more::after { content: ''; position: absolute; inset: -14px -12px -6px; }
+.mi-more:focus-visible { outline: 2px solid var(--blue); }
 .gba-btn.move.picked { background: #dfe4fb; box-shadow: inset 0 0 0 2px var(--blue); }
 .gba-btn.move.picked::before { opacity: 1; }
 .gba-btn.move[aria-disabled="true"] { color: #b0b0b0 !important; text-shadow: none !important; } /* also over Z-Move and Max Move colors */

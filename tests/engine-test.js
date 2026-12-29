@@ -1075,6 +1075,85 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
   for (const p of bad.slice(0, 15)) check(false, 'tower: ' + p);
 }
 
+// 14b. The numbers in the full move texts are the ones the battle uses.
+{
+  const bad = run(`(() => {
+    const bad = [], full = (id) => moveDesc(id, true);
+    const says = (id, text, ok) => { if (!full(id).includes(text)) bad.push(id + ' does not say "' + text + '"'); if (!ok) bad.push(id + ': "' + text + '" is not what the battle does'); };
+    const near = (a, b) => Math.abs(a - b) < 0.02;
+    const fresh = (me = 143, foe = 143) => { // Snorlax against Snorlax unless told otherwise
+      const b = new Battle({ kind: 'wild', playerParty: [createPokemon(me, 100)], enemyParty: [createPokemon(foe, 100)], bag: {}, keys: {} });
+      b.start();
+      for (const s of ['p', 'e']) { const m = b.active(s); m.item = null; m.status = null; b.sides[s].vol.ability = 'pickup'; }
+      return b;
+    };
+    const dmg = (b, id, crit = false) => { const r = RNG.next; try { return b.calcDamage('p', 'e', { ...MOVES[id], pow: 120, id: 'x' + id, from: id }, { roll: 1, crit }).dmg; } finally { RNG.next = r; } };
+    const ratio = (id, change, me, foe, crit) => { const b = fresh(me, foe), before = dmg(b, id); change(b); return dmg(b, id, crit) / before; };
+    const weather = (w) => (b) => { b.field.weather = w; b.field.weatherTurns = 5; };
+    const terrain = (t) => (b) => { b.field.terrain = t; b.field.terrainTurns = 5; };
+    // Weather and terrain damage.
+    says('raindance', 'Water moves do 50% more damage and Fire moves 50% less', near(ratio('surf', weather('rain')), 1.5) && near(ratio('flamethrower', weather('rain')), 0.5));
+    says('sunnyday', 'Fire moves do 50% more damage and Water moves 50% less', near(ratio('surf', weather('sun')), 0.5) && near(ratio('flamethrower', weather('sun')), 1.5));
+    says('sandstorm', '50% more Sp. Def', near(ratio('psychic', weather('sand'), 143, 95), 1 / 1.5));
+    says('snowscape', '50% more Defense', near(ratio('bodyslam', weather('snow'), 143, 87), 1 / 1.5));
+    for (const [id, t, mv] of [['electricterrain', 'electric', 'thunderbolt'], ['grassyterrain', 'grassy', 'energyball'], ['psychicterrain', 'psychic', 'psychic']]) {
+      says(id, '30% more damage', near(ratio(mv, terrain(t)), 1.3) && near(ratio(mv, terrain(t), 18), 1)); // Pidgeot is in the air
+    }
+    says('mistyterrain', 'half damage from Dragon', near(ratio('dragonpulse', terrain('misty')), 0.5));
+    says('grassyterrain', 'Earthquake and Bulldoze do half', near(ratio('earthquake', terrain('grassy')), 0.5) && near(ratio('bulldoze', terrain('grassy')), 0.5));
+    says('electricterrain', "can't fall asleep", (() => { const b = fresh(); terrain('electric')(b); return !b.canStatus('e', 'slp') && b.canStatus('e', 'par'); })());
+    says('mistyterrain', "can't get status conditions", (() => { const b = fresh(); terrain('misty')(b); return !b.canStatus('e', 'par'); })());
+    // Weather and accuracy or healing.
+    const acc = (id, w, me = 143) => { const b = fresh(me); if (w) weather(w)(b); return b.accuracy('p', MOVES[id], 'e'); };
+    says('raindance', 'Thunder and Hurricane never miss', acc('thunder', 'rain') === 0 && acc('hurricane', 'rain') === 0);
+    says('sunnyday', 'only 50% accurate', acc('thunder', 'sun') === 50 && acc('hurricane', 'sun') === 50);
+    says('snowscape', 'Blizzard never misses', acc('blizzard', 'snow') === 0 && acc('blizzard', 'hail') === 0);
+    const healed = (w) => { const b = fresh(), m = b.active('p'); if (w) weather(w)(b); m.hp = 1; STATUS_MOVES.synthesis.call(b, 'p'); return (m.hp - 1) / m.stats.hp; };
+    says('synthesis', '2/3', near(healed('sun'), 2 / 3) && near(healed(null), 1 / 2)); says('moonlight', '1/4', near(healed('rain'), 1 / 4) && near(healed('sand'), 1 / 4));
+    const pow = (id, change = () => {}, hit = 1) => { const b = fresh(); change(b); return b.movePower('p', 'e', MOVES[id], hit); };
+    says('solarbeam', 'only 60 power', pow('solarbeam', weather('rain')) === 60); says('solarblade', 'only 62 power', pow('solarblade', weather('sand')) === 62);
+    says('weatherball', '100 power', pow('weatherball', weather('sun')) === 100 && pow('weatherball') === 50);
+    // Power that depends on something.
+    for (const [f, p] of [[1, 20], [0.7, 20], [0.6, 40], [0.36, 40], [0.3, 80], [0.22, 80], [0.18, 100], [0.11, 100], [0.08, 150], [0.045, 150], [0.03, 200]]) {
+      for (const id of ['flail', 'reversal']) says(id, String(p), pow(id, (b) => { const m = b.active('p'); m.hp = Math.ceil(m.stats.hp * f); }) === p);
+    }
+    for (const [kg, p] of [[5, 20], [10, 40], [25, 60], [50, 80], [100, 100], [200, 120]]) for (const id of ['lowkick', 'grassknot']) says(id, String(p), pow(id, (b) => { b.weightOf = () => kg; }) === p);
+    for (const [x, p] of [[1, 40], [2, 60], [3, 80], [4, 100], [5, 120]]) for (const id of ['heatcrash', 'heavyslam']) says(id, String(p), pow(id, (b) => { b.weightOf = (s) => (s === 'p' ? 10 * x : 10); }) === p);
+    for (const [x, p] of [[0.5, 40], [1, 60], [2, 80], [3, 120], [4, 150]]) says('electroball', String(p), pow('electroball', (b) => { b.speed = (s) => (s === 'p' ? 100 * x : 100); }) === p);
+    says('gyroball', 'plus 1, up to 150', pow('gyroball', (b) => { b.speed = (s) => (s === 'p' ? 50 : 100); }) === 51 && pow('gyroball', (b) => { b.speed = (s) => (s === 'p' ? 1 : 100); }) === 150);
+    for (const [f, p] of [[1, 100], [0.5, 50]]) says('hardpress', String(p), Math.abs(pow('hardpress', (b) => { const m = b.active('e'); m.hp = Math.round(m.stats.hp * f); }) - p) <= 1);
+    [40, 80, 160].forEach((p, n) => says('furycutter', String(p), pow('furycutter', (b) => { b.sides.p.vol.furyCutter = n; }) === p));
+    [30, 60, 120, 240, 480].forEach((p, n) => says('rollout', String(p), pow('rollout', (b) => { b.sides.p.vol.lock = { id: 'rollout', n }; }) === p));
+    [100, 200, 300].forEach((p, n) => says('spitup', String(p), pow('spitup', (b) => { b.sides.p.vol.stockpile = { n: n + 1 }; }) === p));
+    // Stat stages, accuracy and evasion.
+    const b = fresh(), v = b.sides.p.vol, base = b.stat('p', 'atk');
+    for (const n of [1, 2, 3, 6, -1, -2]) { v.stages.atk = n; if (!near(b.stat('p', 'atk') / base, +stageMul(n).slice(1))) bad.push('stage ' + n + ' is not ' + stageMul(n)); }
+    for (const n of [1, 2, -1, -2]) { const c = fresh(), a0 = c.accuracy('p', MOVES.tackle, 'e'); c.sides.p.vol.stages.acc = n; if (!near(c.accuracy('p', MOVES.tackle, 'e') / a0, +stageMul(n, 3).slice(1))) bad.push('accuracy stage ' + n);
+      c.sides.p.vol.stages.acc = 0; c.sides.e.vol.stages.eva = n; if (!near(c.accuracy('p', MOVES.tackle, 'e') / a0, +stageMul(-n, 3).slice(1))) bad.push('evasion stage ' + n); }
+    says('swordsdance', '(+2 stages: ×2)', true); says('growl', '(−1 stage: ×0.67)', true); says('bellydrum', '×4', stageMul(6) === '×4');
+    says('gravity', '×1.67', (() => { const c = fresh(), a0 = c.accuracy('p', MOVES.tackle, 'e'); c.field.gravity = 5; return near(c.accuracy('p', MOVES.tackle, 'e') / a0, 1.67); })());
+    says('gravity', 'Fly, High Jump Kick, Magnet Rise or Splash', Object.values(MOVES).filter((m) => m.gravity).map((m) => m.name).sort().join() === 'Fly,High Jump Kick,Magnet Rise,Splash');
+    // Critical hits: 4%, 12.5% and 50%, for 50% more damage.
+    says('slash', '12.5% instead of 4%, for 50% more damage', Math.round(CRIT_CHANCE[0] * 100) === 4 && CRIT_CHANCE[1] === 0.125 && near(ratio('surf', () => {}, 143, 143, true), 1.5));
+    says('focusenergy', 'from 4% to 50%', CRIT_CHANCE[2] === 0.5 && CRIT_CHANCE[3] === 1);
+    says('sheercold', '20% for others', acc('sheercold') === 20 && acc('sheercold', null, 87) === 30); says('fissure', 'hits 30%', acc('fissure') === 30);
+    // What a burn, poison and hazards take, and how long sleep and confusion last.
+    const lost = (setup, me = 143) => { const c = fresh(me), m = c.active('p'); setup(c, m); const h = m.hp; c.endOfTurn(); return (h - m.hp) / m.stats.hp; };
+    says('willowisp', '1/16 of max HP each turn', near(lost((c, m) => { m.status = 'brn'; }), 1 / 16)); says('poisonpowder', '1/8 of max HP each turn', near(lost((c, m) => { m.status = 'psn'; }), 1 / 8));
+    says('toxic', '2/16 on the second', near(lost((c, m) => { m.status = 'tox'; c.sides.p.vol.toxCount = 1; }), 2 / 16)); says('sandstorm', 'lose 1/16', near(lost((c) => weather('sand')(c)), 1 / 16));
+    const spiked = (n) => { const c = fresh(), m = c.active('p'); c.sides.p.cond.spikes = n; c.hazards('p'); return 1 - m.hp / m.stats.hp; };
+    says('spikes', '1/8, 1/6 or 1/4', near(spiked(1), 1 / 8) && near(spiked(2), 1 / 6) && near(spiked(3), 1 / 4));
+    const turns = { slp: new Set(), conf: new Set() };
+    for (let i = 0; i < 400; i++) { const c = fresh(); c.inflict('p', 'slp'); c.confuse('p'); turns.slp.add(c.active('p').slp - 1); turns.conf.add(c.sides.p.vol.confused - 1); }
+    says('hypnosis', '1 to 3 turns', [...turns.slp].sort().join() === '1,2,3'); says('confuseray', '1 to 4 turns', [...turns.conf].sort().join() === '1,2,3,4');
+    // Each weather and terrain has a text, and every Ability that sets one is known.
+    for (const k of [...Object.keys(WEATHER), ...Object.keys(TERRAIN)]) if (!fieldInfo(k)) bad.push('no text for ' + k);
+    for (const [id, f] of Object.entries(ABILITY_FIELD)) { const c = fresh(); c.sides.p.vol.ability = id; c.onEntry('p'); if (c.field.weather !== (f.weather || null) || c.field.terrain !== (f.terrain || null)) bad.push('ability ' + id + ' sets something else'); }
+    return [...new Set(bad)];
+  })()`);
+  for (const p of bad) check(false, 'move text: ' + p);
+}
+
 // 15. Chinese: every text in the code and every name in the data has a translation, and battles show no English.
 {
   const { textKeys } = require('./text-keys');
@@ -1109,10 +1188,18 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
       if (!/^[A-Z].*\.$/.test(text) || /undefined|  /.test(text)) problems.push('bad description for ' + m.id + ': ' + text);
     }
     for (const id of Object.keys(MOVE_DESC)) if (!MOVES[id]) problems.push('description for unknown move ' + id);
+    // The full texts.
+    for (const m of [...Object.values(MOVES), ...powered]) {
+      const text = moveDesc(m, true);
+      if (!/^[A-Z].*\.$/.test(text) || /undefined|NaN|null|  /.test(text)) problems.push('bad full description for ' + m.id + ': ' + text);
+    }
+    for (const id of Object.keys(MOVE_FULL)) if (!ZH_MOVE_FULL[id]) problems.push('no Chinese full text for ' + id);
+    for (const id of Object.keys(ZH_MOVE_FULL)) if (!MOVE_FULL[id]) problems.push('Chinese full text without an English one: ' + id);
     LANG = 'zh';
     const need = (what, s) => { if (!s || latin(s)) problems.push('not in Chinese: ' + what + ' = ' + s); };
     POKEMON.slice(1).forEach((p) => need('Pokémon ' + p.id, p.name));
-    for (const m of [...Object.values(MOVES), ...powered]) need('description of ' + m.id, moveDesc(m));
+    for (const m of [...Object.values(MOVES), ...powered]) { need('description of ' + m.id, moveDesc(m)); need('full description of ' + m.id, moveDesc(m, true)); }
+    for (const id of Object.keys(ABILITIES)) need('ability ' + id, abilityDesc(id));
     for (const id of Object.keys(ITEMS)) need('text of ' + id, itemDesc(id));
     for (const [table, list] of Object.entries({ MOVES, ABILITIES, ITEMS, MEGA_FORMS, MAX_MOVES, WEATHER, TERRAIN, LOCATIONS, TRAINER_HEALS })) {
       for (const [id, x] of Object.entries(list)) for (const k of ['name', 'desc', 'start', 'end', 'tick']) if (x[k] !== undefined && typeof x[k] === 'string') need(table + '.' + id + '.' + k, x[k]);

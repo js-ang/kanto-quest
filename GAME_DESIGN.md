@@ -152,9 +152,11 @@ Contents:
   - Moves with their own rules (Knock Off, Substitute, Gyro Ball...) are handled by id in `battle-moves.js` (`STATUS_MOVES` and the `afterDamage` switch).
 - **Descriptions** (`js/data/move-desc.js`): every move has one, in our own wording, written for how the move works in this game.
   - `MOVE_DESC` holds only what is special about the move. `moveDesc(move)` adds the effects that come from its fields (chance to burn, stat changes, recoil, two turns, "Usually goes first"...), so those always match `moves.js`. Don't repeat them in `MOVE_DESC`.
+  - **Two lengths:** `moveDesc(move)` is the short text, only for the battle panel. `moveDesc(move, true)` is the full text, with every number: what a stat stage is worth, critical-hit chances, priority, what each status condition does, and everything a weather or terrain changes (`fieldInfo`). A move whose short text is vague has its own full one in `MOVE_FULL` (Chinese: `ZH_MOVE_FULL`).
+  - Drought and Electric Surge explain their sunlight and terrain the same way (`abilityDesc`, `ABILITY_FIELD`). An Ability that sets a new weather or terrain goes there too.
   - `moveDesc` also describes Max Moves, Max Guard, Z-Moves and the Z-Power effects of status moves.
-  - A move whose rule or number changes in the engine (a power limit, a number of turns) needs its text checked in both languages (Chinese: `ZH_MOVE_DESC` in `js/i18n/zh-moves.js`).
-  - Shown in: the battle move panel, the Party tab, the learning windows, the Pokédex, and TMs in the Bag and the Mart (`itemDesc`).
+  - A move whose rule or number changes in the engine (a power limit, a number of turns) needs its short and full text checked in both languages (Chinese: `ZH_MOVE_DESC` and `ZH_MOVE_FULL` in `js/i18n/zh-moves.js`), and so does `fieldInfo` or `conditionInfo` when a weather, terrain or status condition changes.
+  - Shown in: the battle move panel (short, with a Details button that opens the full text), and in full in the Party tab, the learning windows, the Pokédex, and on TMs in the Bag and the Mart (`itemDesc`).
 - **Learnsets** (`js/data/learnsets.js`, `learnsetOf`): the real level-up lists from the latest game each Pokémon is in: **Scarlet/Violet** (99 species), else **Sword/Shield** (40), else **Let's Go Pikachu/Eevee** (12). Each species is a string `'level:move ...'`; the game is noted after each line.
   - **Level 0** is an evolution move (§3).
   - **Extras on top of the real lists:** Volt Tackle for Pikachu at Lv 30 and Psychic for Mew at Lv 50 (for Pikanium Z and Mewnium Z), and Metal Claw at Lv 10 for the Charmander line. Snorlax (Giga Impact, Lv 56) and Eevee (Last Resort, Lv 55) already learn their Z-Crystal moves.
@@ -1095,7 +1097,7 @@ Players can sign up with an email and a password to continue on other devices. I
   - **Sideways:** scene on the left, and the right 43% (270 to 390px) for text and buttons.
   - Both Pokémon stand on their platforms, fully in view (`--stand: 1` on `.arena`, `standOnPlatform`). Your HP box sits below your platform on tall screens and beside it on short ones.
   - Sizes in the scene use `--u`, which follows the scene's smaller side, so everything fits on short screens too.
-  - Moves are four big buttons in two columns. Every move name and description fits without scrolling from 320×568 upright and 667×320 sideways, in both languages. Check this again when you add longer names or descriptions.
+  - Moves are four big buttons in two columns. Every move name and short description, with its Details button, fits without scrolling from 320×568 upright and 667×320 sideways, in both languages. Check this again when you add longer names or descriptions.
 - **Battle sprites** are the animated Black/White GIFs (`img/sprites`, with `back/` for your side; §2). All 151 Pokémon and all 21 Mega forms have front and back GIFs; Megas use their PokeAPI form id.
   - **Size:** each GIF is cropped tight around the Pokémon, so it is drawn at a size per pixel (`--fpx` for the foe and `--bpx` for your back sprite, set on `.arena`) times its `battleScale` (its official height, §2). Desktop uses .23cqw and .36cqw; small windows (≤ 720px wide) use .27cqw and .46cqw. Full-screen phone battles use .42 and .5 of `--u` upright, and .36 and .4 of `--u` sideways.
   - **The foe** stands with the GIF's bottom on the middle of its platform. Its sprite is clipped at the platform when it faints. A foe too tall to fit under the top of the scene (Mega Dragonite, and Pidgeotto slightly) sinks into its platform just enough to keep its top in view (`floatLift`).
@@ -1134,7 +1136,7 @@ Players can sign up with an email and a password to continue on other devices. I
   - Moves the Pokémon can't use are greyed out; disabled moves show ✕.
   - Struggle appears when no move can be used.
   - Gimmick buttons appear when a gimmick can be used.
-  - **Two taps:** the first tap (or click) picks a move and shows its type, PP, power and description in the panel. A second tap on the same move uses it. It's the same on computers and phones (`ui.battle.moveSel`, `showMove`).
+  - **Two taps:** the first tap (or click) picks a move and shows its type, PP, power and short description in the panel, with a Details button (`movemore`) when the full text says more. A second tap on the same move uses it. It's the same on computers and phones (`ui.battle.moveSel`, `showMove`).
   - A move that can't be used can still be picked to read it, but the second tap does nothing.
   - Turning a gimmick on keeps the picked move, and the panel shows its Z-Move or Max Move.
 - **Party menu:** all six Pokémon are in view without scrolling, on every screen: 3 rows of 2, from left to right (`.list-box.party`).
@@ -1239,12 +1241,12 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/i18n/lang.js` | `LANG`, `setLang`, `T`, `typeName`, `className`, `personName`, `trainerName`. Loads first |
 | `js/i18n/zh-text.js` | `ZH_TEXT`: the Chinese for every text sent through `T()` |
 | `js/i18n/zh-names.js` | `ZH_NAMES`: Chinese names by id (Pokémon, moves, abilities, items, trainers, cities, badges…) |
-| `js/i18n/zh-moves.js` | `ZH_MOVE_DESC`: the Chinese description of each move |
+| `js/i18n/zh-moves.js` | `ZH_MOVE_DESC`: the Chinese description of each move; `ZH_MOVE_FULL`: the full ones |
 | `js/data/types.js` | `TYPE_CHART`, `TYPE_COLORS`, `TYPES`, `typeEffectiveness` |
 | `js/data/pokemon.js` | `POKEMON_RAW` → `POKEMON` (base stats, BST, evolutions, preEvo, legendary, rare, catch rate, EVs it gives), `STAT_KEYS`, `STAT_NAMES`, `NATURES`, `WEIGHTS` (kg, for weight moves), `rarityOf`, `spriteUrl`, `CALM_SPRITES`, `drawnSize`, `menuScale`, `battleScale` |
 | `js/data/sprite-sizes.js` | `SPRITE_SIZES`: official heights and measured sprite sizes. Made by `node tools/sprite-sizes.js` |
 | `js/data/moves.js` | `MOVES` (475 moves, every field documented in its header) |
-| `js/data/move-desc.js` | `MOVE_DESC` (the English description of each move), `moveDesc` (the full text shown to the player), `itemDesc` |
+| `js/data/move-desc.js` | `MOVE_DESC` (the English description of each move), `MOVE_FULL` (the full text of the vague ones), `moveDesc` (the text shown to the player, short or full), `fieldInfo`, `conditionInfo`, `abilityDesc`, `itemDesc` |
 | `js/data/learnsets.js` | `LEARNSETS`, `learnsetOf`, `evolutionMoves`, `evoMoveLevel`, `TM_LIST`, `TM_COMPAT`, `tmNumbersOf`, `tmId`, `TM_MOVE`, `canLearnTm` |
 | `js/data/gimmicks.js` | `MEGA_FORMS`, `STARTER_STONES`, the Z-Move tables (`Z_MOVE_NAMES`, `Z_CRYSTAL_OF_TYPE`, `Z_EXCLUSIVE`, `zPower`, `Z_STATUS_EFFECTS`), `MAX_MOVES`, `maxPower`, `DYNAMAX_TURNS`, `GMAX_FORMS`, `gmaxOf`, `WEATHER`, `TERRAIN`, `FIELD_TURNS`, `GIMMICK_KEY`, `teraTypeOf` |
 | `js/data/abilities.js` | `ABILITIES`, `SPECIES_ABILITIES`, `MEGA_ABILITY`, `BREAKABLE`, `UNTRACEABLE`, `HIDDEN_ABILITY_PCT`, `abilityOf`, `rollAbilitySlot`, `rollGender`, `BOSS_ABILITY`, `abilitySlotFor` |
@@ -1325,7 +1327,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   - stat change events: the right stages, also after Haze
   - catching: official rates, every factor of the formula, critical captures, the Master Ball, the ball a Pokémon keeps, trainers' balls, the real chance over 40,000 throws, and the number of shakes
   - learnsets and TMs: every TM exists and can be got, every move but the signature ones has one, whoever learns a move by level-up can use its new TM, gym TMs aren't sold, sample compatibility and prices, the Z-Crystal and Metal Claw extras, and default moves for every species
-  - descriptions: every move, and every Max Move, G-Max Move and Z-Move made from it, has one in English and Chinese
+  - descriptions: every move, and every Max Move, G-Max Move and Z-Move made from it, has a short and a full one in English and Chinese, and the numbers in the full ones are what the battle really does
   - Chinese: every text, name and description has a translation, and 1,500 random battles in Chinese show no English
 - **`node tests/fx-test.js`** must print "All animation checks passed". It covers: every move, Z-Move, Max and G-Max Move and first turn has an animation of its own; each can be built and drawn from both sides, for a hit, a miss, a block and no effect; how long they take; how often they light up the scene; the `Fx.RICH` ones too, and that each has a simple one to fall back on; that every Mega, Tera type and Gigantamax form has a scene of the right length; and that every sound exists.
 - **`node tests/balance-sim.js [runs] [starter]`** simulates greedy playthroughs for each starter (or only 1, 4 or 7, so three can run at the same time: about a minute for 48 runs each) and prints wild battles, attempts and levels for each stage. The sim plays without the optional boosts, but with the level cap (ace + 2). The latest numbers (48 runs for each starter, with the wild Pokémon and chances of §2; the numbers from when evolved Pokémon still lived in the wild are in brackets):
@@ -1398,7 +1400,7 @@ Go through this list every time a region is added. **Ask the user about every op
   - Moves with their own rules need code in `battle-moves.js` (`STATUS_MOVES` or `afterDamage`), or in `movePower` / `fixedDamage` in `battle.js`. Teach the AI about them in `scoreStatus` / `aiFails` (`battle-ai.js`).
   - Give multi-hit moves `hits`, `zpow` and `maxpow`.
   - Add new status moves to `Z_STATUS_EFFECTS`.
-  - Write a description for each in `MOVE_DESC` (English) and `ZH_MOVE_DESC` (Chinese), with only what its fields don't already say (§4).
+  - Write a description for each in `MOVE_DESC` (English) and `ZH_MOVE_DESC` (Chinese), with only what its fields don't already say (§4). If it leaves out a number or a rule, add the full text to `MOVE_FULL` and `ZH_MOVE_FULL`.
 - [ ] **Learnsets:** add a `LEARNSETS` string for each new species with its real level-up moves from its latest game (and note the game), level 0 for evolution moves.
   - Check that every Pokémon still learns a damaging move early.
 - [ ] **TMs:** add the species' TM numbers to `TM_COMPAT` from the same game. If the region has its own TM list, decide with the user how it fits with the Scarlet/Violet list and the gym TMs.

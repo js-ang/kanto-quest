@@ -814,7 +814,7 @@ function moveInfoHtml(i) {
   const what = mv.cat === 'X' ? T('Status') : `${mv.cat === 'P' ? T('Physical') : T('Special')} · ${pow}`;
   return `<div class="mi-row"><span>${T('TYPE/')}<b>${typeName(mv.type).toUpperCase()}</b></span><span>PP <b class="${slot.pp <= base.pp / 4 ? 'low' : ''}">${slot.pp}/${base.pp}</b></span></div>
     <div class="mi-sub">${what}${hint ? ` · <em>${hint}</em>` : ''}${block && block !== 'pp' ? ` · <b class="low">✕ ${T(BLOCK_TEXT[block])}</b>` : ''}</div>
-    <div class="mi-desc">${moveDesc(mv)}</div>`;
+    <div class="mi-desc">${moveDesc(mv)}${moveDesc(mv, true) === moveDesc(mv) ? '' : ` <button class="mi-more" data-bact="movemore" data-idx="${i}">${T('Details')}</button>`}</div>`;
 }
 // Marks a move button as picked and shows its description (without redrawing, so the keyboard focus stays).
 function showMove(i) {
@@ -944,6 +944,11 @@ document.addEventListener('click', async (e) => {
     if (btn.getAttribute('aria-disabled') === 'true') return;
     ui.battle.gimmick = null;
     return doAction({ type: 'move', idx, gimmick });
+  }
+  if (act === 'movemore') { // the move's full text
+    const mv = shownMove(+btn.dataset.idx);
+    modal({ title: mv.name, body: `<p>${moveDesc(mv, true)}</p>`, dismissable: true });
+    return;
   }
   if (act === 'switch') return doAction({ type: 'switch', idx: +btn.dataset.idx });
   if (act === 'item') {

@@ -395,7 +395,7 @@ function dexMega(p, stone, f) {
   return `<section class="dex-mega"><h3>${f.name}</h3>
     <div class="dex-info"><div class="dex-art"><img class="sprite big" src="${spriteUrl(f.form)}" alt="${esc(f.name)}" loading="lazy" onerror="this.classList.add('broken')" style="--size:${menuScale(f.form).toFixed(3)}"></div>
       <div><div>${typeBadges(f.types)}</div>
-        <p><b>${T`Ability: ${a.name}`}</b><br><small class="muted">${a.desc}</small></p>
+        <p><b>${T`Ability: ${a.name}`}</b><br><small class="muted">${abilityDesc(MEGA_ABILITY[f.form])}</small></p>
         <p class="mega-stone"><img src="${itemPicUrl(stone)}" alt=""><span><b>${ITEMS[stone].name}</b>${ownsItem(stone) ? T(' <span class="earned-tag">Owned</span>') : ''}<br><small class="muted">${stoneSource(stone)}</small></span></p></div></div>
     <div class="statbars">${STAT_KEYS.map((k) => row(STAT_NAMES[k], p.base[k], f.base[k], `<div class="bar"><div class="fill" style="width:${Math.min(100, f.base[k] / 2)}%"></div></div>`)).join('')}
       ${row(T('Base total'), p.bst, sum, '<span></span>')}</div></section>`;
@@ -411,7 +411,7 @@ function dexMoveRow(first, id, extra = '') {
   const mv = MOVES[id];
   const pow = mv.cat === 'X' ? '—' : mv.fixed ? T('Lv') : mv.pow || T('Varies');
   return `<tr class="dm-row" data-movedesc><td>${first}</td><td><button class="dm-name" aria-expanded="false">${mv.name}</button>${extra}</td><td>${typeBadge(mv.type)}</td><td>${T(CAT_NAME[mv.cat])}</td><td>${pow}</td><td>${mv.acc ? mv.acc : '—'}</td></tr>
-    <tr class="dm-desc" hidden><td colspan="6"><div>${moveDesc(mv)}</div></td></tr>`;
+    <tr class="dm-desc" hidden><td colspan="6"><div>${moveDesc(mv, true)}</div></td></tr>`;
 }
 const DEX_MOVE_HEAD = '<tr><th></th><th>Move</th><th>Type</th><th>Category</th><th>Power</th><th>Acc.</th></tr>';
 
@@ -781,7 +781,7 @@ const ACT = {
       S.bag[id]--;
       saveGame(); render();
       await alertModal(T('Ability changed!'), `<p>${T`${monName(mon)}'s ability changed from <b>${before}</b> to <b>${ABILITIES[abilityOf(mon)].name}</b>!`}</p>
-        <p class="muted">${ABILITIES[abilityOf(mon)].desc}</p>`);
+        <p class="muted">${abilityDesc(abilityOf(mon))}</p>`);
       return;
     }
     if (isTraining(it)) { await trainWith(id); return; }

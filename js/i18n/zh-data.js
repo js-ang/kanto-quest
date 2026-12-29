@@ -97,7 +97,7 @@ const ZH_TERRAIN = {
   const N = ZH_NAMES;
   const zhType = (t) => N.types[t], zhMon = (id) => N.pokemon[id - 1];
   POKEMON.slice(1).forEach((p) => localize(p, 'name', zhMon(p.id)));
-  for (const [id, m] of Object.entries(MOVES)) { localize(m, 'name', N.moves[id]); localize(m, 'desc', ZH_MOVE_DESC[id]); }
+  for (const [id, m] of Object.entries(MOVES)) { localize(m, 'name', N.moves[id]); localize(m, 'desc', ZH_MOVE_DESC[id]); localize(m, 'full', ZH_MOVE_FULL[id]); }
   for (const [id, a] of Object.entries(ABILITIES)) { localize(a, 'name', N.abilities[id]); localize(a, 'desc', ZH_ABILITY_DESC[id]); }
   for (const [id, m] of Object.entries(MEGA_FORMS)) localize(m, 'name', N.mega[id]);
   for (const t of TYPES) { localize(Z_MOVE_NAMES, t, N.zMoves[t]); localize(MAX_MOVES[t], 'name', N.maxMoves[t]); }
