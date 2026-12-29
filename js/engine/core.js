@@ -189,9 +189,10 @@ function relearnableMoves(mon) {
 
 // ---------- Encounters ----------
 
-// Encounter weight in the wild, by rarity tier (see rarityTier). The last two are evolutions of Very Rare Pokémon.
-const TIER_WEIGHT = [100, 35, 10, 3, 1.2, 0.5];
-const encounterWeight = (p) => TIER_WEIGHT[p.tier];
+// How often you meet each rarity, in % of the encounters in a place: Common, Uncommon and Rare Pokémon share these, and
+// every Very Rare one has VERY_RARE_CHANCE of its own (wildChances).
+const RARITY_SHARE = [60, 30, 9];
+const VERY_RARE_CHANCE = 1;
 // How often route trainers and the Training Grounds pick a species: drops steeply as base stat total rises.
 function trainerWeight(p) {
   let w = Math.pow(300 / p.bst, 4);
@@ -207,6 +208,23 @@ function locationPool(loc) {
       (!loc.types || p.types.some((t) => loc.types.includes(t))));
   for (const id of loc.extra || []) if (!pool.includes(POKEMON[id])) pool.push(POKEMON[id]);
   return (_poolCache[loc.id] = pool);
+}
+
+// The Pokémon you can meet in the wild there: locationPool without the evolved ones. Places with `evolved` keep them,
+// but never those of a Very Rare family, Omastar, Kabutops or Eevee's.
+const wildPool = (loc) => locationPool(loc).filter((p) => !p.preEvo || (loc.evolved && p.tier < 3));
+const _chanceCache = {};
+// Each one's chance in %, as a Map. A place without one of the first three rarities gives its share to its most common one.
+function wildChances(loc) {
+  if (_chanceCache[loc.id]) return _chanceCache[loc.id];
+  const pool = wildPool(loc), count = RARITY_SHARE.map((_, t) => pool.filter((p) => p.tier === t).length);
+  const share = [...RARITY_SHARE];
+  if (loc.rares) for (const t of [0, 1]) share[t] -= ((loc.rares - share[2]) * RARITY_SHARE[t]) / (RARITY_SHARE[0] + RARITY_SHARE[1]);
+  if (loc.rares) share[2] = loc.rares;
+  const all = share.reduce((s, x) => s + x), have = share.map((x, t) => (count[t] ? x : 0)), first = count.findIndex((n) => n);
+  have[first] += all - have.reduce((s, x) => s + x);
+  const rest = 100 - VERY_RARE_CHANCE * pool.filter((p) => p.tier >= 3).length;
+  return (_chanceCache[loc.id] = new Map(pool.map((p) => [p, p.tier >= 3 ? VERY_RARE_CHANCE : ((have[p.tier] / all) * rest) / count[p.tier]])));
 }
 
 // Raise the level of an evolved Pokémon so it isn't below the level its pre-evolution evolves at.
@@ -226,13 +244,14 @@ function fitLevel(p, level) {
 // Hustle, Pressure and Vital Spirit make the area's top level more likely.
 const MAGNET_TYPE = { static: 'Electric', magnetpull: 'Steel', flashfire: 'Fire' };
 function rollEncounter(loc, leadAbility = null) {
-  let pool = locationPool(loc);
+  const chances = wildChances(loc);
+  let pool = [...chances.keys()];
   const magnet = MAGNET_TYPE[leadAbility];
   if (magnet && RNG.chance(50)) {
     const typed = pool.filter((x) => x.types.includes(magnet));
     if (typed.length) pool = typed;
   }
-  const p = RNG.weighted(pool, encounterWeight);
+  const p = RNG.weighted(pool, (x) => chances.get(x));
   const top = ['hustle', 'pressure', 'vitalspirit'].includes(leadAbility) && RNG.chance(50);
   const level = Math.min(100, fitLevel(p, top ? loc.levels[1] : RNG.int(loc.levels[0], loc.levels[1])));
   return createPokemon(p.id, level);

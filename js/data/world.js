@@ -1,5 +1,7 @@
 // Locations: which types live there, the max base-stat total that can appear, level range,
 // and how many badges you need to go there. `extra` adds specific species. Legendaries are in LEGENDS below.
+// Evolved Pokémon only live in the wild where `evolved` is set (wildPool in core.js); trainers have them anywhere.
+// `rares`: the share of Rare Pokémon in %, if it isn't the normal one (RARITY_SHARE).
 const LOCATIONS = [
   { id: 'route1', name: 'Route 1', badges: 0, levels: [2, 5], species: [16, 19, 21, 52, 39, 133], cap: 330,
     desc: 'A grassy path out of Pallet Town.', trainers: ['Youngster', 'Lass'] },
@@ -17,18 +19,18 @@ const LOCATIONS = [
     desc: 'Routes 7 and 8 around Kanto\'s biggest city.', trainers: ['Gambler', 'Beauty', 'Biker', 'Psychic'] },
   { id: 'tower', name: 'Pokémon Tower', badges: 4, levels: [24, 32], types: ['Ghost', 'Psychic'], cap: 520,
     extra: [104, 105], desc: 'A haunted tower in Lavender Town.', trainers: ['Channeler', 'Channeler', 'Psychic'] },
-  { id: 'safari', name: 'Safari Zone', badges: 5, levels: [25, 35], types: ['Normal', 'Bug', 'Grass', 'Ground', 'Dragon', 'Water'], cap: 520,
+  { id: 'safari', name: 'Safari Zone', badges: 5, levels: [25, 35], rares: 15, types: ['Normal', 'Bug', 'Grass', 'Ground', 'Dragon', 'Water'], cap: 520,
     desc: 'Rare Pokémon roam the wild preserve in Fuchsia City.', trainers: ['Bird Keeper', 'Juggler', 'Cool Trainer'] },
   { id: 'powerplant', name: 'Power Plant', badges: 6, levels: [30, 40], types: ['Electric', 'Steel'], cap: 500,
     desc: 'An abandoned plant crackling with electricity.', trainers: ['Super Nerd', 'Rocker'] },
   { id: 'seafoam', name: 'Seafoam Islands', badges: 6, levels: [30, 40], types: ['Water', 'Ice'], cap: 535,
     desc: 'Icy caves between the currents.', trainers: ['Swimmer', 'Swimmer', 'Cool Trainer'] },
-  { id: 'cinnabar', name: 'Cinnabar Mansion', badges: 7, levels: [32, 42], types: ['Fire', 'Poison', 'Normal'], cap: 540, minBst: 300,
+  { id: 'cinnabar', name: 'Cinnabar Mansion', badges: 7, levels: [32, 42], rares: 15, types: ['Fire', 'Poison', 'Normal'], cap: 540, minBst: 300,
     extra: [139, 141, 142], desc: 'A burned-out lab. Revived fossils roam the halls.', trainers: ['Burglar', 'Scientist', 'Scientist'] },
-  { id: 'victory', name: 'Victory Road', badges: 8, levels: [44, 54], types: ['Rock', 'Ground', 'Fighting', 'Poison', 'Dragon'], cap: 600, minBst: 380,
+  { id: 'victory', name: 'Victory Road', badges: 8, levels: [44, 54], evolved: true, types: ['Rock', 'Ground', 'Fighting', 'Poison', 'Dragon'], cap: 600, minBst: 380,
     desc: 'The final test before the Pokémon League.', trainers: ['Cool Trainer', 'Cool Trainer', 'Black Belt', 'Juggler'] },
-  { id: 'ceruleancave', name: 'Cerulean Cave', badges: 8, champion: true, levels: [50, 65], types: null, cap: 999, minBst: 420,
-    desc: 'Only the Champion may enter. Every Pokémon in Kanto lives here.', trainers: ['Cool Trainer', 'Cool Trainer', 'Black Belt'] },
+  { id: 'ceruleancave', name: 'Cerulean Cave', badges: 8, champion: true, levels: [50, 65], evolved: true, types: null, cap: 999, minBst: 420,
+    desc: 'Only the Champion may enter. Strong Pokémon of every kind live here.', trainers: ['Cool Trainer', 'Cool Trainer', 'Black Belt'] },
 ];
 
 const TRAINER_NAMES = ['Joey', 'Ben', 'Iris', 'Rick', 'Dana', 'Kent', 'Robin', 'Sam', 'Tina', 'Max', 'Leah', 'Owen',

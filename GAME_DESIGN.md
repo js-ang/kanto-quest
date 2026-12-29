@@ -37,10 +37,10 @@ Contents:
    - **Party**: up to 6 Pokémon. The first healthy one leads. From here you can reorder, use the Move Reminder (free), take held items, or send a Pokémon to the PC. Tap one of a Pokémon's moves to read what it does.
    - **PC** (unlimited storage, `pcTab` and `ACT.pcpick`): the party and the box on one screen. Tap a Pokémon, then another one, and they trade places (this also reorders the party). Tap an empty party slot or "Put in the box" to just move it; tap the same one again to cancel. A held item shows as a small picture in the corner of its Pokémon (`heldPic`). The box has a search (name or Pokédex number), a type filter and an order (box or Pokédex); these only change what `pcBox` shows, never `S.pc` itself. A move that would leave no healthy Pokémon in the party is refused. The party stays in view while the box scrolls. While a Pokémon is picked, a **Details** button opens a window with everything its party card shows (`monCard` with `look`), to read only (`ACT.pcinfo`).
    - **Bag**, **Pokédex** (seen/caught, below), **Poké Mart**.
-   - **Pokédex pages** (`dexInfo` in `screens.js`): unseen Pokémon show "???". A **seen** Pokémon shows its silhouette, types, rarity, catch rate, base total and base stats, plus a hint to catch it. A **caught** Pokémon's page has four tabs, and a fifth if it can Mega Evolve:
+   - **Pokédex pages** (`dexInfo` in `screens.js`): an **unseen** Pokémon's page keeps its name and picture hidden ("???") but shows where to get it, like Habitat below. A **seen** Pokémon has two tabs: Info, with its silhouette, types, rarity, catch rate, base total and base stats, and Habitat. A **caught** Pokémon's page has four tabs, and a fifth if it can Mega Evolve:
      - **Info:** the same stats, with its sprite.
      - **Moves** (`dexMoves`): its level-up list ("Evo" for evolution moves), then every TM it can learn, with type, category, power and accuracy. TMs you own are marked "Owned". Tap a move to read what it does.
-     - **Habitat** (`dexHabitat`): each location where it appears, with its normal encounter chance (no lead-ability effects) and its level range there (after `fitLevel`). Locked places show what opens them. For a legendary it says which trainers to beat, where, and its level.
+     - **Habitat** (`dexHabitat`): what it evolves from and how, back to the first of its family (`dexFrom`; tap one to open its page, unseen ones are "???"), or that it can only be had by evolving. Then each location where it appears, with its normal encounter chance (no lead-ability effects) and its level range there (after `fitLevel`). Locked places show what opens them. For a legendary it says which trainers to beat, where, and its level.
      - **Evolution** (`dexEvolution`): the whole family as a tree with sprites, arrows and how each step happens (level or stone). Caught members show in full, seen ones as a silhouette with their name, unseen ones as a silhouette with "???". Tapping a seen member opens its page.
      - **Mega** (`dexMega`): each Mega form's picture, types, ability, stats with ▲ and ▼ against the normal form, and where its Mega Stone comes from (`stoneSource`). Megas don't count toward the 151.
    - The list of places in **Explore** keeps its scroll position. On computers and tablets it scrolls by itself and stays in view next to the page of the place. Tapping a place only redraws that page (`ACT.loc`), and `render()` puts the list back where it was (`keepLocScroll`). The page groups the Pokémon by rarity, with each group's share of the encounters.
@@ -66,19 +66,24 @@ Contents:
 - **`RARE_IDS`** marks hard-to-find species: the starter lines, Farfetch'd, the Hitmons, Lickitung, Chansey, Kangaskhan, Mr. Mime, Scyther, Jynx, Electabuzz, Magmar, Pinsir, Tauros, Lapras, Ditto, the Eeveelutions, Porygon, the fossils, Snorlax and the Dratini line.
   - It only matters for the teams of route trainers and the Training Grounds (`trainerWeight`: `(300/BST)⁴`, ×0.3 if rare). Wild Pokémon use the tiers below.
 - **Catch rate:** the official one of each species (`CATCH_RATES`, from PokeAPI), from 255 (easiest) to 3 (hardest).
-- **Rarity** (`rarityTier`, `POKEMON[id].tier`, `rarityOf`): shown in the Pokédex and on every place's page. It sets how often a species is met (`TIER_WEIGHT` in `core.js`).
+- **Rarity** (`rarityTier`, `POKEMON[id].tier`, `rarityOf`): shown in the Pokédex and on every place's page. It sets how often a species is met.
 
-  | Tier | Weight | First stages in it |
-  |---|---|---|
-  | 0 Common | 100 | base total under 330 |
-  | 1 Uncommon | 35 | base total 330 or more |
-  | 2 Rare | 10 | `RARE_LINES`: fossils, Snorlax, Lapras, Eevee, Chansey, Ditto, the Safari rares… |
-  | 3 Very Rare | 3 | `VERY_RARE_LINES`: the starters and Dratini |
-  | 4, 5 (label Very Rare) | 1.2, 0.5 | evolutions of Very Rare Pokémon |
+  | Tier | First stages in it |
+  |---|---|
+  | 0 Common | base total under 330 |
+  | 1 Uncommon | base total 330 or more |
+  | 2 Rare | `RARE_LINES`: fossils, Snorlax, Lapras, Eevee, Chansey, Ditto, the Safari rares… |
+  | 3 Very Rare | `VERY_RARE_LINES`: the starters and Dratini |
+  | 4, 5 (label Very Rare) | evolutions of Very Rare Pokémon |
 
   - **Each evolution is one tier rarer** than what it evolves from.
   - A species with a base total of 520 or more is at least Rare.
   - Legendaries are labelled Legendary and never appear at random.
+- **Who lives in the wild** (`wildPool` in `core.js`): only Pokémon that don't evolve from another one. The exceptions are the places with `evolved: true` (Victory Road and Cerulean Cave), which would be almost empty otherwise. Even there, evolutions of the starters, Dratini, Eevee, Omanyte and Kabuto (tier 3 and up) can only be had by evolving. Trainers have evolved Pokémon anywhere: they pick from `locationPool`.
+- **How often you meet them** (`wildChances`):
+  - **Every Very Rare Pokémon has a 1% chance** in every place where it lives (`VERY_RARE_CHANCE`).
+  - The rest is shared **60 Common / 30 Uncommon / 9 Rare** (`RARITY_SHARE`), and evenly within a rarity. If a place lacks one of the three, its share goes to the most common one there.
+  - `rares: 15` in the Safari Zone and Cinnabar Mansion: they have so many Rares that a single one would be harder to find than a Very Rare.
 - **Abilities and gender:** `SPECIES_ABILITIES[id] = [[regular1, regular2?], hidden|null, femaleEighths]`. The last value is the female share in eighths, or −1 for genderless (see §13).
 - **Sprites:** the animated Black/White sprites from PokeAPI (`versions/generation-v/black-white/animated/`, `spriteUrl`) are used everywhere: title screen, menus and battles (§17).
   - **The game has its own copy** of every sprite (151, Megas and Gigantamax forms, front and back) in `img/sprites`, so they load fast and always. When `index.html` is opened as a file, they come from PokeAPI (`REMOTE_SPRITES`) instead, because browsers don't let a page read its own files for the Tera crystals.
@@ -203,7 +208,7 @@ Contents:
      - Ultra Ball and Hyper Potion (4+ badges)
 2. **Wild Pokémon** (`rollEncounter`), otherwise:
    - Legendaries never appear here (§6).
-   - **Weight:** by rarity tier (`encounterWeight`, §2).
+   - **Who and how often:** `wildPool` and `wildChances` (§2).
    - **Level:** random within the location's range, then raised to at least the level the species evolves at (`fitLevel`).
      - For a species that evolves by stone, the floor is the pre-evolution's own level evolution, or 20 if there isn't one.
      - Capped at 100.
@@ -1245,7 +1250,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/data/abilities.js` | `ABILITIES`, `SPECIES_ABILITIES`, `MEGA_ABILITY`, `BREAKABLE`, `UNTRACEABLE`, `HIDDEN_ABILITY_PCT`, `abilityOf`, `rollAbilitySlot`, `rollGender`, `BOSS_ABILITY`, `abilitySlotFor` |
 | `js/data/world.js` | `LOCATIONS`, `TRAINER_NAMES`, `GYMS`, `ELITE_FOUR`, `championTeam`, `CHAMPION_GIMMICK`, `ITEMS`, `BERRY_LIST`, `BATTLE_ITEMS`, `TRAINING_ITEMS`, `isTraining`, `GYM_TMS`, `tmPrice`, `SHOP_ORDER`, `shopOrder`, `rewardItems`, `CHALLENGES`, `LEGENDS`, `oakFoe`, `legendFoes`, `TRAINER_SPRITES` |
 | `js/data/cloud-config.js` | `FIREBASE`: which project keeps the accounts (§16) |
-| `js/engine/core.js` | `RNG`, `seededRng`, `withRng`, natures, IVs and EVs (`natureEffect`, `ivOf`, `addEvs`, `gainEvs`, `updateStats`, `trainBoss`), `calcStats`, `createPokemon`, XP, evolution, the encounter functions (`encounterWeight`, `locationPool`, `fitLevel`, `rollEncounter`, `MAGNET_TYPE`), `locationTrainers`, `buildTeam`, `tryCatch` |
+| `js/engine/core.js` | `RNG`, `seededRng`, `withRng`, natures, IVs and EVs (`natureEffect`, `ivOf`, `addEvs`, `gainEvs`, `updateStats`, `trainBoss`), `calcStats`, `createPokemon`, XP, evolution, the encounter functions (`locationPool`, `wildPool`, `wildChances`, `fitLevel`, `rollEncounter`, `MAGNET_TYPE`), `locationTrainers`, `buildTeam`, `tryCatch` |
 | `js/engine/battle.js` | `class Battle`: state, turn order, damage and power (`calcDamage`, `movePower`, `fixedDamage`), switching, hazards, end of turn, items, status and stat changes (§9–14) |
 | `js/engine/battle-moves.js` | adds move use to `Battle`: `useMove`, `executeMove`, accuracy, `doDamage`, added effects, `afterDamage` (moves with item and other side effects) and `STATUS_MOVES` (status moves with their own rules) |
 | `js/engine/battle-ai.js` | adds the trainer AI to `Battle` (§15) |
@@ -1297,7 +1302,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 
 - **`node tests/engine-test.js`** must print "All checks passed". It covers:
   - the data: 151 Pokémon, every move referenced exists, every species can be obtained, and challenge locations exist
-  - encounter rarity: the tiers, that evolutions are rarer, and that no legendary lives in the grass
+  - encounter rarity: the tiers, that evolutions are rarer, that no legendary lives in the grass, where evolved Pokémon may live, and the chances in every place, also over 20,000 encounters each
   - gym rematches: every leader with every number of badges, the Lv 90 teams (types, coverage, moves, items), and how often each AI is used
   - Mega forms: each has an ability, stats and a real source for its stone
   - the legendaries' trainers: full teams, no repeated type, gimmicks that work, EVs, pictures and Chinese names
@@ -1323,21 +1328,21 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   - descriptions: every move, and every Max Move, G-Max Move and Z-Move made from it, has one in English and Chinese
   - Chinese: every text, name and description has a translation, and 1,500 random battles in Chinese show no English
 - **`node tests/fx-test.js`** must print "All animation checks passed". It covers: every move, Z-Move, Max and G-Max Move and first turn has an animation of its own; each can be built and drawn from both sides, for a hit, a miss, a block and no effect; how long they take; how often they light up the scene; the `Fx.RICH` ones too, and that each has a simple one to fall back on; that every Mega, Tera type and Gigantamax form has a scene of the right length; and that every sound exists.
-- **`node tests/balance-sim.js [runs] [starter]`** simulates greedy playthroughs for each starter (or only 1, 4 or 7, so three can run at the same time: about a minute for 48 runs each) and prints wild battles, attempts and levels for each stage. The sim plays without the optional boosts, but with the level cap (ace + 2). The latest numbers (48 runs for each starter, with the rarity tiers of §2; the numbers from before them are in brackets):
+- **`node tests/balance-sim.js [runs] [starter]`** simulates greedy playthroughs for each starter (or only 1, 4 or 7, so three can run at the same time: about a minute for 48 runs each) and prints wild battles, attempts and levels for each stage. The sim plays without the optional boosts, but with the level cap (ace + 2). The latest numbers (48 runs for each starter, with the wild Pokémon and chances of §2; the numbers from when evolved Pokémon still lived in the wild are in brackets):
 
   | Stage | Top Lv | Attempts |
   |---|---|---|
-  | Brock | 9.6–10.6 (9.8–11.1) | 1.4–2.6 (1.5–3.3) |
-  | Misty | 17.8–19.6 (17.9–19.9) | 3.8–5.0 (3.9–5.9) |
-  | Lt. Surge | 27.0–29.5 (25.8–27.9) | 2.5–5.7 (2.4–4.6) |
-  | Erika | 30.2–31.2 (28.1–29.2) | 1.8–3.5 (1.4–2.4) |
-  | Koga | 35.1–36.4 (35.9–37.3) | 2.5–3.0 (2.9–3.4) |
-  | Sabrina | 40.6–41.3 (40.5–41.2) | 6.7–8.3 (7.5–8.7) |
-  | Blaine | 42.5–43.6 (42.3–43.1) | 1.0–1.8 (1.1–1.9) |
-  | Giovanni | 45.0–46.9 (45.2–46.6) | 2.0–3.6 (2.2–4.9) |
-  | League | 63.1–63.7 (62.6–63.4) | 16.6–18.0 (17.2–17.3) |
+  | Brock | 9.8–11.6 (9.6–10.6) | 1.4–3.2 (1.4–2.6) |
+  | Misty | 17.9–19.8 (17.8–19.6) | 3.3–4.9 (3.8–5.0) |
+  | Lt. Surge | 23.3–25.6 (27.0–29.5) | 2.6–10.2 (2.5–5.7) |
+  | Erika | 27.5–29.7 (30.2–31.2) | 1.8–4.1 (1.8–3.5) |
+  | Koga | 33.8–35.8 (35.1–36.4) | 4.8–7.8 (2.5–3.0) |
+  | Sabrina | 39.6–41.4 (40.6–41.3) | 4.7–8.0 (6.7–8.3) |
+  | Blaine | 42.2–47.8 (42.5–43.6) | 1.3–9.0 (1.0–1.8) |
+  | Giovanni | 44.9–50.9 (45.0–46.9) | 1.4–10.2 (2.0–3.6) |
+  | League | 64.0–64.6 (63.1–63.7) | 16.1–23.0 (16.6–18.0) |
 
-  - None of the 144 runs got stuck.
+  - None of the 144 runs got stuck. The middle gyms take the simulated player more attempts than before, because it can't catch evolved Pokémon anymore and never uses evolution stones.
   - The bosses' 18 EVs per badge were picked with the sim. With 36 (252 for Giovanni and the League), Giovanni took up to 9 attempts and the League 20–24; with 24 the League took 18–21; with 12 it was a little easier than before.
   - The simulated player gains EVs from its battles but never uses the training items.
   - The simulated player picks the move with the best expected damage (`aiHit`), never uses status moves or TMs, and handles U-turn switches and forced turns.
@@ -1383,7 +1388,7 @@ Go through this list every time a region is added. **Ask the user about every op
   - add the new species to `POKEMON_RAW` with real base stats, types and evolution strings
   - cross-generation evolutions too (e.g. Golbat → Crobat if that's wanted)
   - update `LEGENDARY_IDS`, `RARE_IDS`, `RARE_LINES` and `VERY_RARE_LINES`
-- [ ] **Catch rate and rarity:** check them with the formulas in §2, and add their official catch rates to `CATCH_RATES` and the EVs they give to `EV_YIELDS`.
+- [ ] **Catch rate and rarity:** check them with the formulas in §2 (and whether a crowded place needs `rares`, or a place with few unevolved Pokémon needs `evolved`), and add their official catch rates to `CATCH_RATES` and the EVs they give to `EV_YIELDS`.
 - [ ] **Abilities:** add `SPECIES_ABILITIES` rows with the real regular and hidden abilities and the gender ratio (latest games).
   - Add any new ability to `ABILITIES` with a `desc`.
   - Implement it in `battle.js`, or list it under "No effect".
@@ -1494,7 +1499,9 @@ The user chose these. Keep to them, and ask before changing one. The numbers are
 - Gym leaders can be battled again: a way to earn money. Their strength follows the level cap, not the number of wins. For the Champion they're all at Lv 90, fully evolved, with four Pokémon of their type and two against its weaknesses.
 - Ace Trainers are around Lv 90 and Oak at Lv 93–98. The legendaries they guard stay at Lv 70 and 80.
 - There's no Pokémon Center button. Auto heal is a switch that starts on; switching it on heals right away.
-- Rarity is "rare but fair": Common 100, Uncommon 35, Rare 10, Very Rare 3, and evolving is one tier rarer. Starters and Dratini are Very Rare.
+- Every Very Rare Pokémon (the starters and Dratini) has a 1% chance wherever it lives. Common, Uncommon and Rare share the rest 60 / 30 / 9.
+- Evolved Pokémon don't live in the wild, except in Victory Road and Cerulean Cave, so evolving matters.
+- The Pokédex tells where to get every Pokémon, also unseen ones, without giving away who they are.
 - Every move has a TM, except the official signature moves. Whoever could learn a move in any real game can use its new TM.
 - Megas have a tab on their Pokémon's page, and the Pokédex count stays at 151.
 - Catching follows Scarlet and Violet, with critical captures, the low-level bonus and the badge penalty.

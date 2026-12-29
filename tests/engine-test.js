@@ -27,9 +27,12 @@ const result = run(`(() => {
   // 2. Every Pokémon obtainable (starters are given, so all 151 should be in some location or in LEGENDS)
   const obtainable = new Set();
   for (const l of LOCATIONS) {
-    for (const p of locationPool(l)) { obtainable.add(p.id); if (p.legendary) out.problems.push(p.name + ' lives in the grass at ' + l.name); }
+    for (const p of wildPool(l)) { obtainable.add(p.id); if (p.legendary) out.problems.push(p.name + ' lives in the grass at ' + l.name); }
   }
   for (const l of LEGENDS) obtainable.add(l.id);
+  // Evolved ones can be had by evolving. In the wild they're only where a place has "evolved" set, and never the Very Rare ones.
+  for (const p of POKEMON.slice(1)) if (p.preEvo && obtainable.has(p.preEvo.id)) obtainable.add(p.id);
+  for (const l of LOCATIONS) for (const p of wildPool(l)) if (p.preEvo && (!l.evolved || p.tier >= 3)) out.problems.push(p.name + ' should not live at ' + l.name);
   out.missing = POKEMON.slice(1).filter(p => !obtainable.has(p.id)).map(p => p.name);
 
   // 3. Encounter distribution on Route 1 and Cerulean Cave
@@ -467,9 +470,18 @@ const result = run(`(() => {
   // Rarity: evolving is always at least as rare, and one tier up unless strong ones are Rare already. A tier up is met less often.
   for (const p of POKEMON.slice(1)) {
     if (p.preEvo && p.tier <= POKEMON[p.preEvo.id].tier) out.problems.push(p.name + ' is not rarer than what it evolves from');
-    if (!p.legendary && !(encounterWeight(p) > 0)) out.problems.push(p.name + ' has no encounter weight');
   }
-  if (TIER_WEIGHT.some((w, i) => i && w >= TIER_WEIGHT[i - 1])) out.problems.push('TIER_WEIGHT must fall');
+  // Encounter chances: 100% in every place, 1% for each Very Rare one, 60 / 30 / 9 for the rest, and the wild follows them.
+  for (const l of LOCATIONS) {
+    const c = [...wildChances(l)], sum = (f) => c.filter(([p]) => f(p)).reduce((s, [, x]) => s + x, 0), v = sum((p) => p.tier >= 3), near = (a, b) => Math.abs(a - b) < 1e-9;
+    const rares = c.filter(([p]) => p.tier === 2), has = [0, 1, 2].map((t) => c.some(([p]) => p.tier === t));
+    if (!near(sum(() => true), 100) || c.some(([p, x]) => p.tier >= 3 && x !== 1) || (rares.length && !near(sum((p) => p.tier === 2) / (100 - v), (l.rares || 9) / 99))) out.problems.push('chances at ' + l.name);
+    if (has.every(Boolean) && !near(sum((p) => p.tier === 0), 2 * sum((p) => p.tier === 1))) out.problems.push('Common and Uncommon at ' + l.name);
+    if (v && rares.some(([, x]) => x <= 1)) out.problems.push('a Rare is harder to find than a Very Rare at ' + l.name);
+    const n = 20000, met = {};
+    for (let i = 0; i < n; i++) { const m = rollEncounter(l); met[m.id] = (met[m.id] || 0) + 1; }
+    for (const [p, x] of c) if (Math.abs(((met[p.id] || 0) / n) * 100 - x) > 5 * Math.sqrt((x * (100 - x)) / n) + 0.05) out.problems.push(p.name + ' is met ' + (met[p.id] || 0) + ' times in ' + n + ' at ' + l.name + ', not ' + x + '%');
+  }
   out.rarity = [16, 17, 18, 130, 143, 1, 3, 147, 149, 150].map((id) => POKEMON[id].name + ': ' + rarityOf(POKEMON[id])).join(', ');
   if (out.rarity !== 'Pidgey: Common, Pidgeotto: Uncommon, Pidgeot: Rare, Gyarados: Rare, Snorlax: Rare, Bulbasaur: Very Rare, Venusaur: Very Rare, Dratini: Very Rare, Dragonite: Very Rare, Mewtwo: Legendary') out.problems.push('rarity: ' + out.rarity);
   // Gym rematches: the team follows the level cap and the badges; every species fits its level; the gimmick is the ace's.

@@ -331,10 +331,13 @@ const ZH_TEXT = {
 
   // ---------- Pokédex ----------
   'Seen {0} · Caught {1} of 151': '见过 {0} · 捕捉 {1}/151', "<p>You haven't seen this Pokémon yet.</p>": '<p>你还没有见过这只宝可梦。</p>', '<b>Rarity:</b> {0} · <b>Catch rate:</b> {1} · <b>Base total:</b> {2}': '<b>稀有度：</b>{0} · <b>捕获率：</b>{1} · <b>种族值总和：</b>{2}',
-  'Catch {0} to see its moves, where it lives and its evolution line.': '捕捉{0}后，可以查看它的招式、栖息地和进化过程。', Info: '资料', Habitat: '栖息地', Evolution: '进化',
+  'Catch {0} to see its moves and its evolution line.': '捕捉{0}后，可以查看它的招式和进化过程。', 'Where to get it': '获得方法',
+  '<b>{0}</b> evolves from {1} at Lv {2}.': '<b>{0}</b>：由{1}在Lv {2}时进化而来。', '<b>{0}</b> evolves from {1} with a {2}.': '<b>{0}</b>：由{1}使用{2}进化而来。',
+  "It doesn't live in the wild. You can only get it by evolving:": '它没有野生栖息地，只能通过进化获得：', 'You can also get it by evolving:': '也可以通过进化获得：',
+  Info: '资料', Habitat: '栖息地', Evolution: '进化',
   '<tr><th></th><th>Move</th><th>Type</th><th>Category</th><th>Power</th><th>Acc.</th></tr>': '<tr><th></th><th>招式</th><th>属性</th><th>分类</th><th>威力</th><th>命中</th></tr>',
   Evo: '进化', '"Evo" moves are learned when it evolves into {0}.': '标有“进化”的招式会在进化成{0}时学会。', 'By level-up': '升级学会的招式', 'By TM': '招式学习器', 'TM{0}': '学习器{0}', "<p class=\"muted\">It can't learn any TMs.</p>": '<p class="muted">无法使用任何招式学习器。</p>', ' <span class="earned-tag">Owned</span>': ' <span class="earned-tag">已持有</span>',
-  Place: '地点', Chance: '几率', Levels: '等级', 'Beat the League': '战胜联盟', "{0} doesn't live in the wild.": '{0}没有野生栖息地。',
+  Place: '地点', Chance: '几率', Levels: '等级', 'Beat the League': '战胜联盟',
   "How often the wild Pokémon you meet in each place is this one, without help from your lead Pokémon's ability.": '在各地点遇到这种野生宝可梦的几率（不计算首位宝可梦的特性影响）。', "{0} doesn't evolve.": '{0}不会进化。', "Tap a Pokémon you've seen to open its page.": '点击见过的宝可梦可以打开它的页面。',
 
   // ---------- Move descriptions (js/data/move-desc.js) ----------

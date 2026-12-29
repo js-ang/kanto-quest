@@ -12,7 +12,7 @@ Or open `index.html` in a browser. Opened as a file, it needs an internet connec
 - 18-type effectiveness chart (Gen 6+ rules, with the Fairy type), STAB, critical hits, physical/special split, and status conditions (burn, poison, bad poison, paralysis, sleep, freeze)
 - Modern damage formula based on level, attack/defense stats, move power, type matchups and a random roll
 - Choice of starter: Bulbasaur, Charmander or Squirtle
-- 14 locations unlocked by badges. Wild Pokémon are Common, Uncommon, Rare or Very Rare: evolved ones are rarer, and starters and Dratini are the hardest to find
+- 14 locations unlocked by badges. Wild Pokémon are Common, Uncommon, Rare or Very Rare (starters and Dratini, 1% each). Most evolved ones can only be had by evolving
 - Catching with Poké, Great, Ultra and Master Balls. Strong Pokémon have lower catch rates.
 - Route trainers, 8 gym leaders, the Elite Four, and the Champion. Trainers read the battle: they switch to a better matchup, heal with the one item they carry, finish you off with priority moves, and only react to moves you have shown them
 - Gym rematches as often as you like: leaders grow with your level cap and get smarter with your badges. Once you're the Champion, each has six fully evolved Lv 90 Pokémon with moves for every matchup
@@ -29,7 +29,7 @@ Or open `index.html` in a browser. Opened as a file, it needs an internet connec
 - An easy mode: switch Pokémon each time you defeat one of a trainer's Pokémon
 - Stat changes shown in the HP boxes, with a list of all of them when you tap a box. Your own box also shows your Pokémon's six stats as they are at that moment
 - The official art of the 8 Kanto badges, and an animated evolution scene
-- A Pokédex that shows, for each Pokémon you catch, its moves (level-up and TMs), where to find it (chances and levels) its whole evolution family, and its Mega forms with their stats and where to get the stone
+- A Pokédex that tells where to get every Pokémon or what it evolves from, even before you've seen it. For each Pokémon you catch it also shows its moves (level-up and TMs), its whole evolution family, and its Mega forms with their stats and where to get the stone
 - A level cap 2 levels above each gym leader's ace, plus optional ways to level faster: a Fast XP switch, the Exp. Share, Lucky Eggs and the Training Grounds
 - Battle gimmicks, one per battle: Mega Evolution (21 forms, including the new Megas for Raichu, Clefable, Victreebel, Starmie and Dragonite), Z-Moves, Dynamax (with all 12 Kanto Gigantamax forms and their G-Max Moves, after Max Soup from the Poké Mart) and Terastallization (a crystal body with the type's jewel on its head). Gym leaders hand out the key items (Misty, Erika, Sabrina, Giovanni), Mega Stones and Z-Crystals come from gyms, the Elite Four, the Poké Mart and special challenge trainers in each area, and bosses use gimmicks against you once you've unlocked them
 - Forfeit any trainer battle from the battle menu (it counts as a loss)

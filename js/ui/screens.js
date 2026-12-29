@@ -130,12 +130,11 @@ function locationDetail(loc) {
     return `<h2>${loc.name}</h2><p class="muted">${loc.desc}</p>
       <div class="locked-box">🔒 ${loc.champion ? T('Become the Pokémon League Champion to enter.') : T`Earn ${loc.badges} gym badge${loc.badges === 1 ? '' : 's'} to travel here.`}</div>`;
   }
-  const pool = locationPool(loc);
+  const chances = wildChances(loc), pool = [...chances.keys()];
   const caughtN = pool.filter((p) => S.dex.caught[p.id]).length;
   // By rarity, with how often you meet one of each kind.
-  const total = pool.reduce((s, p) => s + encounterWeight(p), 0);
   const groups = RARITIES.map((name) => [name, pool.filter((p) => rarityOf(p) === name)]).filter(([, list]) => list.length);
-  const share = (list) => { const n = (list.reduce((s, p) => s + encounterWeight(p), 0) / total) * 100; return n >= 10 ? n.toFixed(0) : n.toFixed(1); };
+  const share = (list) => { const n = list.reduce((s, p) => s + chances.get(p), 0); return n >= 10 ? n.toFixed(0) : n.toFixed(1); };
   const speciesHtml = groups.map(([name, list]) => `<div class="rarity-group">${rarityTag(name, ` ${share(list)}%`)}
     <div class="species-row">${list.map((p) => speciesIcon(p.id)).join('')}</div></div>`).join('');
   const trainers = locationTrainers(loc);
@@ -359,11 +358,12 @@ function dexTab() {
   return `<p class="muted">${T`Seen ${seenN} · Caught ${caughtN} of 151`}</p><div class="dex-grid">${cells}</div>`;
 }
 
-// A Pokédex page. Seen Pokémon show their stats; caught ones also get tabs for their moves,
-// where to find them and their evolution line.
+// A Pokédex page. Every Pokémon shows where to get it, also unseen ones ("???"). Seen Pokémon show their stats too, and
+// caught ones also get tabs for their moves and their evolution line.
 function dexInfo(id) {
   const p = POKEMON[id];
-  if (!S.dex.seen[id]) { alertModal('???', T('<p>You haven\'t seen this Pokémon yet.</p>')); return; }
+  const num = `#${String(id).padStart(3, '0')}`;
+  if (!S.dex.seen[id]) { modal({ title: `${num} ???`, wide: true, body: `${T('<p>You haven\'t seen this Pokémon yet.</p>')}<h3>${T('Where to get it')}</h3>${dexHabitat(id)}` }); return; }
   const caught = !!S.dex.caught[id];
   const maxStat = 160;
   const stats = STAT_KEYS.map((k) => `<div class="statbar"><small>${STAT_NAMES[k]}</small><div class="bar"><div class="fill" style="width:${Math.min(100, (p.base[k] / maxStat) * 100)}%"></div></div><b>${p.base[k]}</b></div>`).join('');
@@ -371,13 +371,11 @@ function dexInfo(id) {
       <div><div>${typeBadges(p.types)}</div>
       <p>${T`<b>Rarity:</b> ${rarityTag(rarityOf(p))} · <b>Catch rate:</b> ${p.catchRate} · <b>Base total:</b> ${p.bst}`}</p></div></div>
     <div class="statbars">${stats}</div>`;
-  const title = `#${String(id).padStart(3, '0')} ${p.name}`;
-  if (!caught) {
-    alertModal(title, `${info}<p class="muted dex-hint">${T`Catch ${p.name} to see its moves, where it lives and its evolution line.`}</p>`);
-    return;
-  }
-  const tabs = [['info', T('Info'), info], ['moves', T('Moves'), dexMoves(id)], ['habitat', T('Habitat'), dexHabitat(id)], ['evo', T('Evolution'), dexEvolution(id)]];
-  const megas = Object.entries(MEGA_FORMS).filter(([, f]) => f.species === id);
+  const title = `${num} ${p.name}`;
+  const hint = `<p class="muted dex-hint">${T`Catch ${p.name} to see its moves and its evolution line.`}</p>`;
+  const tabs = caught ? [['info', T('Info'), info], ['moves', T('Moves'), dexMoves(id)], ['habitat', T('Habitat'), dexHabitat(id)], ['evo', T('Evolution'), dexEvolution(id)]]
+    : [['info', T('Info'), info + hint], ['habitat', T('Habitat'), dexHabitat(id)]];
+  const megas = caught ? Object.entries(MEGA_FORMS).filter(([, f]) => f.species === id) : [];
   if (megas.length) tabs.push(['mega', T('Mega'), megas.map(([stone, f]) => dexMega(p, stone, f)).join('')]);
   modal({ title, wide: true, body: `<div class="tabs dex-tabs">${tabs.map(([k, label], i) => `<button class="tab ${i ? '' : 'active'}" data-dextab="${k}">${label}</button>`).join('')}</div>
     ${tabs.map(([k, , html], i) => `<div class="dex-pane" data-pane="${k}" ${i ? 'hidden' : ''}>${html}</div>`).join('')}` });
@@ -429,6 +427,15 @@ function dexMoves(id) {
 }
 
 // Habitat tab: each place it appears, with its normal encounter chance (no lead-ability effects) and levels.
+// What it evolves from and how, back to the first of its family. Unseen ones are "???". Tap one to open its page.
+function dexFrom(id) {
+  const p = POKEMON[id], name = (sp) => (S.dex.seen[sp.id] ? sp.name : `#${String(sp.id).padStart(3, '0')} ???`);
+  if (!p.preEvo) return '';
+  const pre = POKEMON[p.preEvo.id], e = pre.evolutions.find((x) => x.to === id);
+  const link = `<button class="dex-link" data-act="dexjump" data-id="${pre.id}">${name(pre)}</button>`;
+  return `<li>${e.level ? T`<b>${name(p)}</b> evolves from ${link} at Lv ${e.level}.` : T`<b>${name(p)}</b> evolves from ${link} with a ${ITEMS[stoneId(e.item)].name}.`}</li>${dexFrom(pre.id)}`;
+}
+// Habitat: where it lives in the wild, how often you meet it there, and what it evolves from.
 function dexHabitat(id) {
   const p = POKEMON[id];
   const legend = LEGENDS.find((l) => l.id === id);
@@ -439,17 +446,17 @@ function dexHabitat(id) {
   const rows = [];
   for (const loc of LOCATIONS) {
     const lock = locUnlocked(loc) ? '' : ` <small class="muted">🔒 ${loc.champion ? T('Beat the League') : T`${loc.badges} badge${loc.badges === 1 ? '' : 's'}`}</small>`;
-    const pool = locationPool(loc);
-    if (!pool.includes(p)) continue;
-    const total = pool.reduce((s, x) => s + encounterWeight(x), 0);
-    const pct = (encounterWeight(p) / total) * 100;
+    const pct = wildChances(loc).get(p);
+    if (!pct) continue;
     const lo = Math.min(100, fitLevel(p, loc.levels[0])), hi = Math.min(100, fitLevel(p, loc.levels[1]));
     rows.push([loc.name + lock, pct < 0.1 ? '<0.1%' : `${pct.toFixed(1)}%`, lo === hi ? `Lv ${lo}` : `Lv ${lo}–${hi}`]);
   }
   const table = rows.length ? `<div class="dex-table-wrap"><table class="dex-moves dex-habitat"><tr><th>${T('Place')}</th><th>${T('Chance')}</th><th>${T('Levels')}</th></tr>
     ${rows.map(([name, pct, lv]) => `<tr><td>${name}</td><td>${pct}</td><td>${lv}</td></tr>`).join('')}</table></div>` : '';
+  const from = p.preEvo ? `<ul class="dex-from">${dexFrom(id)}</ul>` : '';
+  if (!rows.length) return `<p>${T("It doesn't live in the wild. You can only get it by evolving:")}</p>${from}`;
   return `<p class="muted">${T("How often the wild Pokémon you meet in each place is this one, without help from your lead Pokémon's ability.")}</p>
-    ${table}${!rows.length ? `<p>${T`${p.name} doesn't live in the wild.`}</p>` : ''}`;
+    ${table}${from && `<p>${T('You can also get it by evolving:')}</p>${from}`}`;
 }
 
 // Evolution tab: the whole family as a tree, with how each step happens. Unseen members show as "???".

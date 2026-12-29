@@ -819,6 +819,9 @@ h2, h3 { color: #fff; }
 .dex-tabs { margin: 0 0 12px; }
 .dex-tabs .tab { padding: 6px 14px; }
 .dex-hint { margin-top: 12px; }
+.dex-from { margin: 8px 0 0; padding-left: 20px; line-height: 1.8; }
+.dex-link { padding: 0; font: inherit; color: #9cc4ff; background: none; border: 0; text-decoration: underline; cursor: pointer; }
+.dex-link:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .dex-table-wrap { overflow-x: auto; }
 .dex-moves { width: 100%; border-collapse: collapse; font-size: 13px; }
 .dex-moves th { text-align: left; font-size: 11px; opacity: .7; padding: 4px 6px; border-bottom: 1px solid rgba(255,255,255,.18); }
