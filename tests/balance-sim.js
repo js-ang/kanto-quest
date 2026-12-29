@@ -131,7 +131,7 @@ const out = vm.runInContext(`(() => {
         }
         // Wild battle
         st.party.forEach(healMon);
-        const wild = rollEncounter(loc, new Set());
+        const wild = rollEncounter(loc);
         st.wild++; wildAtStage++;
         const weakest = st.party.reduce((a, m) => (POKEMON[m.id].bst < POKEMON[a.id].bst ? m : a), st.party[0]);
         if ((st.party.length < 6 || POKEMON[wild.id].bst > POKEMON[weakest.id].bst + 60) && tryCatchWild(st, wild)) {

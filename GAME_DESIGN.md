@@ -40,13 +40,13 @@ Contents:
    - **Pokédex pages** (`dexInfo` in `screens.js`): unseen Pokémon show "???". A **seen** Pokémon shows its silhouette, types, rarity, catch rate, base total and base stats, plus a hint to catch it. A **caught** Pokémon's page has four tabs:
      - **Info:** the same stats, with its sprite.
      - **Moves** (`dexMoves`): its level-up list ("Evo" for evolution moves), then every TM it can learn, with type, category, power and accuracy. TMs you own are marked "Owned". Tap a move to read what it does.
-     - **Habitat** (`dexHabitat`): each location where it appears, with its normal encounter chance (no lead-ability effects; uncaught legendaries roll first, as in `rollEncounter`) and its level range there (after `fitLevel`). Locked places show what opens them. Legendaries show their own chance and fixed level.
+     - **Habitat** (`dexHabitat`): each location where it appears, with its normal encounter chance (no lead-ability effects) and its level range there (after `fitLevel`). Locked places show what opens them. For a legendary it says which trainers to beat, where, and its level.
      - **Evolution** (`dexEvolution`): the whole family as a tree with sprites, arrows and how each step happens (level or stone). Caught members show in full, seen ones as a silhouette with their name, unseen ones as a silhouette with "???". Tapping a seen member opens its page.
    - **Explore** also lists the **Training Grounds** first (§5).
    - The top bar has **Fast XP** (an on/off switch, §3), **Easy mode** (an on/off switch, §9), **Pokémon Center** (a free full heal at any time), **Save**, the account button (§16) and the **English / 中文** button. It also shows the current **level cap**.
 4. **Progress.** Each badge unlocks new locations, Mart items and Pickup items. Gym rewards hand out the gimmick key items.
 5. **The Pokémon League** opens at 8 badges: the Elite Four plus the Champion, 5 battles in a row. Your team is fully healed between battles, and one loss sends you back to the start. After a win you can "Defend your title" again.
-6. **After the Champion.** The first win gives a **Master Ball** and opens **Cerulean Cave** (champion-only), home of Mewtwo and Mew.
+6. **After the Champion.** The first win gives a **Master Ball** and opens **Cerulean Cave** (champion-only). The Ace Trainers who guard the legendaries can be challenged from then on, and Professor Oak once the other 150 are caught (§6).
 7. **Losing any battle.** You lose half your money (rounded down) and the whole party is healed. There is no other penalty.
 
 ---
@@ -56,7 +56,7 @@ Contents:
 - `js/data/pokemon.js`. The rows have the form `[name, 'Type1/Type2', HP, Atk, Def, SpA, SpD, Spe, evolution]`. Ids 1–151 hold the real base stats.
 - **Evolution strings:** `"targetId@level"` or `"targetId@Item Name"`, with several separated by commas (Eevee).
 - **Trade evolutions are level evolutions:** Kadabra at 36, Machoke, Graveler and Haunter at 40, and Slowpoke→Slowbro at 37.
-- **Legendaries:** 144, 145, 146, 150 and 151. Each appears once. The birds and Mewtwo have catch rate 3, Mew has 45 (the official rates).
+- **Legendaries:** 144, 145, 146, 150 and 151. Each can be caught once, after its trainers are beaten (§6). The birds and Mewtwo have catch rate 3, Mew has 45 (the official rates).
 - **`RARE_IDS`** marks hard-to-find species: the starter lines, Farfetch'd, the Hitmons, Lickitung, Chansey, Kangaskhan, Mr. Mime, Scyther, Jynx, Electabuzz, Magmar, Pinsir, Tauros, Lapras, Ditto, the Eeveelutions, Porygon, the fossils, Snorlax and the Dratini line.
   - A rare species gets **×0.3 encounter weight**.
 - **Catch rate:** the official one of each species (`CATCH_RATES`, from PokeAPI), from 255 (easiest) to 3 (hardest).
@@ -148,9 +148,9 @@ Contents:
 
 ### Locations (`LOCATIONS` in `world.js`)
 
-| Location | Badges | Levels | Pool | BST cap | Legendary |
+| Location | Badges | Levels | Pool | BST cap | Legendary (§6) |
 |---|---|---|---|---|---|
-| Route 1 | 0 | 2–5 | fixed: Pidgey, Rattata, Spearow, Meowth, Jigglypuff, Eevee | 330 | |
+| Route 1 | 0 | 2–5 | fixed: Pidgey, Rattata, Spearow, Meowth, Jigglypuff, Eevee | 330 | Mew |
 | Viridian Forest | 0 | 3–8 | Bug, Grass, Electric | 330 | |
 | Mt. Moon | 1 | 8–13 | Rock, Ground, Poison, plus Clefairy and Paras | 400 | |
 | Nugget Bridge | 1 | 10–16 | Water, Grass, Bug, Psychic | 380 | |
@@ -159,11 +159,11 @@ Contents:
 | Celadon Outskirts | 3 | 20–28 | Normal, Fire, Psychic, Grass | 450 | |
 | Pokémon Tower | 4 | 24–32 | Ghost, Psychic, plus Cubone and Marowak | 520 | |
 | Safari Zone | 5 | 25–35 | Normal, Bug, Grass, Ground, Dragon, Water | 520 | |
-| Power Plant | 6 | 30–40 | Electric, Steel | 500 | Zapdos Lv 50 |
-| Seafoam Islands | 6 | 30–40 | Water, Ice | 535 | Articuno Lv 50 |
+| Power Plant | 6 | 30–40 | Electric, Steel | 500 | Zapdos |
+| Seafoam Islands | 6 | 30–40 | Water, Ice | 535 | Articuno |
 | Cinnabar Mansion | 7 | 32–42 | Fire, Poison, Normal (min BST 300), plus the fossils | 540 | |
-| Victory Road | 8 | 44–54 | Rock, Ground, Fighting, Poison, Dragon (min BST 380) | 600 | Moltres Lv 50 |
-| Cerulean Cave | Champion | 50–65 | every type (min BST 420) | 999 | Mewtwo Lv 70, Mew Lv 60 |
+| Victory Road | 8 | 44–54 | Rock, Ground, Fighting, Poison, Dragon (min BST 380) | 600 | Moltres |
+| Cerulean Cave | Champion | 50–65 | every type (min BST 420) | 999 | Mewtwo |
 
 - **Pool:** either `species` (a fixed list) or every non-legendary that has one of `types`, with `minBst ≤ BST ≤ cap`. `extra` adds species on top.
 - **Battle backdrop for each location** (`BATTLE_BG`):
@@ -191,7 +191,7 @@ Contents:
      - Great Ball and Revive (2+ badges)
      - Ultra Ball and Hyper Potion (4+ badges)
 2. **Wild Pokémon** (`rollEncounter`), otherwise:
-   - **Legendary:** each uncaught legendary rolls first. Its chance is `max(0.1%, 50 × (the rarest regular Pokémon's share of the pool))`, so it is always the rarest encounter there. Legendaries have strong IVs. Once caught, a legendary never appears again.
+   - Legendaries never appear here (§6).
    - **Weight:** `(300/BST)⁴`, times 0.3 if the species is rare.
    - **Level:** random within the location's range, then raised to at least the level the species evolves at (`fitLevel`).
      - For a species that evolves by stone, the floor is the pre-evolution's own level evolution, or 20 if there isn't one.
@@ -199,7 +199,7 @@ Contents:
    - **Lead-ability effects:**
      - Static, Magnet Pull and Flash Fire: a 50% chance the pool is limited to Electric, Steel or Fire types.
      - Hustle, Pressure and Vital Spirit: a 50% chance the level is the location's maximum.
-     - Intimidate and Keen Eye: a non-legendary wild Pokémon at least 5 levels below the lead runs off 50% of the time, so no battle happens.
+     - Intimidate and Keen Eye: a wild Pokémon at least 5 levels below the lead runs off 50% of the time, so no battle happens.
 3. Wild Pokémon roll their ability (2% hidden) and gender (§13).
 
 ---
@@ -298,6 +298,32 @@ Contents:
   | Flyinium Z | Seafoam | Skye |
   | Mewnium Z | Cinnabar | Fuji |
 
+### Legendaries: the Ace Trainers and Professor Oak (`LEGENDS`, `legendBattle`, `legendEncounter`)
+
+- **When:** only for the Champion. Mewtwo also needs all three birds caught, and Mew the other 150 species. Oak's card on Route 1 is hidden until you're the Champion; the others show what is missing.
+- **The run:** three Ace Trainers in a row with **no healing in between**: HP, PP, status and used-up items carry over. Items work during a battle, not between battles. Losing, forfeiting or leaving the game ends the run, and it starts over. A loss costs half your money, like any other. If both sides' last Pokémon faint together you win the battle, but the run ends (not after the last one).
+- **The legendary:** after the last Ace your team is fully healed and the legendary appears, with strong IVs. There is **one chance**: if it faints, you run or you lose, only the last Ace (or Oak) has to be beaten again. `S.beaten[key]` is set just before it appears, so closing the game there counts the same.
+- **After catching it** the whole run can be repeated for practice, with the same rewards, but the legendary doesn't come back. This also goes for legendaries caught in the grass before this system. They stay with the player.
+- **The trainers:** six Pokémon each with strong IVs, abilities from `BOSS_ABILITY`, trained like the League (144 EVs in two stats), a Full Restore and the smarter AI (§15). No type repeats within an Ace's team, and the three Aces of a legendary each use a different gimmick (always on the last Pokémon). They hold nothing but their Mega Stone or Z-Crystal, and know the last 4 level-up moves, like everyone else.
+- **Reward money:** `maxLevel × 120` for an Ace, `× 200` for Oak, plus the usual XP and EVs.
+
+| Legendary | Ace Trainer | Team | Gimmick |
+|---|---|---|---|
+| **Zapdos** Lv 70, Power Plant | Quinn | Electabuzz 64, Arcanine 64, Tentacruel 65, Hypno 65, Golem 65, Pinsir 66 | Mega |
+|  | Nadia | Jolteon 65, Machamp 66, Exeggutor 66, Cloyster 66, Clefable 67, Rhydon 68 | Z-Move |
+|  | Silas | Aerodactyl 67, Poliwrath 68, Alakazam 68, Magmar 68, Gengar 69, Snorlax 70 | Dynamax |
+| **Articuno** Lv 70, Seafoam Islands | Freya | Rapidash 64, Electrode 64, Scyther 65, Rhydon 65, Golduck 65, Kangaskhan 66 | Mega |
+|  | Edwin | Hitmonlee 65, Gyarados 66, Hypno 66, Golem 66, Flareon 67, Venusaur 68 | Tera |
+|  | Helga | Cloyster 67, Nidoking 68, Electabuzz 68, Arcanine 68, Clefable 69, Dragonite 70 | Z-Move |
+| **Moltres** Lv 70, Victory Road | Marcus | Pinsir 64, Victreebel 64, Vaporeon 65, Jolteon 65, Hitmonchan 65, Aerodactyl 66 | Z-Move |
+|  | Elena | Tauros 65, Exeggutor 66, Magmar 66, Blastoise 66, Rhydon 67, Gengar 68 | Mega |
+|  | Victor | Raichu 67, Machamp 68, Vaporeon 68, Muk 68, Alakazam 69, Charizard 70 | Tera |
+| **Mewtwo** Lv 80, Cerulean Cave | Simone | Aerodactyl 72, Flareon 72, Blastoise 73, Electabuzz 73, Exeggutor 74, Machamp 75 | Dynamax |
+|  | Adrian | Poliwrath 74, Arcanine 75, Scyther 75, Golem 75, Snorlax 76, Alakazam 77 | Mega |
+|  | Vera | Kabutops 78, Jolteon 78, Nidoking 78, Clefable 78, Hitmonlee 79, Dragonite 80 | Tera Flying |
+
+- **Professor Oak** (Route 1, before **Mew** Lv 80; `oakFoe`): Tauros 80, Exeggutor 81, Arcanine 82, Gyarados 83, Snorlax 84 and a starter 85 that Mega Evolves. This is his team from the unused battle in Red and Blue, plus Snorlax. The starter is the one neither you nor Blue took: Blastoise if you chose Bulbasaur, Venusaur for Charmander, Charizard (Mega Y) for Squirtle. He has 252 EVs in two stats, because with 144 he was easier than the Aces.
+
 ---
 
 ## 7. Catching
@@ -348,7 +374,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 - **In the hub:** all of the above (except balls), plus the stones, Max Soup, Tera Shard, Capsule, Patch, vitamins, EV-lowering berries, Mints and Bottle Caps.
 - **The Mart lists** everything about natures, IVs and EVs under "Stat training" (`TRAINING_ITEMS`).
 - **Held items:** Mega Stones, Z-Crystals, berries, the Lucky Egg, the Power items and the battle items below. You give one from the Bag; if the Pokémon already holds something, it goes back to the Bag. Take it back from the Party card.
-- **Battle items** (`BATTLE_ITEMS`, rules from the real games). The Mart doesn't sell them, and nothing gives them yet: they're for the Battle Tower and the Ace Trainers.
+- **Battle items** (`BATTLE_ITEMS`, rules from the real games). The Mart doesn't sell them, and nothing gives them yet: they're for the Battle Tower.
 
   | Item | Effect | Fling |
   |---|---|---|
@@ -1133,9 +1159,9 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/data/learnsets.js` | `LEARNSETS`, `learnsetOf`, `evolutionMoves`, `evoMoveLevel`, `TM_LIST`, `TM_COMPAT`, `tmNumbersOf`, `tmId`, `TM_MOVE`, `canLearnTm` |
 | `js/data/gimmicks.js` | `MEGA_FORMS`, `STARTER_STONES`, the Z-Move tables (`Z_MOVE_NAMES`, `Z_CRYSTAL_OF_TYPE`, `Z_EXCLUSIVE`, `zPower`, `Z_STATUS_EFFECTS`), `MAX_MOVES`, `maxPower`, `DYNAMAX_TURNS`, `GMAX_FORMS`, `gmaxOf`, `WEATHER`, `TERRAIN`, `FIELD_TURNS`, `GIMMICK_KEY`, `teraTypeOf` |
 | `js/data/abilities.js` | `ABILITIES`, `SPECIES_ABILITIES`, `MEGA_ABILITY`, `BREAKABLE`, `UNTRACEABLE`, `HIDDEN_ABILITY_PCT`, `abilityOf`, `rollAbilitySlot`, `rollGender`, `BOSS_ABILITY`, `abilitySlotFor` |
-| `js/data/world.js` | `LOCATIONS`, `TRAINER_NAMES`, `GYMS`, `ELITE_FOUR`, `championTeam`, `CHAMPION_GIMMICK`, `ITEMS`, `BERRY_LIST`, `BATTLE_ITEMS`, `TRAINING_ITEMS`, `isTraining`, `GYM_TMS`, `tmPrice`, `SHOP_ORDER`, `shopOrder`, `rewardItems`, `CHALLENGES`, `TRAINER_SPRITES` |
+| `js/data/world.js` | `LOCATIONS`, `TRAINER_NAMES`, `GYMS`, `ELITE_FOUR`, `championTeam`, `CHAMPION_GIMMICK`, `ITEMS`, `BERRY_LIST`, `BATTLE_ITEMS`, `TRAINING_ITEMS`, `isTraining`, `GYM_TMS`, `tmPrice`, `SHOP_ORDER`, `shopOrder`, `rewardItems`, `CHALLENGES`, `LEGENDS`, `oakFoe`, `legendFoes`, `TRAINER_SPRITES` |
 | `js/data/cloud-config.js` | `FIREBASE`: which project keeps the accounts (§16) |
-| `js/engine/core.js` | `RNG`, `seededRng`, `withRng`, natures, IVs and EVs (`natureEffect`, `ivOf`, `addEvs`, `gainEvs`, `updateStats`, `trainBoss`), `calcStats`, `createPokemon`, XP, evolution, the encounter functions (`encounterWeight`, `locationPool`, `fitLevel`, `legendaryChance`, `rollEncounter`, `MAGNET_TYPE`), `locationTrainers`, `buildTeam`, `tryCatch` |
+| `js/engine/core.js` | `RNG`, `seededRng`, `withRng`, natures, IVs and EVs (`natureEffect`, `ivOf`, `addEvs`, `gainEvs`, `updateStats`, `trainBoss`), `calcStats`, `createPokemon`, XP, evolution, the encounter functions (`encounterWeight`, `locationPool`, `fitLevel`, `rollEncounter`, `MAGNET_TYPE`), `locationTrainers`, `buildTeam`, `tryCatch` |
 | `js/engine/battle.js` | `class Battle`: state, turn order, damage and power (`calcDamage`, `movePower`, `fixedDamage`), switching, hazards, end of turn, items, status and stat changes (§9–14) |
 | `js/engine/battle-moves.js` | adds move use to `Battle`: `useMove`, `executeMove`, accuracy, `doDamage`, added effects, `afterDamage` (moves with item and other side effects) and `STATUS_MOVES` (status moves with their own rules) |
 | `js/engine/battle-ai.js` | adds the trainer AI to `Battle` (§15) |
@@ -1182,7 +1208,8 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 
 - **`node tests/engine-test.js`** must print "All checks passed". It covers:
   - the data: 151 Pokémon, every move referenced exists, every species can be obtained, and challenge locations exist
-  - encounter rarity and the legendary chance
+  - encounter rarity, and that no legendary lives in the grass
+  - the legendaries' trainers: full teams, no repeated type, gimmicks that work, EVs, pictures and Chinese names
   - 1,500 random battles with no `undefined`/`NaN` text, and every battle finishes
   - gimmick battles
   - abilities and berries: unit checks, plus 600 random battles that must show at least 25 different ability banners
@@ -1223,6 +1250,15 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   - The simulated player gains EVs from its battles but never uses the training items.
   - The simulated player picks the move with the best expected damage (`aiHit`), never uses status moves or TMs, and handles U-turn switches and forced turns.
   - The cap stops the simulated player out-leveling a stage it struggles with, and it only grinds (it never changes its team or tactics). With the cap at the ace itself, 6 of 36 runs got stuck; at ace + 1, 2; at ace + 3, 1 (likely chance).
+- **Difficulty of the legendaries' trainers**, measured with a scratch script (24–60 runs each, so ± 10–20 points). The simulated player had six random fully evolved Pokémon with strong IVs and 170 EVs in two stats, played like the normal trainer AI, and used up to 5 Hyper Potions per battle. The same player beat the League every time at Lv 63.
+
+  | Challenge | Player's level → full run cleared |
+  |---|---|
+  | A bird (three Aces, Lv 64–70) | 72 → 3–7%, 78 → 30%, 85 → 88% |
+  | Mewtwo (three Aces, Lv 72–80) | 82 → 3%, 88 → 17%, 95 → 58% |
+  | Oak (Lv 80–85) | 85 → 50%, 90 → 88% |
+  | Only the last Ace, after a failed catch | bird at 72 → 67%, Mewtwo at 82 → 78% |
+
 - **Balance target for a new region:** a run should reach the next gym with an average team level near the gym's middle levels and the top Pokémon near the leader's ace. No stage should get "stuck" (more than 60 attempts).
 
 ---
@@ -1268,7 +1304,7 @@ Go through this list every time a region is added. **Ask the user about every op
 
 ### World
 
-- [ ] **Locations:** add `LOCATIONS` entries (id, name, badges, levels, types or species, cap, minBst, extra, legendary, desc, trainers).
+- [ ] **Locations:** add `LOCATIONS` entries (id, name, badges, levels, types or species, cap, minBst, extra, desc, trainers).
   - Keep the level ranges rising smoothly between gyms (§5 table).
   - Give each one a `BATTLE_BG` biome, and add a new backdrop and platform to `backdrops.js` if no existing one fits.
 - [ ] **Badge art:** `badgeUrl` uses the gym's index (files 1–8 are Kanto). Point it at the new region's badge files.
@@ -1276,6 +1312,7 @@ Go through this list every time a region is added. **Ask the user about every op
   - Keep gym aces near the targets in §19, and use strong IVs from gym 5 on.
 - [ ] **Elite Four and Champion:** teams, rewards and gimmicks, and the Champion's counter-starter logic if the region has new starters.
 - [ ] **Challenges** for the region's Mega Stones and Z-Crystals.
+- [ ] **Legendaries:** a `LEGENDS` entry for each, with its trainers (§6). The test fails if one has none.
 - [ ] **Trainer classes:** add any new ones to `TRAINER_SPRITES`, and extend `TRAINER_NAMES` if needed.
 - [ ] **Items and Mart:** new items go in `ITEMS` and `SHOP_ORDER` with prices and badge gates. Decide which TM each new gym gives (`GYM_TMS`). Update the explore item finds and `pickupPool` if they're gated by badges.
 - [ ] **Starters:** if the region has its own starters, update `STARTER_BLURB`, the starter screen, `STARTER_STONES` and `championTeam`.
@@ -1334,6 +1371,7 @@ The user chose these. Keep to them, and ask before changing one. The numbers are
 - Rules follow the real games, from the latest one that has the Pokémon or the move. Exceptions the user wanted: Metal Claw for the Charmander line, Volt Tackle at 30 for Pikachu, Psychic at 50 for Mew, and shorter ways to evolve trade evolutions.
 - One gimmick per battle, once. Bosses use them only after the player has unlocked them. Only Lorelei and Bruno use Gigantamax.
 - Trainers up to the League all play equally smart and carry one healing item. Ace Trainers, Professor Oak and the later Battle Tower sets use the smarter AI. All of them know only what they've seen.
+- Legendaries are earned, never met at random: three Ace Trainers in a row without healing, only for the Champion, then one chance to catch it. After a failed catch only the last one has to be beaten again. Mewtwo needs the three birds, and Mew needs the other 150 and a win against Professor Oak. Ace teams are mixed, each Ace uses a gimmick, they give XP, EVs and money but no items, and they can be battled again for practice.
 - Natures, IVs and EVs work as in the real games. EVs come from battles and from items (vitamins, EV-lowering berries, Power items), and Mints and Bottle Caps change natures and IVs. All gym leaders and the League are trained too, adjusted so the game stays about as hard as before. IVs show as numbers. In battle you see your own stats, never the foe's.
 - Leveling faster is optional. The gyms stay a challenge through the level cap. XP Candies were removed on purpose, and so were the wild Chansey swarms and the items of the Training Grounds trainer.
 - Easy mode starts off, works in all trainer battles, and doesn't tell which Pokémon comes next.

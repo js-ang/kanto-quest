@@ -57,7 +57,6 @@ function hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) 
 
 function markSeen(id) { S.dex.seen[id] = 1; }
 function markCaught(id) { S.dex.seen[id] = 1; S.dex.caught[id] = 1; }
-function caughtSet() { return new Set(Object.keys(S.dex.caught).map(Number)); }
 function locUnlocked(loc) { return S.badges >= loc.badges && (!loc.champion || S.champion); }
 function currentCap() { return levelCap(S.badges, S.champion, S.starter); }
 // XP rules for a battle: Fast XP and the battle's own bonus multiply; the Exp. Share only counts while it's on.

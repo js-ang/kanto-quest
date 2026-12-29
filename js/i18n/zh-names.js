@@ -152,7 +152,7 @@ const ZH_NAMES = {
   classes: {
     Youngster: '短裤小子', Lass: '迷你裙', 'Bug Catcher': '捕虫少年', Hiker: '登山男', 'Super Nerd': '理科男', Camper: '露营少年', Picnicker: '野餐女孩', 'Black Belt': '空手道王',
     Fisherman: '垂钓者', Swimmer: '泳裤小伙子', Sailor: '水手', Gambler: '赌徒', Beauty: '大姐姐', Biker: '飙车族', Psychic: '超能力者', Channeler: '祈祷师',
-    'Bird Keeper': '养鸟人', Juggler: '杂耍艺人', 'Cool Trainer': '精英训练家', Rocker: '电气摇滚团', Burglar: '趁火打劫者', Scientist: '研究员',
+    'Bird Keeper': '养鸟人', Juggler: '杂耍艺人', 'Cool Trainer': '精英训练家', Rocker: '电气摇滚团', Burglar: '趁火打劫者', Scientist: '研究员', 'Ace Trainer': '精英训练家',
   },
   people: {
     Brock: '小刚', Misty: '小霞', 'Lt. Surge': '马志士', Erika: '莉佳', Koga: '阿桔', Sabrina: '娜姿', Blaine: '夏伯', Giovanni: '坂木', Lorelei: '科拿', Bruno: '希巴',
@@ -163,6 +163,8 @@ const ZH_NAMES = {
     Ada: '艾达', Ray: '雷伊', Wren: '蕾恩', Hal: '哈尔', Rudy: '鲁迪', Yuri: '尤里', Agnes: '艾格尼丝', Mara: '玛拉', Theo: '西奥', Pearl: '珀尔', Ito: '伊藤', Daisy: '黛西',
     Rosa: '罗莎', Ohm: '欧姆', Amp: '安培', Coral: '珊瑚', Wyatt: '怀亚特', Rex: '雷克斯', Luna: '露娜', Celia: '西莉亚', Vince: '文斯', Dozer: '多泽', Sylvia: '西尔维娅',
     Milo: '米洛', Gil: '吉尔', Volt: '伏特', Skye: '斯凯', Fuji: '富士',
+    Quinn: '奎因', Nadia: '娜迪娅', Silas: '赛拉斯', Freya: '芙蕾雅', Edwin: '埃德温', Helga: '赫尔加', Marcus: '马库斯', Elena: '埃琳娜', Victor: '维克多',
+    Simone: '西蒙娜', Adrian: '阿德里安', Vera: '薇拉',
   },
   cities: { 'Pewter City': '深灰市', 'Cerulean City': '华蓝市', 'Vermilion City': '枯叶市', 'Celadon City': '玉虹市', 'Fuchsia City': '浅红市',
     'Saffron City': '金黄市', 'Cinnabar Island': '红莲镇', 'Viridian City': '常青市' },

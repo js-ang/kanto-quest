@@ -1,5 +1,5 @@
 // Locations: which types live there, the max base-stat total that can appear, level range,
-// and how many badges you need to go there. `extra` adds specific species; `legendary` is a rare one-off.
+// and how many badges you need to go there. `extra` adds specific species. Legendaries are in LEGENDS below.
 const LOCATIONS = [
   { id: 'route1', name: 'Route 1', badges: 0, levels: [2, 5], species: [16, 19, 21, 52, 39, 133], cap: 330,
     desc: 'A grassy path out of Pallet Town.', trainers: ['Youngster', 'Lass'] },
@@ -20,15 +20,14 @@ const LOCATIONS = [
   { id: 'safari', name: 'Safari Zone', badges: 5, levels: [25, 35], types: ['Normal', 'Bug', 'Grass', 'Ground', 'Dragon', 'Water'], cap: 520,
     desc: 'Rare Pokémon roam the wild preserve in Fuchsia City.', trainers: ['Bird Keeper', 'Juggler', 'Cool Trainer'] },
   { id: 'powerplant', name: 'Power Plant', badges: 6, levels: [30, 40], types: ['Electric', 'Steel'], cap: 500,
-    legendary: { id: 145, level: 50 }, desc: 'An abandoned plant crackling with electricity.', trainers: ['Super Nerd', 'Rocker'] },
+    desc: 'An abandoned plant crackling with electricity.', trainers: ['Super Nerd', 'Rocker'] },
   { id: 'seafoam', name: 'Seafoam Islands', badges: 6, levels: [30, 40], types: ['Water', 'Ice'], cap: 535,
-    legendary: { id: 144, level: 50 }, desc: 'Icy caves between the currents.', trainers: ['Swimmer', 'Swimmer', 'Cool Trainer'] },
+    desc: 'Icy caves between the currents.', trainers: ['Swimmer', 'Swimmer', 'Cool Trainer'] },
   { id: 'cinnabar', name: 'Cinnabar Mansion', badges: 7, levels: [32, 42], types: ['Fire', 'Poison', 'Normal'], cap: 540, minBst: 300,
     extra: [139, 141, 142], desc: 'A burned-out lab. Revived fossils roam the halls.', trainers: ['Burglar', 'Scientist', 'Scientist'] },
   { id: 'victory', name: 'Victory Road', badges: 8, levels: [44, 54], types: ['Rock', 'Ground', 'Fighting', 'Poison', 'Dragon'], cap: 600, minBst: 380,
-    legendary: { id: 146, level: 50 }, desc: 'The final test before the Pokémon League.', trainers: ['Cool Trainer', 'Cool Trainer', 'Black Belt', 'Juggler'] },
+    desc: 'The final test before the Pokémon League.', trainers: ['Cool Trainer', 'Cool Trainer', 'Black Belt', 'Juggler'] },
   { id: 'ceruleancave', name: 'Cerulean Cave', badges: 8, champion: true, levels: [50, 65], types: null, cap: 999, minBst: 420,
-    legendary: { id: 150, level: 70 }, legendary2: { id: 151, level: 60 },
     desc: 'Only the Champion may enter. Every Pokémon in Kanto lives here.', trainers: ['Cool Trainer', 'Cool Trainer', 'Black Belt'] },
 ];
 
@@ -275,6 +274,41 @@ const CHALLENGES = [
   { key: 'ch-mewniumz', loc: 'cinnabar', cls: 'Scientist', name: 'Fuji', needs: 'zring', reward: 'mewniumz', team: [[132, 42], [137, 42], [65, 44]] },
 ];
 
+// Legendaries never appear in the grass. Once you're the Champion, you meet each one by beating its trainers in a row,
+// with no healing in between (legendBattle in screens.js). They all use the smarter AI.
+// needs: the species you must have caught first. foes: { name, sprite, team, gimmick, evs? }; no two types repeat within a team.
+const ACE = (name, sprite, team, gimmick) => ({ name, sprite, team, gimmick });
+const LEGENDS = [
+  { key: 'lg-zapdos', loc: 'powerplant', id: 145, level: 70, needs: [], foes: [
+    ACE('Quinn', 'Ace Trainer', [[125, 64], [59, 64], [73, 65], [97, 65], [76, 65], [127, 66]], { type: 'mega', slot: 5, item: 'pinsirite' }),
+    ACE('Nadia', 'Ace Trainer F', [[135, 65], [68, 66], [103, 66], [91, 66], [36, 67], [112, 68]], { type: 'z', slot: 5, item: 'rockiumz' }),
+    ACE('Silas', 'Ace Trainer', [[142, 67], [62, 68], [65, 68], [126, 68], [94, 69], [143, 70]], { type: 'dmax', slot: 5 }),
+  ] },
+  { key: 'lg-articuno', loc: 'seafoam', id: 144, level: 70, needs: [], foes: [
+    ACE('Freya', 'Ace Trainer F', [[78, 64], [101, 64], [123, 65], [112, 65], [55, 65], [115, 66]], { type: 'mega', slot: 5, item: 'kangaskhanite' }),
+    ACE('Edwin', 'Ace Trainer', [[106, 65], [130, 66], [97, 66], [76, 66], [136, 67], [3, 68]], { type: 'tera', slot: 5 }),
+    ACE('Helga', 'Ace Trainer F', [[91, 67], [34, 68], [125, 68], [59, 68], [36, 69], [149, 70]], { type: 'z', slot: 5, item: 'flyiniumz' }),
+  ] },
+  { key: 'lg-moltres', loc: 'victory', id: 146, level: 70, needs: [], foes: [
+    ACE('Marcus', 'Ace Trainer', [[127, 64], [71, 64], [134, 65], [135, 65], [107, 65], [142, 66]], { type: 'z', slot: 5, item: 'rockiumz' }),
+    ACE('Elena', 'Ace Trainer F', [[128, 65], [103, 66], [126, 66], [9, 66], [112, 67], [94, 68]], { type: 'mega', slot: 5, item: 'gengarite' }),
+    ACE('Victor', 'Ace Trainer', [[26, 67], [68, 68], [134, 68], [89, 68], [65, 69], [6, 70]], { type: 'tera', slot: 5 }),
+  ] },
+  { key: 'lg-mewtwo', loc: 'ceruleancave', id: 150, level: 80, needs: [144, 145, 146], foes: [
+    ACE('Simone', 'Ace Trainer F', [[142, 72], [136, 72], [9, 73], [125, 73], [103, 74], [68, 75]], { type: 'dmax', slot: 5 }),
+    ACE('Adrian', 'Ace Trainer', [[62, 74], [59, 75], [123, 75], [76, 75], [143, 76], [65, 77]], { type: 'mega', slot: 5, item: 'alakazite' }),
+    ACE('Vera', 'Ace Trainer F', [[141, 78], [135, 78], [34, 78], [36, 78], [106, 79], [149, 80]], { type: 'tera', slot: 5, tera: 'Flying' }),
+  ] },
+  { key: 'lg-mew', loc: 'route1', id: 151, level: 80, needs: POKEMON.slice(1, 151).map((p) => p.id), oak: true },
+];
+// Professor Oak's team is the one from his unused battle in Red and Blue, plus Snorlax. His starter is the one neither
+// you nor Blue took. He has full EVs: with the League's, he was easier than the Ace Trainers.
+function oakFoe(starterId) {
+  const [id, stone] = { 1: [9, 'blastoisinite'], 4: [3, 'venusaurite'], 7: [6, 'charizarditey'] }[starterId] || [9, 'blastoisinite'];
+  return { name: 'Oak', sprite: 'Oak', team: [[128, 80], [103, 81], [59, 82], [130, 83], [143, 84], [id, 85]], gimmick: { type: 'mega', slot: 5, item: stone }, evs: MAX_EV };
+}
+const legendFoes = (l, starterId) => (l.oak ? [oakFoe(starterId)] : l.foes);
+
 // Gen 3 trainer sprites (Pokémon Showdown's sprite set), by trainer class or leader name.
 const TRAINER_SPRITES = {
   'Youngster': 'youngster-gen3', 'Lass': 'lass-gen3', 'Bug Catcher': 'bugcatcher-gen3', 'Hiker': 'hiker-gen3',
@@ -282,7 +316,7 @@ const TRAINER_SPRITES = {
   'Fisherman': 'fisherman-gen3', 'Swimmer': 'swimmer', 'Sailor': 'sailor-gen3', 'Gambler': 'gambler', 'Beauty': 'beauty-gen3',
   'Biker': 'biker-gen3', 'Psychic': 'psychic-gen3', 'Channeler': 'channeler-gen3', 'Bird Keeper': 'birdkeeper-gen3',
   'Juggler': 'juggler-gen3', 'Cool Trainer': 'acetrainer-gen3', 'Rocker': 'rocker-gen3', 'Burglar': 'burglar-gen3',
-  'Scientist': 'scientist-gen3',
+  'Scientist': 'scientist-gen3', 'Ace Trainer': 'acetrainer-gen3', 'Ace Trainer F': 'acetrainerf-gen3', 'Oak': 'oak-gen3',
   'Brock': 'brock-gen3', 'Misty': 'misty-gen3', 'Lt. Surge': 'ltsurge-gen3', 'Erika': 'erika-gen3', 'Koga': 'koga-gen3',
   'Sabrina': 'sabrina-gen3', 'Blaine': 'blaine-gen3', 'Giovanni': 'giovanni-gen3', 'Lorelei': 'lorelei-gen3',
   'Bruno': 'bruno-gen3', 'Agatha': 'agatha-gen3', 'Lance': 'lance-gen3', 'Blue': 'blue-gen3',

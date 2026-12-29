@@ -183,7 +183,7 @@ const ZH_TEXT = {
   'Start over?': '要重新开始吗？', '<p>This will erase your current save.</p>': '<p>现有的记录将会被删除。</p>', 'Erase and start': '删除并开始', 'Could not load the save.': '无法读取记录。',
   'Choose {0}?': '选择{0}吗？', 'So, you want the {0}-type Pokémon, {1}?': '你想要{0}属性的宝可梦{1}，对吧？', 'Professor Oak': '大木博士',
   "{0} is yours! I've also given you <b>5 Poké Balls</b>, <b>3 Potions</b> and <b>₽3,000</b>.": '{0}是你的了！我再给你<b>5个精灵球</b>、<b>3个伤药</b>和<b>₽3,000</b>。',
-  'Weaken wild Pokémon, then throw a ball to catch them. Strong Pokémon are rarer and harder to catch — legendaries most of all.': '先削弱野生宝可梦，再投球捕捉它们。越强的宝可梦越稀有，也越难捕捉，传说的宝可梦更是如此。',
+  'Weaken wild Pokémon, then throw a ball to catch them. Strong Pokémon are rarer and harder to catch.': '先削弱野生宝可梦，再投球捕捉它们。越强的宝可梦越稀有，也越难捕捉，传说的宝可梦更是如此。',
   "Pewter City's gym leader, Brock, is waiting. Good luck!": '深灰市的道馆馆主小刚正在等着你。祝你好运！',
 
   // ---------- Stat changes, PC details, easy mode ----------
@@ -232,7 +232,7 @@ const ZH_TEXT = {
   '<b>Training Grounds</b>': '<b>训练场</b>', 'Training Grounds': '训练场', '2× Exp. Points': '经验值2倍', 'Champion only': '仅限冠军', '{0} badge{1}': '{0}枚徽章', 'Needs {0}': '需要：{0}',
   'Become the Pokémon League Champion to enter.': '成为宝可梦联盟冠军后才能进入。', 'Earn {0} gym badge{1} to travel here.': '获得{0}枚道馆徽章后才能前往。',
   'Every non-legendary Pokémon in Kanto can appear here.': '关都地区除传说的宝可梦外，所有宝可梦都会在这里出现。', '🌿 Walk through the tall grass': '🌿 走进草丛',
-  'Pokémon here': '出现的宝可梦', '{0}/{1} caught': '已捕捉 {0}/{1}', '✦ Rumors say a legendary Pokémon hides here…{0}': '✦ 传闻这里隐藏着传说的宝可梦……{0}', ' (caught!)': '（已捕捉！）', ' · caught': ' · 已捕捉', 'Unknown Pokémon': '未知的宝可梦',
+  'Pokémon here': '出现的宝可梦', '{0}/{1} caught': '已捕捉 {0}/{1}', ' · caught': ' · 已捕捉', 'Unknown Pokémon': '未知的宝可梦',
   Trainers: '训练家', '{0} Pokémon · Lv {1}–{2}': '{0}只宝可梦 · Lv {1}–{2}', '{0} Pokémon · Lv {1}': '{0}只宝可梦 · Lv {1}', Rematch: '再次对战', Battle: '对战',
   "{0} trains with Pokémon from every area you've opened, at your team's level. Battle as often as you like: every win is worth double Exp. Points, but there's no prize money.": '{0}会用你已开放区域的宝可梦陪你训练，等级与你的队伍相当。可以无限次对战：每次获胜都能获得双倍经验值，但没有奖金。',
   '✦ Challenges': '✦ 特别挑战', 'Tough trainers who each hold a rare item. Beat them once to win it.': '每位强大的训练家都持有一件稀有道具。战胜一次即可获得。', 'Holds: <b>{0}</b>': '持有：<b>{0}</b>',
@@ -240,6 +240,21 @@ const ZH_TEXT = {
   'Your Pokémon need rest! Visit the Pokémon Center.': '你的宝可梦需要休息！去宝可梦中心吧。', '{0} wants to train! Every win here is worth double Exp. Points.': '{0}想和你一起训练！在这里获胜可获得双倍经验值。',
   'You found {0} on the ground!': '你在地上发现了{0}！', 'You found a {0}!': '你发现了{0}！', "A weak wild {0} ran away from your {1}'s {2}.": '弱小的野生{0}因你的{1}的{2}逃走了。',
   "{0} wants to battle! They're holding a {1}.": '{0}向你发起了挑战！对方持有{1}。', 'You won the challenge!': '挑战成功！', '{0}: "You earned this. Take good care of it!"': '{0}：“这是你应得的。好好珍惜它吧！”', 'Give it to a Pokémon from the Bag.': '可以从包包里交给宝可梦携带。',
+
+  // ---------- Legendaries ----------
+  '✦ Legendary Pokémon': '✦ 传说的宝可梦', '🔒 Become the Champion first': '🔒 需要先成为冠军', '🔒 Catch the three legendary birds first': '🔒 需要先捕捉三只传说的鸟宝可梦',
+  '🔒 Catch the other 150 Pokémon first ({0}/150)': '🔒 需要先捕捉其他150种宝可梦（{0}/150）', '{0} Ace Trainers · {1}': '{0}位精英训练家 · {1}', 'Caught ✓': '已捕捉 ✓',
+  'Professor Oak wants to see how far you have come. Beat him to meet this Pokémon and try to catch it.': '大木博士想看看你成长了多少。战胜他就能遇到这只宝可梦，并尝试捕捉它。',
+  'Three Ace Trainers battle you one after another, with no healing in between. Beat them all to meet this Pokémon and try to catch it.': '三位精英训练家会接连与你对战，中途不能恢复。全部战胜后就能遇到这只宝可梦，并尝试捕捉它。',
+  'Beat {0} again for another chance.': '再次战胜{0}，就能再获得一次机会。', 'Battle {0}?': '要与{0}对战吗？', 'Challenge the Ace Trainers?': '要挑战精英训练家吗？',
+  '<p>You will face three Ace Trainers in a row. Your team is <b>not</b> healed in between, and you can only use items during a battle. If you lose, you start over.</p>': '<p>你将连续对战三位精英训练家。每场对战之间队伍<b>不会</b>恢复，道具也只能在对战中使用。输掉的话就必须从头开始。</p>',
+  '<p>You already caught the legendary Pokémon here, so this is only for practice.</p>': '<p>你已经捕捉了这里的传说的宝可梦，所以这次只是练习。</p>',
+  '<p>If you win, your team is fully healed and the legendary Pokémon appears.</p>': '<p>获胜后，你的队伍会完全恢复健康，传说的宝可梦也会出现。</p>',
+  'Professor Oak: "You have come so far! Now show me everything you have learned!"': '大木博士：“你已经走了这么远！现在，让我看看你学到的一切吧！”', 'Professor Oak is proud of you!': '大木博士为你感到骄傲！',
+  'You beat all three Ace Trainers!': '你战胜了全部三位精英训练家！', 'Something is coming… Get ready to catch it!': '有什么东西要来了……准备好捕捉它吧！', 'There is no time to rest.': '没有时间休息了。',
+  'But none of your Pokémon can go on, so your run ends here.': '但是你已经没有能继续对战的宝可梦了，挑战到此为止。', '{0} got away!': '{0}逃走了！',
+  '<p>This also ends your run against the Ace Trainers.</p>': '<p>对精英训练家的连续挑战也会就此结束。</p>',
+  'Beat Professor Oak at {0} to meet it at Lv {1}.': '在{0}战胜大木博士，就能遇到Lv {1}的它。', 'Beat the Ace Trainers at {0} to meet it at Lv {1}.': '在{0}战胜精英训练家们，就能遇到Lv {1}的它。', 'Only one exists.': '它是独一无二的。',
 
   // ---------- Gyms and League ----------
   '{0} Gym': '{0}道馆', '{0} Pokémon · up to Lv{1}': '{0}只宝可梦 · 最高Lv{1}', '🔒 Needs {0} badge{1}': '🔒 需要{0}枚徽章', '🔒 Needs {0} badges': '🔒 需要{0}枚徽章', '🔒 Needs all 8 badges': '🔒 需要全部8枚徽章',
@@ -257,7 +272,7 @@ const ZH_TEXT = {
   'Champion Blue': '冠军 青绿', 'the Champion': '冠军', 'Elite Four {0}': '四天王 {0}', 'Elite Four {0} wants to battle!': '四天王{0}向你发起了挑战！',
   'Your rival Blue is the Champion! "I\'ve been waiting for you. Let\'s settle this!"': '你的劲敌青绿就是冠军！“我一直在等你。来一决胜负吧！”', '{0} defeated!': '战胜了{0}！', 'Your team rests and is fully healed.': '你的队伍稍作休息，完全恢复了健康。', 'Next up: <b>{0}</b>.': '下一位：<b>{0}</b>。',
   'Hall of Fame!': '登上名人堂！', 'You are the new Pokémon League Champion!': '你成为了新的宝可梦联盟冠军！',
-  '<p>Professor Oak gives you a <b>Master Ball</b>. Rumor has it a powerful Pokémon waits in <b>Cerulean Cave</b>, which is now open.</p>': '<p>大木博士送给你一个<b>大师球</b>。传闻有一只强大的宝可梦在<b>华蓝洞窟</b>等待着，那里现在已经开放。</p>',
+  '<p>Professor Oak gives you a <b>Master Ball</b>. <b>Cerulean Cave</b> is now open, and Ace Trainers are waiting at the places where legendary Pokémon hide.</p>': '<p>大木博士送给你一个<b>大师球</b>。<b>华蓝洞窟</b>现在已经开放，精英训练家们正在传说的宝可梦藏身的地方等着你。</p>',
 
   // ---------- Party, PC, moves, evolution ----------
   'The first healthy Pokémon leads in battle. Tap a move to read what it does. Use "Moves" to relearn moves from a Pokémon\'s level-up list.': '排在最前面且健康的宝可梦会率先出战。点一下招式可以查看说明。使用“招式”可以重新回忆起升级学会的招式。',
@@ -294,7 +309,7 @@ const ZH_TEXT = {
   'Catch {0} to see its moves, where it lives and its evolution line.': '捕捉{0}后，可以查看它的招式、栖息地和进化过程。', Info: '资料', Habitat: '栖息地', Evolution: '进化',
   '<tr><th></th><th>Move</th><th>Type</th><th>Category</th><th>Power</th><th>Acc.</th></tr>': '<tr><th></th><th>招式</th><th>属性</th><th>分类</th><th>威力</th><th>命中</th></tr>',
   Evo: '进化', '"Evo" moves are learned when it evolves into {0}.': '标有“进化”的招式会在进化成{0}时学会。', 'By level-up': '升级学会的招式', 'By TM': '招式学习器', 'TM{0}': '学习器{0}', "<p class=\"muted\">It can't learn any TMs.</p>": '<p class="muted">无法使用任何招式学习器。</p>', ' <span class="earned-tag">Owned</span>': ' <span class="earned-tag">已持有</span>',
-  Place: '地点', Chance: '几率', Levels: '等级', 'Beat the League': '战胜联盟', "Only one exists: it won't appear again once caught.": '仅此一只：捕捉后不会再出现。', "{0} doesn't live in the wild.": '{0}没有野生栖息地。',
+  Place: '地点', Chance: '几率', Levels: '等级', 'Beat the League': '战胜联盟', "{0} doesn't live in the wild.": '{0}没有野生栖息地。',
   "How often the wild Pokémon you meet in each place is this one, without help from your lead Pokémon's ability.": '在各地点遇到这种野生宝可梦的几率（不计算首位宝可梦的特性影响）。', "{0} doesn't evolve.": '{0}不会进化。', "Tap a Pokémon you've seen to open its page.": '点击见过的宝可梦可以打开它的页面。',
 
   // ---------- Move descriptions (js/data/move-desc.js) ----------

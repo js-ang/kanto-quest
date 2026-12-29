@@ -9,7 +9,7 @@ const BATTLE_BG = {
 const $id = (id) => document.getElementById(id);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// opts: { kind: 'wild'|'trainer', enemy: [mons], trainer: {title, sprite, reward, intro}, bg, onEnd(result) => bool (true = it took over) }
+// opts: { kind: 'wild'|'trainer', enemy: [mons], trainer: {title, sprite, reward, intro}, bg, run (one of several battles in a row), onEnd(result) => bool (true = it took over) }
 function startBattle(opts) {
   const b = new Battle({ kind: opts.kind, playerParty: S.party, enemyParty: opts.enemy, trainer: opts.trainer, bag: S.bag, keys: playerKeys(), xp: battleXp(opts), easy: S.easyMode,
     catching: { badges: S.badges, caught: Object.keys(S.dex.caught).length } });
@@ -994,7 +994,7 @@ document.addEventListener('click', async (e) => {
   if (act === 'forfeit') {
     const league = ui.battle.opts.bg === 'league';
     const ok = await confirmModal(T('Forfeit the battle?'), `<p>${T('It counts as a loss: you lose half your money and your team is healed.')}</p>
-      ${league ? T('<p>This also ends your League run.</p>') : ''}`, T('Forfeit'), T('Keep battling'));
+      ${league ? T('<p>This also ends your League run.</p>') : ui.battle.opts.run ? T('<p>This also ends your run against the Ace Trainers.</p>') : ''}`, T('Forfeit'), T('Keep battling'));
     if (!ok || !ui.battle || ui.battle.menu === 'busy') return;
     return doAction({ type: 'forfeit' });
   }

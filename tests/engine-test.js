@@ -24,28 +24,43 @@ const result = run(`(() => {
   }
   for (const g of [...GYMS, ...ELITE_FOUR]) for (const [id] of g.team) if (!POKEMON[id]) out.problems.push(g.leader + ' bad id ' + id);
 
-  // 2. Every Pokémon obtainable (starters are given, so all 151 should be in some location or legendary slot)
+  // 2. Every Pokémon obtainable (starters are given, so all 151 should be in some location or in LEGENDS)
   const obtainable = new Set();
   for (const l of LOCATIONS) {
-    for (const p of locationPool(l)) obtainable.add(p.id);
-    if (l.legendary) obtainable.add(l.legendary.id);
-    if (l.legendary2) obtainable.add(l.legendary2.id);
+    for (const p of locationPool(l)) { obtainable.add(p.id); if (p.legendary) out.problems.push(p.name + ' lives in the grass at ' + l.name); }
   }
+  for (const l of LEGENDS) obtainable.add(l.id);
   out.missing = POKEMON.slice(1).filter(p => !obtainable.has(p.id)).map(p => p.name);
 
   // 3. Encounter distribution on Route 1 and Cerulean Cave
-  const dist = (loc, n) => { const c = {}; for (let i = 0; i < n; i++) { const m = rollEncounter(loc, new Set()); c[POKEMON[m.id].name] = (c[POKEMON[m.id].name] || 0) + 1; } return Object.entries(c).sort((a,b)=>b[1]-a[1]); };
+  const dist = (loc, n) => { const c = {}; for (let i = 0; i < n; i++) { const m = rollEncounter(loc); c[POKEMON[m.id].name] = (c[POKEMON[m.id].name] || 0) + 1; } return Object.entries(c).sort((a,b)=>b[1]-a[1]); };
   out.route1 = dist(LOCATIONS[0], 5000);
   const cave = dist(LOCATIONS.find(l => l.id === 'ceruleancave'), 20000);
   out.caveTop = cave.slice(0, 5);
-  out.caveRare = cave.filter(([n]) => ['Mewtwo','Mew','Dragonite','Snorlax','Pidgey','Caterpie'].includes(n));
-  out.legendChance = LOCATIONS.filter(l => l.legendary).map(l => l.name + ': ' + legendaryChance(l).toFixed(3) + '%');
-  // Legendary must be rarer than every regular species in its location
-  for (const l of LOCATIONS.filter(l => l.legendary)) {
-    const pool = locationPool(l); const tot = pool.reduce((s, p) => s + encounterWeight(p), 0);
-    const rarest = Math.min(...pool.map(p => encounterWeight(p) / tot)) * 100;
-    if (legendaryChance(l) > rarest) out.problems.push(l.name + ' legendary not rarest');
+  out.caveRare = cave.filter(([n]) => ['Dragonite','Snorlax','Pidgey','Caterpie'].includes(n));
+  // Legendaries: each has its trainers, with six Pokémon that share no type (except Oak's), a gimmick that works, and names in Chinese.
+  for (const l of LEGENDS) {
+    const bad = (m) => out.problems.push(l.key + ' ' + m);
+    if (!POKEMON[l.id].legendary || !LOCATIONS.some((x) => x.id === l.loc)) bad('id or place');
+    if (l.needs.includes(l.id)) bad('needs itself');
+    const gims = [];
+    for (const starter of l.oak ? [1, 4, 7] : [1]) for (const f of legendFoes(l, starter)) {
+      const g = f.gimmick, ids = f.team.map(([id]) => id), types = ids.flatMap((id) => POKEMON[id].types);
+      if (ids.length !== 6 || new Set(ids).size !== 6 || ids.some((id) => POKEMON[id].legendary)) bad(f.name + "'s team");
+      if (!l.oak && new Set(types).size !== types.length) bad(f.name + ' repeats a type');
+      if (!TRAINER_SPRITES[f.sprite] || (!l.oak && !ZH_NAMES.people[f.name])) bad(f.name + ' has no picture or Chinese name');
+      if (ids.some((id) => !BOSS_ABILITY[id])) bad(f.name + ' lacks a boss ability');
+      const team = buildTeam(f.team, true, true, 8, f.evs);
+      if (team.some((m) => evTotal(m) !== 2 * (f.evs || bossEvs(8)))) bad(f.name + "'s EVs");
+      if (team.some((m) => !m.moves.some((x) => MOVES[x.id].cat !== 'X'))) bad(f.name + ' has a Pokémon without an attack');
+      team[g.slot].item = g.item || null;
+      const b = new Battle({ kind: 'trainer', playerParty: [createPokemon(143, 70)], enemyParty: [team[g.slot]], trainer: { title: 'T', smart: true, gimmick: { ...g, slot: 0 } }, bag: {}, keys: { mega: 1, z: 1, dmax: 1, tera: 1 } });
+      if (!b.canGimmick('e', g.type)) bad(f.name + "'s gimmick doesn't work");
+      gims.push(g.type);
+    }
+    if (!l.oak && (gims.length !== 3 || new Set(gims).size !== 3)) bad('gimmicks: ' + gims.join());
   }
+  if (LEGENDS.map((l) => l.id).sort().join() !== LEGENDARY_IDS.join()) out.problems.push('legendaries without a challenge');
 
   // 4. Random battles: no crashes, always terminate
   let turns = 0, results = {}, aiBattles = 0, aiSwitches = 0, aiItems = 0;

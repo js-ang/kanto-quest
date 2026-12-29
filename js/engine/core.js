@@ -218,26 +218,11 @@ function fitLevel(p, level) {
   return Math.max(level, min);
 }
 
-// Rolls a wild Pokémon for a location. `caught` is the set of species ids already caught (legendaries appear once).
-// A legendary's chance is half that of the rarest regular Pokémon in the same place (at least 0.1%),
-// so legendaries are always the rarest encounter.
-function legendaryChance(loc) {
-  const pool = locationPool(loc);
-  const total = pool.reduce((s, p) => s + encounterWeight(p), 0);
-  const rarest = Math.min(...pool.map((p) => encounterWeight(p) / total));
-  return Math.max(0.1, rarest * 50); // percent
-}
-
+// Rolls a wild Pokémon for a location (never a legendary: see LEGENDS).
 // leadAbility: the lead's ability. Static, Magnet Pull and Flash Fire draw their type half the time;
 // Hustle, Pressure and Vital Spirit make the area's top level more likely.
 const MAGNET_TYPE = { static: 'Electric', magnetpull: 'Steel', flashfire: 'Fire' };
-function rollEncounter(loc, caught, leadAbility = null) {
-  for (const key of ['legendary', 'legendary2']) {
-    const leg = loc[key];
-    if (leg && !caught.has(leg.id) && RNG.chance(legendaryChance(loc))) {
-      return createPokemon(leg.id, leg.level, { strong: true });
-    }
-  }
+function rollEncounter(loc, leadAbility = null) {
   let pool = locationPool(loc);
   const magnet = MAGNET_TYPE[leadAbility];
   if (magnet && RNG.chance(50)) {
@@ -282,12 +267,13 @@ function trainingTeam(badges, champion, level) {
   return team;
 }
 
-// boss: gym leaders, the Elite Four and the Champion use the abilities in BOSS_ABILITY and trained Pokémon (trainBoss). badges: how many you need to get to this trainer.
-function buildTeam(spec, strong, boss = false, badges = 0) {
+// boss: gym leaders, the League, Ace Trainers and Professor Oak use the abilities in BOSS_ABILITY and trained Pokémon (trainBoss).
+// badges: how many you need to get to this trainer. evs: in each of the two stats a boss trains.
+function buildTeam(spec, strong, boss = false, badges = 0, evs = bossEvs(badges)) {
   return spec.map(([id, lv]) => {
     const slot = boss && BOSS_ABILITY[id] ? abilitySlotFor(id, BOSS_ABILITY[id]) : null;
     const mon = createPokemon(id, lv, { strong, ability: slot });
-    if (boss) trainBoss(mon, bossEvs(badges));
+    if (boss) trainBoss(mon, evs);
     mon.ball = trainerBall(badges);
     return mon;
   });

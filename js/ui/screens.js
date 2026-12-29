@@ -112,18 +112,16 @@ function locationDetail(loc) {
       <div class="locked-box">🔒 ${loc.champion ? T('Become the Pokémon League Champion to enter.') : T`Earn ${loc.badges} gym badge${loc.badges === 1 ? '' : 's'} to travel here.`}</div>`;
   }
   const pool = locationPool(loc);
-  const legends = [loc.legendary, loc.legendary2].filter(Boolean);
   const caughtN = pool.filter((p) => S.dex.caught[p.id]).length;
   const speciesHtml = pool.length > 60
     ? `<p class="muted">${T('Every non-legendary Pokémon in Kanto can appear here.')}</p>`
-    : `<div class="species-row">${pool.map((p) => speciesIcon(p.id)).join('')}${legends.map((l) => speciesIcon(l.id, true)).join('')}</div>`;
+    : `<div class="species-row">${pool.map((p) => speciesIcon(p.id)).join('')}</div>`;
   const trainers = locationTrainers(loc);
   return `<div class="loc-head"><div><h2>${loc.name}</h2><p class="muted">${loc.desc}</p></div>
       <span class="stat-pill">Lv ${loc.levels[0]}–${loc.levels[1]}</span></div>
     <button class="btn primary big grass-btn" data-act="explore">${T('🌿 Walk through the tall grass')}</button>
     <h3>${T('Pokémon here')} <small class="muted">${T`${caughtN}/${pool.length} caught`}</small></h3>
     ${speciesHtml}
-    ${legends.length ? `<p class="legend-hint">${T`✦ Rumors say a legendary Pokémon hides here…${legends.every((l) => S.dex.caught[l.id]) ? T(' (caught!)') : ''}`}</p>` : ''}
     <h3>${T('Trainers')}</h3>
     <div class="trainer-list">${trainers.map((t) => {
       const beat = S.beaten[t.key];
@@ -131,6 +129,7 @@ function locationDetail(loc) {
         <div><b>${trainerName(t)}</b><small>${T`${t.team.length} Pokémon · Lv ${Math.min(...t.team.map((x) => x[1]))}–${Math.max(...t.team.map((x) => x[1]))}`}</small></div>
         <button class="btn ${beat ? 'ghost' : 'primary'}" data-act="trainer" data-key="${t.key}">${beat ? T('Rematch') : T('Battle')}</button></div>`;
     }).join('')}</div>
+    ${legendsHtml(loc)}
     ${challengesHtml(loc)}`;
 }
 
@@ -146,6 +145,33 @@ function trainingDetail() {
     <div class="trainer-list"><div class="trainer-card">
       <div><b>${personName(TRAINING_COACH.name)}</b><small>${T`${size} Pokémon · Lv ${Math.max(2, Math.round(teamAverage()))}`}</small></div>
       <button class="btn primary" data-act="training">${T('Battle')}</button></div></div>`;
+}
+
+// Legendaries (LEGENDS): the trainers to beat before you can meet each one.
+const legendTitle = (l, foe) => (l.oak ? T('Professor Oak') : `${className('Ace Trainer')} ${personName(foe.name)}`);
+// Why a legendary's trainers can't be challenged yet ('' if they can).
+function legendLock(l) {
+  if (!S.champion) return T('🔒 Become the Champion first');
+  const left = S.dex.caught[l.id] ? 0 : l.needs.filter((id) => !S.dex.caught[id]).length;
+  if (!left) return '';
+  return l.oak ? T`🔒 Catch the other 150 Pokémon first (${l.needs.length - left}/150)` : T('🔒 Catch the three legendary birds first');
+}
+function legendsHtml(loc) {
+  const l = LEGENDS.find((x) => x.loc === loc.id);
+  if (!l || (l.oak && !S.champion)) return ''; // Route 1 is where a new game starts, so Oak only shows up later
+  const foes = legendFoes(l, S.starter), lock = legendLock(l), caught = S.dex.caught[l.id];
+  const lv = foes.flatMap((f) => f.team.map((x) => x[1])), levels = `Lv ${Math.min(...lv)}–${Math.max(...lv)}`;
+  const again = S.beaten[l.key] && !caught;
+  return `<h3>${T('✦ Legendary Pokémon')}</h3>
+    <p class="muted">${l.oak ? T('Professor Oak wants to see how far you have come. Beat him to meet this Pokémon and try to catch it.')
+      : T('Three Ace Trainers battle you one after another, with no healing in between. Beat them all to meet this Pokémon and try to catch it.')}</p>
+    <div class="trainer-list"><div class="trainer-card challenge legend-card ${caught ? 'beaten' : ''}">${speciesIcon(l.id, true)}
+      <div><b>${S.dex.seen[l.id] ? POKEMON[l.id].name : '???'} <small>Lv ${l.level}</small></b>
+        <small>${l.oak ? `${T('Professor Oak')} · ${levels}` : T`${foes.length} Ace Trainers · ${levels}`}</small>
+        ${lock ? `<small>${lock}</small>` : ''}
+        ${caught ? `<small class="reward">${T('Caught ✓')}</small>`
+          : again ? `<small class="reward">${T`Beat ${legendTitle(l, foes[foes.length - 1])} again for another chance.`}</small>` : ''}</div>
+      ${lock ? '' : `<button class="btn ${caught ? 'ghost' : 'primary'}" data-act="legend" data-key="${l.key}">${caught ? T('Rematch') : again ? T('Battle') : T('Challenge')}</button>`}</div></div>`;
 }
 
 // Special challenges: one-time battles for a Mega Stone or Z-Crystal.
@@ -328,24 +354,23 @@ function dexMoves(id) {
 // Habitat tab: each place it appears, with its normal encounter chance (no lead-ability effects) and levels.
 function dexHabitat(id) {
   const p = POKEMON[id];
-  const caughtIds = caughtSet();
+  const legend = LEGENDS.find((l) => l.id === id);
+  if (legend) {
+    return `<p>${legend.oak ? T`Beat Professor Oak at ${LOCATIONS.find((l) => l.id === legend.loc).name} to meet it at Lv ${legend.level}.`
+      : T`Beat the Ace Trainers at ${LOCATIONS.find((l) => l.id === legend.loc).name} to meet it at Lv ${legend.level}.`} ${T('Only one exists.')}</p>`;
+  }
   const rows = [];
   for (const loc of LOCATIONS) {
     const lock = locUnlocked(loc) ? '' : ` <small class="muted">🔒 ${loc.champion ? T('Beat the League') : T`${loc.badges} badge${loc.badges === 1 ? '' : 's'}`}</small>`;
-    const legs = ['legendary', 'legendary2'].map((k) => loc[k]).filter(Boolean);
-    const leg = legs.find((l) => l.id === id);
-    if (leg) { rows.push([loc.name + lock, `${legendaryChance(loc).toFixed(1)}%`, `Lv ${leg.level}`, T('Only one exists: it won\'t appear again once caught.')]); continue; }
     const pool = locationPool(loc);
     if (!pool.includes(p)) continue;
-    // Uncaught legendaries roll first, then the regular pool.
-    const legShare = legs.filter((l) => !caughtIds.has(l.id)).reduce((s) => s + legendaryChance(loc) / 100, 0);
     const total = pool.reduce((s, x) => s + encounterWeight(x), 0);
-    const pct = (1 - legShare) * (encounterWeight(p) / total) * 100;
+    const pct = (encounterWeight(p) / total) * 100;
     const lo = Math.min(100, fitLevel(p, loc.levels[0])), hi = Math.min(100, fitLevel(p, loc.levels[1]));
-    rows.push([loc.name + lock, pct < 0.1 ? '<0.1%' : `${pct.toFixed(1)}%`, lo === hi ? `Lv ${lo}` : `Lv ${lo}–${hi}`, '']);
+    rows.push([loc.name + lock, pct < 0.1 ? '<0.1%' : `${pct.toFixed(1)}%`, lo === hi ? `Lv ${lo}` : `Lv ${lo}–${hi}`]);
   }
   const table = rows.length ? `<div class="dex-table-wrap"><table class="dex-moves dex-habitat"><tr><th>${T('Place')}</th><th>${T('Chance')}</th><th>${T('Levels')}</th></tr>
-    ${rows.map(([name, pct, lv, note]) => `<tr><td>${name}${note ? `<br><small class="muted">${note}</small>` : ''}</td><td>${pct}</td><td>${lv}</td></tr>`).join('')}</table></div>` : '';
+    ${rows.map(([name, pct, lv]) => `<tr><td>${name}</td><td>${pct}</td><td>${lv}</td></tr>`).join('')}</table></div>` : '';
   return `<p class="muted">${T("How often the wild Pokémon you meet in each place is this one, without help from your lead Pokémon's ability.")}</p>
     ${table}${!rows.length ? `<p>${T`${p.name} doesn't live in the wild.`}</p>` : ''}`;
 }
@@ -420,7 +445,7 @@ const ACT = {
     ui.tab = 'explore'; ui.loc = 'route1'; ui.screen = 'hub';
     saveGame(); render();
     await alertModal(T('Professor Oak'), `<p>${T`${POKEMON[id].name} is yours! I've also given you <b>5 Poké Balls</b>, <b>3 Potions</b> and <b>₽3,000</b>.`}</p>
-      <p>${T('Weaken wild Pokémon, then throw a ball to catch them. Strong Pokémon are rarer and harder to catch — legendaries most of all.')}</p>
+      <p>${T('Weaken wild Pokémon, then throw a ball to catch them. Strong Pokémon are rarer and harder to catch.')}</p>
       <p>${T("Pewter City's gym leader, Brock, is waiting. Good luck!")}</p>`);
   },
   tab(d) {
@@ -482,13 +507,26 @@ const ACT = {
       }
       saveGame(); render(); return;
     }
-    const wild = rollEncounter(loc, caughtSet(), leadAb);
+    const wild = rollEncounter(loc, leadAb);
     // Intimidate and Keen Eye: weak wild Pokémon often run away instead.
-    if ((leadAb === 'intimidate' || leadAb === 'keeneye') && !POKEMON[wild.id].legendary && wild.level <= lead.level - 5 && RNG.chance(50)) {
+    if ((leadAb === 'intimidate' || leadAb === 'keeneye') && wild.level <= lead.level - 5 && RNG.chance(50)) {
       toast(T`A weak wild ${POKEMON[wild.id].name} ran away from your ${monName(lead)}'s ${ABILITIES[leadAb].name}.`);
       return;
     }
     startBattle({ kind: 'wild', enemy: [wild], bg: loc.id });
+  },
+
+  async legend(d) {
+    const l = LEGENDS.find((x) => x.key === d.key);
+    if (!l || legendLock(l)) return;
+    if (firstAlive() < 0) { toast(T('Your Pokémon need rest! Visit the Pokémon Center.')); return; }
+    const foes = legendFoes(l, S.starter), last = foes.length - 1, caught = S.dex.caught[l.id];
+    const from = S.beaten[l.key] && !caught ? last : 0; // it got away: only the last trainer has to be beaten again
+    const one = from === last;
+    const ok = await confirmModal(one ? T`Battle ${legendTitle(l, foes[last])}?` : T('Challenge the Ace Trainers?'),
+      `${one ? '' : T('<p>You will face three Ace Trainers in a row. Your team is <b>not</b> healed in between, and you can only use items during a battle. If you lose, you start over.</p>')}
+      ${caught ? T('<p>You already caught the legendary Pokémon here, so this is only for practice.</p>') : T('<p>If you win, your team is fully healed and the legendary Pokémon appears.</p>')}`, T('Let\'s go!'), T('Not yet'));
+    if (ok) legendBattle(l, from);
   },
 
   challenge(d) {
@@ -754,8 +792,8 @@ async function trainWith(id) {
 }
 
 // A boss team: the gimmick Pokémon holds its Mega Stone or Z-Crystal, or can Gigantamax.
-function bossTeam(team, gimmick, strong, badges) {
-  const mons = buildTeam(team, strong, true, badges);
+function bossTeam(team, gimmick, strong, badges, evs) {
+  const mons = buildTeam(team, strong, true, badges, evs);
   if (gimmick && gimmick.item) mons[gimmick.slot].item = gimmick.item;
   if (gimmick && gimmick.gmax) mons[gimmick.slot].gmax = true;
   return mons;
@@ -805,7 +843,54 @@ function leagueBattle(stage) {
       ui.screen = 'hub'; render();
       await alertModal(T('Hall of Fame!'), `<p>${T('You are the new Pokémon League Champion!')}</p>
         <div class="hof">${S.party.map((m) => `<div>${spriteImg(m.id, { cls: 'med' })}<small>${T`${monName(m)} Lv${m.level}`}</small></div>`).join('')}</div>
-        ${first ? T('<p>Professor Oak gives you a <b>Master Ball</b>. Rumor has it a powerful Pokémon waits in <b>Cerulean Cave</b>, which is now open.</p>') : ''}`);
+        ${first ? T('<p>Professor Oak gives you a <b>Master Ball</b>. <b>Cerulean Cave</b> is now open, and Ace Trainers are waiting at the places where legendary Pokémon hide.</p>') : ''}`);
+      return true;
+    },
+  });
+}
+
+// The trainers of a legendary (LEGENDS), from number i on, with no healing in between. Then the legendary itself.
+function legendBattle(l, i) {
+  const foes = legendFoes(l, S.starter), foe = foes[i], title = legendTitle(l, foe);
+  const caught = S.dex.caught[l.id];
+  startBattle({
+    kind: 'trainer', enemy: bossTeam(foe.team, foe.gimmick, true, 8, foe.evs), bg: l.loc, run: i < foes.length - 1,
+    trainer: { title, sprite: trainerSpriteUrl(foe.sprite), reward: Math.max(...foe.team.map((x) => x[1])) * (l.oak ? 200 : 120),
+      gimmick: foe.gimmick, item: trainerHealItem('league'), smart: true,
+      intro: l.oak ? T('Professor Oak: "You have come so far! Now show me everything you have learned!"') : undefined },
+    async onEnd(result) {
+      if (result !== 'win') return false;
+      const last = i === foes.length - 1;
+      if (last && !caught) { // saved now, so leaving the game here also means only the last trainer again
+        S.beaten[l.key] = 1;
+        S.party.forEach(healMon);
+        saveGame();
+      }
+      ui.screen = 'hub'; render();
+      if (last) {
+        await alertModal(T`${title} defeated!`, caught ? `<p>${l.oak ? T('Professor Oak is proud of you!') : T('You beat all three Ace Trainers!')}</p>`
+          : `<p>${T('Your team rests and is fully healed.')}</p><p>${T('Something is coming… Get ready to catch it!')}</p>`);
+        if (!caught) legendEncounter(l);
+      } else if (firstAlive() < 0) { // both sides' last Pokémon fainted together
+        await alertModal(T`${title} defeated!`, `<p>${T('But none of your Pokémon can go on, so your run ends here.')}</p>`);
+      } else {
+        await modal({ title: T`${title} defeated!`, body: `<p>${T('There is no time to rest.')}</p><p>${T`Next up: <b>${legendTitle(l, foes[i + 1])}</b>.`}</p>`,
+          buttons: [{ label: T('Continue'), value: true, cls: 'primary' }] });
+        legendBattle(l, i + 1);
+      }
+      return true;
+    },
+  });
+}
+// One chance to catch it. If it gets away or faints, the last trainer has to be beaten again.
+function legendEncounter(l) {
+  startBattle({
+    kind: 'wild', enemy: [createPokemon(l.id, l.level, { strong: true })], bg: l.loc,
+    async onEnd(result) {
+      if (result === 'caught') return false;
+      const foes = legendFoes(l, S.starter);
+      ui.screen = 'hub'; render();
+      await alertModal(T`${POKEMON[l.id].name} got away!`, `<p>${T`Beat ${legendTitle(l, foes[foes.length - 1])} again for another chance.`}</p>`);
       return true;
     },
   });

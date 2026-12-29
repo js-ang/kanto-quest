@@ -12,9 +12,10 @@ Or open `index.html` in a browser. You need an internet connection, because spri
 - 18-type effectiveness chart (Gen 6+ rules, with the Fairy type), STAB, critical hits, physical/special split, and status conditions (burn, poison, bad poison, paralysis, sleep, freeze)
 - Modern damage formula based on level, attack/defense stats, move power, type matchups and a random roll
 - Choice of starter: Bulbasaur, Charmander or Squirtle
-- 14 locations unlocked by badges. Encounter rarity drops as base stat total rises, and a legendary is always the rarest encounter in its location.
+- 14 locations unlocked by badges. Encounter rarity drops as base stat total rises.
 - Catching with Poké, Great, Ultra and Master Balls. Strong Pokémon have lower catch rates.
 - Route trainers, 8 gym leaders, the Elite Four, and the Champion. Trainers read the battle: they switch to a better matchup, heal with the one item they carry, finish you off with priority moves, and only react to moves you have shown them
+- Legendaries you have to earn: once you're the Champion, beat three Ace Trainers in a row, without healing in between, for one chance to catch each. They plan ahead and are stronger than the Champion. Professor Oak himself stands before Mew, once you have caught the other 150
 - Every Pokémon's real level-up moves from its latest game (Scarlet/Violet, else Sword/Shield, else Let's Go), including evolution moves
 - 475 moves that work as in the games: two-turn moves, recharging, Outrage, U-turn and Baton Pass, entry hazards, screens, Substitute, Protect, Taunt, Encore, Leech Seed, Toxic, weight and speed based power, and many more
 - All 229 Scarlet/Violet TMs, reusable: each Gym Leader gives one and the Poké Mart sells the rest
