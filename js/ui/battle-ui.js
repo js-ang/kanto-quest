@@ -13,6 +13,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function startBattle(opts) {
   const b = new Battle({ kind: opts.kind, playerParty: S.party, enemyParty: opts.enemy, trainer: opts.trainer, bag: S.bag, keys: playerKeys(), xp: battleXp(opts), easy: S.easyMode,
     catching: { badges: S.badges, caught: Object.keys(S.dex.caught).length } });
+  Fx.warmGpu();
   b.keepForms = true; // reverted in finishBattle, after the last messages
   const startLevels = new Map(S.party.map((m) => [m.uid, m.level]));
   ui.screen = 'battle';
@@ -653,13 +654,13 @@ function hitsAfter(events, e) {
   for (const x of events.slice(events.indexOf(e) + 1)) { if (x.t === 'attack') break; if (x.t === 'hit' && x.move === e.move) n++; }
   return n;
 }
-// Plays a move's animation. e: a cue from the engine; o: { i, n, result }. A tap skips the long ones (Z-Moves and Max Moves).
+// Plays a move's animation. e: a cue from the engine; o: { i, n, result }. A tap skips the long ones (Z-Moves, Max Moves and the rich ones in js/fx/rich.js).
 async function moveFx(e, o = {}, script = Fx.scriptOf(e)) {
   const B = ui.battle, now = $id('spr-p')._sprite;
   if (!script) return;
   await Fx.perform(script, { user: e.side, target: e.side === 'p' ? 'e' : 'p', e, ...o, weather: B.view.weather,
-    front: now && spriteUrl(now.id), onShow: (show) => { if (e.big) B.skip = () => show.skip(); } });
-  if (e.big) B.skip = null;
+    front: now && spriteUrl(now.id), onShow: (show) => { B.skip = () => show.skip(); } });
+  B.skip = null;
 }
 
 async function play(events) {
@@ -766,7 +767,7 @@ async function play(events) {
         await sleep(600);
         break;
       }
-      case 'zpower': await moveFx({ side: e.side, move: 'zpower', mtype: 'Normal', big: true }, {}, Fx.zpower); break;
+      case 'zpower': await moveFx({ side: e.side, move: 'zpower', mtype: 'Normal', big: true }, {}, Fx.zpowerOf(events.slice(events.indexOf(e)).find((x) => x.t === 'attack' && x.side === e.side))); break;
       case 'protect': if (e.kind === 'maxguard') await moveFx({ side: e.side, move: 'maxguard', mtype: 'Normal', big: true }); break;
       case 'field': view.weather = e.weather; showField(e.weather, e.terrain); await sleep(300); break;
       case 'ability': await abilityBanner(e.side, e.who, e.name); break;

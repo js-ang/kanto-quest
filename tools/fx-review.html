@@ -1,0 +1,151 @@
+<!doctype html>
+<!-- Shows single move animations in the real battle screen, to look at them again and again. Open it in a browser.
+     It keeps nothing: the game's saves are replaced by an empty store on this page. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Move animations: review</title>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    #review { max-width: 980px; margin: 14px auto; padding: 0 10px 20px; color: #e8ecf8; font: 700 15px Nunito, sans-serif; display: grid; gap: 10px; }
+    #review .line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    #review .line > span { min-width: 84px; color: #aab4d0; }
+    #review button { font: inherit; color: #fff; background: #26304f; border: 1px solid #4a5784; border-radius: 9px; padding: 9px 14px; cursor: pointer; }
+    #review select { font: inherit; padding: 6px; border-radius: 9px; max-width: 200px; }
+    #sheet { position: absolute; left: 0; top: 0; z-index: 200; }
+    #review button.on { background: #d6334a; border-color: #ff8a98; }
+    #review button.main { background: #2b5fd0; border-color: #86aaff; }
+    #review button:disabled { opacity: .5; cursor: default; }
+    #phone { display: none; justify-self: center; width: 375px; height: 760px; border: 8px solid #10131f; border-radius: 26px; }
+    body:not(.in-phone) .battle-bottom { display: none !important; }
+    #review { position: sticky; top: 0; z-index: 100; margin: 0 auto; padding: 8px 10px; background: #0b1020; gap: 6px 14px; font-size: 13px; }
+    #review button { padding: 6px 10px; } #review .line > span { min-width: 62px; }
+    body:not(.in-phone) :is(#app, #app .battle, #app .battle-ui, #app > *) { position: relative !important; inset: auto !important; height: auto !important; min-height: 0; } body:not(.in-phone) #arena { flex: none; height: min(62vw, 100vh - 190px, 560px); }
+    #review { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+    body.phone #app, body.in-phone #review { display: none; } body.phone #phone { display: block; }
+    body.in-phone { overflow: hidden; }
+  </style>
+</head>
+<body>
+  <div id="review">
+    <div class="line"><span>Play</span>
+      <select id="move"></select><button class="main" data-play>Play</button></div>
+    <div class="line"><span>Version</span><button data-set="old" data-v="">New</button><button data-set="old" data-v="1">Old</button></div>
+    <div class="line"><span>Attacker</span><button data-set="side" data-v="p">Your Pokémon</button><button data-set="side" data-v="e">The foe</button></div>
+    <div class="line"><span>Speed</span><button data-set="speed" data-v="1">Normal</button><button data-set="speed" data-v="0.4">Slow motion</button></div>
+    <div class="line"><span>Screen</span><button data-set="view" data-v="">Computer</button><button data-set="view" data-v="phone">Phone</button></div>
+  </div>
+  <div id="app"></div>
+  <div id="toast" class="toast"></div>
+  <iframe id="phone" title="Phone size"></iframe>
+  <script>
+    { const kept = new Map(); Object.defineProperty(window, 'localStorage', { value: { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: (k) => kept.delete(k) } }); }
+  </script>
+  <script src="../js/i18n/lang.js"></script>
+  <script src="../js/i18n/zh-text.js"></script>
+  <script src="../js/i18n/zh-names.js"></script>
+  <script src="../js/i18n/zh-moves.js"></script>
+  <script src="../js/data/types.js"></script>
+  <script src="../js/data/pokemon.js"></script>
+  <script src="../js/data/sprite-sizes.js"></script>
+  <script src="../js/data/moves.js"></script>
+  <script src="../js/data/move-desc.js"></script>
+  <script src="../js/data/learnsets.js"></script>
+  <script src="../js/data/gimmicks.js"></script>
+  <script src="../js/data/abilities.js"></script>
+  <script src="../js/data/world.js"></script>
+  <script src="../js/data/cloud-config.js"></script>
+  <script src="../js/engine/core.js"></script>
+  <script src="../js/engine/battle.js"></script>
+  <script src="../js/engine/battle-moves.js"></script>
+  <script src="../js/engine/battle-ai.js"></script>
+  <script src="../js/i18n/zh-data.js"></script>
+  <script src="../js/ui/common.js"></script>
+  <script src="../js/ui/account.js"></script>
+  <script src="../js/ui/backdrops.js"></script>
+  <script src="../js/ui/tera-sprite.js"></script>
+  <script src="../js/fx/stage.js"></script>
+  <script src="../js/fx/sound.js"></script>
+  <script src="../js/fx/art.js"></script>
+  <script src="../js/fx/kit.js"></script>
+  <script src="../js/fx/shaders.js"></script>
+  <script src="../js/fx/gpu.js"></script>
+  <script src="../js/fx/kit3d.js"></script>
+  <script src="../js/fx/moves-1.js"></script>
+  <script src="../js/fx/moves-2.js"></script>
+  <script src="../js/fx/moves-3.js"></script>
+  <script src="../js/fx/scenes-z.js"></script>
+  <script src="../js/fx/scenes-max.js"></script>
+  <script src="../js/fx/kit-rich.js"></script>
+  <script src="../js/fx/crystals.js"></script>
+  <script src="../js/fx/rich.js"></script>
+  <script src="../js/fx/rich-z.js"></script>
+  <script src="../js/fx/play.js"></script>
+  <script src="../js/ui/battle-ui.js"></script>
+  <script src="../js/ui/screens.js"></script>
+  <script>
+    const set = { old: '', side: 'p', speed: '1', view: '' }, inPhone = new URLSearchParams(location.search).has('phone'), frame = document.getElementById('phone');
+    if (inPhone) document.body.classList.add('in-phone');
+    // Every animation there is: id → [name, type].
+    const LIST = { ...Object.fromEntries(Object.keys(Fx.MOVES).map((id) => [id, [MOVES[id]?.name || id, MOVES[id]?.type || 'Normal']])),
+      ...Object.fromEntries(Object.keys(Fx.Z).map((id) => { const k = id.slice(2), z = Z_EXCLUSIVE[k]; return [id, z ? [z.move.name, z.move.type] : [Z_MOVE_NAMES[k], k]]; })), ...Object.fromEntries(Object.keys(Fx.MAX).map((id) => { const k = id.split('-')[1], g = GMAX_FORMS[k]; return [id, g ? [g.move.name, g.type] : ['Max: ' + k, k]]; })) };
+    const cue = (move, side) => ({ move, side, scene: move.startsWith('gmax') ? move : undefined, mtype: LIST[move][1], name: LIST[move][0], big: /^(z|max|gmax)-/.test(move) });
+    async function ready() {
+      S = newGameState(6); S.party = [createPokemon(6, 60)];
+      startBattle({ kind: 'wild', enemy: [createPokemon(3, 60)], bg: 'route1' });
+      while (ui.battle.menu === 'busy') { if (ui.battle.skip) ui.battle.skip(); await sleep(30); }
+      document.querySelector('.controls').style.pointerEvents = 'none';
+    }
+    // The scripts a move plays, one after the other.
+    function scripts(move, old) {
+      const own = old ? Fx.Z[move] || Fx.MAX[move] || Fx.MOVES[move] : Fx.scriptOf({ move, scene: move }), power = !old && Fx.RICH[move.replace('z-', 'zpower-')];
+      return Fx.Z[move] ? [['zpower', power || Fx.zpower], [move, own]] : [[move, own]];
+    }
+    async function playMove(move, o) {
+      Fx.speed = +o.speed;
+      for (const [id, script] of scripts(move, o.old)) await moveFx({ ...cue(move, o.side), move: id === 'zpower' ? id : move }, { result: 'hit' }, script);
+      Fx.speed = 1;
+      restartClass($id('spr-' + (o.side === 'p' ? 'e' : 'p')), 'hit', 600);
+    }
+    // The show of a move, always the same one. which: 'zpower' for what comes before a Z-Move.
+    function fixed(id, side = 'p', { result = 'hit', which = id, i = 0, n = 1 } = {}) {
+      Fx.stage(); Fx.paint([]); let s = 7; const real = Math.random; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647;
+      try { return Fx.build(which === 'zpower' ? scripts(id)[0][1] : scripts(id).pop()[1], { user: side, target: side === 'p' ? 'e' : 'p', e: cue(id, side), result, i, n }); } finally { Math.random = real; }
+    }
+    // Many moments next to each other: rows of [id, options], `per` of them on a line, each at `cols` times (or at the given ones: { at: [ms, …] }). For checking.
+    async function sheet(rows, { cols = 5, per = 1, side = 'p', w = 256, from = 0.04, to = 0.92 } = {}) {
+      document.getElementById('sheet')?.remove(); const st = Fx.stage(), A = $id('arena'), W = st.w, H = st.h, h = Math.round((w * H) / W), c = document.createElement('canvas'), x = c.getContext('2d'), info = []; c.id = 'sheet'; c.width = cols * per * w; c.height = Math.ceil(rows.length / per) * h;
+      const cine = document.createElement('img'); cine.className = 'cine'; cine.src = $id('spr-p').src.replace('/back', '').replace('-back', ''); await cine.decode().catch(() => {}); cine.style.setProperty('--nw', cine.naturalWidth || 80); document.querySelector('#pad-p .float-box').append(cine);
+      const svg = document.querySelector('.backdrop').cloneNode(true); svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); svg.setAttribute('width', W); svg.setAttribute('height', H); const bg = new Image(); bg.src = 'data:image/svg+xml,' + encodeURIComponent(svg.outerHTML); await bg.decode().catch(() => {}); const pics = new Map(); for (const i of [$id('spr-e'), $id('spr-p'), cine]) { const p = new Image(); p.crossOrigin = 'anonymous'; p.src = i.src + '?c'; await p.decode().catch(() => {}); pics.set(i, p); } const sprite = (img) => { const r = img.getBoundingClientRect(), a = A.getBoundingClientRect(), wrap = img.closest('.spr-wrap'), s = getComputedStyle(wrap), cs = getComputedStyle(img); if (cs.visibility === 'hidden' || !r.width) return; const sc = s.scale === 'none' ? [1, 1] : s.scale.split(' ').map(Number), rot = parseFloat(s.rotate) || 0; x.save(); x.translate(r.left - a.left + r.width / 2, r.top - a.top + r.height / 2); x.rotate((rot * Math.PI) / 180); x.scale(sc[0] * (img.className === 'cine' ? -1 : 1), sc[1] ?? sc[0]); x.globalAlpha = +s.opacity; x.imageSmoothingEnabled = false; x.drawImage(pics.get(img), -img.offsetWidth / 2, -img.offsetHeight / 2, img.offsetWidth, img.offsetHeight); x.restore(); };
+      rows.forEach((row, n) => {
+        const [id, o = {}] = [].concat(row), show = fixed(id, o.side || side, o), at = o.at || Array.from({ length: cols }, (_, i) => show.len * (from + ((to - from) * i) / (cols - 1))); info.push(id + ' ' + Math.round(show.len));
+        at.forEach((ms, m) => {
+          const i = m + (n % per) * cols, j = Math.floor(n / per);
+          A.classList.add('bare'); Fx.paint([[show, ms]]); x.save(); x.beginPath(); x.rect(i * w, j * h, w, h); x.clip(); x.translate(i * w, j * h); x.scale(w / W, h / H); x.fillStyle = '#7fae6a'; x.fillRect(0, 0, W, H); try { x.drawImage(bg, 0, 0, W, H); } catch (e) { /* not a picture */ }
+          x.drawImage(st.back, 0, 0, W, H); if (st.planes) x.drawImage(st.planes[0].canvas, 0, 0, W, H); for (const id of ['spr-e', 'spr-p']) sprite($id(id)); sprite(cine); if (st.planes) x.drawImage(st.planes[1].canvas, 0, 0, W, H); x.drawImage(st.front, 0, 0, W, H); x.restore();
+          x.font = '11px sans-serif'; x.fillStyle = '#000'; x.fillText(id + ' ' + Math.round(ms), i * w + 5, j * h + 13); x.fillStyle = '#ff0'; x.fillText(id + ' ' + Math.round(ms), i * w + 4, j * h + 12);
+        });
+      });
+      Fx.paint([]); A.classList.remove('bare', 'cinema'); cine.remove(); document.body.append(c); scrollTo(0, 0); return (st.planes ? '' : 'NO GRAPHICS CARD: simple version. ') + info.join(', ');
+    }
+    // Sends a sheet to a small helper on this computer that saves it as a picture.
+    async function shoot(name, rows, o = {}) { const r = await sheet(rows, { w: 310, ...o }), b = await new Promise((f) => $id('sheet').toBlob(f, 'image/jpeg', 0.86)); await fetch('http://127.0.0.1:8777/' + name, { method: 'POST', body: b }); return r; }
+    const mark = () => document.querySelectorAll('[data-set]').forEach((b) => b.classList.toggle('on', set[b.dataset.set] === b.dataset.v));
+    document.getElementById('review').addEventListener('click', async (ev) => {
+      const b = ev.target.closest('button'); if (!b) return;
+      if (b.dataset.set) {
+        set[b.dataset.set] = b.dataset.v; mark(); document.body.classList.toggle('phone', set.view === 'phone');
+        if (set.view === 'phone' && !frame.src) frame.src = location.pathname.split('/').pop() + '?phone';
+        return;
+      }
+      const all = document.querySelectorAll('[data-play]'); all.forEach((x) => { x.disabled = true; });
+      try { if (set.view === 'phone') await new Promise((done) => { const on = (e) => { if (e.data === 'done') { removeEventListener('message', on); done(); } }; addEventListener('message', on); frame.contentWindow.postMessage({ move: $id('move').value, o: { ...set } }, '*'); }); else await playMove($id('move').value, { ...set }); } finally { all.forEach((x) => { x.disabled = false; }); }
+    });
+    if (inPhone) addEventListener('message', async (e) => { if (!e.data || !LIST[e.data.move]) return; try { await playMove(e.data.move, e.data.o); } finally { parent.postMessage('done', '*'); } });
+    $id('move').innerHTML = Object.entries(LIST).map(([id, [name]]) => `<option value="${id}">${name}</option>`).join(''); $id('move').value = 'z-Fire';
+    mark(); ready().then(() => { document.body.dataset.ready = 1; scrollTo(0, 0); });
+  </script>
+</body>
+</html>

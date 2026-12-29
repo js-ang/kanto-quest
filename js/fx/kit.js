@@ -506,7 +506,8 @@ Object.assign(Fx.Show.prototype, (() => {
     // Remembers the shade that ends last: it stays until the show is over (play.js).
     dims() { const l = this.layers[this.layers.length - 1]; if (!this.dim || l.t + l.d > this.dim.t + this.dim.d) this.dim = l; return this; },
     // Light over the whole scene. Always soft: it takes time to rise and to fade, and a show may use it only sparingly.
-    flash({ t = 0, d = 700, a = 0.5, color = '#ffffff' } = {}) { this.note('flash', [t, d, a, color]); return this.add(t, Math.max(d, 600), (c, k) => { c.globalAlpha = Math.min(a, 0.75) * swell(k, 0.25, 0.6); c.fillStyle = color; c.fillRect(-20, -20, this.w + 40, this.h + 40); }); },
+    flash({ t = 0, d = 700, a = 0.5, color = '#ffffff' } = {}) { this.note('flash', [t, d, a, color]); return this.add(t, Math.max(d, 600), (c, k) => { c.globalAlpha = Math.min(a, 0.75) * swell(k, 0.25, 0.6); c.fillStyle = color; c.fillRect(-20, -20, this.w + 40, this.h + 40); }).lit(); },
+    lit() { this.layers[this.layers.length - 1].light = true; return this; },
     // Bits blow across or fall over the whole scene.
     field(e, o = {}) {
       this.note('field', [e, o]);

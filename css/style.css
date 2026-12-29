@@ -412,6 +412,9 @@ button.pick:hover:not(:disabled) { border-color: var(--ink); }
 .arena.cinema :is(.platform, .float-shadow, .infobox, .weather, .terrain, .field-chip, .enemy-balls, .sound-btn, .ab-banner) { visibility: hidden; }
 .sound-btn { position: absolute; z-index: 4; right: 1cqw; top: 1cqw; width: clamp(26px, 3.4cqw, 34px); aspect-ratio: 1; padding: 5px; border: 0; border-radius: 50%; background: rgba(20, 24, 40, .6); color: #fff; cursor: pointer; }
 .sound-btn svg { display: block; width: 100%; height: 100%; }
+/* A rich animation has the scene to itself, like in the 3D games. */
+.arena :is(.infobox, .enemy-balls) { transition: opacity .25s; }
+.arena.bare :is(.infobox, .enemy-balls) { opacity: 0; }
 .fx-layer { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
 .fx { position: absolute; width: 0; height: 0; scale: 1.5; }
 .fx b { position: absolute; left: -5cqw; top: -5cqw; width: 10cqw; height: 10cqw; border-radius: 50%; background: radial-gradient(circle, #fff 0 28%, var(--c) 30% 42%, transparent 46%); animation: flashBurst .4s ease-out forwards; }

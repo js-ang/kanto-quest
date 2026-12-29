@@ -1012,15 +1012,26 @@ Players can sign up with an email and a password to continue on other devices. I
 
 ### Move animations (`js/fx`)
 
-- **Look:** glowing and detailed, drawn in code on two canvases, one behind and one in front of the Pokémon (`Fx.stage`). The Pokémon stay pixel sprites, and move, squash, fade and glow with the show.
+- **Look:** like in the 3D games: fire, smoke, water, lightning, rocks, ice and light drawn by the graphics card with WebGL 2, behind and in front of the Pokémon (`Fx.stage`). The Pokémon stay pixel sprites, and move, squash, fade and glow with the show.
+- **Two versions of each tool:** `kit.js` has simple ones for browsers without WebGL 2 (`Fx.gpu()` is null). `kit-rich.js` puts better ones with the same names in their place, so every script works with both. A new tool needs both.
 - **A script** is a function that gets the show (`f`) and puts tools from `kit.js` in order, such as `f.stream('fire')` or `f.dash().hit({ s: 0.9 })`. Elements (fire, water, thunder…) and shapes (fist, fang, sword…) are in `art.js`.
 - **Results:** the engine's `attack` cue says how the move ended (`result`), and the animation follows it. `hit`: the target reacts. `miss`: it steps aside and the attack flies past. `blocked`: a shield stops it. `none`: the target doesn't react. `fail`: no animation.
 - **Moves that hit several times** play once per hit, with small differences (`f.i`, `f.n`). Two-turn moves have a first-turn animation in `Fx.CHARGE` (the `chargeup` cue). Weather Ball follows the weather (`f.wx`).
-- **Z-Moves** (`scenes-z.js`) are full scenes of about 9 seconds, after Ultra Sun and Ultra Moon: Z-Power flows into the Pokémon (`Fx.zpower`), it poses with the move's name, then the move plays in a place of its own. Your Pokémon is seen from the front there (`.cine`). HP boxes, platforms and weather are hidden meanwhile (`.arena.cinema`).
+- **Z-Moves** (`rich-z.js`, and `rich.js` for Fire; the simple ones are in `scenes-z.js`) are full scenes of 7 to 12 seconds, after Ultra Sun and Ultra Moon: Z-Power flows into the Pokémon (`zpower-X`), it poses with the move's name, then the move plays in a place of its own. Your Pokémon is seen from the front there (`.cine`). HP boxes, platforms and weather are hidden meanwhile (`.arena.cinema`).
 - **Max and G-Max Moves** (`scenes-max.js`) take about 3 seconds and stay on the battlefield.
-- **Skipping:** a tap on the scene or the text box skips Z-Power, Z-Moves and Max Moves. Other moves are short (0.5 to 3.2 seconds) and can't be skipped.
+- **Length:** a normal move takes about 1.5 seconds. `Fx.build` speeds up longer scripts (up to 1.5 times) and slows down very short ones. Each hit of a move that hits several times stays short.
+- **Skipping:** a tap on the scene or the text box skips any move animation.
 - **Soft on the eyes:** no strobing. Light over the whole scene always swells and fades over at least 0.6 seconds, never covers more than 75%, and is used at most twice in a show. The scene gets a little darker during a move, so light shows without being bright.
 - **Sounds** (`sound.js`) are made in code; there are no sound files. The speaker button turns them off and on (top right, or bottom left on phones), and the choice is kept in the browser (`kanto-quest-sound`).
+- **Scripts of their own for WebGL 2** (`Fx.RICH` in `rich.js` and `rich-z.js`): every Z-Move and its Z-Power, and Fire Fang.
+  - With WebGL 2, a move uses its `Fx.RICH` script if it has one. It still needs a simple one as well. A Z-Move `z-X` needs a `zpower-X` too, with `scene = true` on both.
+  - Lengths: a normal move 1 to 1.7 seconds, with the hit after about half a second; a Z-Power 3 to 6, a Z-Move 7 to 12. The info boxes fade out meanwhile. On a miss or a block, the attack must not leave marks on the target (`f.still`).
+  - The Z-Power shows the type's Z-Crystal lighting up with its symbol, then its power streams into the Pokémon. No trainer is shown.
+  - The Z-Crystal looks like the official one: a wide, flat diamond of colored glass (about 2.15 times as wide as high), four faces that meet in the middle, the upper left one pale, and the type's symbol inside in black until it lights up. `Fx.CRYSTALS` has each type's color and symbol; trace the symbol from the official art. (The crystals of single Pokémon that came with Ultra Sun and Ultra Moon, such as Solganium Z, have a different, tall shape, which isn't built yet.)
+  - Everything is a function of time: `Fx.paint([[show, ms]])` draws any moment. Don't keep anything from one picture to the next.
+  - The eye rules above apply. Shakes go through `f.shake`, which zooms in so that the edge of the scene never shows.
+  - `Fx.warmGpu()` prepares the graphics card when a battle starts. If the card can't keep up, the pictures get coarser (`Fx.pace`).
+  - `tools/fx-review.html` plays them in the real battle screen, new or old, from both sides, in slow motion and at phone size. It doesn't touch any save.
 - **Errors:** if an animation fails, it's written to the console and the battle goes on (`Fx.perform`).
 
 ### Other effects on screen
@@ -1065,8 +1076,14 @@ Scripts are plain classic `<script>` globals. They load in this order (index.htm
 | `js/fx/sound.js` | `Snd`: the sounds of the moves and the mute setting |
 | `js/fx/art.js` | the elements and shapes the animations are drawn with |
 | `js/fx/kit.js` | the tools that scripts use (`stream`, `beam`, `bolt`, `waves`, `boom`, `dash`, `hit`…) |
+| `js/fx/shaders.js` | the materials (water, ice, rock, lightning, leaves, light…) that `gpu.js` adds to its shaders and `kit-rich.js` draws with |
+| `js/fx/gpu.js` | `Fx.gpu`: the graphics card: shaders for particles, bodies of fire, ribbons, rings, light, fangs, the Z-Crystal and places, and the glow |
+| `js/fx/kit3d.js` | the tools that rich scripts use (`puffs`, `body`, `ribbon`, `shock`, `light`, `fangs`, `crystal`, `shot`, `nameplate`…) |
 | `js/fx/moves-1.js`, `moves-2.js`, `moves-3.js` | `Fx.MOVES`: a script for each move, by type. `Fx.CHARGE`: the first turn of two-turn moves |
 | `js/fx/scenes-z.js`, `scenes-max.js` | `Fx.zpower` and `Fx.Z` (Z-Moves), `Fx.MAX` (Max Moves, G-Max Moves, Max Guard) |
+| `js/fx/kit-rich.js` | the tools of `kit.js` again, made for the graphics card |
+| `js/fx/crystals.js` | `Fx.CRYSTALS`: the color and symbol of each Z-Crystal |
+| `js/fx/rich.js`, `rich-z.js` | `Fx.RICH`: Fire Fang, and all Z-Moves with their Z-Power |
 | `js/fx/play.js` | `Fx.perform`: finds the script for a move and runs it |
 | `js/ui/battle-ui.js` | `BATTLE_BG`, `startBattle`, battle sprites (`battleSpriteUrl`, `fitSprite`, `FLOATING_IDS`), the pixel balls (`ballSvg`) and catch animation, event playback (`play`), animations, the controls, `finishBattle` (catching, money, Pickup, evolution) |
 | `js/ui/screens.js` | title, starter and hub tabs, `ACT` (every hub action: explore, trainer, gym, league, challenge, give, use item, teach a TM, buy…), `bossTeam`, `leagueBattle` |
@@ -1078,6 +1095,7 @@ Scripts are plain classic `<script>` globals. They load in this order (index.htm
 | `firestore.rules` | who can read and write the saves in Firestore. Paste it into the Firebase console after a change |
 | `tests/account-test.js` | tests accounts and syncing with several devices |
 | `tests/fx-test.js` | tests the move animations without a browser |
+| `tools/fx-review.html` | plays every animation for a look at it |
 | `tests/fake-firebase.js` | a stand-in for Firebase for that test. `node tests/fake-firebase.js 8766` serves the game with accounts that only last until it stops |
 | `tests/text-keys.js` | finds every text sent through `T()`, for the translation check in `engine-test.js` |
 | `tests/balance-sim.js` | full-playthrough pacing simulation |
@@ -1107,7 +1125,7 @@ Scripts are plain classic `<script>` globals. They load in this order (index.htm
   - learnsets and TMs: every TM exists and can be got, gym TMs aren't sold, sample compatibility and prices, the Z-Crystal and Metal Claw extras, and default moves for every species
   - descriptions: every move, and every Max Move, G-Max Move and Z-Move made from it, has one in English and Chinese
   - Chinese: every text, name and description has a translation, and 1,500 random battles in Chinese show no English
-- **`node tests/fx-test.js`** must print "All animation checks passed". It covers: every move, Z-Move, Max and G-Max Move and first turn has an animation of its own; each can be built and drawn from both sides, for a hit, a miss, a block and no effect; how long they take; how often they light up the scene; and that every sound exists.
+- **`node tests/fx-test.js`** must print "All animation checks passed". It covers: every move, Z-Move, Max and G-Max Move and first turn has an animation of its own; each can be built and drawn from both sides, for a hit, a miss, a block and no effect; how long they take; how often they light up the scene; the `Fx.RICH` ones too, and that each has a simple one to fall back on; and that every sound exists.
 - **`node tests/balance-sim.js [runs]`** simulates greedy playthroughs for each starter and prints wild battles, attempts and levels for each stage. The sim plays without the optional boosts, but with the level cap (ace + 2). The latest numbers (48 runs for each starter, with the Scarlet/Violet catching rules; the numbers with the old rules are in brackets):
 
   | Stage | Top Lv | Attempts |

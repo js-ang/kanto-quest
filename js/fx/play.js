@@ -10,10 +10,13 @@ Object.assign(Fx, (() => {
 
   // e: a cue from the battle engine, with move, scene, big and mtype.
   function scriptOf(e) {
+    if (Fx.RICH[e.move] && Fx.gpu()) return Fx.RICH[e.move];
     if (Fx.Z[e.move]) return Fx.Z[e.move];
     return Fx.MAX[e.scene] || Fx.MAX[e.move] || Fx.MOVES[e.move] || Fx.MOVES.tackle;
   }
-  const isScene = (e) => !!Fx.Z[e.move];
+  const isScene = (e, script) => !!Fx.Z[e.move] || !!(script && script.scene);
+  // The Z-Power before a Z-Move, in the look of that move. next: its cue.
+  const zpowerOf = (next) => (next && Fx.RICH[next.move] && Fx.gpu() && Fx.RICH[next.move.replace('z-', 'zpower-')]) || Fx.zpower;
 
   // Your Pokémon as seen from the front, for the scenes of Z-Moves.
   async function addFront(url) {
@@ -31,7 +34,7 @@ Object.assign(Fx, (() => {
 
   // Sets up a show. o: { user, target, e (the cue), i, n, result, weather }
   function build(script, o) {
-    const e = o.e || {}, scene = isScene(e), result = scene && o.result && o.result !== 'hit' ? 'none' : o.result || 'hit';
+    const e = o.e || {}, scene = isScene(e, script), result = scene && o.result && o.result !== 'hit' ? 'none' : o.result || 'hit';
     const show = new Fx.Show({ user: o.user, target: o.target, el: ELEMENT[e.mtype] || 'normal', name: e.name || '', i: o.i || 0, n: o.n || 1, result, wx: WEATHER_EL[o.weather] });
     script(show);
     if (result === 'blocked') { show.c = Math.max(0, (show.contact ?? show.len * 0.5) - 220); show.shield('T', e.big ? 'max' : 'light', { d: 900, style: e.big ? 'hex' : 'dome' }); }
@@ -39,11 +42,13 @@ Object.assign(Fx, (() => {
     else if (!scene && !show.log.some((x) => x.startsWith('sky'))) { // light shows better when the scene is a little darker
       show.c = 0; show.shade('#0a1030', { d: show.len, a: 0.34 }); show.layers.unshift(show.layers.pop());
     }
+    // About 1.5 seconds for a move: long ones play faster, very short ones slower. Each hit of a move with many stays short.
+    if (!scene && !e.big && show.n === 1) show.tempo(show.len > 1600 ? Math.min(show.len / 1600, 1.5) : show.len < 1100 ? Math.max(show.len / 1100, 0.75) : 1);
     return show;
   }
   // Runs one script. o: the same as above, and front (your Pokémon's picture for scenes), onShow(show)
   async function perform(script, o) {
-    const e = o.e || {}, front = isScene(e) ? await addFront(o.front) : null;
+    const e = o.e || {}, front = isScene(e, script) ? await addFront(o.front) : null;
     try {
       if (!Fx.stage()) return;
       const show = build(script, o);
@@ -56,5 +61,5 @@ Object.assign(Fx, (() => {
     }
   }
 
-  return { ELEMENT, scriptOf, isScene, build, perform };
+  return { ELEMENT, scriptOf, zpowerOf, isScene, build, perform };
 })());

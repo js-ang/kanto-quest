@@ -33,6 +33,12 @@ const Fx = (() => {
       Object.assign(st, { w, h, D });
       for (const c of [st.back, st.front]) { c.width = Math.round(w * D); c.height = Math.round(h * D); }
     }
+    const planes = Fx.gpu && Fx.gpu(); // the rich animations (gpu.js), under the drawn ones
+    if (planes) {
+      if (!planes[0].canvas.isConnected || planes[0].canvas.parentNode !== arena) { st.back.after(planes[0].canvas); st.front.before(planes[1].canvas); }
+      for (const p of planes) p.size(w, h, D);
+    }
+    st.planes = planes; Fx.deep = !!planes; // the tools in kit-rich.js, or the simple ones
     // One unit is 1% of the scene's width, or a bit more on phones, whose scene is narrow.
     const phone = getComputedStyle(arena).getPropertyValue('--stand').trim() === '1';
     st.u = phone ? Math.min(w, 0.83 * h) * 0.0135 : w / 100;
@@ -90,16 +96,22 @@ const Fx = (() => {
     camera(t, d, at) { t = Math.max(0, t + this.c); this.motions.push({ side: 'cam', u: this.u, t, d, at }); this.len = Math.max(this.len, t + d); return this; }
     snd(name, o = {}) { this.sounds.push({ name, ...o, t: Math.max(0, (o.t || 0) + this.c) }); return this; }
 
+    // Plays faster (rate above 1) or slower. Light over the whole scene still takes its time.
+    tempo(rate) { this.rate = rate; for (const l of this.layers) if (l.light) { l.d = Math.max(l.d, 600 * rate); this.len = Math.max(this.len, l.t + l.d); } return this; }
+    // How long it is to watch, in ms.
+    get time() { return this.len / (this.rate || 1); }
+
     // Plays it. Resolves a little before the last smoke is gone, so the battle keeps its pace.
     run() {
-      this.start = performance.now();
+      this.start = performance.now(); this.bare = this.layers.some((l) => l.gpu);
+      if (this.bare) st.arena.classList.add('bare');
       st.shows.add(this);
       if (!st.raf) st.raf = requestAnimationFrame(frame);
-      this.voice = Snd.start(this.sounds);
+      const q = this.rate || 1; this.voice = Snd.start(q === 1 ? this.sounds : this.sounds.map((s) => ({ ...s, t: s.t / q, ...(s.d ? { d: s.d / q } : {}) })));
       return new Promise((resolve) => {
-        const hold = Math.max(this.len - 220, this.len * 0.85);
-        const end = setTimeout(resolve, hold);
-        this.gone = setTimeout(() => this.remove(), this.len + 40);
+        const hold = Math.max(this.time - 220, this.time * 0.85);
+        const end = setTimeout(resolve, hold / Fx.speed);
+        this.gone = setTimeout(() => this.remove(), (this.time + 40) / Fx.speed);
         this.skip = () => { clearTimeout(end); Snd.stop(this.voice); this.remove(); resolve(); };
       });
     }
@@ -107,38 +119,51 @@ const Fx = (() => {
       clearTimeout(this.gone);
       st.shows.delete(this);
       if (this.cinema) st.arena.classList.remove('cinema');
+      if (this.bare) st.arena.classList.remove('bare');
       if (!st.shows.size) settle();
     }
     draw(ms) {
       if (this.cinema) st.arena.classList.toggle('cinema', ms > this.cinema[0] && ms < this.cinema[1]);
       for (const l of this.layers) {
-        if (ms < l.t || ms >= l.t + l.d) continue;
+        if (l.gpu || ms < l.t || ms >= l.t + l.d) continue;
         const c = l.back ? st.bc : st.fc;
         c.save();
         l.draw(c, (ms - l.t) / l.d, ms - l.t);
         c.restore();
       }
     }
+    // The layers of the graphics card that are on now. A layer's draw(plane, k, ms) may be behind and in front.
+    drawGpu(plane, back, ms) { for (const l of this.layers) if (l.gpu && l.back === back && ms >= l.t && ms < l.t + l.d) l.draw(plane, (ms - l.t) / l.d, ms - l.t); }
+    onGpu(back, ms) { return this.layers.some((l) => l.gpu && l.back === back && ms >= l.t && ms < l.t + l.d); }
   }
 
   function frame() {
     st.raf = 0;
-    const now = performance.now(), sum = {};
-    for (const c of [st.bc, st.fc]) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, st.back.width, st.back.height); c.setTransform(st.D, 0, 0, st.D, 0, 0); }
+    const now = performance.now();
     if (!st.arena.isConnected) { st.shows.clear(); return; }
-    for (const s of st.shows) {
-      const ms = now - s.start;
+    if (st.planes && Fx.pace()) for (const p of st.planes) p.size(st.w, st.h, st.D);
+    paint([...st.shows].map((s) => [s, (now - s.start) * Fx.speed * (s.rate || 1)]));
+    if (st.shows.size) st.raf = requestAnimationFrame(frame);
+  }
+  // Draws the shows, each at its own time: [show, ms].
+  function paint(list) {
+    const sum = {};
+    for (const c of [st.bc, st.fc]) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, st.back.width, st.back.height); c.setTransform(st.D, 0, 0, st.D, 0, 0); }
+    if (st.planes) st.planes.forEach((p, i) => {
+      if (!list.some(([s, ms]) => s.onGpu(!i, ms))) { p.clear(); return; }
+      p.begin(); for (const [s, ms] of list) s.drawGpu(p, !i, ms); p.end();
+    });
+    for (const [s, ms] of list) {
       s.draw(ms);
       for (const m of s.motions) {
         if (ms < m.t || ms >= m.t + m.d) continue;
         const v = m.at((ms - m.t) / m.d, ms - m.t), t = (sum[m.side] = sum[m.side] || { x: 0, y: 0, r: 0, sx: 1, sy: 1, a: 1, b: 1, glow: null });
         t.x += (v.x || 0) * m.u; t.y += (v.y || 0) * m.u; t.o = m.o || t.o; t.r += v.r || 0;
         t.sx *= (v.s ?? 1) * (v.sx ?? 1); t.sy *= (v.s ?? 1) * (v.sy ?? 1);
-        t.a *= v.a ?? 1; t.b *= v.b ?? 1; t.glow = v.glow || t.glow;
+        t.a *= v.a ?? 1; t.b *= v.b ?? 1; t.glow = v.glow || t.glow; t.warm = Math.max(t.warm || 0, v.warm || 0); t.haze = Math.max(t.haze || 0, v.haze || 0);
       }
     }
     pose(sum);
-    if (st.shows.size) st.raf = requestAnimationFrame(frame);
   }
   function pose(sum) {
     for (const side of ['p', 'e']) {
@@ -152,14 +177,30 @@ const Fx = (() => {
       wrap.style.scale = v && (v.sx !== 1 || v.sy !== 1) ? `${v.sx.toFixed(3)} ${v.sy.toFixed(3)}` : '';
       wrap.style.opacity = v && v.a !== 1 ? v.a.toFixed(2) : '';
       wrap.classList.toggle('fx-free', !!v); // may leave its platform
-      box.style.filter = v && (v.b !== 1 || v.glow) ? `brightness(${v.b.toFixed(2)})${v.glow ? ` drop-shadow(0 0 ${(st.u * 0.8).toFixed(1)}px ${v.glow})` : ''}` : '';
+      box.style.filter = v && (v.b !== 1 || v.glow || v.warm || v.haze) ? `${v.haze ? hazy(v.haze) : ''}${v.warm ? `sepia(${(v.warm * 0.75).toFixed(2)}) saturate(${(1 + v.warm * 1.9).toFixed(2)}) hue-rotate(${(v.warm * -5).toFixed(0)}deg) ` : ''}brightness(${v.b.toFixed(2)})${v.glow ? ` drop-shadow(0 0 ${(st.u * 0.8).toFixed(1)}px ${v.glow})` : ''}` : '';
     }
-    st.arena.style.translate = sum.cam ? `${sum.cam.x.toFixed(1)}px ${sum.cam.y.toFixed(1)}px` : '';
+    const c = sum.cam, a = st.arena.style, s = c ? c.sx : 1;
+    a.translate = c ? `${c.x.toFixed(1)}px ${c.y.toFixed(1)}px` : '';
+    a.scale = s !== 1 ? s.toFixed(4) : '';
+    // Zoomed in, only what is inside its own frame may show
+    const cut = (size, to) => Math.max(0, size / 2 - (size / 2 + to) / s).toFixed(1) + 'px';
+    a.clipPath = s !== 1 ? `inset(${cut(st.h, c.y)} ${cut(st.w, -c.x)} ${cut(st.h, -c.y)} ${cut(st.w, c.x)})` : '';
+  }
+  // Hot air: the Pokémon shimmers. How much, in pixels.
+  function hazy(px) {
+    let f = document.getElementById('fx-haze');
+    if (!f) {
+      st.arena.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute"><filter id="fx-haze" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.02 0.06" numOctaves="1" seed="4" result="n"/><feOffset in="n" dy="0" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter></svg>');
+      f = document.getElementById('fx-haze');
+    }
+    f.lastElementChild.setAttribute('scale', px.toFixed(1)); f.children[1].setAttribute('dy', (-8 * Math.sin(performance.now() / 160)).toFixed(1));
+    return 'url(#fx-haze) ';
   }
   function settle() {
+    if (st.planes) for (const p of st.planes) p.clear();
     pose({});
     for (const c of [st.bc, st.fc]) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, st.back.width, st.back.height); }
   }
 
-  return { TAU, rnd, pick, clamp, lerp, smooth, easeOut, easeIn, swell, stage, anchor, Show };
+  return { TAU, rnd, pick, clamp, lerp, smooth, easeOut, easeIn, swell, stage, anchor, paint, Show, speed: 1 }; // speed: 0.5 is slow motion (tools/fx-review.html)
 })();
