@@ -449,6 +449,28 @@ const result = run(`(() => {
 
   // 7. Catch rates
   out.catchRates = [16, 25, 1, 143, 149, 150].map(id => POKEMON[id].name + ':' + POKEMON[id].catchRate + ' (' + rarityOf(POKEMON[id]) + ')');
+  // Catching follows Scarlet and Violet.
+  {
+    const near = (a, b) => Math.abs(a - b) < 1e-9;
+    const wild = (id, lv, hp = 1, status = null) => { const m = createPokemon(id, lv); m.hp = Math.max(1, Math.round(m.stats.hp * hp)); m.status = status; return m; };
+    const odds = (m, ball = 1, badges = 8, caught = 0) => catchOdds(m, ball, { badges, caught });
+    const rate = (m, n, ...a) => { let c = 0; for (let i = 0; i < n; i++) if (tryCatch(m, ...a).caught) c++; return c / n; };
+    const full = wild(149, 60), x = 45 / 3;
+    const c = out.catching = {
+      official: [1, 16, 25, 143, 149, 150, 151].map(id => POKEMON[id].catchRate).join() === '45,255,190,25,45,3,45',
+      base: near(odds(full).x, x) && near(odds(full).hold, (x / 255) ** (3 / 16)),
+      ball: near(odds(full, 2).x, x * 2),
+      status: near(odds(wild(149, 60, 1, 'slp')).x, x * 2.5) && near(odds(wild(149, 60, 1, 'frz')).x, x * 2.5) && near(odds(wild(149, 60, 1, 'par')).x, x * 1.5),
+      low: near(odds(wild(149, 1)).x, x * 3.4) && near(odds(wild(149, 12)).x, x * 1.2) && near(odds(wild(149, 13)).x, x),
+      badges: near(odds(wild(149, 46), 1, 2).x, x * 0.8 ** 3) && near(odds(wild(149, 25), 1, 0).x, x) && near(odds(wild(149, 26), 1, 0).x, x * 0.8) && near(odds(wild(149, 61), 1, 0).x, x * 0.8 ** 8),
+      critical: odds(full, 1, 8, 30).crit === 0 && odds(full, 1, 8, 31).crit === 1 / 256 && odds(full, 1, 8, 151).crit === 2 / 256,
+      master: rate(wild(150, 70), 200, 255) === 1,
+      sure: rate(wild(16, 5, 0.1), 200, 2, { badges: 0, caught: 1 }) === 1,
+      chance: Math.abs(rate(full, 40000, 1, { badges: 8, caught: 0 }) - (x / 255) ** 0.75) < 0.01,
+      shakes: Array.from({ length: 3000 }, () => tryCatch(full, 2, { badges: 8, caught: 151 })).every(r => (r.caught ? r.shakes === (r.critical ? 1 : 3) : r.critical ? r.shakes === 0 : r.shakes <= 3)),
+    };
+    for (const k in c) if (!c[k]) throw new Error('catching: ' + k);
+  }
   // 8. Trainer AI: a few clear situations.
   const aiBattle = (party, enemy, item = null) => new Battle({ kind: 'trainer', playerParty: party, enemyParty: enemy, trainer: { title: 'AI', item }, bag: {}, keys: {} });
   const withMoves = (mon, ids) => { mon.moves = ids.map(id => ({ id, pp: MOVES[id].pp })); mon.ability = 0; return mon; };

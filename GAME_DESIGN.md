@@ -55,10 +55,10 @@ Contents:
 - `js/data/pokemon.js`. The rows have the form `[name, 'Type1/Type2', HP, Atk, Def, SpA, SpD, Spe, evolution]`. Ids 1–151 hold the real base stats.
 - **Evolution strings:** `"targetId@level"` or `"targetId@Item Name"`, with several separated by commas (Eevee).
 - **Trade evolutions are level evolutions:** Kadabra at 36, Machoke, Graveler and Haunter at 40, and Slowpoke→Slowbro at 37.
-- **Legendaries:** 144, 145, 146, 150 and 151. Each has catch rate 3 and appears once.
+- **Legendaries:** 144, 145, 146, 150 and 151. Each appears once. The birds and Mewtwo have catch rate 3, Mew has 45 (the official rates).
 - **`RARE_IDS`** marks hard-to-find species: the starter lines, Farfetch'd, the Hitmons, Lickitung, Chansey, Kangaskhan, Mr. Mime, Scyther, Jynx, Electabuzz, Magmar, Pinsir, Tauros, Lapras, Ditto, the Eeveelutions, Porygon, the fossils, Snorlax and the Dratini line.
-  - A rare species gets **×0.3 encounter weight** and **×0.6 catch rate** (minimum 10).
-- **Catch rate (non-legendary):** with `t = clamp(1 − (BST − 195)/500, 0, 1)`, the catch rate is `max(10, round(255·t²))`.
+  - A rare species gets **×0.3 encounter weight**.
+- **Catch rate:** the official one of each species (`CATCH_RATES`, from PokeAPI), from 255 (easiest) to 3 (hardest).
 - **Rarity label** (shown in the Pokédex), based on the score `BST + 120 if rare`:
   - under 330: Common
   - under 430: Uncommon
@@ -290,9 +290,13 @@ Contents:
 ## 7. Catching
 
 - **Where:** wild battles only. Throwing a ball uses your turn; the wild Pokémon still moves if it isn't caught.
-- **Formula:** `a = ((3·maxHP − 2·HP) · catchRate · ballMult · statusBonus) / (3·maxHP)`. The ball catches if `random·255 < max(1, a)`.
-  - **Ball multipliers:** Poké Ball ×1, Great Ball ×1.5, Ultra Ball ×2. The Master Ball (255) always catches.
-  - **Status bonus:** ×2 for sleep or freeze, ×1.5 for any other status.
+- **Formula** (`catchOdds`, as in Scarlet and Violet): `x = (3·maxHP − 2·HP) · catchRate · ball · badges / (3·maxHP) · lowLevel · status`.
+  - **Ball:** Poké Ball ×1, Great Ball ×1.5, Ultra Ball ×2. The Master Ball always catches.
+  - **Status:** ×2.5 for sleep or freeze, ×1.5 for any other status.
+  - **Low level:** below level 13, `(36 − 2·level) / 10`: ×1.2 at level 12, up to ×3.4 at level 1.
+  - **Badges:** ×0.8 for each badge the player is missing for the wild Pokémon's level. The levels are 25 with no badge, 5 more for each badge up to 60 with seven, and 100 with all eight (`catchLevel`).
+- **Shake checks** (`tryCatch`): each check holds with a chance of `(x/255)^(3/16)`, always if x is 255 or more. All 4 must hold, so the total chance is about `(x/255)^0.75`. The ball shakes once for each check that held (at most 3 times), and the message after it breaks open tells how close it was.
+- **Critical capture:** only 1 check is needed. The chance is `floor(min(255, x) · P / 6) / 256`, where P depends on the species caught: 0 up to 30, 0.5 from 31, 1 from 151, 1.5 from 301, 2 from 451 and 2.5 from 601. The ball rattles in the air first, then shakes once on the ground.
 - **Afterwards:** a caught Pokémon joins the party, or goes to the PC if the party is full. The catch marks it as seen and caught.
 
 ---
@@ -952,7 +956,7 @@ Players can sign up with an email and a password to continue on other devices. I
 - **Badges** are the official art from the PokeAPI sprite repository (`badgeUrl`, `badgeImg`): in the top bar, on the gym cards and in the window when you win one. Badges not earned yet are dark silhouettes.
 - **Poké Balls** are 16×16 pixel art (`BALL_PIXELS`: one grid for each kind, one letter per pixel; `BALL_COLORS`; `ballSvg`): Poké, Great, Ultra and Master Ball. The thrown ball matches the ball used. The same drawing is used for the trainer's party row and the "caught before" icon.
   - **Throws:** the ball flies in an arc while spinning. A thrown ball is 5.4% of the battle's width (`.ball-throw`).
-  - **Catching:** the ball hits the Pokémon, then always drops onto the middle of the enemy platform (`platformSpot`), the same spot for every Pokémon. It wobbles there, and stars burst out when the catch clicks.
+  - **Catching:** the ball hits the Pokémon, then always drops onto the middle of the enemy platform (`platformSpot`), the same spot for every Pokémon. It wobbles there, and stars burst out when the catch clicks. In a critical capture (§7) it rattles in the air before it drops.
 - **Menus on phones** (`PHONE` in `screens.js`, "Menus on phones" in `style.css`; the same screen limits as the phone battle). Computers keep the normal header, tabs and open pages.
   - The header is about half as tall.
   - The tabs are a bar fixed to the bottom of the screen, each with an icon (third value in `TABS`). Changing tabs scrolls to the top.
@@ -1098,25 +1102,26 @@ Scripts are plain classic `<script>` globals. They load in this order (index.htm
   - move mechanics: bad poison, Outrage, Hyper Beam, Fly, U-turn, Stealth Rock, Substitute, Protect, Taunt, Encore, Baton Pass, Leech Seed, snow, variable power, Pay Day and the crit rate
   - easy mode: the offer after a trainer's Pokémon faints, staying, switching, Intimidate, and no offer when it's off or nobody can switch
   - stat change events: the right stages, also after Haze
+  - catching: official rates, every factor of the formula, critical captures, the Master Ball, the real chance over 40,000 throws, and the number of shakes
   - learnsets and TMs: every TM exists and can be got, gym TMs aren't sold, sample compatibility and prices, the Z-Crystal and Metal Claw extras, and default moves for every species
   - descriptions: every move, and every Max Move, G-Max Move and Z-Move made from it, has one in English and Chinese
   - Chinese: every text, name and description has a translation, and 1,500 random battles in Chinese show no English
 - **`node tests/fx-test.js`** must print "All animation checks passed". It covers: every move, Z-Move, Max and G-Max Move and first turn has an animation of its own; each can be built and drawn from both sides, for a hit, a miss, a block and no effect; how long they take; how often they light up the scene; and that every sound exists.
-- **`node tests/balance-sim.js [runs]`** simulates greedy playthroughs for each starter and prints wild battles, attempts and levels for each stage. The sim plays without the optional boosts, but with the level cap (ace + 2). The latest numbers (24 runs each, with Lorelei's and Bruno's Gigantamax; the numbers before that change are in brackets):
+- **`node tests/balance-sim.js [runs]`** simulates greedy playthroughs for each starter and prints wild battles, attempts and levels for each stage. The sim plays without the optional boosts, but with the level cap (ace + 2). The latest numbers (48 runs for each starter, with the Scarlet/Violet catching rules; the numbers with the old rules are in brackets):
 
   | Stage | Top Lv | Attempts |
   |---|---|---|
-  | Brock | 9.5–12.4 (9.3–12.3) | 1.3–3.9 (1.1–4.0) |
-  | Misty | 18.3–20.3 (18.0–19.9) | 3.9–6.1 (3.5–5.6) |
-  | Lt. Surge | 23.8–27.2 (23.5–27.1) | 2.1–5.3 (2.2–3.7) |
-  | Erika | 26.8–28.7 (26.6–29.0) | 1.2–1.7 (1.3–2.0) |
-  | Koga | 34.5–36.3 (35.4–36.8) | 2.6–3.8 (3.3–4.8) |
-  | Sabrina | 39.4–41.1 (39.5–40.9) | 6.0–8.1 (5.3–11.0) |
-  | Blaine | 41.2–43.3 (41.4–44.3) | 1.0–2.4 (1.0–4.8) |
-  | Giovanni | 43.2–47.4 (43.3–47.1) | 1.3–5.5 (1.3–3.6) |
-  | League | 63.0–64.1 (62.8–63.5) | 17.9–21.1 (16.9–20.0) |
+  | Brock | 9.5–11.4 (9.5–12.8) | 1.2–3.5 (1.2–4.5) |
+  | Misty | 17.7–20.2 (17.8–20.5) | 3.9–6.1 (3.3–6.7) |
+  | Lt. Surge | 23.8–28.6 (24.7–26.2) | 2.3–6.0 (2.4–4.4) |
+  | Erika | 27.3–29.9 (27.5–28.0) | 1.4–2.0 (1.1–2.0) |
+  | Koga | 35.8–36.5 (34.6–35.6) | 3.1–3.2 (3.0–3.4) |
+  | Sabrina | 40.2–41.2 (38.9–40.7) | 6.9–8.3 (6.2–9.5) |
+  | Blaine | 42.0–43.1 (40.9–42.9) | 1.1–1.9 (1.1–2.3) |
+  | Giovanni | 44.1–46.8 (43.0–46.2) | 1.6–4.7 (1.4–4.3) |
+  | League | 62.4–62.7 (63.3–63.7) | 15.8–17.0 (18.5–20.0) |
 
-  - All 72 runs beat the League (71 of 72 before). The League takes about one try more than before. The stages before it didn't change, so their differences are chance.
+  - With the real catching rules 1 of 144 runs got stuck (Lt. Surge); with the old rules it was 2 of 144 (the League). The League takes a few tries less, and the stages before it stay about the same.
   - The simulated player picks the move with the best expected damage (`aiHit`), never uses status moves or TMs, and handles U-turn switches and forced turns.
   - The cap stops the simulated player out-leveling a stage it struggles with, and it only grinds (it never changes its team or tactics). With the cap at the ace itself, 6 of 36 runs got stuck; at ace + 1, 2; at ace + 3, 1 (likely chance).
 - **Balance target for a new region:** a run should reach the next gym with an average team level near the gym's middle levels and the top Pokémon near the leader's ace. No stage should get "stuck" (more than 60 attempts).
@@ -1133,7 +1138,7 @@ Go through this list every time a region is added. **Ask the user about every op
   - add the new species to `POKEMON_RAW` with real base stats, types and evolution strings
   - cross-generation evolutions too (e.g. Golbat → Crobat if that's wanted)
   - update `LEGENDARY_IDS` and `RARE_IDS`
-- [ ] **Catch rate and rarity:** check them with the formulas in §2, and decide whether new legendaries keep catch rate 3.
+- [ ] **Catch rate and rarity:** check them with the formulas in §2, and add their official catch rates to `CATCH_RATES`.
 - [ ] **Abilities:** add `SPECIES_ABILITIES` rows with the real regular and hidden abilities and the gender ratio (latest games).
   - Add any new ability to `ABILITIES` with a `desc`.
   - Implement it in `battle.js`, or list it under "No effect".

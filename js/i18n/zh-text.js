@@ -101,7 +101,7 @@ const ZH_TEXT = {
 
   // ---------- Battle: items ----------
   'You threw a {0}!': '你投出了{0}！', 'Gotcha! {0} was caught!': '太好了！抓到{0}了！', 'Oh no! The Pokémon broke free!': '啊！宝可梦从球里出来了！',
-  'Aww! It appeared to be caught!': '啊！还以为抓到了呢！', 'Argh! Almost had it!': '真可惜！差一点就抓到了！',
+  'Aww! It appeared to be caught!': '啊！还以为抓到了呢！', 'Argh! Almost had it!': '真可惜！差一点就抓到了！', 'Gah! It was so close, too!': '可恶！明明就差那么一点了！',
   'You used a {0} on {1}.': '你对{1}使用了{0}。', '{0} used a {1}!': '{0}使用了{1}！', '{0} recovered {1} HP.': '{0}回复了{1}点HP。', '{0} recovered {1} HP!': '{0}回复了{1}点HP！', '{0} was revived!': '{0}恢复了精神！',
   '{0} restored its health using its {1}!': '{0}用{1}回复了体力！', '{0} restored its health!': '{0}回复了体力！', "{0}'s {1} cured its {2}!": '{0}用{1}治好了{2}！', '{0} ate its {1}!': '{0}吃掉了{1}！',
   'The {0} weakened the damage to {1}!': '{0}减轻了{1}受到的伤害！', '{0} harvested one {1}!': '{0}收获了{1}！', '{0} found one {1}!': '{0}找到了{1}！',

@@ -240,12 +240,26 @@ function buildTeam(spec, strong, boss = false) {
   });
 }
 
-// Catch check (simplified modern formula). Returns true if caught.
-function tryCatch(mon, ballMult) {
-  if (ballMult >= 255) return true;
-  const p = POKEMON[mon.id];
-  const statusBonus = mon.status === 'slp' || mon.status === 'frz' ? 2 : mon.status ? 1.5 : 1;
+// Catching as in Scarlet and Violet. badges: how many the player has; caught: how many species.
+// Returns { x, hold, crit }: the catch rate for this throw, the chance that one shake check holds, and the chance of a
+// critical capture.
+const catchLevel = (badges) => (badges >= 8 ? 100 : 25 + 5 * badges); // above it, wild Pokémon are harder to catch
+function catchOdds(mon, ballMult, { badges = 8, caught = 0 } = {}) {
   const max = mon.stats.hp;
-  const a = ((3 * max - 2 * mon.hp) * p.catchRate * ballMult * statusBonus) / (3 * max);
-  return RNG.next() * 255 < Math.max(1, a);
+  let missing = 0;
+  while (mon.level > catchLevel(badges + missing)) missing++;
+  const low = mon.level < 13 ? (36 - 2 * mon.level) / 10 : 1;
+  const status = mon.status === 'slp' || mon.status === 'frz' ? 2.5 : mon.status ? 1.5 : 1;
+  const x = ((3 * max - 2 * mon.hp) * POKEMON[mon.id].catchRate * ballMult * 0.8 ** missing) / (3 * max) * low * status;
+  const dex = [[600, 2.5], [450, 2], [300, 1.5], [150, 1], [30, 0.5]].find(([n]) => caught > n);
+  return { x, hold: x >= 255 ? 1 : (x / 255) ** (3 / 16), crit: dex ? Math.floor((Math.min(255, x) * dex[1]) / 6) / 256 : 0 };
+}
+// Throws a ball: { caught, shakes, critical }. All 4 checks must hold, or just 1 in a critical capture.
+function tryCatch(mon, ballMult, player) {
+  if (ballMult >= 255) return { caught: true, shakes: 3, critical: false };
+  const { hold, crit } = catchOdds(mon, ballMult, player);
+  const critical = RNG.next() < crit, checks = critical ? 1 : 4;
+  let held = 0;
+  while (held < checks && RNG.next() < hold) held++;
+  return { caught: held === checks, shakes: Math.min(3, held), critical }; // the ball shakes 3 times, the 4th check is the click
 }

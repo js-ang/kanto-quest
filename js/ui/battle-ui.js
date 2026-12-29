@@ -11,7 +11,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // opts: { kind: 'wild'|'trainer', enemy: [mons], trainer: {title, sprite, reward, intro}, bg, onEnd(result) => bool (true = it took over) }
 function startBattle(opts) {
-  const b = new Battle({ kind: opts.kind, playerParty: S.party, enemyParty: opts.enemy, trainer: opts.trainer, bag: S.bag, keys: playerKeys(), xp: battleXp(opts), easy: S.easyMode });
+  const b = new Battle({ kind: opts.kind, playerParty: S.party, enemyParty: opts.enemy, trainer: opts.trainer, bag: S.bag, keys: playerKeys(), xp: battleXp(opts), easy: S.easyMode,
+    catching: { badges: S.badges, caught: Object.keys(S.dex.caught).length } });
   b.keepForms = true; // reverted in finishBattle, after the last messages
   const startLevels = new Map(S.party.map((m) => [m.uid, m.level]));
   ui.screen = 'battle';
@@ -508,7 +509,7 @@ async function throwBall(side) {
 
 // Catching: the ball flies at the wild Pokémon, pulls it in, drops onto the middle of the platform
 // (the same spot for every Pokémon), wobbles, then clicks shut with stars or bursts open.
-async function catchAnim(caught, shakes, kind = 'pokeball') {
+async function catchAnim(caught, shakes, kind = 'pokeball', critical = false) {
   const img = $id('spr-e');
   const target = spriteCenter('e'), spot = platformSpot('e');
   const ball = flyBall(kind, { x: 8, y: 86 }, target, 520, 900);
@@ -519,6 +520,7 @@ async function catchAnim(caught, shakes, kind = 'pokeball') {
   restartClass(img, 'recall');
   await sleep(450);
   img.classList.add('gone');
+  if (critical) { restartClass(ball, 'wobble', 600); await sleep(620); } // a critical capture rattles in the air first
   const rest = spot.y - (ball.offsetHeight / 2 / $id('arena').offsetHeight) * 100;
   ball.style.left = spot.x + '%';
   ball.style.setProperty('--ry', rest + '%');
@@ -768,7 +770,7 @@ async function play(events) {
       // Fly, Dig, Dive...: the user leaves the screen for a turn. A substitute makes it look like a decoy.
       case 'hide': $id('spr-' + e.side).classList.toggle('offscreen', !!e.on); await sleep(350); break;
       case 'sub': $id('spr-' + e.side).classList.toggle('subbed', !!e.on); await sleep(e.on ? 450 : 300); break;
-      case 'catch': await catchAnim(e.caught, e.shakes, e.ball); break;
+      case 'catch': await catchAnim(e.caught, e.shakes, e.ball, e.critical); break;
       case 'refresh':
         for (const s of ['p', 'e']) {
           if (view[s].max !== e.max[s]) Object.assign(view[s], { hp: e.hp[s], max: e.max[s] }); // a level up

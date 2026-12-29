@@ -73,14 +73,14 @@ const out = vm.runInContext(`(() => {
     // Weaken to ~30% then throw up to 4 balls.
     const w = clone(wild); w.hp = Math.max(1, Math.floor(w.stats.hp * 0.3));
     const ball = st.bag.ultraball > 0 ? 'ultraball' : st.bag.greatball > 0 ? 'greatball' : 'pokeball';
-    for (let i = 0; i < 4 && st.bag[ball] > 0; i++) { st.bag[ball]--; if (tryCatch(w, ITEMS[ball].ball)) return true; }
+    for (let i = 0; i < 4 && st.bag[ball] > 0; i++) { st.bag[ball]--; if (tryCatch(w, ITEMS[ball].ball, { badges: st.badges, caught: st.caught.size }).caught) { st.caught.add(w.id); return true; } }
     return false;
   }
   const teamPower = (party) => party.reduce((s, m) => s + m.level, 0) / party.length;
 
   function playthrough(starter) {
     const st = { starter, party: [createPokemon(starter, 5, { strong: true })], money: 3000, badges: 0,
-      bag: { pokeball: 5, potion: 3 }, wild: 0, log: [], beaten: {} };
+      bag: { pokeball: 5, potion: 3 }, wild: 0, log: [], beaten: {}, caught: new Set([starter]) };
     const shop = () => {
       const ball = st.badges >= 4 ? 'ultraball' : st.badges >= 2 ? 'greatball' : 'pokeball';
       while (st.money > 3000 && (st.bag[ball] || 0) < 10) { st.money -= ITEMS[ball].price; st.bag[ball] = (st.bag[ball] || 0) + 1; }

@@ -74,7 +74,8 @@ const BLOCK_TEXT = { pp: 'No PP left', disabled: 'Disabled', taunt: 'Taunted', e
 class Battle {
   // xp: { mult, share, cap }: an XP multiplier (Fast XP, Training Grounds), the Exp. Share
   // (benched Pokémon get full XP) and the level cap. easy: easy mode, see state 'offer'.
-  constructor({ kind, playerParty, enemyParty, trainer, bag, keys, xp, easy }) {
+  constructor({ kind, playerParty, enemyParty, trainer, bag, keys, xp, easy, catching }) {
+    this.catching = catching || {}; // { badges, caught }: for how easy wild Pokémon are to catch
     this.kind = kind; // 'wild' | 'trainer'
     this.easy = !!easy && kind === 'trainer';
     this.nextFoe = -1; // who the trainer sends next, picked before you may switch
@@ -1314,14 +1315,14 @@ class Battle {
     this.bag[itemId]--;
     const target = this.active('e');
     this.msg(T`You threw a ${item.name}!`);
-    const caught = tryCatch(target, item.ball);
-    this.push({ t: 'catch', caught, shakes: caught ? 3 : RNG.int(0, 2), ball: itemId });
+    const { caught, shakes, critical } = tryCatch(target, item.ball, this.catching);
+    this.push({ t: 'catch', caught, shakes, critical, ball: itemId });
     if (caught) {
       this.msg(T`Gotcha! ${monName(target)} was caught!`);
       this.end('caught');
       return true;
     }
-    this.msg(T(RNG.pick(['Oh no! The Pokémon broke free!', 'Aww! It appeared to be caught!', 'Argh! Almost had it!'])));
+    this.msg([T('Oh no! The Pokémon broke free!'), T('Aww! It appeared to be caught!'), T('Argh! Almost had it!'), T('Gah! It was so close, too!')][shakes]);
     return false;
   }
 
