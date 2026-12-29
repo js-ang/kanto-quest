@@ -21,7 +21,8 @@ const BIND_TEXT = {
 let METRONOME_POOL = null;
 
 Object.assign(Battle.prototype, {
-  fxInfo(move) { return { move: move.id, mtype: move.typeless ? 'Normal' : move.type, mcat: move.cat, big: !!(move.z || move.max) }; },
+  // What the UI needs to pick a move's animation (js/fx). scene: a G-Max Move's own one; name: shown in a Z-Move's scene.
+  fxInfo(move) { return { move: move.id, scene: move.scene, name: move.name, mtype: move.typeless ? 'Normal' : move.type, mcat: move.cat, big: !!(move.z || move.max) }; },
   // Does the move aim at the foe? (Data leaves `target` out when it does.)
   targetsFoe(move) { return !move.target; },
   noteSeen(side, id) {
@@ -139,6 +140,7 @@ Object.assign(Battle.prototype, {
       vol.usedMoves.add(base.id);
       if (!ctx.called) this.noteSeen(side, base.id);
       const calledId = this.calledMove(side, base);
+      if (calledId) this.push({ t: 'attack', side, ...this.fxInfo(base), result: 'hit' });
       if (!calledId) { this.fail(); vol.prevMove = vol.lastUsed; vol.lastUsed = base.id; vol.lastFailed = true; return; }
       const called = MOVES[calledId];
       if (base.id === 'metronome') this.msg(T`Waggling a finger let it use ${called.name}!`);
@@ -157,6 +159,7 @@ Object.assign(Battle.prototype, {
       if (!sunny) {
         vol.charging = { id: base.id, idx: ctx.idx };
         const inv = INVULN_MOVES[base.id];
+        this.push({ t: 'chargeup', side, move: base.id, mtype: move.type });
         if (inv) { vol.invuln = inv; this.push({ t: 'hide', side, on: true }); }
         this.msg((CHARGE_TEXT[base.id] || ((n) => T`${n} is charging up!`))(this.label(side)));
         if (base.id === 'meteorbeam') this.changeStats(side, { spa: 1 });
@@ -178,7 +181,8 @@ Object.assign(Battle.prototype, {
       if (vol.lastFailed) this.fail();
       return;
     }
-    this.push({ t: 'attack', side, ...this.fxInfo(move) });
+    const cue = { t: 'attack', side, ...this.fxInfo(move), result: 'fail' }; // the result is filled in below
+    this.push(cue);
 
     // Explosion and Self-Destruct: the user faints whatever happens (Damp stops them).
     let selfKO = false;
@@ -200,8 +204,10 @@ Object.assign(Battle.prototype, {
     }
     if (base.id === 'echoedvoice' && !special) this.field.echo = { turn: this.field.turn, n: this.echoCount() };
 
+    this.fxWhy = 'fail';
     const result = this.runMove(side, tSide, move, base, ctx);
     const hit = result === 'hit';
+    cue.result = hit ? 'hit' : result === 'quiet' ? 'none' : this.fxWhy;
     vol.lastFailed = !hit;
 
     if (!special) {
@@ -252,6 +258,7 @@ Object.assign(Battle.prototype, {
     return null;
   },
 
+  // On false, fxWhy says what the animation shows: 'miss', 'blocked', 'none' (no effect) or 'fail' (nothing happens).
   // Returns 'hit' (it worked), 'quiet' (it got past the checks but did nothing; the message is shown) or
   // false (it failed or missed).
   runMove(side, tSide, move, base, ctx) {
@@ -275,35 +282,38 @@ Object.assign(Battle.prototype, {
 
     if (this.targetsFoe(move)) {
       if (target.hp <= 0) { this.msg(T('But there was no target...')); return false; }
-      if (tvol.invuln && !this.hitsInvuln(side, tSide, rid)) { this.msg(T`${this.label(tSide)} avoided the attack!`); return false; }
+      if (tvol.invuln && !this.hitsInvuln(side, tSide, rid)) { this.fxWhy = 'miss'; this.msg(T`${this.label(tSide)} avoided the attack!`); return false; }
       // Psychic Terrain blocks priority moves aimed at grounded Pokémon.
       if (this.movePriority(side, move) > 0 && this.field.terrain === 'psychic' && this.grounded(tSide)) {
+        this.fxWhy = 'blocked';
         this.msg(T`${this.label(tSide)} is protected by the Psychic Terrain!`); return false;
       }
       // Protect, Detect and Max Guard. Feint and Phantom Force break through; Z-Moves and Max Moves land a quarter.
       if (tvol.protect) {
-        if (tvol.protect === 'maxguard') { this.msg(T`${this.label(tSide)} protected itself!`); return false; }
+        if (tvol.protect === 'maxguard') { this.fxWhy = 'blocked'; this.msg(T`${this.label(tSide)} protected itself!`); return false; }
         if (move.breaksProtect && !special) {
           tvol.protect = null;
           this.msg(rid === 'feint' ? T`${this.label(tSide)} fell for the feint!` : T`It broke through ${this.lower(tSide)}'s protection!`);
         } else if (!move.noProtect) {
           if (special && move.cat !== 'X') throughProtect = true;
-          else { this.msg(T`${this.label(tSide)} protected itself!`); return false; }
+          else { this.fxWhy = 'blocked'; this.msg(T`${this.label(tSide)} protected itself!`); return false; }
         }
       }
       const tc = this.sides[tSide].cond;
-      if (tc.quickguard && this.movePriority(side, move) > 0 && !special) { this.msg(T`Quick Guard protected ${this.lower(tSide)}!`); return false; }
-      if (tc.wideguard && move.spread && !special) { this.msg(T`Wide Guard protected ${this.lower(tSide)}!`); return false; }
+      if (tc.quickguard && this.movePriority(side, move) > 0 && !special) { this.fxWhy = 'blocked'; this.msg(T`Quick Guard protected ${this.lower(tSide)}!`); return false; }
+      if (tc.wideguard && move.spread && !special) { this.fxWhy = 'blocked'; this.msg(T`Wide Guard protected ${this.lower(tSide)}!`); return false; }
       // Abilities that absorb or ignore the move.
+      this.fxWhy = 'none';
       const blockedBy = this.abilityBlocks(tSide, move);
       if (blockedBy) { this.absorb(tSide, blockedBy); return false; }
       if (move.powder && this.types(tSide).includes('Grass')) { this.msg(T`It doesn't affect ${this.lower(tSide)}...`); return false; }
       // Type immunity (status moves ignore it, except Thunder Wave).
       if (move.cat !== 'X' && !move.ignoreImmunity && this.effectiveness(side, tSide, move) === 0) { this.msg(T`It doesn't affect ${this.lower(tSide)}...`); return false; }
       if (rid === 'thunderwave' && typeEffectiveness('Electric', this.types(tSide)) === 0) { this.msg(T`It doesn't affect ${this.lower(tSide)}...`); return false; }
+      this.fxWhy = 'fail';
       if (!this.preHitChecks(side, tSide, move, rid)) return false;
       // Accuracy.
-      if (!this.hits(side, tSide, move)) { this.msg(T`${this.label(side)}'s attack missed!`); return false; }
+      if (!this.hits(side, tSide, move)) { this.fxWhy = 'miss'; this.msg(T`${this.label(side)}'s attack missed!`); return false; }
       // A substitute blocks status moves (sound moves and some others get through).
       if (move.cat === 'X' && tvol.sub && !move.bypassSub && !move.sound && this.ab(side) !== 'infiltrator') { this.fail(); return false; }
     }
@@ -774,7 +784,7 @@ Object.assign(Battle.prototype, {
     if (!this.queue.length || RNG.next() >= 1 / Math.pow(3, v.protectChain)) { v.protectChain = 0; return false; }
     v.protectChain++;
     if (kind === 'endure') { v.endure = true; this.msg(T`${this.label(side)} braced itself!`); }
-    else { v.protect = kind; this.push({ t: 'protect', side }); this.msg(T`${this.label(side)} protected itself!`); }
+    else { v.protect = kind; this.push({ t: 'protect', side, kind }); this.msg(T`${this.label(side)} protected itself!`); }
     return true;
   },
   endStockpile(side) {

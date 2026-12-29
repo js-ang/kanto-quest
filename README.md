@@ -20,7 +20,9 @@ Or open `index.html` in a browser. You need an internet connection, because spri
 - All 229 Scarlet/Violet TMs, reusable: each Gym Leader gives one and the Poké Mart sells the rest
 - A description for every move, in battle (tap a move to read it, tap it again to use it), in the party, when learning moves, in the Pokédex and on TMs
 - XP and leveling, move learning, a move reminder and a Poké Mart
-- PC storage on the same screen as your party: tap two Pokémon to swap them
+- PC storage on the same screen as your party: tap two Pokémon to swap them, or open the details of any Pokémon you caught
+- An easy mode: switch Pokémon each time you defeat one of a trainer's Pokémon
+- Stat changes shown in the HP boxes, with a list of all of them when you tap a box
 - The official art of the 8 Kanto badges, and an animated evolution scene
 - A Pokédex that shows, for each Pokémon you catch, its moves (level-up and TMs), where to find it (chances and levels) and its whole evolution family
 - A level cap 2 levels above each gym leader's ace, plus optional ways to level faster: a Fast XP switch, the Exp. Share, Lucky Eggs and the Training Grounds
@@ -29,7 +31,8 @@ Or open `index.html` in a browser. You need an internet connection, because spri
 - Abilities: all 123 abilities of the Kanto Pokémon and their Mega forms, from the latest games, with hidden abilities in 1 of 50 wild Pokémon. Some abilities also work outside battle (Pickup, Static, Intimidate and more). The Ability Capsule and Ability Patch change them
 - Genders, 32 held berries, confusion, infatuation and other battle effects
 - Weather (sun, rain, sandstorm, hail, snow) and terrains (Electric, Grassy, Psychic, Misty), set by moves, abilities, Max Moves and Z-Moves
-- Black 2-style battles: animated Black/White sprites (Mega forms included), your Pokémon drawn big in the bottom-left, glass HP boxes, pixel-art Poké, Great, Ultra and Master Balls, drawn backdrops for each area, trainer intros, send-outs and catches, and type-based move effects
+- Black 2-style battles: animated Black/White sprites (Mega forms included), your Pokémon drawn big in the bottom-left, glass HP boxes, pixel-art Poké, Great, Ultra and Master Balls, drawn backdrops for each area, trainer intros, send-outs and catches
+- An animation for every move, with sounds you can turn off. Max Moves and G-Max Moves have big ones of their own, and all 22 Z-Moves have a full scene, which a tap skips
 - Full-screen battles on phones: scene above the buttons when upright, scene beside the buttons when sideways
 - Phone-friendly menus: the tabs sit at the bottom of the screen, and the Party, Bag and Poké Mart pages fold
 - A night city look for the title screen and menus, with animated Black/White sprites everywhere
@@ -40,9 +43,12 @@ Or open `index.html` in a browser. You need an internet connection, because spri
 - `js/data/`: type chart, Pokémon, moves and their descriptions, learnsets and TMs, gimmicks (Mega forms, Z-Moves, Max Moves, weather, terrain), abilities and genders, world data (locations, gyms, challenges, items)
 - `js/engine/`: core helpers (stats, XP, encounters, catching) and the battle engine (`battle.js`, with move effects in `battle-moves.js` and the trainer AI in `battle-ai.js`)
 - `js/i18n/`: the language switch, and the Chinese texts, names and descriptions
+- `js/fx/`: the move animations and their sounds
 - `js/ui/`: shared UI and modals, accounts, battle screen, hub screens
 
 ## Test
 `node tests/engine-test.js` checks the data, move descriptions, encounter rarity, 1,500 random battles and the Chinese translation.
+
+`node tests/fx-test.js` checks the move animations.
 
 `node tests/account-test.js` checks accounts and syncing between devices, with a stand-in for Firebase.

@@ -75,6 +75,7 @@ function hubScreen() {
       </div>
       <div class="top-actions">
         <button class="btn ${S.fastXp ? 'primary' : 'ghost'} fastxp" data-act="fastxp" title="${T("Doubles all Exp. Points while it's on.")}">${T`Fast XP: ${S.fastXp ? T('On') : T('Off')}`}</button>
+        <button class="btn ${S.easyMode ? 'primary' : 'ghost'} easymode" data-act="easymode" title="${T("In trainer battles, you may switch Pokémon each time you defeat one of the trainer's Pokémon.")}">${T`Easy mode: ${S.easyMode ? T('On') : T('Off')}`}</button>
         <button class="btn heal" data-act="heal">${T('Pokémon Center')}</button>
         <button class="btn ghost" data-act="save">${T('Save')}</button>
         ${accountButton()}
@@ -200,12 +201,13 @@ function partyTab() {
   <div class="party-grid">${S.party.map((m, i) => monCard(m, i)).join('')}</div>`;
 }
 
-function monCard(m, i) {
+// i: its place in the party. look: only the details, for the PC's window.
+function monCard(m, i, look = false) {
   const p = POKEMON[m.id];
   const next = m.level >= 100 ? '—' : T`${xpForLevel(m.level + 1) - m.xp} to next level`;
   const key = 'party-' + m.uid;
-  return `<div class="moncard ${m.hp <= 0 ? 'fainted' : ''} ${PHONE.matches ? 'fold' : ''} ${ui.folds[key] ? 'open' : ''}">
-    <div class="mc-head">${PHONE.matches ? foldButton(key, p.name, 'cover') : ''}${partySprite(m, 'med')}
+  return `<div class="moncard ${m.hp <= 0 ? 'fainted' : ''} ${PHONE.matches && !look ? 'fold' : ''} ${ui.folds[key] ? 'open' : ''}">
+    <div class="mc-head">${PHONE.matches && !look ? foldButton(key, p.name, 'cover') : ''}${partySprite(m, 'med')}
       <div class="mc-id"><h3>${p.name} ${genderSign(m)} <span class="lv">Lv${m.level}</span></h3>
         <div>${typeBadges(p.types)} ${koLabel(m) || statusChip(m.status)}</div>
         <div class="hprow">${hpBar(m.hp, m.stats.hp)}<small>${m.hp}/${m.stats.hp}</small></div>
@@ -214,14 +216,14 @@ function monCard(m, i) {
     ${abilityLine(m)}
     <div class="mc-stats">${STAT_KEYS.slice(1).map((k) => `<span><small>${STAT_NAMES[k]}</small><b>${m.stats[k]}</b></span>`).join('')}</div>
     <div class="movegrid">${m.moves.map((slot) => moveChip(slot, 'tap')).join('')}</div>
-    <div class="mc-extra"><span>${T`Holds: ${m.item ? `<b>${ITEMS[m.item].name}</b> <button class="btn small ghost" data-act="take" data-idx="${i}">${T('Take')}</button>` : T('<span class="muted">nothing</span>')}`}</span>
+    <div class="mc-extra"><span>${T`Holds: ${m.item ? `<b>${ITEMS[m.item].name}</b>${look ? '' : ` <button class="btn small ghost" data-act="take" data-idx="${i}">${T('Take')}</button>`}` : T('<span class="muted">nothing</span>')}`}</span>
       ${S.bag.teraorb ? `<span>${T`Tera type: ${teraBadge(teraTypeOf(m))}`}</span>` : ''}
       ${gmaxOf(m) ? `<span class="gmax-tag">${T('Can Gigantamax')}</span>` : ''}</div>
-    <div class="mc-actions">
+    ${look ? '' : `<div class="mc-actions">
       ${i > 0 ? `<button class="btn small" data-act="lead" data-idx="${i}">${T('Make lead')}</button>` : T('<span class="lead-tag">Lead</span>')}
       <button class="btn small ghost" data-act="relearn" data-idx="${i}">${T('Moves')}</button>
       ${S.party.length > 1 ? `<button class="btn small ghost" data-act="deposit" data-idx="${i}">${T('To PC')}</button>` : ''}
-    </div>
+    </div>`}
   </div>`;
 }
 
@@ -253,7 +255,7 @@ function pcTab() {
   const empty = (from, text, on) => `<button class="pc-mon empty ${on ? 'target' : ''}" data-act="pcpick" data-from="${from}" data-idx="-1" ${on ? '' : 'disabled'}>${text}</button>`;
   const hint = sel ? T`Now tap where ${monName(S[sel.from][sel.idx])} should go. Tap it again to cancel.`
     : T('Tap a Pokémon, then tap another one, and they trade places. Tap an empty slot or the box to just move it.');
-  return `<div class="pc-party"><p class="muted" aria-live="polite">${hint}</p>
+  return `<div class="pc-party"><div class="pc-hint"><p class="muted" aria-live="polite">${hint}</p>${sel ? `<button class="btn small" data-act="pcinfo">${T('Details')}</button>` : ''}</div>
     <h3>${T('Party')} <small class="muted">${S.party.length}/6</small></h3>
     <div class="pc-slots">${S.party.map((m, i) => slot('party', m, i)).join('')}${Array.from({ length: 6 - S.party.length }, () => empty('party', T('Empty'), !!sel && sel.from === 'pc')).join('')}</div></div>
   <h3>${T('Box')} <small class="muted">${S.pc.length}</small></h3>
@@ -432,6 +434,7 @@ const ACT = {
   loc(d) { ui.loc = d.id; render(); },
   heal() { S.party.forEach(healMon); saveGame(); render(); toast(T('Your Pokémon are fully healed!')); },
   fastxp() { S.fastXp = !S.fastXp; saveGame(); render(); toast(S.fastXp ? T('Fast XP is on: all Exp. Points are doubled.') : T('Fast XP is off.')); },
+  easymode() { S.easyMode = !S.easyMode; saveGame(); render(); toast(S.easyMode ? T("Easy mode is on: you may switch each time you defeat a trainer's Pokémon.") : T('Easy mode is off.')); },
   toggle(d) {
     const it = ITEMS[d.item];
     if (!it.toggle || !ownsItem(d.item)) return;
@@ -598,6 +601,12 @@ const ACT = {
     if (firstAlive() < 0) { Object.assign(S, old); toast(T('You need at least one healthy Pokémon in your party.')); }
     else saveGame();
     render();
+  },
+
+  // The details of the Pokémon picked in the PC. It stays picked, so it can still be moved.
+  pcinfo() {
+    const mon = ui.pcSel && S[ui.pcSel.from][ui.pcSel.idx];
+    if (mon) modal({ body: monCard(mon, -1, true), buttons: [{ label: T('Close'), value: null }], dismissable: true });
   },
 
   async relearn(d) {

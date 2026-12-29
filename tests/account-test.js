@@ -6,7 +6,7 @@ const { fakeFirebase } = require('./fake-firebase');
 let failures = 0;
 const check = (ok, msg) => { if (!ok) { failures++; console.log('FAIL:', msg); } };
 const scripts = [...fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').matchAll(/<script src="(js\/[^?"]+)/g)].map((m) => m[1])
-  .filter((f) => !/screens|battle-ui|backdrops|tera-sprite/.test(f)).map((f) => new vm.Script(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), { filename: f }));
+  .filter((f) => !/screens|battle-ui|backdrops|tera-sprite|\/fx\//.test(f)).map((f) => new vm.Script(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), { filename: f }));
 
 // A browser with its own storage, just complete enough to run the save and account code.
 function device(db) {

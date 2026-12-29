@@ -9,10 +9,13 @@
 //   { t: 'hp', side }             animate a side's HP bar to this value
 //   { t: 'send', side, mon }      a new Pokémon comes out
 //   { t: 'faint', side }          the active Pokémon faints
-//   { t: 'attack', side, move, mtype, mcat, big } / { t: 'hit', side, eff, crit, move, mtype, big, sub }   animation cues
+//   { t: 'attack', side, move, scene, name, mtype, mcat, big, result } / { t: 'hit', side, eff, crit, move, mtype, big, sub }
+//                                 animation cues. result: 'hit', 'miss', 'blocked', 'none' (no effect) or 'fail'
+//   { t: 'chargeup', side, move } the first turn of a two-turn move
+//   { t: 'stages', p, e }          the stat stages of both sides, whenever they changed (before the event that shows it)
 //   { t: 'stat', side, up } / { t: 'statusfx', side, s } / { t: 'recall', side }   (trainers can recall too)
 //   { t: 'mega', side, form } / { t: 'dmax', side, on } / { t: 'tera', side, type } / { t: 'zpower', side }
-//   { t: 'field', weather, terrain } / { t: 'protect', side }
+//   { t: 'field', weather, terrain } / { t: 'protect', side, kind }
 //   { t: 'hide', side, on }       the Pokémon vanishes (Fly, Dig, Dive, Phantom Force) or comes back
 //   { t: 'sub', side, on }        a substitute appears or fades
 //   { t: 'ability', side, who, name }   an ability activates (the UI shows a banner)
@@ -20,7 +23,8 @@
 // Actions: {type:'move', idx, gimmick} (idx -1 = Struggle; gimmick 'mega'|'z'|'dmax'|'tera'), {type:'switch', idx},
 //          {type:'item', item, target}, {type:'ball', item}, {type:'run'}, {type:'forfeit'} (trainer battles: counts as a loss)
 // States: 'choose' (pick an action), 'forceSwitch' (your Pokémon fainted: pick a replacement), 'pivot' (U-turn,
-// Volt Switch, Baton Pass...: pick who comes in, then the turn carries on), 'over'.
+// Volt Switch, Baton Pass...: pick who comes in, then the turn carries on), 'offer' (easy mode: the trainer's Pokémon
+// fainted, and you may switch before the next one comes: {type:'switch', idx} or {type:'stay'}), 'over'.
 // When forcedAction('p') returns an action (recharging, a two-turn move, Outrage...), the UI sends that instead.
 //
 // Gimmicks: each side may use one gimmick once per battle. `keys` says which ones the player has unlocked;
@@ -69,9 +73,11 @@ const BLOCK_TEXT = { pp: 'No PP left', disabled: 'Disabled', taunt: 'Taunted', e
 
 class Battle {
   // xp: { mult, share, cap }: an XP multiplier (Fast XP, Training Grounds), the Exp. Share
-  // (benched Pokémon get full XP) and the level cap.
-  constructor({ kind, playerParty, enemyParty, trainer, bag, keys, xp }) {
+  // (benched Pokémon get full XP) and the level cap. easy: easy mode, see state 'offer'.
+  constructor({ kind, playerParty, enemyParty, trainer, bag, keys, xp, easy }) {
     this.kind = kind; // 'wild' | 'trainer'
+    this.easy = !!easy && kind === 'trainer';
+    this.nextFoe = -1; // who the trainer sends next, picked before you may switch
     this.xp = { mult: 1, share: false, cap: 100, ...xp };
     this.capNoted = new Set(); // Pokémon already told they're at the level cap
     this.trainer = trainer || null;
@@ -85,13 +91,14 @@ class Battle {
     // gravity / trickroom / wonderroom: turns left. echo: Echoed Voice's chain. lastMove: for Copycat.
     this.field = { weather: null, weatherTurns: 0, terrain: null, terrainTurns: 0, gravity: 0, trickroom: 0, wonderroom: 0,
       echo: { turn: -9, n: 0 }, turn: 0, lastMove: null };
-    this.state = 'choose'; // 'choose' | 'forceSwitch' | 'pivot' | 'over'
+    this.state = 'choose'; // 'choose' | 'forceSwitch' | 'pivot' | 'offer' | 'over'
     this.result = null; // 'win' | 'lose' | 'run' | 'caught'
     this.runAttempts = 0;
     this.pendingLearn = []; // [{ mon, move }]
     this.participants = new Set([this.active('p').uid]);
     this.moldBreaking = null; // the side whose Mold Breaker move is being used
     this.events = [];
+    this.stagesTold = null; // the stat stages the UI knows
     this.queue = []; // moves still to happen this turn
     this.pivot = null; // { pass } while the player picks who comes in after U-turn / Baton Pass
     this.pendingEnemy = false; // the trainer sends its next Pokémon after yours
@@ -134,6 +141,9 @@ class Battle {
   push(e) {
     if (e.t === 'hp' || e.t === 'send' || e.t === 'dmax') { const m = this.active(e.side); e.hp = m.hp; e.max = m.stats.hp; }
     if (e.t === 'refresh') { const p = this.active('p'), f = this.active('e'); e.hp = { p: p.hp, e: f.hp }; e.max = { p: p.stats.hp, e: f.stats.hp }; }
+    const st = { p: this.sides.p.vol.stages, e: this.sides.e.vol.stages }, now = Object.values(st.p).join() + '/' + Object.values(st.e).join();
+    if (now !== (this.stagesTold || '0,0,0,0,0,0,0/0,0,0,0,0,0,0')) this.events.push({ t: 'stages', p: { ...st.p }, e: { ...st.e } });
+    this.stagesTold = now;
     this.events.push(e);
   }
   msg(text) { this.push({ t: 'msg', text }); }
@@ -367,7 +377,7 @@ class Battle {
     if (base.typeless) return base;
     if (base.cat === 'X') return { id: 'maxguard', name: T('Max Guard'), type: 'Normal', cat: 'X', pow: 0, acc: 0, prio: 4, target: 'self', special: 'maxguard', max: true, from: base.id };
     const g = gmaxOf(mon), fx = g && g.type === base.type ? g.move : MAX_MOVES[base.type];
-    return { id: 'max-' + base.type, name: fx.name, type: base.type, cat: base.cat, pow: maxPower(base), acc: 0, prio: 0, max: true, maxFx: fx, from: base.id, contact: !!base.contact };
+    return { id: 'max-' + base.type, name: fx.name, type: base.type, cat: base.cat, pow: maxPower(base), acc: 0, prio: 0, max: true, maxFx: fx, from: base.id, contact: !!base.contact, ...(g && fx === g.move ? { scene: 'gmax-' + mon.id } : {}) };
   }
   // The Z-Move a move becomes with the active Pokémon's held Z-Crystal, or null.
   zMove(side, base) {
@@ -751,6 +761,10 @@ class Battle {
       this.afterSwitchIns();
       return this.events;
     }
+    if (this.state === 'offer') {
+      this.answerOffer(action);
+      return this.events;
+    }
     if (this.state === 'pivot') {
       this.state = 'choose';
       this.doPivot('p', action.idx);
@@ -783,10 +797,7 @@ class Battle {
       if (this.trapped('p')) {
         this.msg(T`${monName(this.active('p'))} can't be switched out!`);
       } else {
-        this.msg(T`${monName(this.active('p'))}, come back!`);
-        this.endDynamax('p', true);
-        this.switchOut('p');
-        this.push({ t: 'recall', side: 'p' });
+        this.leave('p');
         this.switchIn('p', action.idx);
       }
     }
@@ -891,7 +902,23 @@ class Battle {
   replacements() {
     const pDown = this.active('p').hp <= 0, eDown = this.active('e').hp <= 0;
     if (pDown) { this.state = 'forceSwitch'; this.pendingEnemy = eDown; return; }
+    // Easy mode: you may switch first. The trainer has already made up its mind, so it can't react to your choice.
+    if (eDown && this.easy && this.benched('p').length) { this.nextFoe = this.pickSendOut(); this.state = 'offer'; return; }
     if (eDown) this.sendEnemyReplacement();
+    this.afterSwitchIns();
+  }
+  // Easy mode: both sides' Pokémon are out before any hazards and abilities work, so Intimidate hits the new foe.
+  answerOffer(action) {
+    const sides = ['e'];
+    if (action.type === 'switch' && this.benched('p').includes(action.idx)) {
+      this.leave('p');
+      this.placeIn('p', action.idx);
+      sides.push('p');
+    }
+    this.placeIn('e', this.nextFoe);
+    this.nextFoe = -1;
+    sides.sort((a, b) => this.speed(b) - this.speed(a));
+    for (const side of sides) if (this.active(side).hp > 0) this.entryEffects(side);
     this.afterSwitchIns();
   }
   sendEnemyReplacement() { this.switchIn('e', this.pickSendOut()); }
@@ -1164,6 +1191,11 @@ class Battle {
   }
   // carry: effects handed over by Baton Pass. dragged: pulled in by Roar, Whirlwind or Dragon Tail.
   switchIn(side, idx, carry = null, dragged = false) {
+    this.placeIn(side, idx, carry, dragged);
+    this.entryEffects(side);
+  }
+  // A Pokémon comes out; hazards and abilities (entryEffects) are still to come.
+  placeIn(side, idx, carry = null, dragged = false) {
     const s = this.sides[side];
     const hadGas = this.rawAbility(side) === 'neutralizinggas';
     s.active = idx;
@@ -1183,7 +1215,6 @@ class Battle {
     else this.msg(T`${this.trainer ? this.trainer.title : T('The foe')} sent out ${monName(mon)}!`);
     this.push({ t: 'send', side, mon });
     if (s.vol.sub) this.push({ t: 'sub', side, on: true });
-    this.entryEffects(side);
   }
   // Healing Wish, then entry hazards, then abilities and berries.
   entryEffects(side) {
@@ -1227,12 +1258,16 @@ class Battle {
     const pass = !!(this.pivot && this.pivot.pass);
     this.pivot = null;
     const carry = pass ? this.batonData(side) : null;
+    this.leave(side);
+    this.switchIn(side, idx, carry);
+  }
+  // The active Pokémon goes back to its ball.
+  leave(side) {
     if (side === 'p') this.msg(T`${monName(this.active('p'))}, come back!`);
     else this.msg(T`${this.trainer ? this.trainer.title : T('The foe')} withdrew ${monName(this.active('e'))}!`);
     this.endDynamax(side, true);
     this.switchOut(side);
     this.push({ t: 'recall', side });
-    this.switchIn(side, idx, carry);
   }
   // Starts a pivot. The player picks who comes in (state 'pivot'); the trainer picks at once.
   startPivot(side, pass) {

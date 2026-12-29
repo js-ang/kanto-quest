@@ -34,7 +34,7 @@ Contents:
    - **Explore**: pick an unlocked location, then walk through the grass (a wild battle or a found item), fight the route trainers, or take on the special challenges.
    - **Gyms**: the next gym is the only one you can challenge. Gym *n* (0-based) needs *n* badges.
    - **Party**: up to 6 Pokémon. The first healthy one leads. From here you can reorder, use the Move Reminder (free), take held items, or send a Pokémon to the PC. Tap one of a Pokémon's moves to read what it does.
-   - **PC** (unlimited storage, `pcTab` and `ACT.pcpick`): the party and the box on one screen. Tap a Pokémon, then another one, and they trade places (this also reorders the party). Tap an empty party slot or "Put in the box" to just move it; tap the same one again to cancel. A move that would leave no healthy Pokémon in the party is refused. The party stays in view while the box scrolls.
+   - **PC** (unlimited storage, `pcTab` and `ACT.pcpick`): the party and the box on one screen. Tap a Pokémon, then another one, and they trade places (this also reorders the party). Tap an empty party slot or "Put in the box" to just move it; tap the same one again to cancel. A move that would leave no healthy Pokémon in the party is refused. The party stays in view while the box scrolls. While a Pokémon is picked, a **Details** button opens a window with everything its party card shows (`monCard` with `look`), to read only (`ACT.pcinfo`).
    - **Bag**, **Pokédex** (seen/caught, below), **Poké Mart**.
    - **Pokédex pages** (`dexInfo` in `screens.js`): unseen Pokémon show "???". A **seen** Pokémon shows its silhouette, types, rarity, catch rate, base total and base stats, plus a hint to catch it. A **caught** Pokémon's page has four tabs:
      - **Info:** the same stats, with its sprite.
@@ -42,7 +42,7 @@ Contents:
      - **Habitat** (`dexHabitat`): each location where it appears, with its normal encounter chance (no lead-ability effects; uncaught legendaries roll first, as in `rollEncounter`) and its level range there (after `fitLevel`). Locked places show what opens them. Legendaries show their own chance and fixed level.
      - **Evolution** (`dexEvolution`): the whole family as a tree with sprites, arrows and how each step happens (level or stone). Caught members show in full, seen ones as a silhouette with their name, unseen ones as a silhouette with "???". Tapping a seen member opens its page.
    - **Explore** also lists the **Training Grounds** first (§5).
-   - The top bar has **Fast XP** (an on/off switch, §3), **Pokémon Center** (a free full heal at any time), **Save**, the account button (§16) and the **English / 中文** button. It also shows the current **level cap**.
+   - The top bar has **Fast XP** (an on/off switch, §3), **Easy mode** (an on/off switch, §9), **Pokémon Center** (a free full heal at any time), **Save**, the account button (§16) and the **English / 中文** button. It also shows the current **level cap**.
 4. **Progress.** Each badge unlocks new locations, Mart items and Pickup items. Gym rewards hand out the gimmick key items.
 5. **The Pokémon League** opens at 8 badges: the Elite Four plus the Champion, 5 battles in a row. Your team is fully healed between battles, and one loss sends you back to the start. After a win you can "Defend your title" again.
 6. **After the Champion.** The first win gives a **Master Ball** and opens **Cerulean Cave** (champion-only), home of Mewtwo and Mew.
@@ -366,7 +366,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   4. Moves happen in order of priority, then speed (`speed()`, which includes abilities and Tailwind), with a random tiebreak. Trick Room reverses speed order within a priority bracket.
   5. Faint checks after each move.
   6. End of turn, then faint checks again.
-- **States:** `choose` (pick an action), `forceSwitch` (your Pokémon fainted: pick a replacement), `pivot` (U-turn, Volt Switch, Flip Turn, Baton Pass, Teleport: pick who comes in, then the turn goes on) and `over`.
+- **States:** `choose` (pick an action), `forceSwitch` (your Pokémon fainted: pick a replacement), `pivot` (U-turn, Volt Switch, Flip Turn, Baton Pass, Teleport: pick who comes in, then the turn goes on), `offer` (easy mode) and `over`.
 - **Forced turns** (`forcedAction`): recharging after Hyper Beam, the second turn of a two-turn move (Fly, Solar Beam...) and moves that lock the user in (Outrage, Rollout, Uproar...) skip the menu. The UI sends the forced action by itself.
 - **Faints:**
   - An enemy that faints gives XP right away. A wild battle ends; a trainer sends in the teammate with the best matchup (§15).
@@ -377,6 +377,10 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   - Run Away always escapes.
   - A trapped Pokémon can't run.
   - Otherwise, if your speed is at least the foe's, you escape. If not, you escape when `random·256 < ps·128/es + 30·attempts`.
+- **Easy mode** (`S.easyMode`, off by default, a switch in the top bar): each time you defeat a trainer's Pokémon and it has another one, you may switch before the next one comes out (state `offer`; answer with `{type:'switch', idx}` or `{type:'stay'}`).
+  - It works in every trainer battle, also gyms, the League, challenges and the Training Grounds. Not in the wild, and not when you have no healthy teammate or your own Pokémon fainted too (you pick a replacement then anyway).
+  - The game doesn't tell which Pokémon comes next. The trainer picks it before you answer (`nextFoe`), so it can't react to your switch.
+  - The switch costs no turn, and works even when a move had trapped your Pokémon. Both Pokémon are out before hazards and abilities work, so Intimidate hits the new foe.
 - **Switching:** the volatile state resets (stat stages, confusion, infatuation and so on), except what Baton Pass carries (`BATON_KEYS`: stat stages, confusion, Focus Energy, Substitute, Leech Seed, Curse, Ingrain, Aqua Ring, Magnet Rise...). Switching out ends Dynamax and resets the bad-poison counter. A trapped Pokémon can't switch: Shadow Tag, Arena Trap, Magnet Pull, binding moves, Mean Look / Block, and its own Ingrain. Ghost types can switch out of everything except Ingrain.
 - **Entry hazards** (on switching in): Stealth Rock (1/8 × Rock effectiveness), Spikes (1/8, 1/6, 1/4 for 1–3 layers, grounded only), Toxic Spikes (poison, or bad poison with 2 layers, grounded only; a grounded Poison type absorbs them). Rapid Spin clears them from the user's side.
 - **After the battle:** Mega forms, Dynamax, Tera and the remembered eaten berry are all undone (`Battle.revert`). Eaten berries are gone for good. Items your Pokémon lost to Knock Off, Trick or a trainer's Thief come back after the battle; items used up (eaten berries, a flung item) stay used. An item you steal from a wild Pokémon with Thief or Covet is yours to keep.
@@ -884,7 +888,7 @@ Every trainer except the Training Grounds coach carries one healing item, set fr
   - `money`, `badges` (a number, 0–8) and `champion` (true or false)
   - `dex.seen` and `dex.caught`
   - `beaten` (route trainer and challenge keys)
-  - `fastXp` and `expShare` (switches; missing means off, so older saves need no migration)
+  - `fastXp`, `easyMode` and `expShare` (switches; missing means off, so older saves need no migration)
   - `playedAt` (when it was last saved, shown when the player picks between two saves; may be missing)
 - **Each Pokémon stores:**
   - `uid`, `id`, `level`, `xp`, `ivs`
@@ -941,6 +945,7 @@ Players can sign up with an email and a password to continue on other devices. I
   - Flyers: 16, 17, 18, 21, 22, 83, 142, 144, 145, 146 and 149.
   - A floating foe rises up to 15% of its height, with a gentle bob and a shadow. It rises less if its head would leave the top of the screen.
   - Your floating Pokémon bobs gently in place with no shadow, so the cut edge never shows. On phones it hovers over its platform with a shadow, like the foe.
+- **Stat changes:** each raised (blue ▲) or lowered (red ▼) stat has a tag with its stage in the HP box, on both sides (`showStages`). Tapping an HP box while you choose what to do opens a list of all 7 stats (`stagesModal`). The engine sends a `stages` event whenever a stage has changed, whatever changed it, so new moves need nothing extra.
 - **HP boxes:** slanted glass panels with a soft glow in the Pokémon's type color (`--ty`, its first type or its Tera type). The level sits in a type-colored tag. The HP bar is glossy and pulses when HP is low. The boxes slide in from the screen edge when a Pokémon comes out.
   - **HP in events:** the engine works out the whole turn before the screen plays it, so `hp`, `send`, `dmax` and `refresh` events carry the HP and max HP of their moment. The boxes show those, never the live `mon.hp` or `mon.stats.hp`. That keeps the total right when Dynamax starts or ends mid-turn.
 - **Fainted Pokémon** in every list of your party (Party tab, PC, the strip under the tabs, picking a Pokémon, the battle switch list) are gray and still, with a red border and a red "Fainted" label (`partySprite`, `koLabel`, the `.fainted` class). The small strip has no label.
@@ -958,7 +963,7 @@ Players can sign up with an email and a password to continue on other devices. I
   - **How:** the GIF is read, every frame is cut into shiny facets, the jewel is drawn on the head, and a new GIF is made (`teraSpriteUrl`). The jewel follows the head from frame to frame (`trackHead`). It takes up to about a second, in short slices, starts as soon as the Tera button is chosen, and the result is kept until the page is closed. If it fails, the normal sprite stays.
   - **Jewels** (`TERA_JEWEL_ART`): one pixel drawing per type, after the real designs (Fire's candelabra, Water's fountain, Dragon's dragon head…).
   - **Head positions:** `HEAD_BACK` for back sprites, `HEAD_FRONT` for fronts, as x and y in the first frame. A species that isn't listed gets a guess (`guessHead`).
-- **Move effects** are based on the move's type. There are also stat-change, status, catch, Mega, Dynamax, Tera and Z-Power effects. Effects aim at the visible part of a sprite.
+- **Move animations** (`js/fx`): every one of the 475 moves has its own, and so have the 18 Max Moves, the 12 G-Max Moves, Max Guard, the 22 Z-Moves and the first turn of two-turn moves. They have their own part below. Stat changes, status, catching, Mega Evolution, Dynamax and Terastallization have simpler effects in `battle-ui.js`.
 - **Ability banners** slide out on the side of the Pokémon whose ability triggered.
 - **Field chip:** shows the current weather and terrain.
 - **Fight menu:**
@@ -1000,7 +1005,20 @@ Players can sign up with an email and a password to continue on other devices. I
 - **Names that are also ids** (types, trainer classes, trainer and leader names) stay English in the code. Show them with `typeName`, `className`, `personName` or `trainerName`. Never compare or save a translated name.
 - **Translations:** Pokémon, moves, abilities, items, types, Mega forms, Z-Moves and Max Moves use the official Simplified Chinese names (from PokeAPI). Places, badges, gym leaders and trainer classes follow 52poke. Texts that exist only in this game (menus, descriptions, route trainers' names) are our own, using the official terms.
 
-### Move effects on screen
+### Move animations (`js/fx`)
+
+- **Look:** glowing and detailed, drawn in code on two canvases, one behind and one in front of the Pokémon (`Fx.stage`). The Pokémon stay pixel sprites, and move, squash, fade and glow with the show.
+- **A script** is a function that gets the show (`f`) and puts tools from `kit.js` in order, such as `f.stream('fire')` or `f.dash().hit({ s: 0.9 })`. Elements (fire, water, thunder…) and shapes (fist, fang, sword…) are in `art.js`.
+- **Results:** the engine's `attack` cue says how the move ended (`result`), and the animation follows it. `hit`: the target reacts. `miss`: it steps aside and the attack flies past. `blocked`: a shield stops it. `none`: the target doesn't react. `fail`: no animation.
+- **Moves that hit several times** play once per hit, with small differences (`f.i`, `f.n`). Two-turn moves have a first-turn animation in `Fx.CHARGE` (the `chargeup` cue). Weather Ball follows the weather (`f.wx`).
+- **Z-Moves** (`scenes-z.js`) are full scenes of about 9 seconds, after Ultra Sun and Ultra Moon: Z-Power flows into the Pokémon (`Fx.zpower`), it poses with the move's name, then the move plays in a place of its own. Your Pokémon is seen from the front there (`.cine`). HP boxes, platforms and weather are hidden meanwhile (`.arena.cinema`).
+- **Max and G-Max Moves** (`scenes-max.js`) take about 3 seconds and stay on the battlefield.
+- **Skipping:** a tap on the scene or the text box skips Z-Power, Z-Moves and Max Moves. Other moves are short (0.5 to 3.2 seconds) and can't be skipped.
+- **Soft on the eyes:** no strobing. Light over the whole scene always swells and fades over at least 0.6 seconds, never covers more than 75%, and is used at most twice in a show. The scene gets a little darker during a move, so light shows without being bright.
+- **Sounds** (`sound.js`) are made in code; there are no sound files. The speaker button turns them off and on (top right, or bottom left on phones), and the choice is kept in the browser (`kanto-quest-sound`).
+- **Errors:** if an animation fails, it's written to the console and the battle goes on (`Fx.perform`).
+
+### Other effects on screen
 
 - **Weather icons:** ☀ sun, ☂ rain, ≋ sand, ❄ hail, ❅ snow (`WEATHER_ICON`, CSS `.w-snow` is slower, softer flakes than hail).
 - **`hide`:** a Pokémon using Fly, Dig, Dive or Phantom Force fades out (`.offscreen`) until the move hits.
@@ -1038,6 +1056,13 @@ Scripts are plain classic `<script>` globals. They load in this order (index.htm
 | `js/ui/account.js` | accounts (§16): sign up, log in, `syncSave`, `uploadSave`, `syncPlan`, the account windows |
 | `js/ui/backdrops.js` | `BACKDROPS`, `PLATFORMS` (SVG for each biome) |
 | `js/ui/tera-sprite.js` | the crystal sprites with a jewel for Terastallized Pokémon (§17): `TERA_JEWEL_ART`, `HEAD_BACK`, `HEAD_FRONT`, reading and writing GIFs, `teraSpriteUrl` |
+| `js/fx/stage.js` | `Fx`: the canvases, `Fx.anchor` (where a Pokémon stands), `Fx.Show` (plays one animation). The files in `js/fx` load in this order |
+| `js/fx/sound.js` | `Snd`: the sounds of the moves and the mute setting |
+| `js/fx/art.js` | the elements and shapes the animations are drawn with |
+| `js/fx/kit.js` | the tools that scripts use (`stream`, `beam`, `bolt`, `waves`, `boom`, `dash`, `hit`…) |
+| `js/fx/moves-1.js`, `moves-2.js`, `moves-3.js` | `Fx.MOVES`: a script for each move, by type. `Fx.CHARGE`: the first turn of two-turn moves |
+| `js/fx/scenes-z.js`, `scenes-max.js` | `Fx.zpower` and `Fx.Z` (Z-Moves), `Fx.MAX` (Max Moves, G-Max Moves, Max Guard) |
+| `js/fx/play.js` | `Fx.perform`: finds the script for a move and runs it |
 | `js/ui/battle-ui.js` | `BATTLE_BG`, `startBattle`, battle sprites (`battleSpriteUrl`, `fitSprite`, `FLOATING_IDS`), the pixel balls (`ballSvg`) and catch animation, event playback (`play`), animations, the controls, `finishBattle` (catching, money, Pickup, evolution) |
 | `js/ui/screens.js` | title, starter and hub tabs, `ACT` (every hub action: explore, trainer, gym, league, challenge, give, use item, teach a TM, buy…), `bossTeam`, `leagueBattle` |
 | `css/style.css` | all styling, including the battle scene, banners and gimmick effects; the night city look for the title and menus is the last block |
@@ -1047,6 +1072,7 @@ Scripts are plain classic `<script>` globals. They load in this order (index.htm
 | `tests/engine-test.js` | the data and engine test |
 | `firestore.rules` | who can read and write the saves in Firestore. Paste it into the Firebase console after a change |
 | `tests/account-test.js` | tests accounts and syncing with several devices |
+| `tests/fx-test.js` | tests the move animations without a browser |
 | `tests/fake-firebase.js` | a stand-in for Firebase for that test. `node tests/fake-firebase.js 8766` serves the game with accounts that only last until it stops |
 | `tests/text-keys.js` | finds every text sent through `T()`, for the translation check in `engine-test.js` |
 | `tests/balance-sim.js` | full-playthrough pacing simulation |
@@ -1070,9 +1096,12 @@ Scripts are plain classic `<script>` globals. They load in this order (index.htm
   - calm sprites: every listed one has its file, and Gigantamax Butterfree doesn't strobe
   - trainer AI: set situations (switching to a counter, healing, Quick Attack to finish a faster foe, no set-up when about to faint, smart send-outs, ignoring moves it hasn't seen), and trainers must switch and heal in the random battles
   - move mechanics: bad poison, Outrage, Hyper Beam, Fly, U-turn, Stealth Rock, Substitute, Protect, Taunt, Encore, Baton Pass, Leech Seed, snow, variable power, Pay Day and the crit rate
+  - easy mode: the offer after a trainer's Pokémon faints, staying, switching, Intimidate, and no offer when it's off or nobody can switch
+  - stat change events: the right stages, also after Haze
   - learnsets and TMs: every TM exists and can be got, gym TMs aren't sold, sample compatibility and prices, the Z-Crystal and Metal Claw extras, and default moves for every species
   - descriptions: every move, and every Max Move, G-Max Move and Z-Move made from it, has one in English and Chinese
   - Chinese: every text, name and description has a translation, and 1,500 random battles in Chinese show no English
+- **`node tests/fx-test.js`** must print "All animation checks passed". It covers: every move, Z-Move, Max and G-Max Move and first turn has an animation of its own; each can be built and drawn from both sides, for a hit, a miss, a block and no effect; how long they take; how often they light up the scene; and that every sound exists.
 - **`node tests/balance-sim.js [runs]`** simulates greedy playthroughs for each starter and prints wild battles, attempts and levels for each stage. The sim plays without the optional boosts, but with the level cap (ace + 2). The latest numbers (24 runs each, with Lorelei's and Bruno's Gigantamax; the numbers before that change are in brackets):
 
   | Stage | Top Lv | Attempts |
@@ -1120,6 +1149,7 @@ Go through this list every time a region is added. **Ask the user about every op
 - [ ] **TMs:** add the species' TM numbers to `TM_COMPAT` from the same game. If the region has its own TM list, decide with the user how it fits with the Scarlet/Violet list and the gym TMs.
 - [ ] **Weights:** add each species' weight to `WEIGHTS` (and `weight` to new Mega forms).
 - [ ] **Mega forms:** if the region adds any, add a `MEGA_FORMS` entry (base stats, types, PokeAPI form id), a `MEGA_ABILITY` entry, the stone's name in the `ITEMS` name map, and a source for the stone.
+- [ ] **Animations:** write a script in `js/fx` for every new move, Max or G-Max Move and exclusive Z-Move (§17). `fx-test.js` lists what is missing. Then watch it in the game, from both sides and on a phone size.
 - [ ] **Gigantamax forms:** add a `GMAX_FORMS` entry (PokeAPI form id, type, G-Max Move and effect) and its Chinese name in `ZH_NAMES.gmaxMoves`. A new effect needs code in `gmaxEffect` (`battle-moves.js`) and a sentence in `gmaxSentences` (`move-desc.js`).
 - [ ] **Z-Crystals:** add any new exclusive Z-Crystals to `Z_EXCLUSIVE` and make sure their base move is in the species' learnset.
 - [ ] **Sprites:**

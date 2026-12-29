@@ -1,5 +1,5 @@
 // Battle screen in the style of FireRed/LeafGreen: drawn backdrops and platforms, sliding intro,
-// Poké Ball send-outs, typewriter text, type-based move effects, and the classic command boxes.
+// Poké Ball send-outs, typewriter text, and the classic command boxes. The moves' animations are in js/fx.
 
 const BATTLE_BG = {
   route1: 'grass', viridian: 'forest', mtmoon: 'cave', cerulean: 'grass', rocktunnel: 'cave', vermilion: 'water',
@@ -11,7 +11,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // opts: { kind: 'wild'|'trainer', enemy: [mons], trainer: {title, sprite, reward, intro}, bg, onEnd(result) => bool (true = it took over) }
 function startBattle(opts) {
-  const b = new Battle({ kind: opts.kind, playerParty: S.party, enemyParty: opts.enemy, trainer: opts.trainer, bag: S.bag, keys: playerKeys(), xp: battleXp(opts) });
+  const b = new Battle({ kind: opts.kind, playerParty: S.party, enemyParty: opts.enemy, trainer: opts.trainer, bag: S.bag, keys: playerKeys(), xp: battleXp(opts), easy: S.easyMode });
   b.keepForms = true; // reverted in finishBattle, after the last messages
   const startLevels = new Map(S.party.map((m) => [m.uid, m.level]));
   ui.screen = 'battle';
@@ -55,10 +55,11 @@ function renderBattle() {
         <div class="terrain" id="terrain"></div>
         <div class="weather" id="weather"></div>
         <div class="field-chip" id="field-chip"></div>
-        <div class="infobox enemy hidden" id="info-e"></div>
-        <div class="infobox player hidden" id="info-p"></div>
+        <div class="infobox enemy hidden" id="info-e" data-bact="stats" data-side="e" role="button" tabindex="0"></div>
+        <div class="infobox player hidden" id="info-p" data-bact="stats" data-side="p" role="button" tabindex="0"></div>
         ${opts.kind === 'trainer' ? `<div class="enemy-balls" id="balls-e">${b.sides.e.party.map(() => '<span class="pball"></span>').join('')}</div>` : ''}
         <div class="fx-layer" id="fx"></div>
+        <button class="sound-btn" id="sound-btn" type="button"></button>
       </div>
       <div class="battle-bottom mode-busy" id="bbottom">
         <div class="textbox" id="btext"><span id="btext-inner"></span><span class="more" id="bmore">▼</span></div>
@@ -68,11 +69,24 @@ function renderBattle() {
   const skip = () => ui.battle && ui.battle.skip && ui.battle.skip();
   $id('btext').addEventListener('click', skip);
   $id('arena').addEventListener('click', skip);
+  $id('sound-btn').addEventListener('click', (ev) => { ev.stopPropagation(); Snd.toggle(); showSound(); });
+  showSound();
+  // The trainer's Poké Balls stay below the foe's HP box, which grows when it shows stat changes.
+  const box = $id('info-e'), balls = $id('balls-e');
+  if (balls) new ResizeObserver(() => { if (box.offsetHeight) balls.style.top = `${box.offsetTop + box.offsetHeight + 5}px`; }).observe(box);
   for (const img of document.querySelectorAll('.bsprite')) {
     img.onerror = () => img.classList.add('broken');
     img.addEventListener('load', () => fitSprite(img));
   }
   if (wildMon) setSprite($id('spr-e'), wildMon.id, false);
+}
+
+// The button that turns the sounds of the moves on and off.
+function showSound() {
+  const btn = $id('sound-btn'), label = Snd.on ? T('Sound: on') : T('Sound: off');
+  btn.title = label;
+  btn.setAttribute('aria-label', label);
+  btn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path d="${Snd.on ? 'M16 8.5q3 3.5 0 7M18.5 5.5q5.5 6.5 0 13' : 'M16 9l6 6M22 9l-6 6'}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
 }
 
 // ---------- Sprites ----------
@@ -148,7 +162,7 @@ function setSprite(img, id, back, form = null) {
   const pad = img.closest('.pad');
   if (pad) pad.classList.toggle('floating', FLOATING_IDS.has(id));
   const url = battleSpriteUrl(id, back, form);
-  img._sprite = { url, head: (back ? HEAD_BACK : HEAD_FRONT)[form || id], scale: battleScale(form || id, back) };
+  img._sprite = { id: form || id, url, head: (back ? HEAD_BACK : HEAD_FRONT)[form || id], scale: battleScale(form || id, back) };
   img.dataset.top = 0; // rows a Tera jewel adds above the Pokémon
   img.src = url;
   if (img.complete) fitSprite(img);
@@ -232,10 +246,33 @@ function updateInfo(side) {
     <div class="ib-name"><span>${name}${v.tfId ? '' : genderSign(mon)}</span>${caught}<span class="ib-lv">Lv${mon.level}</span></div>
     <div class="ib-sub">${types} ${dmax} ${statusChip(mon.status)}</div>
     <div class="ib-hp"><span class="hp-tag">HP</span><div class="bar hp"><div class="fill"></div></div></div>
+    <div class="ib-stats"></div>
     ${side === 'p' ? `<div class="ib-num"></div>
       <div class="ib-exp"><span class="exp-tag">EXP</span><div class="bar xp"><div class="fill" style="width:${(xpFrac(mon) * 100).toFixed(1)}%"></div></div></div>` : ''}`;
+  el.title = T('Tap to see all stat changes');
   setHpVisual(side, v.hp);
+  showStages(side);
   if (side === 'e') updateEnemyBalls();
+}
+
+// Stat changes: a tag in the HP box for each raised or lowered stat, and a list of all of them when the box is tapped.
+const statLabel = (k) => ({ atk: T('Atk'), def: T('Def'), spa: T('SpA'), spd: T('SpD'), spe: T('Spe'), acc: T('Acc'), eva: T('Eva') })[k];
+const statFull = (k) => STAT_NAMES[k][0].toUpperCase() + STAT_NAMES[k].slice(1);
+const signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
+function showStages(side) {
+  const row = document.querySelector(`#info-${side} .ib-stats`);
+  if (!row) return;
+  row.innerHTML = Object.entries(ui.battle.view[side].stages || {}).filter(([, n]) => n)
+    .map(([k, n]) => `<span class="st-chip ${n > 0 ? 'up' : 'down'}" title="${statFull(k)} ${signed(n)}">${statLabel(k)}${n > 0 ? '▲' : '▼'}${Math.abs(n)}</span>`).join('');
+}
+function stagesModal(side) {
+  const v = ui.battle.view[side];
+  if (!v.mon) return;
+  const rows = Object.entries(v.stages || ui.battle.b.freshVol().stages).map(([k, n]) => {
+    const pips = Array.from({ length: 6 }, (_, i) => `<i class="${i < Math.abs(n) ? 'on' : ''}"></i>`).join('');
+    return `<tr class="${n > 0 ? 'up' : n < 0 ? 'down' : ''}"><th scope="row">${statFull(k)}</th><td class="pips" aria-hidden="true">${pips}</td><td>${signed(n)}</td></tr>`;
+  }).join('');
+  modal({ title: T`Stat changes of ${v.tfId ? POKEMON[v.tfId].name : monName(v.mon)}`, body: `<table class="stages">${rows}</table>`, dismissable: true });
 }
 
 function setHpVisual(side, hp) {
@@ -510,7 +547,7 @@ async function catchAnim(caught, shakes, kind = 'pokeball') {
 
 async function sendOut(e) {
   const view = ui.battle.view;
-  view[e.side] = { mon: e.mon, hp: e.hp, max: e.max, dmax: e.tfId ? view[e.side].dmax : false, tfId: e.tfId || null };
+  view[e.side] = { mon: e.mon, hp: e.hp, max: e.max, dmax: e.tfId ? view[e.side].dmax : false, tfId: e.tfId || null, stages: view[e.side].stages };
   if (e.side === 'e') markSeen(e.mon.id);
   const img = $id('spr-' + e.side);
   if (e.tfId) { // Transform: flash and swap
@@ -598,8 +635,24 @@ async function abilityBanner(side, who, name) {
   setTimeout(() => el.remove(), 400);
 }
 
+// How many times a move lands: its hits before the next attack.
+function hitsAfter(events, e) {
+  let n = 0;
+  for (const x of events.slice(events.indexOf(e) + 1)) { if (x.t === 'attack') break; if (x.t === 'hit' && x.move === e.move) n++; }
+  return n;
+}
+// Plays a move's animation. e: a cue from the engine; o: { i, n, result }. A tap skips the long ones (Z-Moves and Max Moves).
+async function moveFx(e, o = {}, script = Fx.scriptOf(e)) {
+  const B = ui.battle, now = $id('spr-p')._sprite;
+  if (!script) return;
+  await Fx.perform(script, { user: e.side, target: e.side === 'p' ? 'e' : 'p', e, ...o, weather: B.view.weather,
+    front: now && spriteUrl(now.id), onShow: (show) => { if (e.big) B.skip = () => show.skip(); } });
+  if (e.big) B.skip = null;
+}
+
 async function play(events) {
   const view = ui.battle.view;
+  let multi = null; // a move that hits several times, while it does
   for (const e of events) {
     if (!ui.battle) return;
     switch (e.t) {
@@ -638,15 +691,16 @@ async function play(events) {
         break;
       }
       case 'attack': {
-        if (e.big) { fxBurst(e.side, `fx-aura ${e.move.startsWith('max') ? 'max' : 'z'}`, 900); await sleep(350); }
-        if (e.mcat === 'P') { restartClass($id('spr-' + e.side), e.side === 'p' ? 'lunge-p' : 'lunge-e', 400); await sleep(260); }
-        else if (e.mcat === 'S') { restartClass($id('spr-' + e.side), 'charge', 400); await sleep(250); }
+        const n = e.result === 'hit' ? hitsAfter(events, e) : 0;
+        multi = n > 1 && !e.big && MOVES[e.move].hits ? { e, n, i: 0 } : null;
+        if (!multi && e.result !== 'fail') await moveFx(e, { result: e.result });
         break;
       }
+      case 'chargeup': await moveFx(e, {}, Fx.CHARGE[e.move]); break;
       case 'hit': {
-        spawnFx(e.side, e.mtype, e.big ? 22 : e.eff > 1 ? 14 : 10);
-        if (e.big) { spawnFx(e.side, e.mtype, 14); fxBurst(e.side, 'fx-bigflash', 600); }
-        await sleep(180);
+        if (multi && multi.e.move === e.move) await moveFx(multi.e, { i: multi.i++, n: multi.n }); // each hit of Fury Swipes, Pin Missile...
+        else if (e.move === 'futuresight') await moveFx({ ...e, side: e.side === 'p' ? 'e' : 'p' }, {}, Fx.MOVES['futuresight-hit']);
+        else if (e.move === 'confusion' && e.mtype === 'Normal') await moveFx(e, {}, (f) => f.puff('U', { d: 320, sy: 0.9 }).icon('star', { at: 'Utop', s: 5, e: 'light', d: 420, move: 'spin' }).burst('U', 'normal', { n: 14 }).snd('hit'));
         restartClass($id('spr-' + e.side), 'hit', 600);
         if (e.eff > 1 || e.crit || e.big) restartClass($id('arena'), 'shake', 450);
         await sleep(e.big ? 520 : 380);
@@ -699,10 +753,11 @@ async function play(events) {
         await sleep(600);
         break;
       }
-      case 'zpower': fxBurst(e.side, 'fx-aura z', 1000); await sleep(500); break;
-      case 'protect': fxBurst(e.side, 'fx-shield', 900); await sleep(450); break;
-      case 'field': showField(e.weather, e.terrain); await sleep(300); break;
+      case 'zpower': await moveFx({ side: e.side, move: 'zpower', mtype: 'Normal', big: true }, {}, Fx.zpower); break;
+      case 'protect': if (e.kind === 'maxguard') await moveFx({ side: e.side, move: 'maxguard', mtype: 'Normal', big: true }); break;
+      case 'field': view.weather = e.weather; showField(e.weather, e.terrain); await sleep(300); break;
       case 'ability': await abilityBanner(e.side, e.who, e.name); break;
+      case 'stages': for (const s of ['p', 'e']) { view[s].stages = e[s]; showStages(s); } break;
       case 'stat': statFx(e.side, e.up); await sleep(550); break;
       case 'statusfx': {
         const type = { brn: 'Fire', psn: 'Poison', tox: 'Poison', par: 'Electric', frz: 'Ice', slp: 'sleep' }[e.s];
@@ -728,6 +783,8 @@ function afterEvents() {
   if (!ui.battle) return;
   const b = ui.battle.b;
   if (b.state === 'over') { finishBattle(); return; }
+  for (const s of ['p', 'e']) { ui.battle.view[s].stages = { ...b.sides[s].vol.stages }; showStages(s); }
+  if (b.state === 'offer') { offerSwitch(); return; }
   // Recharging, the second turn of a two-turn move, or a move it's locked into (Outrage, Rollout):
   // there's nothing to choose, so the turn goes ahead by itself.
   const forced = b.state === 'choose' && b.forcedAction('p');
@@ -737,6 +794,13 @@ function afterEvents() {
   if (b.state === 'forceSwitch') setText(T('Bring out which Pokémon?'));
   else if (b.state === 'pivot') setText(T('Switch to which Pokémon?'));
   else setText(T`What will ${monName(b.active('p'))} do?`);
+  renderControls();
+}
+
+// Easy mode: the trainer's Pokémon fainted, and you may switch before the next one comes.
+function offerSwitch() {
+  ui.battle.menu = 'offer';
+  setText(T('Will you switch your Pokémon?'));
   renderControls();
 }
 
@@ -801,6 +865,12 @@ function renderControls() {
       ${b.kind === 'trainer' ? T('<button class="gba-btn" data-bact="forfeit" title="Give up this battle. It counts as a loss.">FORFEIT</button>')
         : T('<button class="gba-btn" data-bact="run">RUN</button>')}
     </div>`;
+  } else if (menu === 'offer') {
+    setMode('cmd');
+    el.innerHTML = `<div class="cmd-box offer">
+      <button class="gba-btn" data-bact="party">${T('YES')}</button>
+      <button class="gba-btn" data-bact="stay">${T('NO')}</button>
+    </div>`;
   } else if (menu === 'fight') {
     setMode('fight');
     const moves = b.movesOf('p');
@@ -831,7 +901,7 @@ function renderControls() {
   } else if (menu === 'party') {
     setMode('list');
     const forced = b.state === 'forceSwitch' || b.state === 'pivot';
-    const trapped = !forced && b.trapped('p');
+    const trapped = !forced && b.state !== 'offer' && b.trapped('p');
     el.innerHTML = `${trapped ? `<p class="trap-note">${trapText(b)}</p>` : ''}<div class="list-box party">${S.party.map((m, i) => {
       const isActive = i === b.sides.p.active;
       const ok = m.hp > 0 && !isActive && !trapped;
@@ -864,6 +934,9 @@ document.addEventListener('click', async (e) => {
     renderControls();
     return;
   }
+  if (act === 'stats') { if (!btn.classList.contains('hidden')) stagesModal(btn.dataset.side); return; }
+  if (act === 'stay') return doAction({ type: 'stay' });
+  if (act === 'back' && ui.battle.b.state === 'offer') { offerSwitch(); return; }
   if (act === 'back') { ui.battle.gimmick = null; ui.battle.menu = 'main'; setText(T`What will ${monName(ui.battle.b.active('p'))} do?`); renderControls(); return; }
   if (act === 'fight' || act === 'bag' || act === 'party') { ui.battle.moveSel = null; ui.battle.menu = act; renderControls(); return; }
   if (act === 'run') return doAction({ type: 'run' });
@@ -893,6 +966,11 @@ document.addEventListener('click', async (e) => {
     if (idx === null) return;
     return doAction({ type: 'item', item: id, target: idx });
   }
+});
+
+document.addEventListener('keydown', (e) => {
+  const box = e.target.closest && e.target.closest('.infobox[data-bact]');
+  if (box && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); box.click(); }
 });
 
 // ---------- End of battle ----------

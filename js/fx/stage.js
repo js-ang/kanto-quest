@@ -1,0 +1,165 @@
+// The stage for move animations: two canvases (behind and in front of the Pokémon), a clock, and the movement of the
+// sprites. An animation is a Show: a script (moves.js, scenes.js) fills it with layers using the tools in kit.js.
+//
+// Flashing hurts people's eyes. Nothing here may blink: light swells and fades (see flash() in kit.js), and lightning
+// changes shape without going dark in between.
+
+const Fx = (() => {
+  const TAU = Math.PI * 2;
+  const rnd = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a));
+  const pick = (list) => list[Math.floor(Math.random() * list.length)];
+  const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const smooth = (k) => k * k * (3 - 2 * k);
+  const easeOut = (k) => 1 - (1 - k) ** 3;
+  const easeIn = (k) => k * k * k;
+  // 0 → 1 → 0: up during the first `a`, down during the last `b` of the time.
+  const swell = (k, a = 0.2, b = 0.3) => smooth(clamp(Math.min(k / a, (1 - k) / b)));
+
+  let st = null; // the stage of the battle on screen
+  function stage() {
+    const arena = document.getElementById('arena');
+    if (!arena) return null;
+    if (!st || st.arena !== arena) {
+      const canvas = (cls) => { const c = document.createElement('canvas'); c.className = 'fx-canvas ' + cls; return c; };
+      const back = canvas('behind'), front = canvas('front');
+      arena.querySelector('.backdrop').after(back);
+      document.getElementById('fx').prepend(front);
+      st = { arena, back, front, bc: back.getContext('2d'), fc: front.getContext('2d'), shows: new Set(), raf: 0 };
+    }
+    const w = arena.clientWidth, h = arena.clientHeight;
+    const D = Math.min(window.devicePixelRatio || 1, 1.5);
+    if (st.w !== w || st.h !== h || st.D !== D) {
+      Object.assign(st, { w, h, D });
+      for (const c of [st.back, st.front]) { c.width = Math.round(w * D); c.height = Math.round(h * D); }
+    }
+    // One unit is 1% of the scene's width, or a bit more on phones, whose scene is narrow.
+    const phone = getComputedStyle(arena).getPropertyValue('--stand').trim() === '1';
+    st.u = phone ? Math.min(w, 0.83 * h) * 0.0135 : w / 100;
+    return st;
+  }
+
+  // Where a side's Pokémon is, in pixels of the scene. In a Z-Move scene yours is shown from the front: a picture of its
+  // own (class `cine`, added by battle-ui.js).
+  function anchor(side, scene = false) {
+    const a = st.arena.getBoundingClientRect(), pad = document.getElementById('pad-' + side), img = (scene && pad.querySelector('.cine')) || document.getElementById('spr-' + side);
+    const wrap = pad.querySelector('.spr-wrap').getBoundingClientRect(), dir = side === 'p' ? 1 : -1, u = st.u;
+    let r = img.getBoundingClientRect();
+    if (r.width < 4) r = { left: wrap.left + wrap.width / 2 - 8 * u, right: wrap.left + wrap.width / 2 + 8 * u, top: wrap.bottom - 16 * u, bottom: wrap.bottom, width: 16 * u };
+    const top = Math.max(r.top - a.top, 0), foot = Math.max(top + 4 * u, Math.min(r.bottom - a.top, st.h));
+    const x = r.left + r.width / 2 - a.left, h = foot - top, w = r.width;
+    // o: its middle inside the wrapper that gets moved, and its height, so that it turns around its middle and shrinks onto its feet
+    return { side, dir, o: [x + a.left - wrap.left, top + h / 2 + a.top - wrap.top, h], x, y: top + h * 0.52, w, h, top, foot, r: clamp((w + h) / 4, 6 * u, 15 * u),
+      mouth: { x: x + dir * Math.min(w * 0.24, 9 * u), y: top + h * 0.34 } };
+  }
+
+  class Show {
+    // o: { user, target (sides), el (the move's element), name, i / n (which hit of how many),
+    //      result: 'hit' | 'miss' (the target dodges) | 'blocked' (it's shielded) | 'none' (it doesn't react) }
+    constructor(o) {
+      this.st = st; this.u = st.u; this.w = st.w; this.h = st.h;
+      if (st.shows.size) pose({}); // measure the Pokémon where they stand
+      Object.assign(this, { el: 'normal', name: '', i: 0, n: 1, result: 'hit' }, o);
+      this.U = anchor(o.user); this.T = anchor(o.target);
+      this.self = o.user === o.target;
+      this.c = 0; this.len = 0; this.layers = []; this.motions = []; this.sounds = []; this.log = [];
+      if (this.result === 'miss' && !this.self) { // the attack goes past, over the target's shoulder
+        const far = { x: this.U.dir * 13 * this.u, y: -7 * this.u };
+        this.motions.push({ side: o.target, t: 0, d: 1500, u: this.u, o: this.T.o, at: (k) => ({ x: this.U.dir * -9 * swell(k, 0.15, 0.25) }) });
+        this.T = { ...this.T, x: this.T.x + far.x, y: this.T.y + far.y, mouth: { x: this.T.mouth.x + far.x, y: this.T.mouth.y + far.y } };
+      }
+    }
+    get still() { return this.result !== 'hit'; } // the target doesn't react
+    wait(ms) { this.c += ms; return this; }
+    // A layer draws itself: draw(ctx, k, ms) with k from 0 to 1. back: behind the Pokémon.
+    add(t, d, draw, back = false) {
+      t = Math.max(0, t + this.c);
+      this.layers.push({ t, d, draw, back });
+      this.len = Math.max(this.len, t + d);
+      return this;
+    }
+    // Moves a Pokémon: at(k) → { x, y (units), r (degrees), s, sx, sy (scale), a (opacity), b (brightness), glow (color) }
+    motion(who, t, d, at) {
+      if (who === 'T' && this.still && !this.self) return this;
+      t = Math.max(0, t + this.c);
+      const A = who === 'T' ? this.T : this.U;
+      this.motions.push({ side: A.side, u: this.u, o: A.o, t, d, at });
+      this.len = Math.max(this.len, t + d);
+      return this;
+    }
+    camera(t, d, at) { t = Math.max(0, t + this.c); this.motions.push({ side: 'cam', u: this.u, t, d, at }); this.len = Math.max(this.len, t + d); return this; }
+    snd(name, o = {}) { this.sounds.push({ name, ...o, t: Math.max(0, (o.t || 0) + this.c) }); return this; }
+
+    // Plays it. Resolves a little before the last smoke is gone, so the battle keeps its pace.
+    run() {
+      this.start = performance.now();
+      st.shows.add(this);
+      if (!st.raf) st.raf = requestAnimationFrame(frame);
+      this.voice = Snd.start(this.sounds);
+      return new Promise((resolve) => {
+        const hold = Math.max(this.len - 220, this.len * 0.85);
+        const end = setTimeout(resolve, hold);
+        this.gone = setTimeout(() => this.remove(), this.len + 40);
+        this.skip = () => { clearTimeout(end); Snd.stop(this.voice); this.remove(); resolve(); };
+      });
+    }
+    remove() {
+      clearTimeout(this.gone);
+      st.shows.delete(this);
+      if (this.cinema) st.arena.classList.remove('cinema');
+      if (!st.shows.size) settle();
+    }
+    draw(ms) {
+      if (this.cinema) st.arena.classList.toggle('cinema', ms > this.cinema[0] && ms < this.cinema[1]);
+      for (const l of this.layers) {
+        if (ms < l.t || ms >= l.t + l.d) continue;
+        const c = l.back ? st.bc : st.fc;
+        c.save();
+        l.draw(c, (ms - l.t) / l.d, ms - l.t);
+        c.restore();
+      }
+    }
+  }
+
+  function frame() {
+    st.raf = 0;
+    const now = performance.now(), sum = {};
+    for (const c of [st.bc, st.fc]) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, st.back.width, st.back.height); c.setTransform(st.D, 0, 0, st.D, 0, 0); }
+    if (!st.arena.isConnected) { st.shows.clear(); return; }
+    for (const s of st.shows) {
+      const ms = now - s.start;
+      s.draw(ms);
+      for (const m of s.motions) {
+        if (ms < m.t || ms >= m.t + m.d) continue;
+        const v = m.at((ms - m.t) / m.d, ms - m.t), t = (sum[m.side] = sum[m.side] || { x: 0, y: 0, r: 0, sx: 1, sy: 1, a: 1, b: 1, glow: null });
+        t.x += (v.x || 0) * m.u; t.y += (v.y || 0) * m.u; t.o = m.o || t.o; t.r += v.r || 0;
+        t.sx *= (v.s ?? 1) * (v.sx ?? 1); t.sy *= (v.s ?? 1) * (v.sy ?? 1);
+        t.a *= v.a ?? 1; t.b *= v.b ?? 1; t.glow = v.glow || t.glow;
+      }
+    }
+    pose(sum);
+    if (st.shows.size) st.raf = requestAnimationFrame(frame);
+  }
+  function pose(sum) {
+    for (const side of ['p', 'e']) {
+      const pad = document.getElementById('pad-' + side), v = sum[side];
+      const wrap = pad && pad.querySelector('.spr-wrap'), box = pad && pad.querySelector('.float-box');
+      if (!wrap || (!v && !wrap._posed)) continue;
+      wrap._posed = !!v;
+      if (v) wrap.style.transformOrigin = `${v.o[0].toFixed(1)}px ${v.o[1].toFixed(1)}px`;
+      wrap.style.translate = v ? `${v.x.toFixed(1)}px ${(v.y + (v.o[2] / 2) * (1 - v.sy)).toFixed(1)}px` : '';
+      wrap.style.rotate = v && v.r ? v.r.toFixed(1) + 'deg' : '';
+      wrap.style.scale = v && (v.sx !== 1 || v.sy !== 1) ? `${v.sx.toFixed(3)} ${v.sy.toFixed(3)}` : '';
+      wrap.style.opacity = v && v.a !== 1 ? v.a.toFixed(2) : '';
+      wrap.classList.toggle('fx-free', !!v); // may leave its platform
+      box.style.filter = v && (v.b !== 1 || v.glow) ? `brightness(${v.b.toFixed(2)})${v.glow ? ` drop-shadow(0 0 ${(st.u * 0.8).toFixed(1)}px ${v.glow})` : ''}` : '';
+    }
+    st.arena.style.translate = sum.cam ? `${sum.cam.x.toFixed(1)}px ${sum.cam.y.toFixed(1)}px` : '';
+  }
+  function settle() {
+    pose({});
+    for (const c of [st.bc, st.fc]) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, st.back.width, st.back.height); }
+  }
+
+  return { TAU, rnd, pick, clamp, lerp, smooth, easeOut, easeIn, swell, stage, anchor, Show };
+})();

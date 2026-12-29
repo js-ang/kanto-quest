@@ -184,6 +184,13 @@ const ZH_TEXT = {
   'Weaken wild Pokémon, then throw a ball to catch them. Strong Pokémon are rarer and harder to catch — legendaries most of all.': '先削弱野生宝可梦，再投球捕捉它们。越强的宝可梦越稀有，也越难捕捉，传说的宝可梦更是如此。',
   "Pewter City's gym leader, Brock, is waiting. Good luck!": '深灰市的道馆馆主小刚正在等着你。祝你好运！',
 
+  // ---------- Stat changes, PC details, easy mode ----------
+  'Atk': '攻击', 'Def': '防御', 'SpA': '特攻', 'SpD': '特防', 'Spe': '速度', 'Acc': '命中', 'Eva': '闪避', 'Stat changes of {0}': '{0}的能力变化', 'Tap to see all stat changes': '点击查看所有能力变化',
+  'Easy mode: {0}': '简单模式：{0}', "In trainer battles, you may switch Pokémon each time you defeat one of the trainer's Pokémon.": '在训练家对战中，每打倒对手的一只宝可梦，就可以替换自己的宝可梦。',
+  "Easy mode is on: you may switch each time you defeat a trainer's Pokémon.": '简单模式已开启：每打倒对手的一只宝可梦，就可以替换宝可梦。', 'Easy mode is off.': '简单模式已关闭。',
+  'Will you switch your Pokémon?': '要替换宝可梦吗？', 'YES': '是', 'NO': '否', 'Details': '详情', 'Close': '关闭',
+  // ---------- Sounds of the moves ----------
+  'Sound: on': '音效：开', 'Sound: off': '音效：关',
   // ---------- Accounts ----------
   'Log in': '登录', 'Sign up': '注册', Account: '账号', 'Log out': '退出登录', 'Log out?': '要退出登录吗？', Email: '电子邮箱', Password: '密码', 'Password again': '再次输入密码',
   'Forgot password?': '忘记密码？', 'Reset password': '重设密码', 'Send link': '发送链接', Back: '返回',

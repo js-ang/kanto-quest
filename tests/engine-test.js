@@ -55,11 +55,12 @@ const result = run(`(() => {
     const party = [createPokemon(rid(), lv), createPokemon(rid(), lv), createPokemon(rid(), lv)];
     const enemy = [createPokemon(rid(), lv), createPokemon(rid(), lv)];
     const kind = i % 2 ? 'wild' : 'trainer';
-    const b = new Battle({ kind, playerParty: party, enemyParty: kind === 'wild' ? [enemy[0]] : enemy, trainer: { title: 'Tester', item: ['potion', 'superpotion', 'hyperpotion', 'fullrestore'][i % 4] }, bag: { pokeball: 50, potion: 5 } });
+    const b = new Battle({ kind, playerParty: party, enemyParty: kind === 'wild' ? [enemy[0]] : enemy, trainer: { title: 'Tester', item: ['potion', 'superpotion', 'hyperpotion', 'fullrestore'][i % 4] }, bag: { pokeball: 50, potion: 5 }, easy: i % 4 === 0 });
     if (kind === 'trainer') aiBattles++;
     let n = 0;
     while (b.state !== 'over' && n < 400) {
       n++;
+      if (b.state === 'offer') { b.turn(Math.random() < 0.5 ? { type: 'stay' } : { type: 'switch', idx: b.benched('p')[0] }); continue; }
       if (b.state === 'forceSwitch' || b.state === 'pivot') { b.turn({ type: 'switch', idx: party.findIndex((m, j) => m.hp > 0 && j !== b.sides.p.active) }); continue; }
       const r = Math.random();
       if (kind === 'wild' && r < 0.08) b.turn({ type: 'ball', item: 'pokeball' });
@@ -653,6 +654,25 @@ const result = run(`(() => {
       never(() => b.turn({ type: 'move', idx: 0 })); never(() => b.turn({ type: 'move', idx: 1 }));
       if (b.state === 'pivot') b.turn({ type: 'switch', idx: 1 });
       eq(b.sides.p.active, 1, 'Baton Pass switched'); eq(b.sides.p.vol.stages.atk, 2, 'Baton Pass passes +2 Attack'); }
+    // Easy mode: after a trainer's Pokémon faints you may switch, before the next one is out.
+    { const team = () => [mon(65, 50, ['psychic']), mon(59, 50, ['tackle'], 0)], foes = () => { const f = [mon(66, 5, ['splash']), mon(143, 50, ['splash'])]; f[0].hp = 1; return f; };
+      const make = (easy, p = team()) => { const b = new Battle({ kind: 'trainer', playerParty: p, enemyParty: foes(), trainer: { title: 'T' }, bag: {}, keys: {}, easy }); b.chooseEnemyAction = () => ({ type: 'move', idx: 0 }); never(() => b.turn({ type: 'move', idx: 0 })); return b; };
+      eq(make(false).state, 'choose', 'without easy mode there is no offer');
+      const stay = make(true); eq(stay.state, 'offer', 'easy mode offers a switch'); eq(stay.sides.e.active, 0, 'the next Pokémon is not out yet');
+      if (stay.events.some((e) => e.t === 'send' || (e.t === 'msg' && e.text.includes('Snorlax')))) out.problems.push('the offer gives away the next Pokémon');
+      stay.turn({ type: 'stay' }); eq(stay.sides.p.active, 0, 'staying keeps your Pokémon in'); eq(stay.sides.e.active, 1, 'the trainer sends its next Pokémon'); eq(stay.state, 'choose', 'the battle goes on after staying');
+      const sw = make(true); sw.nextFoe = 1; sw.turn({ type: 'switch', idx: 1 });
+      eq(sw.sides.p.active, 1, 'the offer switches your Pokémon'); eq(sw.state, 'choose', 'the battle goes on after the switch');
+      eq(sw.sides.e.vol.stages.atk, -1, 'Intimidate works on the Pokémon that comes in'); eq(sw.active('e').hp, sw.active('e').stats.hp, 'the switch costs no turn');
+      const told = sw.events.filter((e) => e.t === 'stages').pop(); if (!told || told.e.atk !== -1) out.problems.push('no stages event for Intimidate');
+      eq(make(true, [team()[0]]).state, 'choose', 'no offer without a healthy teammate');
+      const bad = make(true); bad.turn({ type: 'switch', idx: 0 }); eq(bad.sides.p.active, 0, 'a switch to the Pokémon in battle counts as staying'); }
+    // Stat changes: the events carry the stages of that moment, also when they are reset.
+    { const b = fight(mon(1, 50, ['swordsdance', 'haze', 'splash']), mon(143, 50, ['splash']));
+      never(() => b.turn({ type: 'move', idx: 0 })); eq(b.events.find((e) => e.t === 'stages').p.atk, 2, 'Swords Dance shows +2 Attack');
+      if (b.events.findIndex((e) => e.t === 'stages') > b.events.findIndex((e) => e.t === 'stat')) out.problems.push('stages should come before the arrows');
+      never(() => b.turn({ type: 'move', idx: 1 })); eq(b.events.filter((e) => e.t === 'stages').pop().p.atk, 0, 'Haze clears the stat tags');
+      never(() => b.turn({ type: 'move', idx: 2 })); eq(b.events.filter((e) => e.t === 'stages').length, 0, 'no stages event when nothing changed'); }
     // Leech Seed drains 1/8 each turn.
     { const foe = mon(143, 50, ['splash']), user = mon(1, 50, ['leechseed', 'splash']); user.hp = 10;
       const b = fight(user, foe);
