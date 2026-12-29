@@ -259,6 +259,7 @@ Object.assign(Battle.prototype, {
   // The trainer's next Pokémon: the teammate that does best against yours.
   // benchOnly: pick among the ones not out now (U-turn, Volt Switch, Baton Pass).
   pickSendOut(benchOnly = false) {
+    if (this.kind === 'trainer' && this.trainer && this.trainer.smart) return this.smartSendOut(benchOnly);
     const se = this.sides.e, party = se.party;
     const alive = party.map((m, i) => i).filter((i) => party[i].hp > 0 && (!benchOnly || i !== se.active));
     if (alive.length <= 1 || this.kind !== 'trainer' || this.active('p').hp <= 0) return alive.length ? alive[0] : -1;
@@ -312,6 +313,7 @@ Object.assign(Battle.prototype, {
     const moves = this.movesOf('e');
     const usable = this.usableMoves('e');
     if (this.kind === 'wild') return usable.length ? { idx: RNG.pick(usable) } : { idx: -1 };
+    if (this.trainer && this.trainer.smart) return this.smartAction();
     const g = this.trainer && this.trainer.gimmick;
     const gimmick = g && this.canGimmick('e', g.type) ? g.type : null;
     const switched = this.aiSwitched;

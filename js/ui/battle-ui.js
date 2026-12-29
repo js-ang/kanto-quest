@@ -286,7 +286,7 @@ function stagesModal(side) {
   const raw = own && (b.sides.p.vol.tf ? b.sides.p.vol.tf.stats : v.mon.stats);
   const value = (k) => {
     if (!raw[k]) return '<td></td>'; // accuracy and evasiveness have no number
-    const now = k === 'spe' ? b.speed('p') : b.stat('p', k);
+    const now = k === 'spe' ? b.speed('p') : Math.floor(b.stat('p', k) * b.itemMul('p', k));
     return `<td class="st-now"><b class="${now > raw[k] ? 'nat-up' : now < raw[k] ? 'nat-down' : ''}">${now}</b>${now === raw[k] ? '' : `<small class="muted">${T`normally ${raw[k]}`}</small>`}</td>`;
   };
   const rows = (own ? `<tr><th scope="row">HP</th><td class="st-now"><b>${v.hp}/${v.max}</b></td><td></td><td></td></tr>` : '')
@@ -295,7 +295,7 @@ function stagesModal(side) {
       return `<tr class="${n > 0 ? 'up' : n < 0 ? 'down' : ''}"><th scope="row">${statFull(k)}</th>${own ? value(k) : ''}<td class="pips" aria-hidden="true">${pips}</td><td>${signed(n)}</td></tr>`;
     }).join('');
   if (own) {
-    modal({ title: T`Stats of ${v.tfId ? POKEMON[v.tfId].name : monName(v.mon)}`, body: `<p class="muted">${T('These are the numbers it fights with now, stat changes included.')}</p><table class="stages own">${rows}</table>`, dismissable: true });
+    modal({ title: T`Stats of ${v.tfId ? POKEMON[v.tfId].name : monName(v.mon)}`, body: `<p class="muted">${T('These are the numbers it fights with now, stat changes and its held item included.')}</p><table class="stages own">${rows}</table>`, dismissable: true });
     return;
   }
   modal({ title: T`Stat changes of ${v.tfId ? POKEMON[v.tfId].name : monName(v.mon)}`, body: `<table class="stages">${rows}</table>`, dismissable: true });
@@ -856,6 +856,8 @@ async function doAction(action) {
   ui.battle.menu = 'busy';
   ui.battle.moveSel = null;
   renderControls();
+  // Smart trainers think for a moment (longer on slow phones), so the tap shows first.
+  if (ui.battle.b.trainer && ui.battle.b.trainer.smart) await new Promise((r) => setTimeout(r, 30));
   const events = ui.battle.b.turn(action);
   await play(events);
   afterEvents();

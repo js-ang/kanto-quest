@@ -114,6 +114,7 @@ Object.assign(Battle.prototype, {
       slot.pp = Math.max(0, slot.pp - (pressure ? 2 : 1));
     }
     if (!cont) vol.lastMove = base.id;
+    if (!cont && idx >= 0 && !mon._dmax && mon.item && ITEMS[mon.item].choice) vol.choice = vol.choice || base.id;
     let move = base;
     if (mon._dmax && !cont) move = this.maxMove(base, mon);
     else if (q.z && !cont && this.canGimmick(side, 'z')) {
@@ -358,6 +359,7 @@ Object.assign(Battle.prototype, {
       case 'teleport': return this.kind === 'wild' || this.benched(side).length > 0;
       case 'poltergeist':
         if (!target.item || target.hp <= 0) return false;
+        this.noteItem(tSide);
         this.msg(T`${this.label(tSide)} is about to be attacked by its ${ITEMS[target.item].name}!`);
         return true;
       case 'fling': {
@@ -492,6 +494,7 @@ Object.assign(Battle.prototype, {
       const resist = i === 0 && this.resistBerry(tSide, move, eff);
       const crit = this.rollCrit(side, tSide, move);
       let { dmg } = this.calcDamage(side, tSide, hitMove, { crit, resist, hit: i + 1 });
+      if (fixed == null) this.noteHit(side, tSide, hitMove, dmg, { crit, resist, hit: i + 1 });
       if (throughProtect) dmg = Math.max(1, Math.floor(dmg / 4));
       // A substitute takes the hit instead (sound moves and Infiltrator go around it).
       if (tvol.sub > 0 && !move.sound && !move.bypassSub && aA !== 'infiltrator') {
@@ -508,6 +511,7 @@ Object.assign(Battle.prototype, {
       if (dmg >= target.hp) {
         if (tvol.endure) { dmg = target.hp - 1; endured = 'endure'; }
         else if (this.tab(tSide) === 'sturdy' && target.hp >= target.stats.hp && target.hp > 1) { dmg = target.hp - 1; endured = 'sturdy'; }
+        else if (target.item === 'focussash' && target.hp >= target.stats.hp && target.hp > 1) { dmg = target.hp - 1; endured = 'sash'; }
       }
       const dealt = Math.max(0, Math.min(target.hp, dmg));
       target.hp -= dealt;
@@ -520,6 +524,7 @@ Object.assign(Battle.prototype, {
       this.hpEvent(tSide);
       if (crit) this.msg(T('A critical hit!'));
       if (endured === 'sturdy') { this.showAbility(tSide, 'sturdy'); this.msg(T`${this.label(tSide)} endured the hit!`); }
+      else if (endured === 'sash') { this.msg(T`${this.label(tSide)} hung on using its Focus Sash!`); this.loseItem(tSide, 'used'); }
       else if (endured) this.msg(T`${this.label(tSide)} endured the hit!`);
       if (tvol.rage && target.hp > 0 && dealt > 0) { this.msg(T`${this.label(tSide)}'s rage is building!`); this.changeStats(tSide, { atk: 1 }); }
       if (target.status === 'frz' && target.hp > 0 && (move.type === 'Fire' || move.thaw)) {
@@ -555,6 +560,7 @@ Object.assign(Battle.prototype, {
 
     // Max Moves and Z-Moves have their own effects instead of the base move's.
     if (move.max) {
+      this.lifeOrb(side, move, landed);
       const fx = move.maxFx;
       if (fx.foe && target.hp > 0 && !subHit) this.changeStats(tSide, fx.foe, { by: side });
       if (fx.self && mon.hp > 0) this.changeStats(side, fx.self);
@@ -590,11 +596,18 @@ Object.assign(Battle.prototype, {
       tvol.bound = { turns: RNG.int(4, 5), name: move.name };
       this.msg((BIND_TEXT[rid] || ((t) => T`${t} was trapped!`))(this.label(tSide), this.lower(side)));
     }
+    this.lifeOrb(side, move, landed);
     if (move.forceSwitch && !subHit && target.hp > 0 && this.state !== 'over') this.dragOut(side, tSide, false);
     if (move.pivot && mon.hp > 0 && this.state !== 'over' && this.sides[tSide].party.some((m) => m.hp > 0)) this.startPivot(side, false);
     return 'hit';
   },
 
+  // Life Orb takes its price once per attack that landed. Sheer Force waives it for the moves it powers up.
+  lifeOrb(side, move, landed) {
+    const mon = this.active(side);
+    if (!landed || mon.item !== 'lifeorb' || mon.hp <= 0 || (this.ab(side) === 'sheerforce' && this.hasSecondary(move))) return;
+    if (this.indirect(side, this.baseMax(side) / 10, T`${this.label(side)} lost some of its HP!`)) this.noteItem(side);
+  },
   // Things that happen after each hit lands: abilities that react to being hit, contact abilities, berries.
   afterHit(side, tSide, move, { crit, dealt, baseId }) {
     const mon = this.active(side), target = this.active(tSide);
@@ -626,6 +639,10 @@ Object.assign(Battle.prototype, {
       if (roll && ta === 'effectspore' && !this.types(side).includes('Grass') && aA !== 'overcoat') this.contactStatus(tSide, side, RNG.pick(['psn', 'par', 'slp']));
       if (roll && ta === 'cutecharm') this.attract(side, tSide, true);
       if (aA === 'poisontouch' && target.hp > 0 && RNG.chance(30)) this.contactStatus(side, tSide, 'psn');
+      if (target.item === 'rockyhelmet') {
+        this.noteItem(tSide);
+        this.indirect(side, this.baseMax(side) / 6, T`${this.label(side)} was hurt by the Rocky Helmet!`);
+      }
     }
     this.berryCheck(tSide);
   },
@@ -1081,6 +1098,7 @@ const STATUS_MOVES = {
     if (mon.item || !mon._eaten) return false;
     mon.item = mon._eaten; delete mon._eaten;
     this.consumed.delete(mon.uid);
+    this.noteItem(side);
     this.msg(T`${this.label(side)} found one ${ITEMS[mon.item].name}!`);
     this.berryCheck(side);
     return true;
@@ -1182,6 +1200,8 @@ const STATUS_MOVES = {
     if (this.tab(tSide) === 'stickyhold') { this.showAbility(tSide, 'stickyhold'); this.msg(T`${this.label(tSide)}'s item cannot be removed!`); return 'quiet'; }
     const ia = a.item, ib = b.item;
     a.item = ib; b.item = ia;
+    this.sides[side].vol.choice = null; this.sides[tSide].vol.choice = null;
+    this.noteItem('p');
     if (ia && !ib) this.sides[side].vol.unburden = true;
     if (ib && !ia) this.sides[tSide].vol.unburden = true;
     this.msg(T`${this.label(side)} switched items with its target!`);

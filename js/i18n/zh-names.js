@@ -119,6 +119,8 @@ const ZH_NAMES = {
     hpup: 'ＨＰ增强剂', protein: '攻击增强剂', iron: '防御增强剂', calcium: '特攻增强剂', zinc: '特防增强剂', carbos: '速度增强剂',
     pomegberry: '榴石果', kelpsyberry: '藻根果', qualotberry: '比巴果', hondewberry: '哈密果', grepaberry: '萄葡果', tamatoberry: '茄番果',
     powerweight: '力量负重', powerbracer: '力量护腕', powerbelt: '力量腰带', powerlens: '力量镜', powerband: '力量束带', poweranklet: '力量护踝',
+    leftovers: '吃剩的东西', lifeorb: '生命宝珠', focussash: '气势披带', choiceband: '讲究头带', choicespecs: '讲究眼镜', choicescarf: '讲究围巾',
+    assaultvest: '突击背心', expertbelt: '达人带', rockyhelmet: '凸凸头盔', eviolite: '进化奇石',
     bottlecap: '银色王冠', goldbottlecap: '金色王冠', // the Mints are named after their nature (zh-data.js)
   },
   natures: {

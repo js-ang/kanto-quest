@@ -185,6 +185,25 @@ for (const [id, n] of Object.entries(NATURES)) {
 }
 ITEMS.bottlecap = { name: 'Bottle Cap', price: 20000, badges: 8, kind: 'bottlecap', desc: `Makes one IV of a Pokémon count as 31. It must be at least Lv ${CAP_LEVEL}.` };
 ITEMS.goldbottlecap = { name: 'Gold Bottle Cap', price: 100000, badges: 8, kind: 'bottlecap', all: true, desc: `Makes all six IVs of a Pokémon count as 31. It must be at least Lv ${CAP_LEVEL}.` };
+
+// ---------- Battle items (held) ----------
+// Their rules are the real games'. mul: stats it multiplies. choice: only the first move used can be picked until the holder
+// switches. noStatus: status moves can't be picked. unevolved: only works on a Pokémon that can still evolve. fling: Fling's power.
+// The Mart doesn't sell them (§8 of GAME_DESIGN.md).
+Object.assign(ITEMS, {
+  leftovers:   { name: 'Leftovers', kind: 'hold', battle: true, fling: 10, desc: 'Held by a Pokémon, it restores 1/16 of its max HP at the end of every turn.' },
+  lifeorb:     { name: 'Life Orb', kind: 'hold', battle: true, fling: 30, desc: "Held by a Pokémon, it makes its attacks 1.3× as strong, but each one costs 1/10 of its max HP." },
+  focussash:   { name: 'Focus Sash', kind: 'hold', battle: true, fling: 10, desc: 'Held by a Pokémon with full HP, it lets it survive a hit that would knock it out, with 1 HP left. It works once and is used up.' },
+  choiceband:  { name: 'Choice Band', kind: 'hold', battle: true, fling: 10, choice: true, mul: { atk: 1.5 }, desc: 'Held by a Pokémon, it makes Attack 1.5× as high, but only the first move it uses can be picked until it switches out.' },
+  choicespecs: { name: 'Choice Specs', kind: 'hold', battle: true, fling: 10, choice: true, mul: { spa: 1.5 }, desc: 'Held by a Pokémon, it makes Sp. Atk 1.5× as high, but only the first move it uses can be picked until it switches out.' },
+  choicescarf: { name: 'Choice Scarf', kind: 'hold', battle: true, fling: 10, choice: true, mul: { spe: 1.5 }, desc: 'Held by a Pokémon, it makes Speed 1.5× as high, but only the first move it uses can be picked until it switches out.' },
+  assaultvest: { name: 'Assault Vest', kind: 'hold', battle: true, fling: 80, noStatus: true, mul: { spd: 1.5 }, desc: "Held by a Pokémon, it makes Sp. Def 1.5× as high, but status moves can't be picked." },
+  expertbelt:  { name: 'Expert Belt', kind: 'hold', battle: true, fling: 10, desc: 'Held by a Pokémon, it makes its super-effective attacks 1.2× as strong.' },
+  rockyhelmet: { name: 'Rocky Helmet', kind: 'hold', battle: true, fling: 60, desc: 'Held by a Pokémon, it takes 1/6 of the max HP of any Pokémon that hits it with a contact move.' },
+  eviolite:    { name: 'Eviolite', kind: 'hold', battle: true, fling: 40, unevolved: true, mul: { def: 1.5, spd: 1.5 }, desc: 'Held by a Pokémon that can still evolve, it makes Defense and Sp. Def 1.5× as high.' },
+});
+const BATTLE_ITEMS = Object.keys(ITEMS).filter((k) => ITEMS[k].battle);
+
 const isTraining = (it) => ['vitamin', 'evberry', 'mint', 'bottlecap'].includes(it.kind) || !!it.power;
 const TRAINING_ITEMS = ['vitamin', 'evberry', 'hold', 'mint', 'bottlecap'].flatMap((kind) => Object.keys(ITEMS).filter((k) => ITEMS[k].kind === kind && isTraining(ITEMS[k])));
 

@@ -44,7 +44,7 @@ Or open `index.html` in a browser. You need an internet connection, because spri
 
 ## Code layout
 - `js/data/`: type chart, Pokémon, moves and their descriptions, learnsets and TMs, gimmicks (Mega forms, Z-Moves, Max Moves, weather, terrain), abilities and genders, world data (locations, gyms, challenges, items)
-- `js/engine/`: core helpers (stats, XP, encounters, catching) and the battle engine (`battle.js`, with move effects in `battle-moves.js` and the trainer AI in `battle-ai.js`)
+- `js/engine/`: core helpers (stats, XP, encounters, catching) and the battle engine (`battle.js`, with move effects in `battle-moves.js` and the trainer AI in `battle-ai.js` and `battle-smart.js`)
 - `js/i18n/`: the language switch, and the Chinese texts, names and descriptions
 - `js/fx/`: the animations of moves and changes of form, and their sounds
 - `js/ui/`: shared UI and modals, accounts, battle screen, hub screens

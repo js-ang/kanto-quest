@@ -4,7 +4,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ctx = vm.createContext({ console, Math, Date, JSON, Set, Map });
-for (const f of ['i18n/lang.js', 'i18n/zh-text.js', 'i18n/zh-names.js', 'i18n/zh-moves.js', 'data/types.js', 'data/pokemon.js', 'data/sprite-sizes.js', 'data/moves.js', 'data/move-desc.js', 'data/learnsets.js', 'data/gimmicks.js', 'data/abilities.js', 'data/world.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'i18n/zh-data.js', 'ui/tera-sprite.js']) {
+for (const f of ['i18n/lang.js', 'i18n/zh-text.js', 'i18n/zh-names.js', 'i18n/zh-moves.js', 'data/types.js', 'data/pokemon.js', 'data/sprite-sizes.js', 'data/moves.js', 'data/move-desc.js', 'data/learnsets.js', 'data/gimmicks.js', 'data/abilities.js', 'data/world.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'engine/battle-smart.js', 'i18n/zh-data.js', 'ui/tera-sprite.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
 }
 const run = (code) => vm.runInContext(code, ctx);
@@ -334,6 +334,7 @@ const result = run(`(() => {
   }
   {
     const fat = mkAb(143, 50, 'thickfat'), imm = mkAb(143, 50, 'immunity');
+    imm.stats = { ...fat.stats }; // the same Snorlax but for its ability
     const zard = createPokemon(6, 50);
     const d1 = duel(zard, fat).calcDamage('p', 'e', MOVES.flamethrower, { roll: 1 }).dmg;
     const d2 = duel(zard, imm).calcDamage('p', 'e', MOVES.flamethrower, { roll: 1 }).dmg;
@@ -837,10 +838,113 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
   console.log('Trained bosses:\n' + r.trained.map((x) => '  ' + x.join(', ')).join('\n'));
 }
 
+// Battle items: each does what it does in the real games.
+{
+  const bad = run(`(() => {
+    const bad = [], ok = (c, m) => { if (!c) bad.push(m); }, eq = (x, y, m) => ok(JSON.stringify(x) === JSON.stringify(y), m + ': ' + JSON.stringify(x) + ', expected ' + JSON.stringify(y));
+    const mk = (id, item, moves, lv = 50) => { const m = createPokemon(id, lv, { ability: 0 }); m.nature = 'hardy'; for (const k of STAT_KEYS) m.ivs[k] = 31; m.item = item; m.moves = moves.map((x) => ({ id: x, pp: MOVES[x].pp })); m.stats = calcStats(m); m.hp = m.stats.hp; return m; };
+    const duel = (p, e) => new Battle({ kind: 'trainer', playerParty: [p].flat(), enemyParty: [e].flat(), trainer: { title: 'T' }, bag: {}, keys: { dmax: true } });
+    const text = (b) => b.events.filter((x) => x.t === 'msg').map((x) => x.text).join(' | ');
+    const mid = (fn) => withRng(() => 0.5, fn); // average rolls, no critical hits
+    const hit = (item, move, foe = 143, foeItem = null, id = 20) => { const b = duel(mk(id, item, [move]), mk(foe, foeItem, ['splash'])); return b.calcDamage('p', 'e', MOVES[move], { roll: 1 }).dmg; };
+    const near = (a, b, f, m) => ok(Math.abs(a - b * f) <= 2, m + ': ' + a + ' against ' + b);
+    near(hit('lifeorb', 'crunch'), hit(null, 'crunch'), 1.3, 'Life Orb'); near(hit('choiceband', 'crunch'), hit(null, 'crunch'), 1.5, 'Choice Band');
+    near(hit('choicespecs', 'swift'), hit(null, 'swift'), 1.5, 'Choice Specs'); eq(hit('choicespecs', 'crunch'), hit(null, 'crunch'), 'Choice Specs on a physical move');
+    near(hit('expertbelt', 'crunch', 65), hit(null, 'crunch', 65), 1.2, 'Expert Belt'); eq(hit('expertbelt', 'crunch'), hit(null, 'crunch'), 'Expert Belt without super effective');
+    near(hit(null, 'swift', 143, 'assaultvest'), hit(null, 'swift'), 2 / 3, 'Assault Vest'); eq(hit(null, 'crunch', 143, 'assaultvest'), hit(null, 'crunch'), 'Assault Vest and physical moves');
+    near(hit(null, 'crunch', 113, 'eviolite'), hit(null, 'crunch', 113), POKEMON[113].evolutions.length ? 2 / 3 : 1, 'Eviolite on Chansey');
+    near(hit(null, 'crunch', 2, 'eviolite'), hit(null, 'crunch', 2), 2 / 3, 'Eviolite'); eq(hit(null, 'crunch', 3, 'eviolite'), hit(null, 'crunch', 3), 'Eviolite on a fully evolved Pokémon');
+    { const a = duel(mk(20, null, ['tackle']), mk(143, null, ['splash'])), s = a.speed('p'); a.active('p').item = 'choicescarf'; eq(a.speed('p'), Math.floor(s * 1.5), 'Choice Scarf'); a.active('p')._dmax = { turns: 3 }; eq(a.speed('p'), s, 'Choice Scarf while Dynamaxed'); }
+    // Life Orb's price, once per attack, not for status moves, waived by Sheer Force and Magic Guard.
+    const price = (move, ability) => { const m = mk(143, 'lifeorb', [move]); const b = duel(m, mk(143, null, ['splash'])); if (ability) b.sides.p.vol.ability = ability; mid(() => b.turn({ type: 'move', idx: 0 })); return m.stats.hp - m.hp; };
+    const tenth = Math.floor(mk(143, null, ['tackle']).stats.hp / 10);
+    ok(Math.abs(price('tackle') - tenth) <= 4 && price('tackle') > 0 && price('doublekick') < tenth * 1.5, 'Life Orb price'); eq([price('growl'), price('bite', 'sheerforce'), price('tackle', 'magicguard')], [0, 0, 0], 'Life Orb for free');
+    // Focus Sash: once, from full HP only.
+    { const e = mk(16, 'focussash', ['splash'], 5), b = duel(mk(143, null, ['earthquake', 'bodyslam'], 90), e); mid(() => b.turn({ type: 'move', idx: 1 })); eq([e.hp, e.item], [1, null], 'Focus Sash'); ok(text(b).includes('Focus Sash'), 'Focus Sash message'); mid(() => b.turn({ type: 'move', idx: 1 })); eq(e.hp, 0, 'Focus Sash works once'); }
+    { const e = mk(16, 'focussash', ['splash'], 5), b = duel(mk(143, null, ['bodyslam'], 90), e); e.hp--; mid(() => b.turn({ type: 'move', idx: 0 })); eq(e.hp, 0, 'Focus Sash below full HP'); }
+    { const p = mk(16, 'focussash', ['splash'], 5), b = duel([p, mk(1, null, ['tackle'])], mk(143, null, ['bodyslam'], 90)); mid(() => b.turn({ type: 'move', idx: 0 })); b.turn({ type: 'forfeit' }); eq(p.item, null, 'a used Focus Sash is gone after the battle'); }
+    // Leftovers and Rocky Helmet
+    { const p = mk(143, 'leftovers', ['splash']), b = duel(p, mk(143, null, ['splash'])); p.hp = 50; mid(() => b.turn({ type: 'move', idx: 0 })); eq(p.hp, 50 + Math.floor(p.stats.hp / 16), 'Leftovers'); }
+    { const p = mk(143, null, ['tackle', 'swift']), b = duel(p, mk(143, 'rockyhelmet', ['splash'])); mid(() => b.turn({ type: 'move', idx: 0 })); eq(p.stats.hp - p.hp, Math.floor(p.stats.hp / 6), 'Rocky Helmet'); const h = p.hp; mid(() => b.turn({ type: 'move', idx: 1 })); eq(p.hp, h, 'Rocky Helmet and moves without contact'); }
+    // Choice items lock the first move until the holder switches or loses the item; not while Dynamaxed.
+    { const p = mk(143, 'choiceband', ['tackle', 'growl', 'swift']), q = mk(20, null, ['tackle']), b = duel([p, q], mk(143, null, ['splash']));
+      eq(b.usableMoves('p').length, 3, 'Choice Band before a move'); mid(() => b.turn({ type: 'move', idx: 2 })); eq(b.usableMoves('p'), [2], 'locked by Choice Band'); eq(b.moveBlock('p', 0), 'choice', 'why it is locked');
+      mid(() => b.turn({ type: 'move', idx: 0 })); eq(p.moves.map((m) => m.pp), [MOVES.tackle.pp, MOVES.growl.pp, MOVES.swift.pp - 2], 'the locked move is used instead');
+      p.moves[2].pp = 0; eq(b.usableMoves('p'), [], 'locked move out of PP: Struggle'); p.moves[2].pp = 5;
+      p._dmax = { turns: 3 }; eq(b.usableMoves('p').length, 3, 'Choice Band while Dynamaxed'); delete p._dmax;
+      mid(() => b.turn({ type: 'switch', idx: 1 })); mid(() => b.turn({ type: 'switch', idx: 0 })); eq(b.usableMoves('p').length, 3, 'free again after switching');
+      mid(() => b.turn({ type: 'move', idx: 0 })); b.loseItem('p', 'taken'); eq(b.usableMoves('p').length, 3, 'free again without the item'); }
+    { const p = mk(143, 'assaultvest', ['tackle', 'growl']), b = duel(p, mk(143, null, ['splash'])); eq([b.usableMoves('p'), b.moveBlock('p', 1)], [[0], 'vest'], 'Assault Vest and status moves'); }
+    // They aren't in the Mart yet, and can be held.
+    ok(BATTLE_ITEMS.length === 10 && BATTLE_ITEMS.every((k) => !SHOP_ORDER.includes(k) && ITEMS[k].kind === 'hold' && !isTraining(ITEMS[k])), 'battle items: ' + BATTLE_ITEMS);
+    return bad;
+  })()`);
+  for (const p of bad) check(false, 'battle items: ' + p);
+}
+
+// The smarter AI: it leaves the battle as it was, uses nothing it hasn't seen, handles anything that can happen, and sees the obvious.
+{
+  const r = run(`(() => {
+    const bad = [], ok = (c, m) => { if (!c) bad.push(m); };
+    const all = Object.keys(MOVES).filter((k) => k !== 'struggle'), holds = Object.keys(ITEMS).filter((k) => ['mega', 'zcrystal', 'berry', 'hold'].includes(ITEMS[k].kind)), megas = Object.keys(MEGA_FORMS);
+    const any = (item) => { const st = RNG.pick(megas), mega = RNG.chance(25); const m = createPokemon(mega ? MEGA_FORMS[st].species : RNG.int(1, 151), RNG.int(45, 60)); m.moves = [0, 1, 2, 3].map(() => { const id = RNG.pick(all); return { id, pp: MOVES[id].pp }; }); m.item = mega ? st : RNG.pick(holds); m.gmax = true; return m; };
+    const mk = (id, moves, item = null) => { const m = createPokemon(id, 50); m.item = item; m.moves = moves.map((x) => ({ id: x, pp: MOVES[x].pp })); return m; };
+    const battle = (p, e, trainer = {}) => new Battle({ kind: 'trainer', playerParty: p, enemyParty: e, trainer: { title: 'T', smart: true, ...trainer }, bag: {}, keys: { mega: true, z: true, dmax: true, tera: true } });
+    const plain = (b) => JSON.stringify([b.sides, b.field, b.used, b.state, b.queue, [...b.ateBerry], [...b.consumed], [...b.participants], b.trainerItem, b.pivot, b.result, [...b.seen.stats], [...b.seen.out], [...b.seen.items]], (k, v) => (v instanceof Set ? [...v] : v));
+    let choices = 0, switches = 0, ms = 0, max = 0;
+    for (let n = 0; n < 16; n++) {
+      const g = ['mega', 'z', 'dmax', 'tera'][n % 4], b = battle([any(), any(), any()], [any(), any(), any()], { gimmick: { type: g, slot: 0 }, item: n % 2 ? 'hyperpotion' : null });
+      b.start();
+      for (let t = 0; t < 25 && b.state !== 'over'; t++) {
+        if (b.state === 'forceSwitch' || b.state === 'pivot') { b.turn({ type: 'switch', idx: b.benched('p')[0] }); continue; }
+        // Asking for a choice changes nothing in the battle.
+        const before = plain(b), said = b.events.length, t0 = Date.now(), a = b.smartAction(); ms += Date.now() - t0; max = Math.max(max, Date.now() - t0); choices++;
+        b.aiSwitched = false;
+        if (a.type === 'switch') { switches++; ok(b.benched('e').includes(a.idx) && !b.trapped('e'), 'impossible switch'); }
+        else if (!a.type) ok(a.idx === -1 || b.forcedAction('e') || b.usableMoves('e').includes(a.idx), 'unusable move ' + a.idx);
+        const now = plain(b), at = [...now].findIndex((c, i) => c !== before[i]);
+        if (now !== before || b.events.length !== said) { bad.push('choosing changed the battle: ...' + before.slice(Math.max(0, at - 90), at + 30) + ' became ...' + now.slice(Math.max(0, at - 10), at + 30)); break; }
+        const u = b.usableMoves('p'), gs = b.gimmicksFor('p'), idx = u.length ? RNG.pick(u) : -1;
+        b.turn(b.forcedAction('p') || (RNG.chance(15) && b.benched('p').length && !b.trapped('p') ? { type: 'switch', idx: RNG.pick(b.benched('p')) } : { type: 'move', idx, gimmick: gs.length && RNG.chance(30) && gs[0] !== 'z' ? gs[0] : null }));
+        for (const s of ['p', 'e']) { const m = b.active(s); ok(m.hp >= 0 && m.hp <= m.stats.hp, 'HP out of range'); }
+      }
+    }
+    // No peeking: the same battle with everything it can't see changed gives the same values, and so the same choices.
+    let same = 0;
+    for (let n = 0; n < 12; n++) {
+      const seed = 'peek' + n, team = () => withRng(seededRng(seed), () => [[any(), any(), any()], [any(), any(), any()]]);
+      const pick = (change) => {
+        const [p, e] = team(); let uid = 1; for (const m of [...p, ...e]) { m.uid = uid++; m.status = null; }
+        if (change) {
+          const lead = p[0];
+          lead.ivs = { hp: lead.ivs.hp, atk: 31, def: 0, spa: 31, spd: 0, spe: 31 }; lead.nature = 'timid'; lead.evs = { hp: 0, atk: 252, def: 0, spa: 252, spd: 0, spe: 0 };
+          lead.item = 'choicescarf'; lead.moves = ['spore', 'explosion', 'icebeam', 'earthquake'].map((id) => ({ id, pp: 1 })); updateStats(lead); lead.hp = lead.stats.hp;
+          lead.ability = lead.ability === 'H' ? 0 : 'H';
+          for (const i of [1, 2]) p[i] = { ...createPokemon(150, 70), uid: p[i].uid };
+        }
+        const b = battle(p, e);
+        return withRng(seededRng(seed), () => JSON.stringify([b.smartAction(), b.smartAction(), b.smartSendOut(true)]));
+      };
+      if (pick(false) === pick(true)) same++; else bad.push('it used something it cannot have seen (' + seed + ')');
+    }
+    // Obvious choices.
+    const act = (p, e, fix, trainer) => { const b = battle(p, e, trainer); if (fix) fix(b); const a = b.smartAction(); return a.type === 'switch' ? 'switch ' + a.idx : a.type || b.movesOf('e')[a.idx].id; };
+    const weak = mk(143, ['tackle']); weak.hp = 5; const slow = mk(143, ['tackle', 'quickattack', 'swordsdance']); slow.hp = 60;
+    ok(['tackle', 'quickattack'].includes(act([weak], [slow])), 'finish off a weak foe');
+    ok(act([mk(6, ['flamethrower'])], [mk(3, ['tackle']), mk(9, ['surf', 'icebeam'])]) === 'switch 1', 'switch to a counter: ' + act([mk(6, ['flamethrower'])], [mk(3, ['tackle']), mk(9, ['surf', 'icebeam'])]));
+    { const dig = mk(51, ['tackle']); dig.ability = abilitySlotFor(51, 'arenatrap'); const a = act([dig], [mk(25, ['thunderbolt', 'growl']), mk(9, ['surf'])]); ok(!a.startsWith('switch'), 'no switching out of an unseen Arena Trap: ' + a); }
+    ok(act([mk(74, ['tackle'])], [mk(25, ['thunderbolt', 'surf'])]) === 'surf', 'no Electric move on a Ground type');
+    return { bad, choices, switches, same, avg: Math.round(ms / choices), max };
+  })()`);
+  for (const p of [...new Set(r.bad)]) check(false, 'smart AI: ' + p);
+  check(r.choices > 100 && r.switches > 5, 'smart AI test saw too little: ' + JSON.stringify(r));
+  console.log(`Smart AI: ${r.choices} choices, ${r.switches} switches, ${r.avg} ms each (longest ${r.max} ms)`);
+}
+
 // 14. Chinese: every text in the code and every name in the data has a translation, and battles show no English.
 {
   const { textKeys } = require('./text-keys');
-  const keys = textKeys(['data/move-desc.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'ui/common.js', 'ui/account.js', 'ui/screens.js', 'ui/battle-ui.js']);
+  const keys = textKeys(['data/move-desc.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'engine/battle-smart.js', 'ui/common.js', 'ui/account.js', 'ui/screens.js', 'ui/battle-ui.js']);
   check(keys.length > 500, 'text-keys.js found only ' + keys.length + ' texts');
   const zhText = run('ZH_TEXT');
   for (const { key, file } of keys) check(key in zhText, `no Chinese text in zh-text.js for "${key}" (${file})`);
@@ -895,7 +999,7 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
         const m = createPokemon(RNG.chance(30) ? +RNG.pick(Object.keys(GMAX_FORMS)) : RNG.int(1, 151), RNG.int(30, 60));
         m.gmax = true;
         m.moves = [0, 1, 2, 3].map(() => { const id = RNG.pick(all); return { id, pp: MOVES[id].pp }; });
-        m.item = RNG.pick(Object.keys(ITEMS).filter((k) => ['mega', 'zcrystal', 'berry'].includes(ITEMS[k].kind)));
+        m.item = RNG.pick(Object.keys(ITEMS).filter((k) => ['mega', 'zcrystal', 'berry', 'hold'].includes(ITEMS[k].kind)));
         return m;
       });
       const b = new Battle({ kind: n % 3 ? 'trainer' : 'wild', playerParty: side(), enemyParty: n % 3 ? side() : side().slice(0, 1), bag: { potion: 3, pokeball: 5 },

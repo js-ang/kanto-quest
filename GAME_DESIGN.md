@@ -347,7 +347,21 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 - **Using items in battle:** balls, healing items, Full Heal and Revive. Balls only in wild battles. Using an item takes your turn.
 - **In the hub:** all of the above (except balls), plus the stones, Max Soup, Tera Shard, Capsule, Patch, vitamins, EV-lowering berries, Mints and Bottle Caps.
 - **The Mart lists** everything about natures, IVs and EVs under "Stat training" (`TRAINING_ITEMS`).
-- **Held items:** Mega Stones, Z-Crystals, berries, the Lucky Egg and the Power items. You give one from the Bag; if the Pokémon already holds something, it goes back to the Bag. Take it back from the Party card.
+- **Held items:** Mega Stones, Z-Crystals, berries, the Lucky Egg, the Power items and the battle items below. You give one from the Bag; if the Pokémon already holds something, it goes back to the Bag. Take it back from the Party card.
+- **Battle items** (`BATTLE_ITEMS`, rules from the real games). The Mart doesn't sell them, and nothing gives them yet: they're for the Battle Tower and the Ace Trainers.
+
+  | Item | Effect | Fling |
+  |---|---|---|
+  | Leftovers | Restores 1/16 of max HP at the end of each turn | 10 |
+  | Life Orb | Damage ×1.3; each attack that lands costs 1/10 of max HP (not with Magic Guard, or Sheer Force on a move it powers up) | 30 |
+  | Focus Sash | Survives a knockout from full HP with 1 HP, then it's used up | 10 |
+  | Choice Band / Specs / Scarf | Attack / Sp. Atk / Speed ×1.5, but only the first move used can be picked until the holder switches or loses the item (`vol.choice`). No effect while Dynamaxed | 10 |
+  | Assault Vest | Sp. Def ×1.5, but status moves can't be picked | 80 |
+  | Expert Belt | Super-effective damage ×1.2 | 10 |
+  | Rocky Helmet | A Pokémon that hits the holder with a contact move loses 1/6 of its max HP, for each hit | 60 |
+  | Eviolite | Defense and Sp. Def ×1.5 on a Pokémon that can still evolve in this game | 40 |
+
+  - Their HP amounts count with max HP without Dynamax (`baseMax`). `itemMul` gives the stat multipliers; your stats window in battle includes them.
 - **Unique items** (Mega Stones, Z-Crystals and TMs): you can own only one of each. "Owned" means in the Bag or held by any Pokémon.
 - **TMs** (`kind: 'tm'`, ids `tm001`–`tm229`, named like "TM036 Rock Tomb"): use one from the Bag's TMs section to teach its move to a party Pokémon that can learn it (`canLearnTm`) and doesn't know it yet. It's never used up.
   - **Gym TMs** (`GYM_TMS`): each Gym Leader gives one, and the Mart doesn't sell them: Brock TM036 Rock Tomb, Misty TM011 Water Pulse, Lt. Surge TM048 Volt Switch, Erika TM111 Giga Drain, Koga TM175 Toxic, Sabrina TM129 Calm Mind, Blaine TM141 Fire Blast, Giovanni TM149 Earthquake.
@@ -838,7 +852,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 ## 15. Enemy AI (`chooseEnemyAction`, in `js/engine/battle-ai.js`)
 
 - **Wild Pokémon** pick a random usable move.
-- **Trainers** (route trainers, challenges, gyms and the League all use the same AI) look at the situation every turn. A trainer that is recharging or locked into a move skips the choice (`forcedAction`), like you.
+- **Trainers** (route trainers, challenges, gyms and the League all use the same AI) look at the situation every turn. Trainers with `smart: true` use the smarter AI at the end of this section; no trainer has it yet (it's for the Ace Trainers, Professor Oak and the Battle Tower). A trainer that is recharging or locked into a move skips the choice (`forcedAction`), like you.
 
 ### What a trainer knows (`foeView`)
 
@@ -887,6 +901,18 @@ Every score gets a random ×0.85–1.15. Z options also get ×1.5.
   - **Others:** Substitute 0.35 above 50% HP when your hits are under 1/4 of its HP; Leech Seed and Yawn 0.35; Encore 0.4 when your last move was a status move; Taunt 0.3 if you've shown status moves; Haze 0.5, Psych Up 0.4 and Roar / Whirlwind 0.45 against +2 or more boosts; Baton Pass 0.4 with +2 or more boosts; Destiny Bond 0.9 when it's about to faint and moves first; Protect 0.35 while you're hurt by poison, burn, Leech Seed, Curse or Perish Song; anything else 0.05.
   - Status Z-Moves with a stat effect score 0.6. Transform scores 1 and Splash 0.01. A status move your seen Magic Bounce would reflect scores 0.001.
 - **Bosses** use their gimmick as soon as the chosen Pokémon is out, on a turn when they attack.
+
+### The smarter AI (`trainer.smart`, `js/engine/battle-smart.js`)
+
+- **Two turns ahead.** It plays its good options (up to 4 moves, also with its gimmick, 3 switches and its healing item) against your likely ones (up to 4 moves and 2 switches) in a copy of the battle that runs the real rules (`TryBattle`), with average rolls. Hits and misses are both looked at, weighted by their chance. The position after one turn counts half, and half comes from playing one more turn from there (`nextTurn`).
+- **What a position is worth** (`evaluate`), in Pokémon: 0.4 + 0.6 × HP share for each one standing, less for a status, plus entry hazards, screens and other effects. Who wins the race between the two that are out (hits needed, and who is faster) is worth up to 0.35, and being Dynamaxed up to 0.4.
+- **Your answer:** half perfect play against its options (`smartMix`), half what looks best for you on average. It takes the best option against that, or any within 0.02. Switching costs 0.03, or 0.25 right after another switch.
+- **No cheating.** `smartGuess` builds your Pokémon from what it has seen: moves, abilities and items shown (`battle.seen`). Pokémon that haven't been out are unknown, though it sees how many are left.
+  - Moves you haven't shown: the best attack the species can learn for each of its types, plus one other (`likelyMoves`). With all four seen, it guesses nothing. An ability is known if the species has only one.
+  - Stats: it expects a well-trained Pokémon (IV 15, 252 EVs in two stats, a fitting nature). It learns from there: from who moves first (`noteOrder`) and from how much each hit does (`noteHit`), as a good player would.
+- **Strength:** with equal random teams at Lv 60, it beats the normal AI about 7 times in 10 (73% if only the smarter one has a gimmick; the normal AI gets 66% that way). Against a player who only attacks it wins 77%, and the normal AI 59%.
+- **Time:** about 30 ms per choice on a computer, rarely over 150 ms. The UI shows your tap before it starts thinking (`doAction`).
+- A new move, item or effect needs nothing extra here if the engine handles it. A new effect in `freshVol` that is an object must go into `NESTED`, or trying things out would change the real battle.
 
 ### Trainer items (`trainerHealItem(rank, badges)`, `TRAINER_HEALS`)
 
@@ -1091,7 +1117,7 @@ Players can sign up with an email and a password to continue on other devices. I
 
 ## 18. Code map
 
-Scripts are plain classic `<script>` globals. They load in this order in `index.html`. A new script also goes into `tools/fx-review.html` and `tests/engine-test.js` if they need it; `fx-test.js` reads its list from `index.html`. `battle-moves.js` and `battle-ai.js` must load right after `battle.js`:
+Scripts are plain classic `<script>` globals. They load in this order in `index.html`. A new script also goes into `tools/fx-review.html` and `tests/engine-test.js` if they need it; `fx-test.js` reads its list from `index.html`. `battle-moves.js`, `battle-ai.js` and `battle-smart.js` must load right after `battle.js`:
 
 | File | Holds |
 |---|---|
@@ -1107,12 +1133,13 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/data/learnsets.js` | `LEARNSETS`, `learnsetOf`, `evolutionMoves`, `evoMoveLevel`, `TM_LIST`, `TM_COMPAT`, `tmNumbersOf`, `tmId`, `TM_MOVE`, `canLearnTm` |
 | `js/data/gimmicks.js` | `MEGA_FORMS`, `STARTER_STONES`, the Z-Move tables (`Z_MOVE_NAMES`, `Z_CRYSTAL_OF_TYPE`, `Z_EXCLUSIVE`, `zPower`, `Z_STATUS_EFFECTS`), `MAX_MOVES`, `maxPower`, `DYNAMAX_TURNS`, `GMAX_FORMS`, `gmaxOf`, `WEATHER`, `TERRAIN`, `FIELD_TURNS`, `GIMMICK_KEY`, `teraTypeOf` |
 | `js/data/abilities.js` | `ABILITIES`, `SPECIES_ABILITIES`, `MEGA_ABILITY`, `BREAKABLE`, `UNTRACEABLE`, `HIDDEN_ABILITY_PCT`, `abilityOf`, `rollAbilitySlot`, `rollGender`, `BOSS_ABILITY`, `abilitySlotFor` |
-| `js/data/world.js` | `LOCATIONS`, `TRAINER_NAMES`, `GYMS`, `ELITE_FOUR`, `championTeam`, `CHAMPION_GIMMICK`, `ITEMS`, `BERRY_LIST`, `TRAINING_ITEMS`, `isTraining`, `GYM_TMS`, `tmPrice`, `SHOP_ORDER`, `shopOrder`, `rewardItems`, `CHALLENGES`, `TRAINER_SPRITES` |
+| `js/data/world.js` | `LOCATIONS`, `TRAINER_NAMES`, `GYMS`, `ELITE_FOUR`, `championTeam`, `CHAMPION_GIMMICK`, `ITEMS`, `BERRY_LIST`, `BATTLE_ITEMS`, `TRAINING_ITEMS`, `isTraining`, `GYM_TMS`, `tmPrice`, `SHOP_ORDER`, `shopOrder`, `rewardItems`, `CHALLENGES`, `TRAINER_SPRITES` |
 | `js/data/cloud-config.js` | `FIREBASE`: which project keeps the accounts (§16) |
 | `js/engine/core.js` | `RNG`, `seededRng`, `withRng`, natures, IVs and EVs (`natureEffect`, `ivOf`, `addEvs`, `gainEvs`, `updateStats`, `trainBoss`), `calcStats`, `createPokemon`, XP, evolution, the encounter functions (`encounterWeight`, `locationPool`, `fitLevel`, `legendaryChance`, `rollEncounter`, `MAGNET_TYPE`), `locationTrainers`, `buildTeam`, `tryCatch` |
 | `js/engine/battle.js` | `class Battle`: state, turn order, damage and power (`calcDamage`, `movePower`, `fixedDamage`), switching, hazards, end of turn, items, status and stat changes (§9–14) |
 | `js/engine/battle-moves.js` | adds move use to `Battle`: `useMove`, `executeMove`, accuracy, `doDamage`, added effects, `afterDamage` (moves with item and other side effects) and `STATUS_MOVES` (status moves with their own rules) |
 | `js/engine/battle-ai.js` | adds the trainer AI to `Battle` (§15) |
+| `js/engine/battle-smart.js` | adds the smarter AI to `Battle` (§15): `TryBattle`, `likelyMoves`, `smartMix`, `smartAction`, `smartSendOut` |
 | `js/i18n/zh-data.js` | the Chinese descriptions (items, abilities, locations, weather, terrain), and the getters that put Chinese on the data tables. Loads after the data and the engine |
 | `js/ui/common.js` | the save state `S`, save/load and migration, `ownsItem`/`giveItem`, `pickupPool`, HTML helpers, modals, the learn-move and evolution flows |
 | `js/ui/account.js` | accounts (§16): sign up, log in, `syncSave`, `uploadSave`, `syncPlan`, the account windows |
@@ -1167,6 +1194,8 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   - sizes: every species and Mega form has one, and taller evolutions are never drawn smaller
   - calm sprites: every listed one has its file, and Gigantamax Butterfree doesn't strobe
   - trainer AI: set situations (switching to a counter, healing, Quick Attack to finish a faster foe, no set-up when about to faint, smart send-outs, ignoring moves it hasn't seen), and trainers must switch and heal in the random battles
+  - battle items: what each one does, and when it doesn't work
+  - smarter AI: thinking never changes the real battle, hidden information never changes a choice, random battles with every move, item and gimmick, and obvious choices
   - move mechanics: bad poison, Outrage, Hyper Beam, Fly, U-turn, Stealth Rock, Substitute, Protect, Taunt, Encore, Baton Pass, Leech Seed, snow, variable power, Pay Day and the crit rate
   - easy mode: the offer after a trainer's Pokémon faints, staying, switching, Intimidate, and no offer when it's off or nobody can switch
   - stat change events: the right stages, also after Haze
@@ -1304,7 +1333,7 @@ The user chose these. Keep to them, and ask before changing one. The numbers are
 - It runs in the browser with plain HTML, CSS and JavaScript, and has menus instead of a map to walk on.
 - Rules follow the real games, from the latest one that has the Pokémon or the move. Exceptions the user wanted: Metal Claw for the Charmander line, Volt Tackle at 30 for Pikachu, Psychic at 50 for Mew, and shorter ways to evolve trade evolutions.
 - One gimmick per battle, once. Bosses use them only after the player has unlocked them. Only Lorelei and Bruno use Gigantamax.
-- Trainers all play equally smart, know only what they've seen, and carry one healing item.
+- Trainers up to the League all play equally smart and carry one healing item. Ace Trainers, Professor Oak and the later Battle Tower sets use the smarter AI. All of them know only what they've seen.
 - Natures, IVs and EVs work as in the real games. EVs come from battles and from items (vitamins, EV-lowering berries, Power items), and Mints and Bottle Caps change natures and IVs. All gym leaders and the League are trained too, adjusted so the game stays about as hard as before. IVs show as numbers. In battle you see your own stats, never the foe's.
 - Leveling faster is optional. The gyms stay a challenge through the level cap. XP Candies were removed on purpose, and so were the wild Chansey swarms and the items of the Training Grounds trainer.
 - Easy mode starts off, works in all trainer battles, and doesn't tell which Pokémon comes next.

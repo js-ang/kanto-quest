@@ -34,6 +34,8 @@ const ZH_TEXT = {
   '{0} is damaged by recoil!': '{0}受到了反作用力造成的伤害！', '{0} had its energy drained!': '{0}的体力被吸取了！', '{0} sucked up the liquid ooze!': '{0}吸到了污泥浆！',
   '{0} bounced the {1} back!': '{0}把{1}反弹了回去！', '{0} is protected by the Psychic Terrain!': '{0}受到了精神场地的保护！',
   '{0} protected itself!': '{0}守住了攻击！', '{0} protected {1}!': '{0}保护了{1}！', '{0} braced itself!': '{0}摆出了挺住攻击的架势！', '{0} endured the hit!': '{0}挺住了攻击！',
+  '{0} hung on using its Focus Sash!': '{0}用气势披带撑住了！', '{0} restored a little HP using its Leftovers!': '{0}用吃剩的东西回复了少许HP！',
+  '{0} lost some of its HP!': '{0}的生命被削减了少许！', '{0} was hurt by the Rocky Helmet!': '{0}因凸凸头盔而受到了伤害！',
   "{0} couldn't fully protect itself and got hurt!": '{0}没能完全守住攻击，受到了伤害！',
   '{0} fell for the feint!': '{0}中了佯攻！', "It broke through {0}'s protection!": '突破了{0}的守护！',
   'Quick Guard protected {0}!': '快速防守保护了{0}！', 'Wide Guard protected {0}!': '广域防守保护了{0}！',
@@ -161,7 +163,7 @@ const ZH_TEXT = {
   ' <em>in battle</em>': ' <em>战斗中</em>', 'Caught before': '曾经捕捉过',
   "{0} has put down roots and can't switch out!": '{0}扎了根，无法替换！', "{0} is trapped and can't switch out!": '{0}被困住了，无法替换！', "{0} can't escape!": '{0}无法逃走！',
   "{0} can't switch out because of the foe's {1}!": '因对手的{1}，{0}无法替换！',
-  'No PP left': 'PP已用完', Disabled: '被封住', Taunted: '被挑衅', Encore: '再来一次', Imprisoned: '被封印', Gravity: '重力', 'Heal Block': '回复封锁', 'Throat Chop': '深渊突刺', 'Eat a Berry first': '需先食用树果',
+  'No PP left': 'PP已用完', 'Locked by its item': '被携带物品锁定', 'Not with Assault Vest': '突击背心限制', Disabled: '被封住', Taunted: '被挑衅', Encore: '再来一次', Imprisoned: '被封印', Gravity: '重力', 'Heal Block': '回复封锁', 'Throat Chop': '深渊突刺', 'Eat a Berry first': '需先食用树果',
   'Forfeit the battle?': '要放弃这场对战吗？', 'It counts as a loss: you lose half your money and your team is healed.': '将视为落败：你会失去一半的钱，队伍会恢复健康。',
   '<p>This also ends your League run.</p>': '<p>联盟挑战也会到此结束。</p>', Forfeit: '放弃', 'Keep battling': '继续战斗',
 
@@ -191,7 +193,7 @@ const ZH_TEXT = {
   'Will you switch your Pokémon?': '要替换宝可梦吗？', 'YES': '是', 'NO': '否', 'Details': '详情', 'Close': '关闭',
   // ---------- Natures, IVs and EVs ----------
   'Stats of {0}': '{0}的能力', 'Tap to see its stats': '点击查看能力值', 'normally {0}': '原本为{0}',
-  "These are the numbers it fights with now, stat changes included.": '这是它现在对战时的能力值，已包含能力变化。',
+  'These are the numbers it fights with now, stat changes and its held item included.': '这是它现在对战时的能力值，已包含能力变化和携带物品的效果。',
   'Nature: {0}': '性格：{0}', '(with a {0})': '（使用了{0}）', 'EVs: {0}/{1}': '基础点数：{0}/{1}', 'IV {0}': '个体值 {0}', 'EV {0}': '基础点数 {0}',
   'Counts as 31 thanks to a Bottle Cap': '因王冠而视为31', 'Stat training': '能力培养',
   'Pokémon gain EVs from every Pokémon you defeat: up to 252 in a stat and 510 in total. 4 EVs are worth 1 point at Lv 100.': '每打倒一只宝可梦，都能获得基础点数：每项能力最多252点，合计最多510点。Lv 100时，每4点相当于1点能力值。',

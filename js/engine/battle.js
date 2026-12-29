@@ -69,7 +69,8 @@ const BATON_KEYS = ['stages', 'confused', 'focusEnergy', 'sub', 'leechSeed', 'cu
 const STATUS_NAME = { brn: 'burn', psn: 'poison', tox: 'poison', par: 'paralysis', slp: 'sleep', frz: 'freeze' };
 // Why a move can't be picked right now (Battle.moveBlock), as the move menu shows it.
 const BLOCK_TEXT = { pp: 'No PP left', disabled: 'Disabled', taunt: 'Taunted', encore: 'Encore', imprison: 'Imprisoned',
-  gravity: 'Gravity', healblock: 'Heal Block', throatchop: 'Throat Chop', belch: 'Eat a Berry first' };
+  gravity: 'Gravity', healblock: 'Heal Block', throatchop: 'Throat Chop', belch: 'Eat a Berry first',
+  choice: 'Locked by its item', vest: 'Not with Assault Vest' };
 
 class Battle {
   // xp: { mult, share, cap }: an XP multiplier (Fast XP, Training Grounds), the Exp. Share
@@ -111,8 +112,8 @@ class Battle {
     this.consumed = new Set();
     this.kept = new Set(); // items your Pokémon stole from wild Pokémon stay
     this.lastActor = null;
-    // What the trainer AI has seen of your Pokémon this battle: moves used and abilities shown.
-    this.seen = { moves: new Map(), abilities: new Set() };
+    // What the trainer AI has seen of your Pokémon this battle: moves used, abilities and held items shown, and who was out.
+    this.seen = { moves: new Map(), abilities: new Set(), items: new Map(), stats: new Map(), out: new Set([this.active('p').uid]) };
     this.trainerItem = (trainer && trainer.item) || null;
     this.aiSwitched = false; // the trainer switched last turn (it won't switch twice in a row)
   }
@@ -129,7 +130,7 @@ class Battle {
       stockpile: null, charge: false, destinyBond: false, perish: 0, sub: 0, healBlock: 0, throatChop: 0,
       rage: false, furyCutter: 0, lastMove: null, lastUsed: null, lastFailed: false, prevMove: null, prevFailed: false,
       hurt: null, hurtThisTurn: false, statsRose: false, statsLowered: false, moveActions: 0, gastroAcid: false,
-      imprison: false, endure: false, moves: null, toxCount: 0, focusing: false,
+      imprison: false, endure: false, moves: null, toxCount: 0, focusing: false, choice: null,
     };
   }
   // Effects on a whole side: screens, hazards, Tailwind...
@@ -254,7 +255,7 @@ class Battle {
         break;
       }
       case 'frisk':
-        if (foeHere && foe.item) { this.showAbility(side); this.msg(T`${this.label(side)} frisked ${this.lower(f)} and found its ${ITEMS[foe.item].name}!`); }
+        if (foeHere && foe.item) { this.showAbility(side); this.noteItem(f); this.msg(T`${this.label(side)} frisked ${this.lower(f)} and found its ${ITEMS[foe.item].name}!`); }
         break;
       case 'pressure': this.showAbility(side); this.msg(T`${this.label(side)} is exerting its pressure!`); break;
       case 'moldbreaker': this.showAbility(side); this.msg(T`${this.label(side)} breaks the mold!`); break;
@@ -290,8 +291,10 @@ class Battle {
     if (!dmax && v.disabled && v.disabled.id === slot.id) return 'disabled';
     if (!dmax && v.encore && v.encore.id !== slot.id && this.movesOf(side).some((m) => m.id === v.encore.id)) return 'encore';
     if (v.taunt && mv.cat === 'X') return 'taunt';
+    if (mon.item && ITEMS[mon.item].noStatus && mv.cat === 'X') return 'vest';
     if (this.imprisoned(side, slot.id)) return 'imprison';
     if (dmax) return null;
+    if (v.choice && v.choice !== slot.id && mon.item && ITEMS[mon.item].choice && this.movesOf(side).some((m) => m.id === v.choice)) return 'choice';
     if (this.field.gravity && mv.gravity) return 'gravity';
     if (v.healBlock && mv.healMove) return 'healblock';
     if (v.throatChop && mv.sound) return 'throatchop';
@@ -358,8 +361,18 @@ class Battle {
     if (a === 'unburden' && this.sides[side].vol.unburden) s *= 2;
     if (this.sides[side].cond.tailwind) s *= 2;
     if (mon.item && ITEMS[mon.item].power) s *= 0.5; // Power items slow their holder down
-    return Math.floor(s);
+    return Math.floor(s * this.itemMul(side, 'spe'));
   }
+  // What the held item multiplies a stat by. Choice items do nothing while their holder is Dynamaxed.
+  itemMul(side, key) {
+    const mon = this.active(side), it = ITEMS[mon.item];
+    if (!it || !it.mul || !it.mul[key] || (it.choice && mon._dmax) || (it.unevolved && !POKEMON[mon.id].evolutions.length)) return 1;
+    return it.mul[key];
+  }
+  // Max HP without Dynamax: what held items count with.
+  baseMax(side) { const mon = this.active(side); return mon._dmax ? mon.stats.hp / 2 : mon.stats.hp; }
+  // The held item has just shown itself, so the trainer AI knows about it.
+  noteItem(side) { if (side === 'p') { const mon = this.active('p'); this.seen.items.set(mon.uid, mon.item); } }
   // Weather with its effects (Cloud Nine cancels them while it's out).
   weather() {
     const w = this.field.weather;
@@ -595,7 +608,7 @@ class Battle {
   flingPower(itemId) {
     const it = ITEMS[itemId];
     if (!it || it.kind === 'zcrystal') return 0;
-    return it.kind === 'berry' ? 10 : it.kind === 'mega' ? 80 : 30;
+    return it.fling || (it.kind === 'berry' ? 10 : it.kind === 'mega' ? 80 : 30);
   }
   // Echoed Voice gets stronger each turn in a row that it's used (by anyone), up to 200 power.
   echoCount() {
@@ -714,6 +727,7 @@ class Battle {
     if (defKey === 'def' && dA === 'marvelscale' && def.status) D *= 1.5;
     if (defKey === 'spd' && w === 'sand' && this.types(defSide).includes('Rock')) D *= 1.5;
     if (defKey === 'def' && w === 'snow' && this.types(defSide).includes('Ice')) D *= 1.5;
+    A *= this.itemMul(atkSide, atkKey); D *= this.itemMul(defSide, defKey);
     A = Math.max(1, Math.floor(A)); D = Math.max(1, Math.floor(D));
     let dmg = Math.floor(Math.floor((Math.floor((2 * atk.level) / 5 + 2) * pow * A) / D) / 50) + 2;
     if (w === 'sun') dmg *= move.type === 'Fire' ? 1.5 : move.type === 'Water' ? 0.5 : 1;
@@ -730,6 +744,8 @@ class Battle {
     const dc = this.sides[defSide].cond;
     if (!crit && aA !== 'infiltrator' && (dc.auroraveil || (phys && dc.reflect) || (!phys && dc.lightscreen))) dmg *= 0.5;
     if (aA === 'tintedlens' && eff < 1) dmg *= 2;
+    if (atk.item === 'lifeorb') dmg *= 1.3;
+    if (atk.item === 'expertbelt' && eff > 1) dmg *= 1.2;
     if (dA === 'filter' && eff > 1) dmg *= 0.75;
     if (dA === 'multiscale' && def.hp >= def.stats.hp) dmg *= 0.5;
     if (resist) dmg *= 0.5;
@@ -819,6 +835,7 @@ class Battle {
     if (action.type === 'move' && this.active('p').hp > 0) queue.push(this.queueEntry('p', action, pG));
     if (enemyMoves && this.active('e').hp > 0) queue.push(this.queueEntry('e', enemyAction, enemyAction.gimmick));
     queue.sort((a, b) => this.entryPrio(b) - this.entryPrio(a) || this.speedOrder(a, b) || (RNG.next() < 0.5 ? -1 : 1));
+    this.noteOrder(queue);
     // Focus Punch: the user tightens its focus before anyone moves.
     for (const q of queue) {
       const mv = this.entryMove(q);
@@ -1025,6 +1042,10 @@ class Battle {
         if (this.grounded(side)) this.heal(side, this.active(side).stats.hp / 16, T`${this.label(side)}'s HP was restored by the Grassy Terrain.`);
       }
     }
+    for (const side of alive()) {
+      if (this.active(side).item !== 'leftovers') continue;
+      if (this.heal(side, this.baseMax(side) / 16, T`${this.label(side)} restored a little HP using its Leftovers!`)) this.noteItem(side);
+    }
     // G-Max Vine Lash, Wildfire and Cannonade hurt Pokémon of any other type for four turns.
     for (const side of ['p', 'e']) {
       const c = this.sides[side].cond;
@@ -1213,7 +1234,7 @@ class Battle {
       this.msg(T('The effects of the neutralizing gas wore off!'));
       this.onEntry(this.foe(side));
     }
-    if (side === 'p') this.participants.add(mon.uid);
+    if (side === 'p') { this.participants.add(mon.uid); this.seen.out.add(mon.uid); }
     if (dragged) this.msg(T`${monName(mon)} was dragged out!`);
     else if (side === 'p') this.msg(T`Go, ${monName(mon)}!`);
     else this.msg(T`${this.trainer ? this.trainer.title : T('The foe')} sent out ${monName(mon)}!`);
@@ -1359,6 +1380,7 @@ class Battle {
     if (how !== 'taken') this.consumed.add(mon.uid);
     mon.item = null;
     this.sides[side].vol.unburden = true;
+    this.sides[side].vol.choice = null;
   }
   canEatBerry(side) {
     const f = this.foe(side);
