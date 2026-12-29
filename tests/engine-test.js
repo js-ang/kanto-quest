@@ -4,7 +4,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ctx = vm.createContext({ console, Math, Date, JSON, Set, Map });
-for (const f of ['i18n/lang.js', 'i18n/zh-text.js', 'i18n/zh-names.js', 'i18n/zh-moves.js', 'data/types.js', 'data/pokemon.js', 'data/sprite-sizes.js', 'data/moves.js', 'data/move-desc.js', 'data/learnsets.js', 'data/gimmicks.js', 'data/abilities.js', 'data/world.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'engine/battle-smart.js', 'i18n/zh-data.js', 'ui/tera-sprite.js']) {
+for (const f of ['i18n/lang.js', 'i18n/zh-text.js', 'i18n/zh-names.js', 'i18n/zh-moves.js', 'data/types.js', 'data/pokemon.js', 'data/sprite-sizes.js', 'data/moves.js', 'data/move-desc.js', 'data/learnsets.js', 'data/gimmicks.js', 'data/abilities.js', 'data/world.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'engine/battle-smart.js', 'engine/tower.js', 'i18n/zh-data.js', 'ui/tera-sprite.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
 }
 const run = (code) => vm.runInContext(code, ctx);
@@ -956,17 +956,70 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
   console.log(`Smart AI: ${r.choices} choices, ${r.switches} switches, ${r.avg} ms each (longest ${r.max} ms)`);
 }
 
-// 14. Chinese: every text in the code and every name in the data has a translation, and battles show no English.
+// 14. Battle Tower: opponents follow the rules, are the same each time, get stronger, and your own Pokémon are never changed.
+{
+  const bad = run(`(() => {
+    const bad = [], ok = (c, m) => { if (!c) bad.push(m); }, dup = (l) => new Set(l).size !== l.length;
+    for (let s = 0; s < 6; s++) for (let won = 0; won < 7 * 22; won++) {
+      const set = towerSetOf(won), r = towerRules(set), f = towerFoe(won, 's' + s, [1, 4, 7][s % 3]), at = 'seed ' + s + ' battle ' + (won + 1) + ': ';
+      ok(f.team.length === 6 && !dup(f.team.map((m) => m.id)) && !dup(f.team.map((m) => m.item)) && !f.team.some((m) => POKEMON[m.id].legendary), at + 'breaks the Tower rules');
+      ok(f.team.every((m) => m.item && ITEMS[m.item] && m.level === r.level && m.moves.length && !dup(m.moves.map((x) => x.id)) && m.moves.some((x) => MOVES[x.id].cat !== 'X')), at + 'level, item or moves');
+      ok(f.team.every((m) => evTotal(m) === 2 * r.evs && m.hp === m.stats.hp), at + 'EVs or HP');
+      ok(!f.team.some((m) => (ITEMS[m.item].choice || ITEMS[m.item].noStatus) && m.moves.some((x) => MOVES[x.id].cat === 'X')), at + 'a status move with a Choice item or Assault Vest');
+      ok(f.boss === (won % 7 === 6) && (!f.boss || (set <= 4 ? GYMS.some((g) => g.leader === f.name) : set <= 6 ? ELITE_FOUR.some((e) => e.leader === f.name) : set > 7 || f.name === 'Blue')), at + 'boss ' + f.name);
+      ok(!!f.gimmick === (f.boss || set >= 4) && f.smart === (set >= 4) && TRAINER_SPRITES[f.sprite], at + 'gimmick, AI or picture');
+      if (f.gimmick) {
+        const b = new Battle({ kind: 'trainer', playerParty: [createPokemon(143, 50)], enemyParty: [f.team[5]], trainer: { title: 'T', gimmick: { ...f.gimmick, slot: 0 } }, bag: {}, keys: { mega: 1, z: 1, dmax: 1, tera: 1 } });
+        ok(b.canGimmick('e', f.gimmick.type), at + f.name + ' cannot use ' + f.gimmick.type + ' with ' + POKEMON[f.team[5].id].name);
+      }
+      const plain = (x) => JSON.stringify({ ...x, team: x.team.map((m) => ({ ...m, uid: 0 })) });
+      if (won % 5 === 0) ok(plain(f) === plain(towerFoe(won, 's' + s, [1, 4, 7][s % 3])), at + 'another opponent the second time');
+      if (f.boss && set > 1) ok(towerBossName(set, 's' + s) !== towerBossName(set - 1, 's' + s), at + 'the same boss twice in a row');
+    }
+    ok([0, 6, 7, 13, 21, 27, 28, 34, 48, 60].map(towerPoints).join() === '1,5,2,10,4,20,5,25,25,5', 'points');
+    ok([1, 7, 8, 17, 30].map((s) => towerRules(s).level).join() === '50,50,51,60,60', 'levels');
+    ok(Object.keys(TOWER_SHOP).length === 6 + 21 + 4 + 10 && Object.keys(TOWER_SHOP).every((k) => ITEMS[k]) && Object.values(TOWER_PRIZES).every((k) => ITEMS[k]), 'shop or prizes');
+    for (const p of POKEMON.slice(1)) for (const only of [false, true]) {
+      const m = plannedMoves(p.id, 50, only);
+      ok(m.length && m.length <= 4 && !dup(m.map((x) => x.id)) && (only || p.id !== 6 || m.length === 4), 'planned moves of ' + p.name);
+    }
+    // Who may enter, and copies that leave the real Pokémon alone.
+    const party = [3, 6, 9, 65, 94, 143].map((id) => createPokemon(id, 30));
+    ok(!towerProblems(party).length, 'a good party');
+    ok(towerProblems(party.slice(1)).join() === 'size', 'five Pokémon');
+    party[0].item = party[1].item = 'lumberry'; ok(towerProblems(party).join() === 'item', 'the same item twice'); party[1].item = null;
+    ok(towerProblems([...party.slice(1), createPokemon(6, 9)]).join() === 'species' && towerProblems([...party.slice(1), createPokemon(150, 9)]).join() === 'legendary', 'species or legendary');
+    party[0].hp = 0; party[0].status = 'brn'; party[0].moves[0].pp = 0;
+    const before = JSON.stringify(party);
+    for (let i = 0; i < 12; i++) {
+      const mine = party.map(towerCopy), f = towerFoe(i * 3, 'x', 1);
+      ok(mine.every((m) => m.level === 50 && m.hp === m.stats.hp && !m.status && m.moves.every((x) => x.pp === MOVES[x.id].pp)), 'a copy that is not ready');
+      const b = new Battle({ kind: 'trainer', playerParty: mine, enemyParty: f.team, trainer: { title: 'T', gimmick: f.gimmick }, bag: {}, keys: { mega: 1, z: 1, dmax: 1, tera: 1 }, xp: { none: true } });
+      b.start();
+      let n = 0;
+      while (b.state !== 'over' && n++ < 500) {
+        if (b.state === 'forceSwitch' || b.state === 'pivot') { b.turn({ type: 'switch', idx: mine.findIndex((m, k) => m.hp > 0 && k !== b.sides.p.active) }); continue; }
+        const u = b.usableMoves('p'); b.turn(b.forcedAction('p') || { type: 'move', idx: u.length ? RNG.pick(u) : -1 });
+      }
+      ok(b.state === 'over' && !b.pendingLearn.length && mine.every((m, k) => m.level === 50 && m.xp === party[k].xp && evTotal(m) === evTotal(party[k])), 'XP or EVs in the Tower');
+    }
+    ok(JSON.stringify(party) === before, 'the real Pokémon changed');
+    return bad;
+  })()`);
+  for (const p of bad.slice(0, 15)) check(false, 'tower: ' + p);
+}
+
+// 15. Chinese: every text in the code and every name in the data has a translation, and battles show no English.
 {
   const { textKeys } = require('./text-keys');
-  const keys = textKeys(['data/move-desc.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'engine/battle-smart.js', 'ui/common.js', 'ui/account.js', 'ui/screens.js', 'ui/battle-ui.js']);
+  const keys = textKeys(['data/move-desc.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'engine/battle-smart.js', 'engine/tower.js', 'ui/tower.js', 'ui/common.js', 'ui/account.js', 'ui/screens.js', 'ui/battle-ui.js']);
   check(keys.length > 500, 'text-keys.js found only ' + keys.length + ' texts');
   const zhText = run('ZH_TEXT');
   for (const { key, file } of keys) check(key in zhText, `no Chinese text in zh-text.js for "${key}" (${file})`);
   for (const [key, zh] of Object.entries(zhText)) for (const v of zh.match(/\{\d+\}/g) || []) check(key.includes(v), `Chinese text for "${key}" uses ${v}, which it doesn't have`);
   // Texts kept in tables and passed to T() by name.
   const { ui, problems, shown } = run(`(() => {
-    const ui = [...Object.values(BLOCK_TEXT), ...Object.values(STATUS_NAME), ...Object.values(GIMMICK_NAME), ...Object.values(CAT_NAME),
+    const ui = [...Object.values(TOWER_PROBLEM), ...Object.values(BLOCK_TEXT), ...Object.values(STATUS_NAME), ...Object.values(GIMMICK_NAME), ...Object.values(CAT_NAME),
       ...POKEMON.slice(1).map(rarityOf)];
     const problems = [], shown = new Set();
     const latin = (s) => /[A-Za-z]{2}/.test(String(s).replace(/HP|PP|Lv/g, ''));

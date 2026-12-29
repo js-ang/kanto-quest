@@ -61,6 +61,7 @@ function locUnlocked(loc) { return S.badges >= loc.badges && (!loc.champion || S
 function currentCap() { return levelCap(S.badges, S.champion, S.starter); }
 // XP rules for a battle: Fast XP and the battle's own bonus multiply; the Exp. Share only counts while it's on.
 function battleXp(opts) {
+  if (opts.tower) return { none: true };
   return { mult: (S.fastXp ? FAST_XP : 1) * (opts.xpMult || 1), share: !!S.expShare && ownsItem('expshare'), cap: currentCap() };
 }
 

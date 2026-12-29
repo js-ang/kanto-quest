@@ -74,7 +74,7 @@ const BLOCK_TEXT = { pp: 'No PP left', disabled: 'Disabled', taunt: 'Taunted', e
 
 class Battle {
   // xp: { mult, share, cap }: an XP multiplier (Fast XP, Training Grounds), the Exp. Share
-  // (benched Pokémon get full XP) and the level cap. easy: easy mode, see state 'offer'.
+  // (benched Pokémon get full XP) and the level cap, or none: no XP and EVs at all (Battle Tower). easy: easy mode, see state 'offer'.
   constructor({ kind, playerParty, enemyParty, trainer, bag, keys, xp, easy, catching }) {
     this.catching = catching || {}; // { badges, caught }: for how easy wild Pokémon are to catch
     this.kind = kind; // 'wild' | 'trainer'
@@ -1175,7 +1175,8 @@ class Battle {
   revertAll() { for (const m of [...this.sides.p.party, ...this.sides.e.party]) Battle.revert(m); }
 
   awardXp(defeated) {
-    const { mult, share, cap } = this.xp;
+    const { mult, share, cap, none } = this.xp;
+    if (none) return;
     const total = Math.max(1, Math.floor(xpYield(defeated, this.kind === 'trainer') * mult));
     const party = this.sides.p.party;
     const lead = this.active('p');

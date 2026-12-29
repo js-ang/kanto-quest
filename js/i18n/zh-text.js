@@ -241,6 +241,22 @@ const ZH_TEXT = {
   'You found {0} on the ground!': '你在地上发现了{0}！', 'You found a {0}!': '你发现了{0}！', "A weak wild {0} ran away from your {1}'s {2}.": '弱小的野生{0}因你的{1}的{2}逃走了。',
   "{0} wants to battle! They're holding a {1}.": '{0}向你发起了挑战！对方持有{1}。', 'You won the challenge!': '挑战成功！', '{0}: "You earned this. Take good care of it!"': '{0}：“这是你应得的。好好珍惜它吧！”', 'Give it to a Pokémon from the Bag.': '可以从包包里交给宝可梦携带。',
 
+  // ---------- Battle Tower ----------
+  'Battle Tower': '对战塔', 'Win battles in a row': '挑战连胜', '{0} BP': '{0} BP', 'Streak: {0}': '连胜：{0}', 'No streak yet': '还没有连胜', 'Set {0}, battle {1} of {2}': '第{0}轮，第{1}/{2}场',
+  'Win as many battles in a row as you can. Every 7th battle is against a boss.': '尽可能地连续获胜吧。每第7场对战的对手是头目。', 'Start set {0}': '开始第{0}轮', 'Start a streak': '开始挑战',
+  'Your team for this set. You can change it after the boss.': '这是你本轮的队伍。战胜头目后可以更换。', 'Your party will enter. It stays the same until the set of 7 is over.': '你的同行队伍将会参加。在本轮7场对战结束之前不能更换。',
+  'You need 6 Pokémon in your party.': '同行队伍里需要有6只宝可梦。', "Legendary Pokémon can't enter.": '传说的宝可梦不能参加。', "You can't bring two of the same Pokémon.": '不能带两只相同的宝可梦。', 'Two of your Pokémon hold the same item.': '有两只宝可梦携带了相同的道具。',
+  'No item': '没有道具', Rules: '规则', '6 Pokémon against 6. Yours all fight at Lv 50, and you are fully healed before every battle.': '6只宝可梦对6只。你的宝可梦都以Lv 50参战，每场对战前都会完全恢复健康。',
+  'No legendary Pokémon, no two of the same Pokémon and no two of the same held item.': '不能使用传说的宝可梦，宝可梦和携带的道具都不能重复。', 'No items from the Bag. One gimmick per battle.': '不能使用包包里的道具。每场对战只能使用一种特殊机制。',
+  'You can stop after any battle and continue later. If you lose, the streak ends, but you lose no money.': '每场对战后都可以暂停，之后再继续。输掉的话连胜就会结束，但不会损失金钱。',
+  'No Exp. Points, EVs or money. Held items that are used up come back.': '不会获得经验值、努力值和奖金。用掉的携带道具会恢复。',
+  Prizes: '奖品', '{0} wins in a row: <b>{1}</b>': '{0}连胜：<b>{1}</b>', ' and the title <b>Tower Master</b>': '和称号<b>对战塔大师</b>', 'Best streak': '最高连胜', '{0} wins in a row': '{0}连胜',
+  'Tower shop': '对战塔商店', 'Battle items': '对战道具', Abilities: '特性', 'Set {0} boss: {1} wants to battle!': '第{0}轮头目：{1}向你发起了挑战！', 'Your streak is over': '连胜结束了',
+  'You won {0} in a row.': '你取得了{0}连胜。', 'Your best is {0}.': '你的最高纪录是{0}连胜。', 'Set {0} cleared!': '第{0}轮挑战成功！', 'You won!': '你赢了！', 'Prize for {0} wins in a row:': '{0}连胜的奖品：',
+  'You are now a <b>Tower Master</b>!': '你成为了<b>对战塔大师</b>！', 'You can change your team before the next set.': '在下一轮开始之前，你可以更换队伍。', 'Next up: <b>the boss</b>.': '下一位：<b>头目</b>。',
+  'Next battle': '下一场', 'Stop for now': '先停在这里', ' <span class="champ">★ Tower Master</span>': ' <span class="champ">★ 对战塔大师</span>',
+  'It counts as a loss, so your streak ends.': '将视为落败，连胜也会结束。', 'You lost to {0}.': '你输给了{0}。',
+
   // ---------- Legendaries ----------
   '✦ Legendary Pokémon': '✦ 传说的宝可梦', '🔒 Become the Champion first': '🔒 需要先成为冠军', '🔒 Catch the three legendary birds first': '🔒 需要先捕捉三只传说的鸟宝可梦',
   '🔒 Catch the other 150 Pokémon first ({0}/150)': '🔒 需要先捕捉其他150种宝可梦（{0}/150）', '{0} Ace Trainers · {1}': '{0}位精英训练家 · {1}', 'Caught ✓': '已捕捉 ✓',

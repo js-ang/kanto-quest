@@ -66,7 +66,7 @@ function hubScreen() {
   const body = { explore: exploreTab, gyms: gymsTab, party: partyTab, bag: bagTab, pc: pcTab, dex: dexTab, mart: martTab }[ui.tab]();
   return `<div class="hub">
     <header class="topbar">
-      <div class="brand">${T('Kanto Quest')}${S.champion ? T(' <span class="champ">★ Champion</span>') : ''}</div>
+      <div class="brand">${T('Kanto Quest')}${towerMaster() ? T(' <span class="champ">★ Tower Master</span>') : S.champion ? T(' <span class="champ">★ Champion</span>') : ''}</div>
       <div class="top-stats">
         <span class="stat-pill">${money(S.money)}</span>
         <span class="stat-pill">${T`Pokédex ${caughtN}/151`}</span>
@@ -91,18 +91,20 @@ function hubScreen() {
 
 // ----- Explore
 function exploreTab() {
-  const training = ui.loc === 'training';
+  const training = ui.loc === 'training', tower = ui.loc === 'battletower';
   const loc = LOCATIONS.find((l) => l.id === ui.loc) || LOCATIONS[0];
   const list = `<button class="loc ${training ? 'active' : ''}" data-act="loc" data-id="training">
-      ${T('<b>Training Grounds</b>')}<small>${T('2× Exp. Points')}</small></button>` + LOCATIONS.map((l) => {
+      ${T('<b>Training Grounds</b>')}<small>${T('2× Exp. Points')}</small></button>
+    <button class="loc ${tower ? 'active' : ''} ${S.champion ? '' : 'locked'}" data-act="loc" data-id="battletower">
+      <b>${S.champion ? '' : '🔒 '}${T('Battle Tower')}</b><small>${!S.champion ? T('Champion only') : S.tower && S.tower.run ? T`Streak: ${S.tower.run.won}` : T('Win battles in a row')}</small></button>` + LOCATIONS.map((l) => {
     const open = locUnlocked(l);
     const req = l.champion ? T('Champion only') : T`${l.badges} badge${l.badges === 1 ? '' : 's'}`;
-    return `<button class="loc ${!training && l.id === loc.id ? 'active' : ''} ${open ? '' : 'locked'}" data-act="loc" data-id="${l.id}">
+    return `<button class="loc ${!training && !tower && l.id === loc.id ? 'active' : ''} ${open ? '' : 'locked'}" data-act="loc" data-id="${l.id}">
       <b>${open ? '' : '🔒 '}${l.name}</b><small>${open ? `Lv ${l.levels[0]}–${l.levels[1]}` : T`Needs ${req}`}</small></button>`;
   }).join('');
   return `<div class="explore">
     <aside class="loclist">${list}</aside>
-    <section class="locdetail">${training ? trainingDetail() : locationDetail(loc)}</section>
+    <section class="locdetail">${training ? trainingDetail() : tower ? towerDetail() : locationDetail(loc)}</section>
   </div>`;
 }
 
@@ -478,6 +480,8 @@ const ACT = {
       onEnd() { saveGame(); return false; },
     });
   },
+  tower() { towerNext(); },
+  towerbuy(d) { towerBuy(d.item, +d.q); },
   lang() { setLang(LANG === 'zh' ? 'en' : 'zh'); render(); },
   async save() {
     saveGame();

@@ -1,0 +1,195 @@
+// The Battle Tower: who you meet, with what team, and what you win. The screens are in js/ui/tower.js.
+// Everything about an opponent comes from the streak's seed and how many battles were won, so the same battle
+// always has the same opponent, also after the game was closed.
+
+const TOWER_SET = 7;     // battles in a set; the last one is a boss
+const TOWER_LEVEL = 50;  // your Pokémon always fight at this level
+// One row per set, the last one goes on forever. pool: which Pokémon (see TOWER_POOLS). evs: in each of two stats.
+// ivs: 'any', 'strong' (20-31) or 'best'. items: 'berry' or 'battle'. planned: picked movesets instead of the last four
+// level-up moves. smart: the smarter AI. gimmick: everyone uses one, not only the boss. From set 8 on, opponents gain a
+// level each set, up to 10 above yours. With full training from set 4, that set was a sudden jump.
+// win, boss: the Battle Points for a win.
+const TOWER_SETS = [
+  { pool: 'average', evs: 0, ivs: 'any', items: 'berry', win: 1, boss: 5 },
+  { pool: 'evolved', evs: 126, ivs: 'any', items: 'berry', win: 2, boss: 10 },
+  { pool: 'evolved', evs: 252, ivs: 'strong', items: 'battle', win: 3, boss: 15 },
+  { pool: 'evolved', evs: 126, ivs: 'any', items: 'battle', planned: true, smart: true, gimmick: true, win: 4, boss: 20 },
+  { pool: 'evolved', evs: 190, ivs: 'any', items: 'battle', planned: true, smart: true, gimmick: true, win: 5, boss: 25 },
+  { pool: 'evolved', evs: 190, ivs: 'strong', items: 'battle', planned: true, smart: true, gimmick: true, win: 5, boss: 25 },
+  { pool: 'evolved', evs: 252, ivs: 'best', items: 'battle', planned: true, smart: true, gimmick: true, win: 5, boss: 25 },
+];
+const TOWER_POOLS = {
+  average: (p) => p.bst >= 330 && p.bst <= 450,
+  evolved: (p) => !p.evolutions.length && p.bst >= 400,
+};
+// Battles are counted from 0: won = how many you've won so far in this streak.
+const towerSetOf = (won) => Math.floor(won / TOWER_SET) + 1;
+const towerRules = (set) => ({ ...TOWER_SETS[Math.min(set, TOWER_SETS.length) - 1], level: TOWER_LEVEL + Math.max(0, Math.min(10, set - 7)) });
+const isTowerBoss = (won) => won % TOWER_SET === TOWER_SET - 1;
+const towerPoints = (won) => { const r = towerRules(towerSetOf(won)); return isTowerBoss(won) ? r.boss : r.win; };
+
+// One-time prizes, by battles won in a row.
+const TOWER_PRIZES = { 7: 'leftovers', 21: 'goldbottlecap', 35: 'masterball', 49: 'abilitypatch' };
+const TOWER_TITLE = 49; // wins in a row that make you a Tower Master
+const TOWER_SHOP = {};  // item → Battle Points
+for (const [k, it] of Object.entries(ITEMS)) if (it.kind === 'vitamin') TOWER_SHOP[k] = 2;
+for (const [k, it] of Object.entries(ITEMS)) if (it.kind === 'mint') TOWER_SHOP[k] = 15;
+Object.assign(TOWER_SHOP, { abilitycapsule: 15, bottlecap: 20, abilitypatch: 40, goldbottlecap: 80 });
+for (const k of BATTLE_ITEMS) TOWER_SHOP[k] = 25;
+
+// Bosses: their best-known Pokémon, fully evolved, and partners that cover their weakness. The gimmick is always the last one's.
+const TOWER_BOSSES = {
+  'Brock': { team: [95, 139, 103, 59, 76, 142], gimmick: { type: 'mega', item: 'aerodactylite' } },
+  'Misty': { team: [62, 34, 131, 78, 130, 121], gimmick: { type: 'mega', item: 'starminite' } },
+  'Lt. Surge': { team: [101, 82, 130, 125, 103, 26], gimmick: { type: 'mega', item: 'raichunitey' } },
+  'Erika': { team: [114, 76, 45, 134, 103, 71], gimmick: { type: 'mega', item: 'victreebelite' } },
+  'Koga': { team: [49, 42, 89, 130, 97, 110], gimmick: { type: 'z', item: 'poisoniumz' } },
+  'Sabrina': { team: [122, 49, 143, 124, 59, 65], gimmick: { type: 'mega', item: 'alakazite' } },
+  'Blaine': { team: [38, 78, 103, 126, 130, 59], gimmick: { type: 'z', item: 'firiumz' } },
+  'Giovanni': { team: [51, 53, 31, 59, 34, 112], gimmick: { type: 'dmax' } },
+  'Lorelei': { team: [87, 124, 80, 91, 112, 131], gimmick: { type: 'dmax', gmax: true } },
+  'Bruno': { team: [107, 95, 135, 106, 62, 68], gimmick: { type: 'dmax', gmax: true } },
+  'Agatha': { team: [42, 24, 143, 110, 121, 94], gimmick: { type: 'mega', item: 'gengarite' } },
+  'Lance': { team: [142, 117, 6, 34, 130, 149], gimmick: { type: 'mega', item: 'dragoninite' } },
+  'Blue': { gimmick: { type: 'tera' } }, // the Champion's team
+};
+const TOWER_BERRIES = BERRY_LIST.map(([id]) => id);
+function shuffled(list) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) { const j = RNG.int(0, i); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+// Sets 1-4: gym leaders. 5 and 6: the Elite Four. 7: Blue. Then everyone in turn, in a new order each time.
+function towerBossName(set, seed) {
+  const order = (tag, list) => withRng(seededRng(`tower-${seed}-${tag}`), () => shuffled(list));
+  if (set <= 4) return order('gyms', GYMS.map((g) => g.leader))[set - 1];
+  if (set <= 6) return order('four', ELITE_FOUR.map((e) => e.leader))[set - 5];
+  if (set === 7) return 'Blue';
+  const all = Object.keys(TOWER_BOSSES), round = Math.floor((set - 8) / all.length), at = (set - 8) % all.length;
+  const list = order('all' + round, all);
+  if (list[0] === towerBossName(8 + round * all.length - 1, seed)) list.push(list.shift()); // never twice in a row
+  return list[at];
+}
+
+// ---------- Movesets and items ----------
+// Useful status moves, best first: for a physical attacker, a special one, a bulky Pokémon, and anyone.
+const TOWER_STATUS = {
+  atk: ['shellsmash', 'dragondance', 'swordsdance', 'bulkup'], spa: ['shellsmash', 'quiverdance', 'nastyplot', 'calmmind'],
+  bulky: ['recover', 'softboiled', 'slackoff', 'roost', 'moonlight', 'synthesis', 'stealthrock', 'toxic'],
+  any: ['spore', 'sleeppowder', 'lovelykiss', 'willowisp', 'thunderwave', 'hypnosis', 'taunt'],
+};
+const towerBulk = (id) => { const b = POKEMON[id].base; return b.hp + b.def + b.spd; };
+const TOWER_SKIP = ['dreameater', 'snore', 'lastresort', 'belch', 'focuspunch', 'futuresight', 'suckerpunch', 'fakeout', 'fling', 'steelbeam', 'poltergeist'];
+// A planned moveset: the best attack of each of its types, a status move that suits it, and attacks that hit what those don't.
+// It keeps to the Pokémon's better attacking stat where it can.
+function plannedMoves(id, level, attacksOnly = false) {
+  const learns = new Set(learnsetOf(id).filter(([lv]) => lv <= level).map(([, m]) => m));
+  for (const [n, m] of TM_LIST) if (tmNumbersOf(id).has(n)) learns.add(m);
+  const { base, types } = POKEMON[id], main = base.atk >= base.spa ? 'atk' : 'spa';
+  const attacks = [...learns].map((m) => MOVES[m]).filter((m) => m.cat !== 'X' && m.pow >= 40 && !m.charge && !m.recharge && !m.selfdestruct
+    && !m.lock && !m.ohko && !TOWER_SKIP.includes(m.id));
+  const list = []; // the moves picked so far
+  const hits = (t) => Object.keys(TYPE_CHART).filter((x) => TYPE_CHART[t][x] > 1); // the types it's super effective against
+  const value = (m) => {
+    const stat = m.cat === 'P' ? 'atk' : 'spa', weakens = m.stat && m.stat.who === 'self' && m.stat.ch[stat] < 0; // like Overheat
+    const chosen = list.filter((x) => x.cat !== 'X'), covered = new Set(chosen.flatMap((x) => hits(x.type)));
+    return m.pow * Math.min(3, m.hits || 1) * ((m.acc || 100) / 100) * (types.includes(m.type) ? 1.5 : 1) * base[stat] * (stat === main ? 1 : 0.6)
+      * (weakens ? 0.7 : 1) * (1 + 0.4 * hits(m.type).filter((t) => !covered.has(t)).length) * (chosen.some((x) => x.type === m.type) ? 0.3 : 1);
+  };
+  const add = (from) => { const m = from.filter((x) => !list.includes(x)).sort((x, y) => value(y) - value(x))[0]; if (m) list.push(m); return !!m; };
+  for (const t of types) add(attacks.filter((m) => m.type === t));
+  if (!attacksOnly) {
+    const fits = [...TOWER_STATUS[main], ...(towerBulk(id) >= 250 ? TOWER_STATUS.bulky : []), ...TOWER_STATUS.any].filter((m) => learns.has(m)).slice(0, 2);
+    if (fits.length) list.push(MOVES[RNG.pick(fits)]);
+  }
+  while (list.length < 4 && (add(attacks) || add([...learns].map((m) => MOVES[m]))));
+  return list.map((m) => ({ id: m.id, pp: m.pp }));
+}
+// The battle items that suit a Pokémon. known: its moves, if they're already fixed.
+function towerItemsFor(id, known) {
+  const { base } = POKEMON[id], bulk = towerBulk(id), phys = base.atk >= base.spa, power = Math.max(base.atk, base.spa);
+  const attacks = known ? known.map((m) => MOVES[m.id]).filter((m) => m.cat !== 'X') : null, noStatus = !known || attacks.length === known.length;
+  const main = !attacks || attacks.every((m) => (m.cat === 'P') === phys);
+  return [bulk >= 240 && 'leftovers', base.def >= 95 && 'rockyhelmet', bulk >= 240 && noStatus && 'assaultvest', bulk <= 215 && 'focussash',
+    power >= 90 && 'lifeorb', power >= 80 && (!attacks || new Set(attacks.map((m) => m.type)).size >= 3) && 'expertbelt',
+    power >= 95 && noStatus && main && (phys ? 'choiceband' : 'choicespecs'), power >= 90 && base.spe >= 65 && base.spe <= 105 && noStatus && 'choicescarf'].filter(Boolean);
+}
+
+// ---------- Opponents ----------
+// Six different species, no two with the same first type, and never a legendary.
+function towerSpecies(pool) {
+  const out = [], used = new Set();
+  for (const p of shuffled(POKEMON.slice(1).filter((x) => !x.legendary && TOWER_POOLS[pool](x)))) {
+    if (used.has(p.types[0])) continue;
+    used.add(p.types[0]); out.push(p.id);
+    if (out.length === 6) break;
+  }
+  return out;
+}
+// A gimmick for a normal opponent. Its Pokémon goes last in the team.
+function towerGimmick(ids) {
+  const stones = Object.entries(MEGA_FORMS).filter(([, f]) => ids.includes(f.species));
+  const type = RNG.pick([...(stones.length ? ['mega'] : []), 'z', 'dmax', 'tera']);
+  const toEnd = (id) => { ids.splice(ids.indexOf(id), 1); ids.push(id); };
+  if (type === 'mega') { const [item, form] = RNG.pick(stones); toEnd(form.species); return { type, item }; }
+  if (type === 'z') return { type, item: Z_CRYSTAL_OF_TYPE[POKEMON[ids[5]].types[0]] };
+  return { type };
+}
+// The opponent after `won` wins: { cls, name, sprite, boss, smart, gimmick, team }.
+function towerFoe(won, seed, starterId) {
+  const set = towerSetOf(won), rules = towerRules(set), boss = isTowerBoss(won);
+  return withRng(seededRng(`tower-${seed}-${won}`), () => {
+    let who, ids, gimmick = null;
+    if (boss) {
+      const name = towerBossName(set, seed), b = TOWER_BOSSES[name];
+      ids = b.team ? [...b.team] : championTeam(starterId).map(([id]) => id);
+      gimmick = b.gimmick;
+      who = { name, sprite: name };
+    } else {
+      ids = towerSpecies(rules.pool);
+      if (rules.gimmick) gimmick = towerGimmick(ids);
+      const ace = rules.smart && RNG.chance(50), cls = ace ? 'Ace Trainer' : RNG.pick(LOCATIONS.flatMap((l) => l.trainers));
+      who = { cls, name: RNG.pick(TRAINER_NAMES), sprite: ace ? RNG.pick(['Ace Trainer', 'Ace Trainer F']) : cls };
+    }
+    const taken = new Set(gimmick && gimmick.item ? [gimmick.item] : []);
+    const team = ids.map((id, i) => {
+      const mon = createPokemon(id, rules.level, { strong: rules.ivs === 'strong', ability: BOSS_ABILITY[id] ? abilitySlotFor(id, BOSS_ABILITY[id]) : null });
+      if (rules.ivs === 'best') for (const k of STAT_KEYS) mon.ivs[k] = MAX_IV;
+      if (gimmick && i === 5 && gimmick.item) mon.item = gimmick.item;
+      else {
+        const fits = rules.items === 'battle' ? towerItemsFor(id, rules.planned ? null : mon.moves).filter((k) => !taken.has(k)) : [];
+        mon.item = RNG.pick(fits.length ? fits : TOWER_BERRIES.filter((k) => !taken.has(k)));
+        taken.add(mon.item);
+      }
+      if (rules.planned) mon.moves = plannedMoves(id, rules.level, !!(ITEMS[mon.item].choice || ITEMS[mon.item].noStatus));
+      if (gimmick && i === 5 && gimmick.type === 'z' && !mon.moves.some((m) => MOVES[m.id].type === ITEMS[mon.item].ztype && MOVES[m.id].cat !== 'X')) {
+        const own = likelyMoves(id, rules.level).find((m) => MOVES[m].type === ITEMS[mon.item].ztype);
+        if (own) mon.moves[0] = { id: own, pp: MOVES[own].pp };
+      }
+      if (gimmick && i === 5 && gimmick.gmax) mon.gmax = true;
+      if (rules.evs) trainBoss(mon, rules.evs); else { mon.stats = calcStats(mon); mon.hp = mon.stats.hp; }
+      mon.ball = 'ultraball';
+      return mon;
+    });
+    return { ...who, boss, smart: !!rules.smart, gimmick: gimmick && { ...gimmick, slot: 5 }, team };
+  });
+}
+
+// ---------- Your team ----------
+// Why these Pokémon can't enter, as keys of TOWER_PROBLEM. An empty list means they can.
+const TOWER_PROBLEM = {
+  size: 'You need 6 Pokémon in your party.', legendary: "Legendary Pokémon can't enter.",
+  species: "You can't bring two of the same Pokémon.", item: 'Two of your Pokémon hold the same item.',
+};
+function towerProblems(party) {
+  const twice = (list) => new Set(list).size !== list.length;
+  return [party.length !== 6 && 'size', party.some((m) => POKEMON[m.id].legendary) && 'legendary',
+    twice(party.map((m) => m.id)) && 'species', twice(party.map((m) => m.item).filter(Boolean)) && 'item'].filter(Boolean);
+}
+// A copy at Lv 50 with full HP and PP. The Tower only ever changes copies, so the real Pokémon and their items stay as they are.
+function towerCopy(mon) {
+  const c = JSON.parse(JSON.stringify(mon));
+  c.level = TOWER_LEVEL;
+  healMon(c);
+  return c;
+}

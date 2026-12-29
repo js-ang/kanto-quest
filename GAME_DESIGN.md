@@ -42,11 +42,11 @@ Contents:
      - **Moves** (`dexMoves`): its level-up list ("Evo" for evolution moves), then every TM it can learn, with type, category, power and accuracy. TMs you own are marked "Owned". Tap a move to read what it does.
      - **Habitat** (`dexHabitat`): each location where it appears, with its normal encounter chance (no lead-ability effects) and its level range there (after `fitLevel`). Locked places show what opens them. For a legendary it says which trainers to beat, where, and its level.
      - **Evolution** (`dexEvolution`): the whole family as a tree with sprites, arrows and how each step happens (level or stone). Caught members show in full, seen ones as a silhouette with their name, unseen ones as a silhouette with "???". Tapping a seen member opens its page.
-   - **Explore** also lists the **Training Grounds** first (§5).
+   - **Explore** also lists the **Training Grounds** (§5) and the **Battle Tower** (§6) first.
    - The top bar has **Fast XP** (an on/off switch, §3), **Easy mode** (an on/off switch, §9), **Pokémon Center** (a free full heal at any time), **Save**, the account button (§16) and the **English / 中文** button. It also shows the current **level cap**.
 4. **Progress.** Each badge unlocks new locations, Mart items and Pickup items. Gym rewards hand out the gimmick key items.
 5. **The Pokémon League** opens at 8 badges: the Elite Four plus the Champion, 5 battles in a row. Your team is fully healed between battles, and one loss sends you back to the start. After a win you can "Defend your title" again.
-6. **After the Champion.** The first win gives a **Master Ball** and opens **Cerulean Cave** (champion-only). The Ace Trainers who guard the legendaries can be challenged from then on, and Professor Oak once the other 150 are caught (§6).
+6. **After the Champion.** The first win gives a **Master Ball** and opens **Cerulean Cave** (champion-only). The Ace Trainers who guard the legendaries can be challenged from then on, and Professor Oak once the other 150 are caught. The **Battle Tower** opens too (§6).
 7. **Losing any battle.** You lose half your money (rounded down) and the whole party is healed. There is no other penalty.
 
 ---
@@ -324,6 +324,34 @@ Contents:
 
 - **Professor Oak** (Route 1, before **Mew** Lv 80; `oakFoe`): Tauros 80, Exeggutor 81, Arcanine 82, Gyarados 83, Snorlax 84 and a starter 85 that Mega Evolves. This is his team from the unused battle in Red and Blue, plus Snorlax. The starter is the one neither you nor Blue took: Blastoise if you chose Bulbasaur, Venusaur for Charmander, Charizard (Mega Y) for Squirtle. He has 252 EVs in two stats, because with 144 he was easier than the Aces.
 
+### The Battle Tower (`js/engine/tower.js`, `js/ui/tower.js`)
+
+An endless streak of battles for the Champion, in sets of 7. The 7th battle of each set is a boss.
+
+- **Your team:** 6 Pokémon, no legendaries, no two of the same species, no two of the same held item (`towerProblems`). They all fight at Lv 50 (`towerCopy`), also those below it. The Tower only uses copies, so your real party keeps its HP, items and levels.
+- **During a set** the team is locked. You can change it after the boss.
+- **Battles:** no Bag, one gimmick per battle, full healing and used-up items back before each one. No XP, EVs, money, Pickup or Pay Day.
+- **Stopping:** after any battle, to continue later. If the game is closed during a battle, that battle starts over against the same opponent: everything about it comes from the streak's seed and the number of wins (`towerFoe`).
+- **Losing or forfeiting** ends the streak. It costs no money.
+- **Opponents** (`TOWER_SETS`): six species with six different first types and six different items. EVs are in each of two stats.
+
+  | Set | Pokémon | Level | EVs | IVs | Items | Moves | AI | Gimmick | Boss | Points (win / boss) |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | 1 | BST 330–450 | 50 | 0 | any | berries | level-up | normal | boss only | gym leader | 1 / 5 |
+  | 2 | fully evolved, BST 400+ | 50 | 126 | any | berries | level-up | normal | boss only | gym leader | 2 / 10 |
+  | 3 | same | 50 | 252 | strong | battle items | level-up | normal | boss only | gym leader | 3 / 15 |
+  | 4 | same | 50 | 126 | any | battle items | planned | smarter | everyone | gym leader | 4 / 20 |
+  | 5 | same | 50 | 190 | any | battle items | planned | smarter | everyone | Elite Four | 5 / 25 |
+  | 6 | same | 50 | 190 | strong | battle items | planned | smarter | everyone | Elite Four | 5 / 25 |
+  | 7 | same | 50 | 252 | best | battle items | planned | smarter | everyone | Blue | 5 / 25 |
+  | 8+ | same | +1 per set, up to 60 | 252 | best | battle items | planned | smarter | everyone | all 13 in turn | 5 / 25 |
+
+- **Planned moves** (`plannedMoves`): the best attack of each of its types, a status move that suits it, then attacks that hit what those don't, mostly from its better attacking stat. Only attacks with a Choice item or Assault Vest.
+- **Bosses** (`TOWER_BOSSES`): their best-known Pokémon plus partners that cover their weakness. Blue has his Champion team. The gimmick is always the last Pokémon's. The order is random for each streak, and never the same boss twice in a row.
+- **Shop** (`TOWER_SHOP`), paid with Battle Points (BP): vitamins 2, Mints 15, Ability Capsule 15, Bottle Cap 20, each battle item 25, Ability Patch 40, Gold Bottle Cap 80.
+- **Prizes** (`TOWER_PRIZES`), once each, for wins in a row: 7 Leftovers, 21 Gold Bottle Cap, 35 Master Ball, 49 Ability Patch and the title **Tower Master**, which replaces "Champion" in the top bar.
+- **Record:** the best streak and the team that reached it.
+
 ---
 
 ## 7. Catching
@@ -374,7 +402,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 - **In the hub:** all of the above (except balls), plus the stones, Max Soup, Tera Shard, Capsule, Patch, vitamins, EV-lowering berries, Mints and Bottle Caps.
 - **The Mart lists** everything about natures, IVs and EVs under "Stat training" (`TRAINING_ITEMS`).
 - **Held items:** Mega Stones, Z-Crystals, berries, the Lucky Egg, the Power items and the battle items below. You give one from the Bag; if the Pokémon already holds something, it goes back to the Bag. Take it back from the Party card.
-- **Battle items** (`BATTLE_ITEMS`, rules from the real games). The Mart doesn't sell them, and nothing gives them yet: they're for the Battle Tower.
+- **Battle items** (`BATTLE_ITEMS`, rules from the real games). Only the Battle Tower's shop sells them, and Leftovers are also its first prize (§6). The Mart doesn't have them.
 
   | Item | Effect | Fling |
   |---|---|---|
@@ -394,7 +422,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   - **The other 221** are in the Mart's TMs section, grouped by price (`tmPrice`). Moves whose power varies (Low Kick, Gyro Ball, Super Fang, Night Shade...) sit in the middle price.
 - **Key items:**
   - Mega Bracelet, Z-Ring, Dynamax Band and Tera Orb come from gyms.
-  - The Master Ball comes from the first Champion win.
+  - The Master Ball comes from the first Champion win, and another one from 35 wins in a row in the Battle Tower.
 - **Money:**
 
   | Source | Amount |
@@ -436,7 +464,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   - An enemy that faints gives XP right away. A wild battle ends; a trainer sends in the teammate with the best matchup (§15).
   - If the player's Pokémon faints, the state becomes `forceSwitch`. If none are left, you lose.
   - If both sides run out at once (Explosion, Destiny Bond, recoil), the side whose move caused it loses.
-- **Forfeit** (trainer battles only, `{type:'forfeit'}`): the RUN button reads FORFEIT in trainer battles. After a confirm pop-up the battle ends at once as a loss (`battle.forfeited`): you lose half your money and the team is healed, the same as blacking out. In the League it ends the run. It works in every trainer battle (route, challenge, Training Grounds, gym, League).
+- **Forfeit** (trainer battles only, `{type:'forfeit'}`): the RUN button reads FORFEIT in trainer battles. After a confirm pop-up the battle ends at once as a loss (`battle.forfeited`): you lose half your money (not in the Battle Tower) and the team is healed, the same as blacking out. In the League it ends the run. It works in every trainer battle (route, challenge, Training Grounds, gym, League).
 - **Running** (wild battles only):
   - Run Away always escapes.
   - A trapped Pokémon can't run.
@@ -878,7 +906,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 ## 15. Enemy AI (`chooseEnemyAction`, in `js/engine/battle-ai.js`)
 
 - **Wild Pokémon** pick a random usable move.
-- **Trainers** (route trainers, challenges, gyms and the League all use the same AI) look at the situation every turn. Trainers with `smart: true` use the smarter AI at the end of this section; no trainer has it yet (it's for the Ace Trainers, Professor Oak and the Battle Tower). A trainer that is recharging or locked into a move skips the choice (`forcedAction`), like you.
+- **Trainers** (route trainers, challenges, gyms and the League all use the same AI) look at the situation every turn. Trainers with `smart: true` use the smarter AI at the end of this section: the Ace Trainers, Professor Oak and the Battle Tower from set 4 on. A trainer that is recharging or locked into a move skips the choice (`forcedAction`), like you.
 
 ### What a trainer knows (`foeView`)
 
@@ -965,6 +993,7 @@ Every trainer except the Training Grounds coach carries one healing item, set fr
   - `dex.seen` and `dex.caught`
   - `beaten` (route trainer and challenge keys)
   - `fastXp`, `easyMode` and `expShare` (switches; missing means off, so older saves need no migration)
+  - `tower` (missing until the Tower is first opened): `points`, `best` (`streak` and `team`, a list of species), `prizes` (the wins already rewarded) and `run`, the streak in progress or null: `won`, `seed` and `team` (copies of your six, or null between sets)
   - `playedAt` (when it was last saved, shown when the player picks between two saves; may be missing)
 - **Each Pokémon stores:**
   - `uid`, `id`, `level`, `xp`, `ivs`, `evs`, `nature`, and optionally `mint` (a nature) and `hyper` (the stats a Bottle Cap was used on)
@@ -1166,6 +1195,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/engine/battle-moves.js` | adds move use to `Battle`: `useMove`, `executeMove`, accuracy, `doDamage`, added effects, `afterDamage` (moves with item and other side effects) and `STATUS_MOVES` (status moves with their own rules) |
 | `js/engine/battle-ai.js` | adds the trainer AI to `Battle` (§15) |
 | `js/engine/battle-smart.js` | adds the smarter AI to `Battle` (§15): `TryBattle`, `likelyMoves`, `smartMix`, `smartAction`, `smartSendOut` |
+| `js/engine/tower.js` | the Battle Tower's rules, opponents, bosses, prizes and prices (§6) |
 | `js/i18n/zh-data.js` | the Chinese descriptions (items, abilities, locations, weather, terrain), and the getters that put Chinese on the data tables. Loads after the data and the engine |
 | `js/ui/common.js` | the save state `S`, save/load and migration, `ownsItem`/`giveItem`, `pickupPool`, HTML helpers, modals, the learn-move and evolution flows |
 | `js/ui/account.js` | accounts (§16): sign up, log in, `syncSave`, `uploadSave`, `syncPlan`, the account windows |
@@ -1188,6 +1218,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/fx/play.js` | `Fx.perform`: finds the script for a move and runs it |
 | `js/fx/forms.js` | `Fx.FORMS`: the scenes for Mega Evolution, Terastallization, Dynamax and Gigantamax. Loads after `play.js` |
 | `js/ui/battle-ui.js` | `BATTLE_BG`, `startBattle`, battle sprites (`battleSpriteUrl`, `fitSprite`, `FLOATING_IDS`), the pixel balls (`ballSvg`) and catch animation, event playback (`play`), animations, the controls, `finishBattle` (catching, money, Pickup, evolution) |
+| `js/ui/tower.js` | the Battle Tower's page, shop, battles and prizes |
 | `js/ui/screens.js` | title, starter and hub tabs, `ACT` (every hub action: explore, trainer, gym, league, challenge, give, use item, teach a TM, buy…), `bossTeam`, `leagueBattle` |
 | `css/style.css` | all styling, including the battle scene, banners and gimmick effects; the night city look for the title and menus is the last block |
 | `img/sprites` | the calm sprites (§2), named like the PokeAPI files |
@@ -1223,6 +1254,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   - trainer AI: set situations (switching to a counter, healing, Quick Attack to finish a faster foe, no set-up when about to faint, smart send-outs, ignoring moves it hasn't seen), and trainers must switch and heal in the random battles
   - battle items: what each one does, and when it doesn't work
   - smarter AI: thinking never changes the real battle, hidden information never changes a choice, random battles with every move, item and gimmick, and obvious choices
+  - the Battle Tower: every opponent follows the rules, has a gimmick that works and is the same each time; points, prizes and prices; who may enter; and your real Pokémon never change
   - move mechanics: bad poison, Outrage, Hyper Beam, Fly, U-turn, Stealth Rock, Substitute, Protect, Taunt, Encore, Baton Pass, Leech Seed, snow, variable power, Pay Day and the crit rate
   - easy mode: the offer after a trainer's Pokémon faints, staying, switching, Intimidate, and no offer when it's off or nobody can switch
   - stat change events: the right stages, also after Haze
@@ -1259,6 +1291,19 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   | Oak (Lv 80–85) | 85 → 50%, 90 → 88% |
   | Only the last Ace, after a failed catch | bird at 72 → 67%, Mewtwo at 82 → 78% |
 
+- **Difficulty of the Battle Tower**, measured with a scratch script: chance to win one battle, for a simulated player with six random fully evolved Pokémon, 252 EVs in two stats, battle items and planned moves (50–60 runs each, so ± 10–15 points). A streak needs all of them in a row, so late sets are rare for it. A real player can also build a team that works together.
+
+  | Set | Player with the normal AI: normal battle / boss | Player with the smarter AI (28 runs): normal battle |
+  |---|---|---|
+  | 1–2 | 100% / 98% | |
+  | 3 | 82% / 73% | |
+  | 4 | 74% / 80% | 71% |
+  | 5 | 78% / 54% | 64% |
+  | 6 | 54% / 36% | 50% |
+  | 7 | 24% / 14% | 39% |
+  | 9 | 12% / 10% | |
+
+  - With full EVs and the best IVs from set 4 on, and levels rising from set 5, set 4 fell to 13–43%. That's why training starts again lower there.
 - **Balance target for a new region:** a run should reach the next gym with an average team level near the gym's middle levels and the top Pokémon near the leader's ace. No stage should get "stuck" (more than 60 attempts).
 
 ---
@@ -1313,6 +1358,7 @@ Go through this list every time a region is added. **Ask the user about every op
 - [ ] **Elite Four and Champion:** teams, rewards and gimmicks, and the Champion's counter-starter logic if the region has new starters.
 - [ ] **Challenges** for the region's Mega Stones and Z-Crystals.
 - [ ] **Legendaries:** a `LEGENDS` entry for each, with its trainers (§6). The test fails if one has none.
+- [ ] **Battle Tower:** `TOWER_POOLS` picks from all Pokémon by BST, so new ones join by themselves. Decide whether the new region's leaders become bosses (`TOWER_BOSSES`, `towerBossName`).
 - [ ] **Trainer classes:** add any new ones to `TRAINER_SPRITES`, and extend `TRAINER_NAMES` if needed.
 - [ ] **Items and Mart:** new items go in `ITEMS` and `SHOP_ORDER` with prices and badge gates. Decide which TM each new gym gives (`GYM_TMS`). Update the explore item finds and `pickupPool` if they're gated by badges.
 - [ ] **Starters:** if the region has its own starters, update `STARTER_BLURB`, the starter screen, `STARTER_STONES` and `championTeam`.
@@ -1372,6 +1418,7 @@ The user chose these. Keep to them, and ask before changing one. The numbers are
 - One gimmick per battle, once. Bosses use them only after the player has unlocked them. Only Lorelei and Bruno use Gigantamax.
 - Trainers up to the League all play equally smart and carry one healing item. Ace Trainers, Professor Oak and the later Battle Tower sets use the smarter AI. All of them know only what they've seen.
 - Legendaries are earned, never met at random: three Ace Trainers in a row without healing, only for the Champion, then one chance to catch it. After a failed catch only the last one has to be beaten again. Mewtwo needs the three birds, and Mew needs the other 150 and a win against Professor Oak. Ace teams are mixed, each Ace uses a gimmick, they give XP, EVs and money but no items, and they can be battled again for practice.
+- The Battle Tower is for the Champion: sets of 7 with a boss, everyone at Lv 50, no Bag, no legendaries, no money lost. The team can change between sets, a closed game restarts the battle, and only bosses use gimmicks in the first three sets. It climbs gently: smarter opponents from set 4, full training in set 7, higher levels from set 8. The battle items are sold only there.
 - Natures, IVs and EVs work as in the real games. EVs come from battles and from items (vitamins, EV-lowering berries, Power items), and Mints and Bottle Caps change natures and IVs. All gym leaders and the League are trained too, adjusted so the game stays about as hard as before. IVs show as numbers. In battle you see your own stats, never the foe's.
 - Leveling faster is optional. The gyms stay a challenge through the level cap. XP Candies were removed on purpose, and so were the wild Chansey swarms and the items of the Training Grounds trainer.
 - Easy mode starts off, works in all trainer battles, and doesn't tell which Pokémon comes next.

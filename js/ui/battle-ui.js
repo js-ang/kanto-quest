@@ -4,18 +4,20 @@
 const BATTLE_BG = {
   route1: 'grass', viridian: 'forest', mtmoon: 'cave', cerulean: 'grass', rocktunnel: 'cave', vermilion: 'water',
   celadon: 'grass', tower: 'night', safari: 'grass', powerplant: 'night', seafoam: 'water', cinnabar: 'night',
-  victory: 'cave', ceruleancave: 'cave', gym: 'gym', league: 'league', training: 'grass',
+  victory: 'cave', ceruleancave: 'cave', gym: 'gym', league: 'league', training: 'grass', battletower: 'league',
 };
 const $id = (id) => document.getElementById(id);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// opts: { kind: 'wild'|'trainer', enemy: [mons], trainer: {title, sprite, reward, intro}, bg, run (one of several battles in a row), onEnd(result) => bool (true = it took over) }
+// opts: { kind: 'wild'|'trainer', enemy: [mons], trainer: {title, sprite, reward, intro}, bg, run (one of several battles in a row),
+// tower (Battle Tower: no Bag, XP or money), party (your Pokémon, if not S.party), onEnd(result) => bool (true = it took over) }
 function startBattle(opts) {
-  const b = new Battle({ kind: opts.kind, playerParty: S.party, enemyParty: opts.enemy, trainer: opts.trainer, bag: S.bag, keys: playerKeys(), xp: battleXp(opts), easy: S.easyMode,
+  const party = opts.party || S.party;
+  const b = new Battle({ kind: opts.kind, playerParty: party, enemyParty: opts.enemy, trainer: opts.trainer, bag: opts.tower ? {} : S.bag, keys: playerKeys(), xp: battleXp(opts), easy: S.easyMode,
     catching: { badges: S.badges, caught: Object.keys(S.dex.caught).length } });
   Fx.warmGpu();
   b.keepForms = true; // reverted in finishBattle, after the last messages
-  const startLevels = new Map(S.party.map((m) => [m.uid, m.level]));
+  const startLevels = new Map(party.map((m) => [m.uid, m.level]));
   ui.screen = 'battle';
   ui.battle = { b, opts, startLevels, menu: 'busy', skip: null, view: { p: {}, e: {} }, moveSel: null, gimmick: null };
   markSeen(opts.enemy[0].id);
@@ -903,14 +905,14 @@ const GIMMICK_LABEL = { mega: 'MEGA EVOLVE', z: 'Z-MOVE', dmax: 'DYNAMAX', tera:
 function renderControls() {
   const el = $id('bctrl');
   if (!el) return;
-  const { b, menu } = ui.battle;
+  const { b, menu, opts } = ui.battle;
   const back = `<button class="gba-btn back" data-bact="back">${T('Back')}</button>`;
   if (menu === 'busy') { setMode('busy'); el.innerHTML = ''; return; }
   if (menu === 'main') {
     setMode('cmd');
     el.innerHTML = `<div class="cmd-box">
       <button class="gba-btn" data-bact="fight">${T('FIGHT')}</button>
-      <button class="gba-btn" data-bact="bag">${T('BAG')}</button>
+      <button class="gba-btn" data-bact="bag" ${opts.tower ? 'disabled' : ''}>${T('BAG')}</button>
       <button class="gba-btn" data-bact="party">${T('POKéMON')}</button>
       ${b.kind === 'trainer' ? T('<button class="gba-btn" data-bact="forfeit" title="Give up this battle. It counts as a loss.">FORFEIT</button>')
         : T('<button class="gba-btn" data-bact="run">RUN</button>')}
@@ -952,7 +954,7 @@ function renderControls() {
     setMode('list');
     const forced = b.state === 'forceSwitch' || b.state === 'pivot';
     const trapped = !forced && b.state !== 'offer' && b.trapped('p');
-    el.innerHTML = `${trapped ? `<p class="trap-note">${trapText(b)}</p>` : ''}<div class="list-box party">${S.party.map((m, i) => {
+    el.innerHTML = `${trapped ? `<p class="trap-note">${trapText(b)}</p>` : ''}<div class="list-box party">${b.sides.p.party.map((m, i) => {
       const isActive = i === b.sides.p.active;
       const ok = m.hp > 0 && !isActive && !trapped;
       return `<button class="gba-btn item partyrow ${m.hp <= 0 ? 'fainted' : ''}" data-bact="switch" data-idx="${i}" ${ok ? '' : 'disabled'}>
@@ -992,8 +994,8 @@ document.addEventListener('click', async (e) => {
   if (act === 'fight' || act === 'bag' || act === 'party') { ui.battle.moveSel = null; ui.battle.menu = act; renderControls(); return; }
   if (act === 'run') return doAction({ type: 'run' });
   if (act === 'forfeit') {
-    const league = ui.battle.opts.bg === 'league';
-    const ok = await confirmModal(T('Forfeit the battle?'), `<p>${T('It counts as a loss: you lose half your money and your team is healed.')}</p>
+    const league = ui.battle.opts.bg === 'league', tower = ui.battle.opts.tower;
+    const ok = await confirmModal(T('Forfeit the battle?'), `<p>${tower ? T('It counts as a loss, so your streak ends.') : T('It counts as a loss: you lose half your money and your team is healed.')}</p>
       ${league ? T('<p>This also ends your League run.</p>') : ui.battle.opts.run ? T('<p>This also ends your run against the Ace Trainers.</p>') : ''}`, T('Forfeit'), T('Keep battling'));
     if (!ok || !ui.battle || ui.battle.menu === 'busy') return;
     return doAction({ type: 'forfeit' });
@@ -1039,6 +1041,8 @@ async function finishBattle() {
     S.money += opts.trainer.reward;
     lines.push(T`You defeated ${opts.trainer.title}!`);
     if (opts.trainer.reward > 0) lines.push(T`You got ${money(opts.trainer.reward)} for winning!`);
+  } else if (result === 'lose' && opts.tower) {
+    lines.push(T`You lost to ${opts.trainer.title}.`);
   } else if (result === 'lose') {
     const lost = Math.floor(S.money / 2);
     S.money -= lost;
@@ -1046,10 +1050,10 @@ async function finishBattle() {
     lines.push(b.forfeited ? T`You forfeited and dropped ${money(lost)}...` : T`You blacked out and dropped ${money(lost)}...`);
     lines.push(T('You rushed back to the Pokémon Center. Your team is healed.'));
   }
-  if (b.payDay && result !== 'lose') { S.money += b.payDay; lines.push(T`You picked up ${money(b.payDay)}!`); }
+  if (b.payDay && result !== 'lose' && !opts.tower) { S.money += b.payDay; lines.push(T`You picked up ${money(b.payDay)}!`); }
   b.revertAll(); // Mega forms, Dynamax and Tera end with the battle
   // Pickup: a Pokémon holding nothing may find an item after a battle (10%).
-  if (result !== 'lose') {
+  if (result !== 'lose' && !opts.tower) {
     for (const mon of S.party) {
       if (abilityOf(mon) === 'pickup' && !mon.item && RNG.chance(10)) {
         mon.item = RNG.pick(pickupPool());
@@ -1061,7 +1065,7 @@ async function finishBattle() {
   for (const text of lines) { await typeText(text); showMore(true); await wait(1100); }
 
   // Moves that need a choice, then evolutions for anything that leveled up.
-  if (result !== 'lose') {
+  if (result !== 'lose' && !opts.tower) {
     for (const { mon, move } of b.pendingLearn) await learnMoveFlow(mon, move);
     for (const mon of [...S.party]) {
       if (mon.level === startLevels.get(mon.uid)) continue;

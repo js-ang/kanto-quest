@@ -597,6 +597,19 @@ button.pick:hover:not(:disabled) { border-color: var(--ink); }
 .gmax-now img { width: 160px; height: 160px; object-fit: contain; }
 .mc-extra { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 13px; }
 .legend-card > div { flex: 1; }
+.tower-card { border: 2px solid #d8b24a; border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; display: grid; gap: 10px; justify-items: start; }
+.tower-dots { display: flex; gap: 5px; margin-top: 6px; }
+.tower-dots span { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 700 12px var(--body); border: 2px solid var(--line); color: var(--muted); }
+.tower-dots .boss { color: #d8a21e; }
+.tower-dots .won { background: var(--good); border-color: var(--good); color: #fff; }
+.tower-dots .now { border-color: #d8a21e; box-shadow: 0 0 0 2px rgba(216,162,30,.35); }
+.tower-team { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; width: 100%; }
+.tower-team > div { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; }
+.tower-team small { line-height: 1.25; overflow-wrap: anywhere; }
+.tower-no { color: #ff8078; font-weight: 700; margin: 0; }
+.tower-list { margin: 4px 0 12px; padding-left: 20px; }
+.tower-list li { margin: 4px 0; }
+@media (max-width: 720px) { .tower-team { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .trainer-card.challenge { border-color: #d8b24a; background: linear-gradient(90deg, #fff8e2, #fff); }
 .trainer-card .reward { display: block; color: #8a6a10; }
 .reward-list { text-align: left; padding-left: 18px; margin: 6px 0; }

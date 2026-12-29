@@ -16,6 +16,7 @@ Or open `index.html` in a browser. You need an internet connection, because spri
 - Catching with Poké, Great, Ultra and Master Balls. Strong Pokémon have lower catch rates.
 - Route trainers, 8 gym leaders, the Elite Four, and the Champion. Trainers read the battle: they switch to a better matchup, heal with the one item they carry, finish you off with priority moves, and only react to moves you have shown them
 - Legendaries you have to earn: once you're the Champion, beat three Ace Trainers in a row, without healing in between, for one chance to catch each. They plan ahead and are stronger than the Champion. Professor Oak himself stands before Mew, once you have caught the other 150
+- A Battle Tower for the Champion: an endless streak at Lv 50 against ever stronger trainers, with a boss every 7th battle. Battle Points buy items you can't get anywhere else, such as Leftovers and the Life Orb, and long streaks earn prizes and a title
 - Every Pokémon's real level-up moves from its latest game (Scarlet/Violet, else Sword/Shield, else Let's Go), including evolution moves
 - 475 moves that work as in the games: two-turn moves, recharging, Outrage, U-turn and Baton Pass, entry hazards, screens, Substitute, Protect, Taunt, Encore, Leech Seed, Toxic, weight and speed based power, and many more
 - All 229 Scarlet/Violet TMs, reusable: each Gym Leader gives one and the Poké Mart sells the rest
@@ -45,13 +46,13 @@ Or open `index.html` in a browser. You need an internet connection, because spri
 
 ## Code layout
 - `js/data/`: type chart, Pokémon, moves and their descriptions, learnsets and TMs, gimmicks (Mega forms, Z-Moves, Max Moves, weather, terrain), abilities and genders, world data (locations, gyms, challenges, items)
-- `js/engine/`: core helpers (stats, XP, encounters, catching) and the battle engine (`battle.js`, with move effects in `battle-moves.js` and the trainer AI in `battle-ai.js` and `battle-smart.js`)
+- `js/engine/`: core helpers (stats, XP, encounters, catching) and the battle engine (`battle.js`, with move effects in `battle-moves.js` and the trainer AI in `battle-ai.js` and `battle-smart.js`), and the Battle Tower's rules and opponents (`tower.js`)
 - `js/i18n/`: the language switch, and the Chinese texts, names and descriptions
 - `js/fx/`: the animations of moves and changes of form, and their sounds
-- `js/ui/`: shared UI and modals, accounts, battle screen, hub screens
+- `js/ui/`: shared UI and modals, accounts, battle screen, hub screens, the Battle Tower
 
 ## Test
-`node tests/engine-test.js` checks the data, move descriptions, encounter rarity, 1,500 random battles and the Chinese translation.
+`node tests/engine-test.js` checks the data, move descriptions, encounter rarity, 1,500 random battles, the Battle Tower and the Chinese translation.
 
 `node tests/fx-test.js` checks the animations of moves and changes of form.
 
