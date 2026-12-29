@@ -98,6 +98,7 @@ const ZH_TERRAIN = {
   for (const [id, g] of Object.entries(GMAX_FORMS)) localize(g.move, 'name', N.gmaxMoves[id]);
   for (const [id, z] of Object.entries(Z_EXCLUSIVE)) localize(z.move, 'name', N.zMoves[id]);
   for (const k of Object.keys(STAT_NAMES)) localize(STAT_NAMES, k, N.stats[k]);
+  for (const [id, n] of Object.entries(NATURES)) localize(n, 'name', N.natures[id]);
   for (const [table, zh] of [[WEATHER, ZH_WEATHER], [TERRAIN, ZH_TERRAIN]]) {
     for (const [id, texts] of Object.entries(zh)) for (const [k, text] of Object.entries(texts)) localize(table[id], k, text);
   }
@@ -116,11 +117,16 @@ const ZH_TERRAIN = {
       const stats = mv.cat === 'X' ? '' : mv.fixed ? `造成等同于使用者等级的伤害，${acc}。` : `威力${mv.pow || '不定'}，${acc}。`;
       return `学会${zhType(mv.type)}属性的${cat}招式${N.moves[it.move]}。${stats}`;
     }
+    if (it.kind === 'vitamin') return `增加${VITAMIN_EVS}点${N.stats[it.stat]}的基础点数。`;
+    if (it.kind === 'evberry') return `减少${VITAMIN_EVS}点${N.stats[it.stat]}的基础点数。`;
+    if (it.power) return `携带后，每打倒一只宝可梦，${N.stats[it.power]}的基础点数增加${POWER_EVS}点，但携带者的速度减半。`;
+    if (it.kind === 'mint') { const n = NATURES[it.nature]; return n.up ? `无论性格如何，都让宝可梦的${N.stats[n.up]}更容易成长，${N.stats[n.down]}更不容易成长。` : '无论性格如何，都让宝可梦的所有能力平均成长。'; }
+    if (it.kind === 'bottlecap') return `让宝可梦的${it.all ? '全部六项' : '一项'}个体值视为31。需要达到Lv ${CAP_LEVEL}。`;
     return ZH_ITEM_DESC[id];
   };
   for (const [id, it] of Object.entries(ITEMS)) {
     localize(it, 'desc', zhItemDesc(id, it));
-    localize(it, 'name', it.kind === 'tm' ? `招式学习器${id.slice(2)} ${N.moves[it.move]}` : N.items[id]);
+    localize(it, 'name', it.kind === 'tm' ? `招式学习器${id.slice(2)} ${N.moves[it.move]}` : it.kind === 'mint' ? N.natures[it.nature] + '薄荷' : N.items[id]);
   }
   for (const [id, it] of Object.entries(TRAINER_HEALS)) localize(it, 'name', N.items[id]);
 })();

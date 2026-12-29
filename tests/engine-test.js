@@ -759,7 +759,8 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
   const r = run(`(() => {
     const bad = new Set(); let on = 0, off = 0, faint = 0;
     for (let n = 0; n < 600; n++) {
-      const side = () => [0, 1].map(() => createPokemon(RNG.int(1, 151), 45));
+      // Full HP EVs, so defeating a Pokémon can't raise max HP (nothing else but Dynamax may change it here).
+      const side = () => [0, 1].map(() => { const m = createPokemon(RNG.int(1, 151), 45); addEvs(m, 'hp', 252); updateStats(m); return m; });
       const b = new Battle({ kind: 'trainer', playerParty: side(), enemyParty: side(), bag: {}, trainer: { title: 'x', gimmick: { type: 'dmax', slot: 0 } }, keys: { dmax: true }, xp: { cap: 1 } });
       const max = {};
       const read = (evs) => {
@@ -781,6 +782,59 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
   })()`);
   for (const p of r.bad) check(false, 'Dynamax HP: ' + p);
   check(r.on > 100 && r.off > 100 && r.faint > 10, 'Dynamax HP test saw too few cases');
+}
+
+// Natures, IVs and EVs: the stat formula against the real games, the limits, who gains EVs, the items and trained bosses.
+{
+  const r = run(`(() => {
+    const bad = [], ok = (c, m) => { if (!c) bad.push(m); }, eq = (x, y, m) => ok(JSON.stringify(x) === JSON.stringify(y), m + ': ' + JSON.stringify(x) + ', expected ' + JSON.stringify(y));
+    // Bulbapedia's example: a Lv 78 Adamant Garchomp (its base stats put on another species for the test).
+    const real = POKEMON[6].base;
+    POKEMON[6].base = { hp: 108, atk: 130, def: 95, spa: 80, spd: 85, spe: 102 };
+    const g = createPokemon(6, 78); g.nature = 'adamant';
+    g.ivs = { hp: 24, atk: 12, def: 30, spa: 16, spd: 23, spe: 5 }; g.evs = { hp: 74, atk: 190, def: 91, spa: 48, spd: 84, spe: 23 };
+    eq(calcStats(g), { hp: 289, atk: 278, def: 193, spa: 135, spd: 171, spe: 171 }, 'Garchomp');
+    POKEMON[6].base = real;
+    // Natures and species EVs
+    const n = Object.values(NATURES);
+    eq([n.length, n.filter((x) => !x.up).length, new Set(n.filter((x) => x.up).map((x) => x.up + x.down)).size], [25, 5, 20], 'natures');
+    for (const p of POKEMON.slice(1)) { const s = Object.entries(p.evs).reduce((q, [k, v]) => q + (STAT_KEYS.includes(k) ? v : 99), 0); ok(s >= 1 && s <= 3, p.name + ' gives ' + JSON.stringify(p.evs)); }
+    eq([POKEMON[25].evs, POKEMON[143].evs, POKEMON[3].evs], [{ spe: 2 }, { hp: 2 }, { spa: 2, spd: 1 }], 'species EVs');
+    // Limits
+    const m = createPokemon(1, 50);
+    addEvs(m, 'atk', 300); addEvs(m, 'spe', 300); addEvs(m, 'hp', 300);
+    eq([m.evs.atk, m.evs.spe, m.evs.hp, evTotal(m)], [252, 252, 6, 510], 'EV limits');
+    addEvs(m, 'hp', -10); eq(m.evs.hp, 0, 'EVs below 0');
+    // Everyone still standing gains EVs, also at Lv 100 and at the level cap; a Power item adds 8.
+    const lead = createPokemon(4, 100), bench = createPokemon(7, 15), out = createPokemon(1, 15), foe = createPokemon(94, 10);
+    bench.item = 'poweranklet'; out.hp = 0;
+    const b = new Battle({ kind: 'wild', playerParty: [lead, bench, out], enemyParty: [foe], bag: {}, xp: { cap: 15 } });
+    foe.hp = 0; b.faintCheck();
+    eq([lead.evs.spa, bench.evs.spa, bench.evs.spe, evTotal(out)], [3, 3, 8, 0], 'EVs after a battle');
+    ok(lead.hp === lead.stats.hp && lead.stats.spa === calcStats(lead).spa, 'stats not updated after gaining EVs');
+    const s1 = b.speed('p'); lead.item = 'powerband'; eq(b.speed('p'), Math.floor(s1 / 2), 'Power item halves Speed');
+    // Mints and Bottle Caps
+    const q = createPokemon(65, 50); q.ivs.atk = 0; q.nature = 'adamant'; const a1 = calcStats(q);
+    q.mint = 'timid'; q.hyper = ['spa']; const a2 = calcStats(q);
+    ok(a2.atk < a1.atk && a2.spe > a1.spe && ivOf(q, 'spa') === 31 && ivOf(q, 'atk') === 0, 'Mint or Bottle Cap');
+    // HP moves along when stats change, and a fainted Pokémon stays down.
+    const h = createPokemon(143, 100); h.hp -= 50; const lost = h.stats.hp - h.hp; addEvs(h, 'hp', 252); updateStats(h); eq(h.stats.hp - h.hp, lost, 'HP lost');
+    h.hp = 0; addEvs(h, 'hp', -252); updateStats(h); eq(h.hp, 0, 'fainted');
+    // Every training item is sold; old Pokémon always get the same nature.
+    ok(TRAINING_ITEMS.length === 6 * 3 + 21 + 2 && TRAINING_ITEMS.every((k) => SHOP_ORDER.includes(k)), 'training items: ' + TRAINING_ITEMS.length);
+    ok(natureFromUid(12345) === natureFromUid(12345) && new Set(Array.from({ length: 300 }, (_, i) => natureFromUid(1e12 + i))).size === 25, 'natures of old Pokémon');
+    // Bosses are trained, more with each gym; other trainers aren't.
+    const teams = [...GYMS.map((x, i) => [x.team, i]), ...ELITE_FOUR.map((x) => [x.team, 8]), [championTeam(1), 8]];
+    const trained = teams.map(([team, i]) => buildTeam(team, false, true, i).map((x) => {
+      ok(NATURES[x.nature] && NATURES[x.nature].up, 'boss nature ' + x.nature);
+      eq(evTotal(x), bossEvs(i) * 2, 'EVs of a boss at ' + i);
+      return POKEMON[x.id].name + ' ' + x.nature + ' ' + Object.keys(x.evs).filter((k) => x.evs[k]).join('+');
+    }));
+    eq(evTotal(buildTeam([[19, 20]], true, false, 8)[0]), 0, 'EVs of a route trainer');
+    return { bad, trained };
+  })()`);
+  for (const p of r.bad) check(false, 'training: ' + p);
+  console.log('Trained bosses:\n' + r.trained.map((x) => '  ' + x.join(', ')).join('\n'));
 }
 
 // 14. Chinese: every text in the code and every name in the data has a translation, and battles show no English.

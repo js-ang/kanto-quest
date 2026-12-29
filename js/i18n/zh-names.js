@@ -116,6 +116,15 @@ const ZH_NAMES = {
     wacanberry: '烛木果', rindoberry: '罗子果', yacheberry: '番荔果', chopleberry: '莲蒲果', kebiaberry: '通通果', shucaberry: '腰木果', cobaberry: '棱瓜果',
     payapaberry: '福禄果', tangaberry: '扁樱果', chartiberry: '草蚕果', kasibberry: '佛柑果', habanberry: '莓榴果', colburberry: '刺耳果', babiriberry: '霹霹果',
     chilanberry: '灯浆果', roseliberry: '洛玫果', abilitycapsule: '特性胶囊', abilitypatch: '特性膏药', maxsoup: '极巨汤', terashard: '太晶碎块', fullrestore: '全复药',
+    hpup: 'ＨＰ增强剂', protein: '攻击增强剂', iron: '防御增强剂', calcium: '特攻增强剂', zinc: '特防增强剂', carbos: '速度增强剂',
+    pomegberry: '榴石果', kelpsyberry: '藻根果', qualotberry: '比巴果', hondewberry: '哈密果', grepaberry: '萄葡果', tamatoberry: '茄番果',
+    powerweight: '力量负重', powerbracer: '力量护腕', powerbelt: '力量腰带', powerlens: '力量镜', powerband: '力量束带', poweranklet: '力量护踝',
+    bottlecap: '银色王冠', goldbottlecap: '金色王冠', // the Mints are named after their nature (zh-data.js)
+  },
+  natures: {
+    hardy: '勤奋', lonely: '怕寂寞', brave: '勇敢', adamant: '固执', naughty: '顽皮', bold: '大胆', docile: '坦率', relaxed: '悠闲', impish: '淘气', lax: '乐天',
+    timid: '胆小', hasty: '急躁', serious: '认真', jolly: '爽朗', naive: '天真', modest: '内敛', mild: '慢吞吞', quiet: '冷静', bashful: '害羞', rash: '马虎',
+    calm: '温和', gentle: '温顺', sassy: '自大', careful: '慎重', quirky: '浮躁',
   },
   mega: {
     venusaurite: '超级妙蛙花', charizarditex: '超级喷火龙Ｘ', charizarditey: '超级喷火龙Ｙ', blastoisinite: '超级水箭龟', beedrillite: '超级大针蜂', pidgeotite: '超级大比鸟',

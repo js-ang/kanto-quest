@@ -79,8 +79,19 @@ Contents:
 
 ## 3. Stats, experience and evolution
 
-- **IVs:** 0–31 for each stat. Pokémon made with `strong` get 20–31. There are no EVs and no natures.
-- **Stats:** `floor((2·Base + IV)·L/100) + 5`. HP uses `floor((2·Base + IV)·L/100) + L + 10`.
+- **IVs:** 0–31 for each stat. Pokémon made with `strong` get 20–31.
+- **Natures** (`NATURES` in `pokemon.js`): the 25 official ones, rolled at random for every Pokémon. 20 raise one stat by 10% and lower another by 10%; 5 change nothing. HP is never affected.
+- **EVs** (`mon.evs`): up to 252 in a stat and 510 in total (`MAX_EV`, `MAX_EVS`). 4 EVs are worth 1 point at Lv 100.
+  - Each defeated Pokémon gives its species' official EVs (`EV_YIELDS`) to every party Pokémon that hasn't fainted, also at the level cap and at Lv 100 (`gainEvs`). XP boosts don't change them. Catching gives none, as it gives no XP.
+  - The stats change right away, also in the middle of a battle. HP moves along with max HP (`updateStats`).
+- **Items that change them** (`trainWith` in `screens.js`; prices in §8):
+  - **Vitamins** add 10 EVs and **EV-lowering berries** take 10 off; several can be used at once.
+  - **Power items** (held) add 8 EVs to their stat for each defeated Pokémon and halve the holder's Speed.
+  - **Mints** (`mon.mint`) change which stats grow more and less. The nature keeps its name.
+  - **Bottle Caps** (`mon.hyper`) make an IV count as 31, from Lv 50 (`CAP_LEVEL`). The gold one does all six.
+- **Shown** on every Pokémon's card (`statsHtml`): the nature with ▲ and ▼, the EV total, and each stat with its IV and EVs. An IV raised by a Bottle Cap is gold.
+- **Bosses** (gym leaders, the Elite Four and the Champion; `trainBoss`) have a nature that fits their moves and `18 × badges needed` EVs in each of two stats: their better attacking stat, and Speed (HP if their base Speed is under 80). That's 0 for Brock, 126 for Giovanni and 144 for the League. Everyone else has a random nature and no EVs.
+- **Stats:** `floor((floor((2·Base + IV + floor(EV/4))·L/100) + 5)·nature)`, where nature is 1.1, 1 or 0.9. HP uses `floor((2·Base + IV + floor(EV/4))·L/100) + L + 10`.
   - A Mega form uses the Mega base stats.
   - Dynamax doubles max HP.
 - **Experience curve:** medium-fast, `XP(L) = L³` (Lv 1 = 0). The level cap is 100.
@@ -220,7 +231,7 @@ Contents:
 | 8 | Giovanni | Ground | Rhyhorn 45, Dugtrio 42, Nidoqueen 44, Nidoking 45, Rhydon 50 | **Tera Orb**, Groundium Z | Dynamax (Rhydon) |
 
 - **Reward money:** `maxLevel × 100`.
-- **IVs:** gyms 5–8 (index ≥ 4) have strong IVs; gyms 1–4 have normal IVs.
+- **IVs:** gyms 5–8 (index ≥ 4) have strong IVs; gyms 1–4 have normal IVs. All have fitting natures and EVs (§3).
 - **Abilities:** fixed for bosses, from `BOSS_ABILITY` (§13).
 - **Unique items:** reward items you already own are skipped.
 - **Healing item:** every trainer, gym leader and League member carries one healing item (§15).
@@ -237,7 +248,7 @@ Contents:
 | Champion Blue | Pidgeot 59, Alakazam 57, Rhydon 59, support 59, Snorlax 60, counter-starter 63 | | Tera (the starter) |
 
 - **Champion picks:** the counter-starter beats yours: Charizard if you chose Bulbasaur, Blastoise for Charmander, Venusaur for Squirtle. The support Pokémon is Gyarados, Exeggutor or Arcanine, in the same order.
-- **IVs:** League teams have normal IVs; their abilities are fixed from `BOSS_ABILITY`.
+- **IVs:** League teams have normal IVs, fitting natures and EVs (§3); their abilities are fixed from `BOSS_ABILITY`.
 - **Levels** were lowered by 2 when trainers got smarter (§15), to keep the League's attempts about the same.
 - **Reward money:** `maxLevel × 120` for the Elite Four and `× 200` for the Champion.
 - **Between battles:** the team is fully healed, and a loss ends the run.
@@ -323,14 +334,20 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 | Venusaurite, Charizardite X/Y, Blastoisinite | 30,000 each | 8 | Only the stones for the two starters you didn't pick |
 | Ability Capsule | 20,000 | 5 | Swaps regular slot 0 ↔ 1 (not for hidden abilities, and only if the species has 2 regular abilities) |
 | Ability Patch | 50,000 | 8 | Gives the hidden ability (if the species has one) |
+| HP Up, Protein, Iron, Calcium, Zinc, Carbos | 2,000 each | 4 | +10 EVs in HP, Attack, Defense, Sp. Atk, Sp. Def, Speed |
+| Pomeg, Kelpsy, Qualot, Hondew, Grepa and Tamato Berry | 300 each | 3 | −10 EVs in the same stats |
+| Power Weight, Bracer, Belt, Lens, Band, Anklet | 10,000 each | 5 | Held: +8 EVs in the same stats for each defeated Pokémon, half Speed |
+| Mints (20 natures and Serious) | 10,000 each | 8 | The stats grow as with that nature |
+| Bottle Cap / Gold Bottle Cap | 20,000 / 100,000 | 8 | One IV / all six IVs count as 31 (Lv 50 or higher) |
 | Berries | see §14 | | |
 | TMs (status moves, or power ≤ 70) | 3,000 | 0 | Teaches the move. Never used up |
 | TMs (power 75–95, or power that varies) | 6,000 | 3 | |
 | TMs (power 100+) | 12,000 | 6 | |
 
 - **Using items in battle:** balls, healing items, Full Heal and Revive. Balls only in wild battles. Using an item takes your turn.
-- **In the hub:** all of the above (except balls), plus the stones, Max Soup, Tera Shard, Capsule and Patch.
-- **Held items:** Mega Stones, Z-Crystals, berries and the Lucky Egg. You give one from the Bag; if the Pokémon already holds something, it goes back to the Bag. Take it back from the Party card.
+- **In the hub:** all of the above (except balls), plus the stones, Max Soup, Tera Shard, Capsule, Patch, vitamins, EV-lowering berries, Mints and Bottle Caps.
+- **The Mart lists** everything about natures, IVs and EVs under "Stat training" (`TRAINING_ITEMS`).
+- **Held items:** Mega Stones, Z-Crystals, berries, the Lucky Egg and the Power items. You give one from the Bag; if the Pokémon already holds something, it goes back to the Bag. Take it back from the Party card.
 - **Unique items** (Mega Stones, Z-Crystals and TMs): you can own only one of each. "Owned" means in the Bag or held by any Pokémon.
 - **TMs** (`kind: 'tm'`, ids `tm001`–`tm229`, named like "TM036 Rock Tomb"): use one from the Bag's TMs section to teach its move to a party Pokémon that can learn it (`canLearnTm`) and doesn't know it yet. It's never used up.
   - **Gym TMs** (`GYM_TMS`): each Gym Leader gives one, and the Mart doesn't sell them: Brock TM036 Rock Tomb, Misty TM011 Water Pulse, Lt. Surge TM048 Volt Switch, Erika TM111 Giga Drain, Koga TM175 Toxic, Sabrina TM129 Calm Mind, Blaine TM141 Fire Blast, Giovanni TM149 Earthquake.
@@ -828,7 +845,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 - **Always visible:** your Pokémon's species, types, level, HP bar, status and stat changes.
 - **Your moves:** only the ones that Pokémon has used in this battle (`battle.seen.moves`, by uid). For moves it hasn't shown, the trainer guesses one attack of each of its types. The guess uses the stronger of its base Attack and Sp. Atk, with power `40 + level` (kept between 50 and 90). While Dynamaxed, guesses are 120-power Max Moves.
 - **Your ability:** only once its banner has shown (`battle.seen.abilities`). Until then it's treated as having none.
-- **Your stats:** estimated with IV 15 in every stat and no held item.
+- **Your stats:** estimated with IV 15 in every stat, a neutral nature, evenly spread EVs (`1.7 × level` in each stat, at most 85) and no held item.
 - **Threat:** the hardest expected hit your Pokémon can land on the trainer's active Pokémon (damage × accuracy, with a fixed 0.92 roll).
 
 ### Order of decisions each turn
@@ -887,7 +904,7 @@ Every trainer except the Training Grounds coach carries one healing item, set fr
 
 ## 16. Saving
 
-- **Storage:** `localStorage` key `kanto-quest-save-v1`. The save is currently **version 4**.
+- **Storage:** `localStorage` key `kanto-quest-save-v1`. The save is currently **version 5**.
 - **Language:** kept apart from the save, in the `localStorage` key `kanto-quest-lang` (`en` or `zh`; missing means English). Saves hold only ids, so a save works in both languages.
 - **When it saves:** after almost every hub action and battle, plus the manual Save button.
 - **Saved state:**
@@ -898,7 +915,7 @@ Every trainer except the Training Grounds coach carries one healing item, set fr
   - `fastXp`, `easyMode` and `expShare` (switches; missing means off, so older saves need no migration)
   - `playedAt` (when it was last saved, shown when the player picks between two saves; may be missing)
 - **Each Pokémon stores:**
-  - `uid`, `id`, `level`, `xp`, `ivs`
+  - `uid`, `id`, `level`, `xp`, `ivs`, `evs`, `nature`, and optionally `mint` (a nature) and `hyper` (the stats a Bottle Cap was used on)
   - `moves` (with PP), `status`, `slp`
   - `item`, `ability` (a slot), `gender`, and optionally `teraType` and `gmax` (had Max Soup)
   - Stats are recalculated on load.
@@ -908,6 +925,7 @@ Every trainer except the Training Grounds coach carries one healing item, set fr
   - recalculates stats and caps HP
   - refunds any XP Candies left in the Bag at their old Mart price (₽500 / ₽1,500 / ₽4,000) and removes them; they were taken out of the game
   - **version 4** (real movesets): every Pokémon's moves are reset to the last 4 level-up moves up to its level (`defaultMoves`), and the TMs of gyms already beaten are added to the Bag
+  - **version 5** (natures and EVs): every Pokémon gets 0 EVs and a random nature worked out from its `uid` (`natureFromUid`), so it is the same on every load and device
 - **Old saves:** bump the version (`SAVE_VERSION`) and add a migration whenever the save format changes.
 
 ### Accounts (`js/ui/account.js`)
@@ -916,7 +934,7 @@ Players can sign up with an email and a password to continue on other devices. I
 
 - **Service:** Firebase, called through its web addresses (no library to load). Authentication holds the logins; Firestore holds one document per player, `saves/{user id}`, with the save's text in one field, `save`. `firestore.rules` lets each player read and write only their own. It has to be pasted into the Firebase console after every change.
 - **Setup:** `js/data/cloud-config.js` holds the project's web API key and project id. Both are public by design, so GitHub's "possible secret" alert about the key is a false alarm: don't revoke the key, because logging in would stop for everyone. The game uses the Identity Toolkit, Token Service and Cloud Firestore APIs. While they're empty, the game shows no account buttons.
-- **Free limits** (December 2026): 3,000 players a day, 150 password-reset emails a day, 50,000 reads and 20,000 writes a day, 1 MB per save. A save with 1,000 Pokémon takes about 0.36 MB.
+- **Free limits** (December 2026): 3,000 players a day, 150 password-reset emails a day, 50,000 reads and 20,000 writes a day, 1 MB per save. A save with 1,000 Pokémon takes about 0.42 MB.
 - **The device's copy leads.** The game always plays from `localStorage`. Logged in, each save is sent 5 seconds later, at most every 30 seconds (`UPLOAD_DELAY`, `UPLOAD_GAP`), when the page is left, and at once with the Save button.
 - **Comparing** (`syncPlan`): at log-in, when the game opens, when the player comes back to the page after a minute, and when an upload finds that another device saved in the meantime.
   - Only one copy has new progress: it wins, without a question.
@@ -953,7 +971,7 @@ Players can sign up with an email and a password to continue on other devices. I
   - Flyers: 16, 17, 18, 21, 22, 83, 142, 144, 145, 146 and 149.
   - A floating foe rises up to 15% of its height, with a gentle bob and a shadow. It rises less if its head would leave the top of the screen.
   - Your floating Pokémon bobs gently in place with no shadow, so the cut edge never shows. On phones it hovers over its platform with a shadow, like the foe.
-- **Stat changes:** each raised (blue ▲) or lowered (red ▼) stat has a tag with its stage in the HP box, on both sides (`showStages`). Tapping an HP box while you choose what to do opens a list of all 7 stats (`stagesModal`). The engine sends a `stages` event whenever a stage has changed, whatever changed it, so new moves need nothing extra.
+- **Stat changes:** each raised (blue ▲) or lowered (red ▼) stat has a tag with its stage in the HP box, on both sides (`showStages`). Tapping an HP box while you choose what to do opens a list of all 7 stats (`stagesModal`). For your own Pokémon it also shows HP and the five stats as the numbers it fights with now, and what they normally are if they changed. Speed counts everything `Battle.speed` does (paralysis, weather abilities, Tailwind, Power items). The foe's numbers are never shown. The engine sends a `stages` event whenever a stage has changed, whatever changed it, so new moves need nothing extra.
 - **HP boxes:** slanted glass panels with a soft glow in the Pokémon's type color (`--ty`, its first type or its Tera type). The level sits in a type-colored tag. The HP bar is glossy and pulses when HP is low. The boxes slide in from the screen edge when a Pokémon comes out.
   - **HP in events:** the engine works out the whole turn before the screen plays it, so `hp`, `send`, `dmax` and `refresh` events carry the HP and max HP of their moment. The boxes show those, never the live `mon.hp` or `mon.stats.hp`. That keeps the total right when Dynamax starts or ends mid-turn.
 - **Fainted Pokémon** in every list of your party (Party tab, PC, the strip under the tabs, picking a Pokémon, the battle switch list) are gray and still, with a red border and a red "Fainted" label (`partySprite`, `koLabel`, the `.fainted` class). The small strip has no label.
@@ -1082,16 +1100,16 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/i18n/zh-names.js` | `ZH_NAMES`: Chinese names by id (Pokémon, moves, abilities, items, trainers, cities, badges…) |
 | `js/i18n/zh-moves.js` | `ZH_MOVE_DESC`: the Chinese description of each move |
 | `js/data/types.js` | `TYPE_CHART`, `TYPE_COLORS`, `TYPES`, `typeEffectiveness` |
-| `js/data/pokemon.js` | `POKEMON_RAW` → `POKEMON` (base stats, BST, evolutions, preEvo, legendary, rare, catch rate), `WEIGHTS` (kg, for weight moves), `rarityOf`, `spriteUrl`, `CALM_SPRITES`, `drawnSize`, `menuScale`, `battleScale` |
+| `js/data/pokemon.js` | `POKEMON_RAW` → `POKEMON` (base stats, BST, evolutions, preEvo, legendary, rare, catch rate, EVs it gives), `STAT_KEYS`, `STAT_NAMES`, `NATURES`, `WEIGHTS` (kg, for weight moves), `rarityOf`, `spriteUrl`, `CALM_SPRITES`, `drawnSize`, `menuScale`, `battleScale` |
 | `js/data/sprite-sizes.js` | `SPRITE_SIZES`: official heights and measured sprite sizes. Made by `node tools/sprite-sizes.js` |
 | `js/data/moves.js` | `MOVES` (475 moves, every field documented in its header) |
 | `js/data/move-desc.js` | `MOVE_DESC` (the English description of each move), `moveDesc` (the full text shown to the player), `itemDesc` |
 | `js/data/learnsets.js` | `LEARNSETS`, `learnsetOf`, `evolutionMoves`, `evoMoveLevel`, `TM_LIST`, `TM_COMPAT`, `tmNumbersOf`, `tmId`, `TM_MOVE`, `canLearnTm` |
 | `js/data/gimmicks.js` | `MEGA_FORMS`, `STARTER_STONES`, the Z-Move tables (`Z_MOVE_NAMES`, `Z_CRYSTAL_OF_TYPE`, `Z_EXCLUSIVE`, `zPower`, `Z_STATUS_EFFECTS`), `MAX_MOVES`, `maxPower`, `DYNAMAX_TURNS`, `GMAX_FORMS`, `gmaxOf`, `WEATHER`, `TERRAIN`, `FIELD_TURNS`, `GIMMICK_KEY`, `teraTypeOf` |
 | `js/data/abilities.js` | `ABILITIES`, `SPECIES_ABILITIES`, `MEGA_ABILITY`, `BREAKABLE`, `UNTRACEABLE`, `HIDDEN_ABILITY_PCT`, `abilityOf`, `rollAbilitySlot`, `rollGender`, `BOSS_ABILITY`, `abilitySlotFor` |
-| `js/data/world.js` | `LOCATIONS`, `TRAINER_NAMES`, `GYMS`, `ELITE_FOUR`, `championTeam`, `CHAMPION_GIMMICK`, `ITEMS`, `BERRY_LIST`, `GYM_TMS`, `tmPrice`, `SHOP_ORDER`, `shopOrder`, `rewardItems`, `CHALLENGES`, `TRAINER_SPRITES` |
+| `js/data/world.js` | `LOCATIONS`, `TRAINER_NAMES`, `GYMS`, `ELITE_FOUR`, `championTeam`, `CHAMPION_GIMMICK`, `ITEMS`, `BERRY_LIST`, `TRAINING_ITEMS`, `isTraining`, `GYM_TMS`, `tmPrice`, `SHOP_ORDER`, `shopOrder`, `rewardItems`, `CHALLENGES`, `TRAINER_SPRITES` |
 | `js/data/cloud-config.js` | `FIREBASE`: which project keeps the accounts (§16) |
-| `js/engine/core.js` | `RNG`, `seededRng`, `withRng`, `calcStats`, `createPokemon`, XP, evolution, the encounter functions (`encounterWeight`, `locationPool`, `fitLevel`, `legendaryChance`, `rollEncounter`, `MAGNET_TYPE`), `locationTrainers`, `buildTeam`, `tryCatch` |
+| `js/engine/core.js` | `RNG`, `seededRng`, `withRng`, natures, IVs and EVs (`natureEffect`, `ivOf`, `addEvs`, `gainEvs`, `updateStats`, `trainBoss`), `calcStats`, `createPokemon`, XP, evolution, the encounter functions (`encounterWeight`, `locationPool`, `fitLevel`, `legendaryChance`, `rollEncounter`, `MAGNET_TYPE`), `locationTrainers`, `buildTeam`, `tryCatch` |
 | `js/engine/battle.js` | `class Battle`: state, turn order, damage and power (`calcDamage`, `movePower`, `fixedDamage`), switching, hazards, end of turn, items, status and stat changes (§9–14) |
 | `js/engine/battle-moves.js` | adds move use to `Battle`: `useMove`, `executeMove`, accuracy, `doDamage`, added effects, `afterDamage` (moves with item and other side effects) and `STATUS_MOVES` (status moves with their own rules) |
 | `js/engine/battle-ai.js` | adds the trainer AI to `Battle` (§15) |
@@ -1142,6 +1160,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   - gimmick battles
   - abilities and berries: unit checks, plus 600 random battles that must show at least 25 different ability banners
   - XP rules: Fast XP, the Exp. Share, the Lucky Egg, the level cap and its values, the Training Grounds team, and that XP Candies are gone
+  - natures, IVs and EVs: the stat formula against a known example from the real games, the limits, who gains EVs, every item, old saves and the trained bosses
   - Dynamax HP: events carry the right HP and max HP when it starts, ends or the Pokémon faints
   - Gigantamax: all 12 forms, their G-Max Moves and effects, only after Max Soup and only for moves of the form's type
   - Terastallized sprites: a jewel for every type, the GIF reader and writer agree, and the jewel follows the head
@@ -1156,21 +1175,23 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   - descriptions: every move, and every Max Move, G-Max Move and Z-Move made from it, has one in English and Chinese
   - Chinese: every text, name and description has a translation, and 1,500 random battles in Chinese show no English
 - **`node tests/fx-test.js`** must print "All animation checks passed". It covers: every move, Z-Move, Max and G-Max Move and first turn has an animation of its own; each can be built and drawn from both sides, for a hit, a miss, a block and no effect; how long they take; how often they light up the scene; the `Fx.RICH` ones too, and that each has a simple one to fall back on; that every Mega, Tera type and Gigantamax form has a scene of the right length; and that every sound exists.
-- **`node tests/balance-sim.js [runs]`** simulates greedy playthroughs for each starter and prints wild battles, attempts and levels for each stage. The sim plays without the optional boosts, but with the level cap (ace + 2). The latest numbers (48 runs for each starter, with the Scarlet/Violet catching rules; the numbers with the old rules are in brackets):
+- **`node tests/balance-sim.js [runs] [starter]`** simulates greedy playthroughs for each starter (or only 1, 4 or 7, so three can run at the same time: about a minute for 48 runs each) and prints wild battles, attempts and levels for each stage. The sim plays without the optional boosts, but with the level cap (ace + 2). The latest numbers (48 runs for each starter, with natures, EVs and trained bosses; the numbers from before them are in brackets):
 
   | Stage | Top Lv | Attempts |
   |---|---|---|
-  | Brock | 9.5–11.4 (9.5–12.8) | 1.2–3.5 (1.2–4.5) |
-  | Misty | 17.7–20.2 (17.8–20.5) | 3.9–6.1 (3.3–6.7) |
-  | Lt. Surge | 23.8–28.6 (24.7–26.2) | 2.3–6.0 (2.4–4.4) |
-  | Erika | 27.3–29.9 (27.5–28.0) | 1.4–2.0 (1.1–2.0) |
-  | Koga | 35.8–36.5 (34.6–35.6) | 3.1–3.2 (3.0–3.4) |
-  | Sabrina | 40.2–41.2 (38.9–40.7) | 6.9–8.3 (6.2–9.5) |
-  | Blaine | 42.0–43.1 (40.9–42.9) | 1.1–1.9 (1.1–2.3) |
-  | Giovanni | 44.1–46.8 (43.0–46.2) | 1.6–4.7 (1.4–4.3) |
-  | League | 62.4–62.7 (63.3–63.7) | 15.8–17.0 (18.5–20.0) |
+  | Brock | 9.8–11.1 (9.5–11.4) | 1.5–3.3 (1.2–3.5) |
+  | Misty | 17.9–19.9 (17.7–20.2) | 3.9–5.9 (3.9–6.1) |
+  | Lt. Surge | 25.8–27.9 (23.8–28.6) | 2.4–4.6 (2.3–6.0) |
+  | Erika | 28.1–29.2 (27.3–29.9) | 1.4–2.4 (1.4–2.0) |
+  | Koga | 35.9–37.3 (35.8–36.5) | 2.9–3.4 (3.1–3.2) |
+  | Sabrina | 40.5–41.2 (40.2–41.2) | 7.5–8.7 (6.9–8.3) |
+  | Blaine | 42.3–43.1 (42.0–43.1) | 1.1–1.9 (1.1–1.9) |
+  | Giovanni | 45.2–46.6 (44.1–46.8) | 2.2–4.9 (1.6–4.7) |
+  | League | 62.6–63.4 (62.4–62.7) | 17.2–17.3 (15.8–17.0) |
 
-  - With the real catching rules 1 of 144 runs got stuck (Lt. Surge); with the old rules it was 2 of 144 (the League). The League takes a few tries less, and the stages before it stay about the same.
+  - None of the 144 runs got stuck (1 of 144 before, at Lt. Surge).
+  - The bosses' 18 EVs per badge were picked with the sim. With 36 (252 for Giovanni and the League), Giovanni took up to 9 attempts and the League 20–24; with 24 the League took 18–21; with 12 it was a little easier than before.
+  - The simulated player gains EVs from its battles but never uses the training items.
   - The simulated player picks the move with the best expected damage (`aiHit`), never uses status moves or TMs, and handles U-turn switches and forced turns.
   - The cap stops the simulated player out-leveling a stage it struggles with, and it only grinds (it never changes its team or tactics). With the cap at the ace itself, 6 of 36 runs got stuck; at ace + 1, 2; at ace + 3, 1 (likely chance).
 - **Balance target for a new region:** a run should reach the next gym with an average team level near the gym's middle levels and the top Pokémon near the leader's ace. No stage should get "stuck" (more than 60 attempts).
@@ -1187,7 +1208,7 @@ Go through this list every time a region is added. **Ask the user about every op
   - add the new species to `POKEMON_RAW` with real base stats, types and evolution strings
   - cross-generation evolutions too (e.g. Golbat → Crobat if that's wanted)
   - update `LEGENDARY_IDS` and `RARE_IDS`
-- [ ] **Catch rate and rarity:** check them with the formulas in §2, and add their official catch rates to `CATCH_RATES`.
+- [ ] **Catch rate and rarity:** check them with the formulas in §2, and add their official catch rates to `CATCH_RATES` and the EVs they give to `EV_YIELDS`.
 - [ ] **Abilities:** add `SPECIES_ABILITIES` rows with the real regular and hidden abilities and the gender ratio (latest games).
   - Add any new ability to `ABILITIES` with a `desc`.
   - Implement it in `battle.js`, or list it under "No effect".
@@ -1284,6 +1305,7 @@ The user chose these. Keep to them, and ask before changing one. The numbers are
 - Rules follow the real games, from the latest one that has the Pokémon or the move. Exceptions the user wanted: Metal Claw for the Charmander line, Volt Tackle at 30 for Pikachu, Psychic at 50 for Mew, and shorter ways to evolve trade evolutions.
 - One gimmick per battle, once. Bosses use them only after the player has unlocked them. Only Lorelei and Bruno use Gigantamax.
 - Trainers all play equally smart, know only what they've seen, and carry one healing item.
+- Natures, IVs and EVs work as in the real games. EVs come from battles and from items (vitamins, EV-lowering berries, Power items), and Mints and Bottle Caps change natures and IVs. All gym leaders and the League are trained too, adjusted so the game stays about as hard as before. IVs show as numbers. In battle you see your own stats, never the foe's.
 - Leveling faster is optional. The gyms stay a challenge through the level cap. XP Candies were removed on purpose, and so were the wild Chansey swarms and the items of the Training Grounds trainer.
 - Easy mode starts off, works in all trainer battles, and doesn't tell which Pokémon comes next.
 - Catching follows Scarlet and Violet, with critical captures, the low-level bonus and the badge penalty.

@@ -189,6 +189,18 @@ const ZH_TEXT = {
   'Easy mode: {0}': '简单模式：{0}', "In trainer battles, you may switch Pokémon each time you defeat one of the trainer's Pokémon.": '在训练家对战中，每打倒对手的一只宝可梦，就可以替换自己的宝可梦。',
   "Easy mode is on: you may switch each time you defeat a trainer's Pokémon.": '简单模式已开启：每打倒对手的一只宝可梦，就可以替换宝可梦。', 'Easy mode is off.': '简单模式已关闭。',
   'Will you switch your Pokémon?': '要替换宝可梦吗？', 'YES': '是', 'NO': '否', 'Details': '详情', 'Close': '关闭',
+  // ---------- Natures, IVs and EVs ----------
+  'Stats of {0}': '{0}的能力', 'Tap to see its stats': '点击查看能力值', 'normally {0}': '原本为{0}',
+  "These are the numbers it fights with now, stat changes included.": '这是它现在对战时的能力值，已包含能力变化。',
+  'Nature: {0}': '性格：{0}', '(with a {0})': '（使用了{0}）', 'EVs: {0}/{1}': '基础点数：{0}/{1}', 'IV {0}': '个体值 {0}', 'EV {0}': '基础点数 {0}',
+  'Counts as 31 thanks to a Bottle Cap': '因王冠而视为31', 'Stat training': '能力培养',
+  'Pokémon gain EVs from every Pokémon you defeat: up to 252 in a stat and 510 in total. 4 EVs are worth 1 point at Lv 100.': '每打倒一只宝可梦，都能获得基础点数：每项能力最多252点，合计最多510点。Lv 100时，每4点相当于1点能力值。',
+  "Only Pokémon with room for more {0} EVs can be chosen.": '只能选择{0}基础点数还能增加的宝可梦。', 'Only Pokémon with {0} EVs can be chosen.': '只能选择拥有{0}基础点数的宝可梦。',
+  '{0} EVs: {1}': '{0}基础点数：{1}', 'Use how many?': '要使用多少个？', 'Each one changes the {0} EVs of {1} by {2}. It has {3} now.': '每个会让{1}的{0}基础点数变化{2}点。现在有{3}点。',
+  "{0}'s {1} EVs: {2} → {3}.": '{0}的{1}基础点数：{2} → {3}。',
+  "Its nature keeps its name; only the stats change.": '性格的名称不变，只改变能力的成长。', "{0}'s stats now grow as if it were {1}.": '{0}的能力现在会像“{1}”性格一样成长。',
+  "Only Pokémon at Lv {0} or higher with an IV below 31 can be chosen.": '只能选择达到Lv {0}、且有个体值低于31的宝可梦。',
+  'Which IV of {0}?': '要提高{0}的哪项个体值？', "{0}'s {1} IV now counts as 31!": '{0}的{1}个体值现在视为31了！', "All of {0}'s IVs now count as 31!": '{0}的所有个体值现在都视为31了！',
   // ---------- Sounds of the moves ----------
   'Sound: on': '音效：开', 'Sound: off': '音效：关',
   // ---------- Accounts ----------

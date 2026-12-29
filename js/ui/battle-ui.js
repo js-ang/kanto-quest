@@ -261,7 +261,7 @@ function updateInfo(side) {
     <div class="ib-stats"></div>
     ${side === 'p' ? `<div class="ib-num"></div>
       <div class="ib-exp"><span class="exp-tag">EXP</span><div class="bar xp"><div class="fill" style="width:${(xpFrac(mon) * 100).toFixed(1)}%"></div></div></div>` : ''}`;
-  el.title = T('Tap to see all stat changes');
+  el.title = side === 'p' ? T('Tap to see its stats') : T('Tap to see all stat changes');
   setHpVisual(side, v.hp);
   showStages(side);
   if (side === 'e') updateEnemyBalls();
@@ -277,13 +277,27 @@ function showStages(side) {
   row.innerHTML = Object.entries(ui.battle.view[side].stages || {}).filter(([, n]) => n)
     .map(([k, n]) => `<span class="st-chip ${n > 0 ? 'up' : 'down'}" title="${statFull(k)} ${signed(n)}">${statLabel(k)}${n > 0 ? '▲' : '▼'}${Math.abs(n)}</span>`).join('');
 }
+// Your own Pokémon's list also shows its six stats as they are now: stat changes, and for Speed everything Battle.speed
+// counts (paralysis, weather, Tailwind...). The foe's numbers stay hidden.
 function stagesModal(side) {
-  const v = ui.battle.view[side];
+  const v = ui.battle.view[side], b = ui.battle.b;
   if (!v.mon) return;
-  const rows = Object.entries(v.stages || ui.battle.b.freshVol().stages).map(([k, n]) => {
-    const pips = Array.from({ length: 6 }, (_, i) => `<i class="${i < Math.abs(n) ? 'on' : ''}"></i>`).join('');
-    return `<tr class="${n > 0 ? 'up' : n < 0 ? 'down' : ''}"><th scope="row">${statFull(k)}</th><td class="pips" aria-hidden="true">${pips}</td><td>${signed(n)}</td></tr>`;
-  }).join('');
+  const own = side === 'p' && b.active('p') === v.mon;
+  const raw = own && (b.sides.p.vol.tf ? b.sides.p.vol.tf.stats : v.mon.stats);
+  const value = (k) => {
+    if (!raw[k]) return '<td></td>'; // accuracy and evasiveness have no number
+    const now = k === 'spe' ? b.speed('p') : b.stat('p', k);
+    return `<td class="st-now"><b class="${now > raw[k] ? 'nat-up' : now < raw[k] ? 'nat-down' : ''}">${now}</b>${now === raw[k] ? '' : `<small class="muted">${T`normally ${raw[k]}`}</small>`}</td>`;
+  };
+  const rows = (own ? `<tr><th scope="row">HP</th><td class="st-now"><b>${v.hp}/${v.max}</b></td><td></td><td></td></tr>` : '')
+    + Object.entries(v.stages || b.freshVol().stages).map(([k, n]) => {
+      const pips = Array.from({ length: 6 }, (_, i) => `<i class="${i < Math.abs(n) ? 'on' : ''}"></i>`).join('');
+      return `<tr class="${n > 0 ? 'up' : n < 0 ? 'down' : ''}"><th scope="row">${statFull(k)}</th>${own ? value(k) : ''}<td class="pips" aria-hidden="true">${pips}</td><td>${signed(n)}</td></tr>`;
+    }).join('');
+  if (own) {
+    modal({ title: T`Stats of ${v.tfId ? POKEMON[v.tfId].name : monName(v.mon)}`, body: `<p class="muted">${T('These are the numbers it fights with now, stat changes included.')}</p><table class="stages own">${rows}</table>`, dismissable: true });
+    return;
+  }
   modal({ title: T`Stat changes of ${v.tfId ? POKEMON[v.tfId].name : monName(v.mon)}`, body: `<table class="stages">${rows}</table>`, dismissable: true });
 }
 

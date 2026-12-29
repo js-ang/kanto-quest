@@ -1,7 +1,7 @@
 // Shared UI state, saving, HTML helpers, modals, and the move-learning / evolution flows.
 
 const SAVE_KEY = 'kanto-quest-save-v1';
-const SAVE_VERSION = 4;
+const SAVE_VERSION = 5;
 let S = null; // the saved game state
 const ui = { screen: 'title', tab: 'explore', loc: 'route1', battle: null, folds: {} };
 
@@ -31,6 +31,8 @@ function readSave(raw) {
       if (m.item === undefined) m.item = null; // saves from before held items
       if (m.ability === undefined) m.ability = rollAbilitySlot(m.id, 0); // saves from before abilities
       if (m.gender === undefined) m.gender = rollGender(m.id);
+      if (!m.nature) m.nature = natureFromUid(m.uid); // saves from before natures and EVs (version 5)
+      if (!m.evs) m.evs = noEvs();
       delete m._mega; delete m._dmax; delete m._tera; delete m._eaten;
       m.stats = calcStats(m);
       m.hp = Math.min(m.hp, m.stats.hp);
@@ -79,6 +81,15 @@ function abilityLine(m) {
   const a = abilityOf(m);
   return `<div class="mc-ability"><b>${ABILITIES[a].name}</b>${m.ability === 'H' ? T(' <span class="hidden-tag">Hidden</span>') : ''}
     <small class="muted">${ABILITIES[a].desc}</small></div>`;
+}
+// Its nature (▲ the stat it raises, ▼ the one it lowers) and EV total, and all six stats with their IVs and EVs.
+const natureArrows = (n) => (n.up ? `<span class="nat-up">▲ ${STAT_NAMES[n.up]}</span> <span class="nat-down">▼ ${STAT_NAMES[n.down]}</span>` : '');
+function statsHtml(m) {
+  const n = natureEffect(m);
+  return `<div class="mc-nature"><span>${T`Nature: ${`<b>${NATURES[m.nature].name}</b>`}`} ${natureArrows(n)}${m.mint ? ` <small class="muted">${T`(with a ${ITEMS[m.mint + 'mint'].name})`}</small>` : ''}</span>
+      <small class="muted">${T`EVs: ${evTotal(m)}/${MAX_EVS}`}</small></div>
+    <div class="mc-stats">${STAT_KEYS.map((k) => `<span class="${n.up === k ? 'nat-up' : n.down === k ? 'nat-down' : ''}"><small>${STAT_NAMES[k]}</small><b>${m.stats[k]}</b>
+      <span class="mc-train"><small ${(m.hyper || []).includes(k) ? `class="capped" title="${T('Counts as 31 thanks to a Bottle Cap')}"` : ''}>${T`IV ${ivOf(m, k)}`}</small><small>${T`EV ${evOf(m, k)}`}</small></span></span>`).join('')}</div>`;
 }
 // Items a Pokémon with Pickup can find after a battle, by badges.
 function pickupPool() {
@@ -188,13 +199,13 @@ const alertModal = (title, body) => modal({ title, body });
 const confirmModal = (title, body, yes = T('Yes'), no = T('No')) =>
   modal({ title, body, buttons: [{ label: yes, value: true, cls: 'primary' }, { label: no, value: false }] });
 
-// Pick a party member. filter(mon) → true if selectable. Returns index or null.
-function pickPartyMember(title, filter, note = '') {
+// Pick a party member. filter(mon) → true if selectable. info(mon): a text shown next to its HP. Returns index or null.
+function pickPartyMember(title, filter, note = '', info = null) {
   const body = `${note ? `<p>${note}</p>` : ''}<div class="pick-list">${S.party.map((m, i) => {
     const ok = filter(m);
     return `<button class="pick ${ok ? '' : 'disabled'} ${m.hp <= 0 ? 'fainted' : ''}" data-pick="${i}" ${ok ? '' : 'disabled'}>
       ${partySprite(m, 'mini')}<span><b>${monName(m)}</b> Lv${m.level} ${koLabel(m) || statusChip(m.status)}<br>
-      <small>${`HP ${m.hp}/${m.stats.hp}`}</small></span></button>`;
+      <small>${`HP ${m.hp}/${m.stats.hp}`}${info ? ` · ${info(m)}` : ''}</small></span></button>`;
   }).join('')}</div>`;
   return new Promise((resolve) => {
     modal({ title, body, buttons: [{ label: T('Cancel'), value: null }] }).then(resolve);

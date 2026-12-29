@@ -357,6 +357,7 @@ class Battle {
     if (a === 'quickfeet' && mon.status) s *= 1.5;
     if (a === 'unburden' && this.sides[side].vol.unburden) s *= 2;
     if (this.sides[side].cond.tailwind) s *= 2;
+    if (mon.item && ITEMS[mon.item].power) s *= 0.5; // Power items slow their holder down
     return Math.floor(s);
   }
   // Weather with its effects (Cloud Nine cancels them while it's out).
@@ -1158,7 +1159,9 @@ class Battle {
     const party = this.sides.p.party;
     const lead = this.active('p');
     for (const mon of party) {
-      if (mon.hp <= 0 || mon.level >= 100) continue;
+      if (mon.hp <= 0) continue;
+      gainEvs(mon, defeated.id); // the whole party trains, also at the level cap
+      if (mon.level >= 100) continue;
       const fought = mon === lead || this.participants.has(mon.uid);
       if (mon.level >= cap) {
         if (fought && !this.capNoted.has(mon.uid)) {

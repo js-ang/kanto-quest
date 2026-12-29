@@ -166,6 +166,28 @@ for (const [id, name, price, badges, fx, desc] of BERRY_LIST) ITEMS[id] = { name
 ITEMS.abilitycapsule = { name: 'Ability Capsule', price: 20000, badges: 5, kind: 'capsule', desc: 'Switches a Pokémon between its two regular abilities.' };
 ITEMS.abilitypatch = { name: 'Ability Patch', price: 50000, badges: 8, kind: 'patch', desc: 'Gives a Pokémon its hidden ability.' };
 
+// ---------- Stat training ----------
+// Vitamins add 10 EVs, some berries take 10 off, and Power items (held) add 8 for each defeated Pokémon. Mints change
+// what a nature does, and Bottle Caps make IVs count as 31.
+const VITAMIN_EVS = 10, POWER_EVS = 8, CAP_LEVEL = 50;
+for (const [k, vitamin, berry, power] of [['hp', 'HP Up', 'Pomeg', 'Weight'], ['atk', 'Protein', 'Kelpsy', 'Bracer'], ['def', 'Iron', 'Qualot', 'Belt'],
+  ['spa', 'Calcium', 'Hondew', 'Lens'], ['spd', 'Zinc', 'Grepa', 'Band'], ['spe', 'Carbos', 'Tamato', 'Anklet']]) {
+  const stat = STAT_NAMES[k], id = (name) => name.toLowerCase().replace(' ', '');
+  ITEMS[id(vitamin)] = { name: vitamin, price: 2000, badges: 4, kind: 'vitamin', stat: k, desc: `Adds ${VITAMIN_EVS} ${stat} EVs.` };
+  ITEMS[id(berry) + 'berry'] = { name: berry + ' Berry', price: 300, badges: 3, kind: 'evberry', stat: k, desc: `Takes ${VITAMIN_EVS} ${stat} EVs away.` };
+  ITEMS['power' + id(power)] = { name: 'Power ' + power, price: 10000, badges: 5, kind: 'hold', power: k,
+    desc: `Held by a Pokémon, it adds ${POWER_EVS} ${stat} EVs for each defeated Pokémon, but halves the holder's Speed.` };
+}
+for (const [id, n] of Object.entries(NATURES)) {
+  if (!n.up && id !== 'serious') continue; // the Serious Mint stands for all five neutral natures
+  ITEMS[id + 'mint'] = { name: n.name + ' Mint', price: 10000, badges: 8, kind: 'mint', nature: id,
+    desc: n.up ? `Makes a Pokémon's ${STAT_NAMES[n.up]} grow more and its ${STAT_NAMES[n.down]} less, whatever its nature.` : "Makes all of a Pokémon's stats grow equally, whatever its nature." };
+}
+ITEMS.bottlecap = { name: 'Bottle Cap', price: 20000, badges: 8, kind: 'bottlecap', desc: `Makes one IV of a Pokémon count as 31. It must be at least Lv ${CAP_LEVEL}.` };
+ITEMS.goldbottlecap = { name: 'Gold Bottle Cap', price: 100000, badges: 8, kind: 'bottlecap', all: true, desc: `Makes all six IVs of a Pokémon count as 31. It must be at least Lv ${CAP_LEVEL}.` };
+const isTraining = (it) => ['vitamin', 'evberry', 'mint', 'bottlecap'].includes(it.kind) || !!it.power;
+const TRAINING_ITEMS = ['vitamin', 'evberry', 'hold', 'mint', 'bottlecap'].flatMap((kind) => Object.keys(ITEMS).filter((k) => ITEMS[k].kind === kind && isTraining(ITEMS[k])));
+
 // TMs (Technical Machines): teach a move to any Pokémon that can learn it. They are never used up.
 // Each gym leader gives one; the Mart sells the rest, priced by the move's power. Moves whose power
 // varies (Low Kick, Gyro Ball, Super Fang...) sit in the middle price.
@@ -188,6 +210,7 @@ const SHOP_ORDER = ['pokeball', 'greatball', 'ultraball', 'potion', 'superpotion
   'expshare', 'luckyegg',
   'firestone', 'waterstone', 'thunderstone', 'leafstone', 'moonstone', 'normaliumz', 'maxsoup', 'terashard',
   'venusaurite', 'charizarditex', 'charizarditey', 'blastoisinite', 'abilitycapsule', 'abilitypatch',
+  ...TRAINING_ITEMS,
   ...BERRY_LIST.map((b) => b[0]),
   ...TM_LIST.map(([n]) => tmId(n)).filter((k) => !GYM_TMS.includes(k))];
 // Your own starter's Mega Stones come from Misty, so the Mart only sells the other starters' stones.

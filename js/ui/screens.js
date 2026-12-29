@@ -214,7 +214,7 @@ function monCard(m, i, look = false) {
         <div class="bar xp"><div class="fill" style="width:${(xpFrac(m) * 100).toFixed(1)}%"></div></div><small class="muted">${next}</small>
       </div></div>
     ${abilityLine(m)}
-    <div class="mc-stats">${STAT_KEYS.slice(1).map((k) => `<span><small>${STAT_NAMES[k]}</small><b>${m.stats[k]}</b></span>`).join('')}</div>
+    ${statsHtml(m)}
     <div class="movegrid">${m.moves.map((slot) => moveChip(slot, 'tap')).join('')}</div>
     <div class="mc-extra"><span>${T`Holds: ${m.item ? `<b>${ITEMS[m.item].name}</b>${look ? '' : ` <button class="btn small ghost" data-act="take" data-idx="${i}">${T('Take')}</button>`}` : T('<span class="muted">nothing</span>')}`}</span>
       ${S.bag.teraorb ? `<span>${T`Tera type: ${teraBadge(teraTypeOf(m))}`}</span>` : ''}
@@ -375,7 +375,8 @@ function martTab() {
   const tier = (price, label) => foldPart('mart-tm' + price, `${T('TMs')} · ${money(price)}`,
     (PHONE.matches ? `${tmNote}<p class="muted"><b>${label}</b></p>` : '') + martList(tms.filter((k) => ITEMS[k].price === price)), `<h4>${label}</h4>`);
   return `<p class="muted">${T`You have ${money(S.money)}. More items unlock as you earn badges.`}</p>
-  ${foldPart('mart-items', T('Items'), martList(all.filter((k) => ITEMS[k].kind !== 'berry' && ITEMS[k].kind !== 'tm')), '')}
+  ${foldPart('mart-items', T('Items'), martList(all.filter((k) => ITEMS[k].kind !== 'berry' && ITEMS[k].kind !== 'tm' && !isTraining(ITEMS[k]))), '')}
+  ${foldPart('mart-training', T('Stat training'), `<p class="muted">${T('Pokémon gain EVs from every Pokémon you defeat: up to 252 in a stat and 510 in total. 4 EVs are worth 1 point at Lv 100.')}</p>${martList(TRAINING_ITEMS)}`)}
   ${foldPart('mart-berries', T('Berries'), `<p class="muted">${T("Give a berry to a Pokémon to hold; it eats the berry in battle when it's needed.")}</p>${martList(berries)}`)}
   ${PHONE.matches ? '' : `<h3>${T('TMs')}</h3>${tmNote}`}
   ${tier(3000, T`${money(3000)} · status moves and power up to 70`)}
@@ -639,6 +640,7 @@ const ACT = {
         <p class="muted">${ABILITIES[abilityOf(mon)].desc}</p>`);
       return;
     }
+    if (isTraining(it)) { await trainWith(id); return; }
     if (it.kind === 'maxsoup') {
       const idx = await pickPartyMember(T`Use ${it.name} on…`, (m) => !!GMAX_FORMS[m.id] && !m.gmax,
         T('Only Pokémon with a Gigantamax form that can\'t Gigantamax yet can be chosen.'));
@@ -706,6 +708,50 @@ const ACT = {
     toast(it.toggle ? T`Bought the ${it.name}. It's on; switch it off from the Bag.` : T`Bought ${q} × ${it.name}.`);
   },
 };
+
+// Vitamins, EV-lowering berries, Mints and Bottle Caps, used from the Bag.
+async function trainWith(id) {
+  const it = ITEMS[id], stat = STAT_NAMES[it.stat];
+  const pick = (filter, note, info) => pickPartyMember(T`Use ${it.name} on…`, filter, note, info);
+  let idx;
+  if (it.kind === 'vitamin' || it.kind === 'evberry') {
+    const adds = it.kind === 'vitamin', left = (m) => (adds ? evRoom(m, it.stat) : evOf(m, it.stat));
+    idx = await pick((m) => left(m) > 0, adds ? T`Only Pokémon with room for more ${stat} EVs can be chosen.` : T`Only Pokémon with ${stat} EVs can be chosen.`,
+      (m) => T`${stat} EVs: ${evOf(m, it.stat)}`);
+    if (idx === null) return;
+    const mon = S.party[idx], before = evOf(mon, it.stat);
+    const max = Math.min(S.bag[id], Math.ceil(left(mon) / VITAMIN_EVS));
+    const q = max === 1 ? 1 : await modal({ title: T('Use how many?'),
+      body: `<p>${T`Each one changes the ${stat} EVs of ${monName(mon)} by ${(adds ? '+' : '−') + VITAMIN_EVS}. It has ${before} now.`}</p>`,
+      buttons: [...[1, 5, 10].filter((n) => n < max).concat(max).map((n) => ({ label: '×' + n, value: n })), { label: T('Cancel'), value: null, cls: 'ghost' }] });
+    if (!q) return;
+    S.bag[id] -= q;
+    addEvs(mon, it.stat, VITAMIN_EVS * (adds ? q : -q));
+    updateStats(mon);
+    toast(T`${monName(mon)}'s ${stat} EVs: ${before} → ${evOf(mon, it.stat)}.`);
+  } else if (it.kind === 'mint') {
+    idx = await pick((m) => (m.mint || m.nature) !== it.nature, T('Its nature keeps its name; only the stats change.'), (m) => T`Nature: ${NATURES[m.nature].name}`);
+    if (idx === null) return;
+    const mon = S.party[idx];
+    S.bag[id]--;
+    if (it.nature === mon.nature) delete mon.mint; else mon.mint = it.nature;
+    updateStats(mon);
+    toast(T`${monName(mon)}'s stats now grow as if it were ${NATURES[it.nature].name}.`);
+  } else {
+    const low = (m) => STAT_KEYS.filter((k) => ivOf(m, k) < MAX_IV);
+    idx = await pick((m) => m.level >= CAP_LEVEL && low(m).length > 0, T`Only Pokémon at Lv ${CAP_LEVEL} or higher with an IV below 31 can be chosen.`);
+    if (idx === null) return;
+    const mon = S.party[idx];
+    const k = it.all ? 'all' : await modal({ title: T`Which IV of ${monName(mon)}?`,
+      buttons: [...low(mon).map((x) => ({ label: `${STAT_NAMES[x]} ${ivOf(mon, x)}`, value: x })), { label: T('Cancel'), value: null, cls: 'ghost' }] });
+    if (!k) return;
+    S.bag[id]--;
+    mon.hyper = [...(mon.hyper || []), ...(it.all ? low(mon) : [k])];
+    updateStats(mon);
+    toast(it.all ? T`All of ${monName(mon)}'s IVs now count as 31!` : T`${monName(mon)}'s ${STAT_NAMES[k]} IV now counts as 31!`);
+  }
+  saveGame(); render();
+}
 
 // A boss team: the gimmick Pokémon holds its Mega Stone or Z-Crystal, or can Gigantamax.
 function bossTeam(team, gimmick, strong, badges) {

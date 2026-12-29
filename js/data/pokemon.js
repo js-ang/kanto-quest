@@ -194,6 +194,32 @@ const CATCH_RATES = [
 ];
 POKEMON.forEach((p, id) => { if (p) p.catchRate = CATCH_RATES[id - 1]; });
 
+const STAT_KEYS = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'];
+const STAT_NAMES = { hp: 'HP', atk: 'Attack', def: 'Defense', spa: 'Sp. Atk', spd: 'Sp. Def', spe: 'Speed', acc: 'accuracy', eva: 'evasiveness' };
+
+// The official EVs each species gives when it's defeated (from PokeAPI), in Pokédex order: spa1/spd1 = 1 Sp. Atk and 1 Sp. Def.
+const EV_YIELDS = `
+  spa1 spa1/spd1 spa2/spd1 spe1 spa1/spe1 spa3 def1 def1/spd1 spd3 hp1 def2 spa2/spd1 spe1 def2 atk2/spd1 spe1 spe2 spe3 spe1 spe2
+  spe1 spe2 atk1 atk2 spe2 spe3 def1 def2 hp1 hp2 hp3 atk1 atk2 atk3 hp2 hp3 spe1 spd1/spe1 hp2 hp3
+  spe1 spe2 spa1 spa2 spa3 atk1 atk2/def1 spd1 spa1/spe1 spe1 spe2 spe1 spe2 spa1 spa2 atk1 atk2 atk1 atk2 spe1
+  spe2 def3 spa1 spa2 spa3 atk1 atk2 atk3 atk1 atk2 atk3 spd1 spd2 def1 def2 def3 spe1 spe2 hp1 def2
+  spa1 spa2 atk1 atk1 atk2 spd1 spd2 hp1 hp1/atk1 def1 def2 spa1 spa2 spa3 def1 spd1 spd2 atk1 atk2 spe1
+  spe2 def1 spa2 def1 def2 atk2 spd2 hp2 def1 def2 def1 atk2 hp2 def1 hp2 spa1 def1/spa1 atk1 atk2 spe1
+  spe2 spd2 atk1 spa2 spe2 spa2 atk2 atk1/spe1 spe1 atk2 hp2 hp1 spd1 hp2 spe2 atk2 spa1 def1 def2 def1
+  atk2 spe2 hp2 spd3 spa3 spa3 atk1 atk2 atk3 spa3 hp3`.trim().split(/\s+/);
+POKEMON.forEach((p, id) => {
+  if (p) p.evs = Object.fromEntries(EV_YIELDS[id - 1].split('/').map((x) => [x.slice(0, -1), +x.slice(-1)]));
+});
+
+// The 25 natures: the stat each raises by 10% and the one it lowers by 10%. Five change nothing.
+const NATURES = Object.fromEntries([
+  ['Hardy'], ['Lonely', 'atk', 'def'], ['Brave', 'atk', 'spe'], ['Adamant', 'atk', 'spa'], ['Naughty', 'atk', 'spd'],
+  ['Bold', 'def', 'atk'], ['Docile'], ['Relaxed', 'def', 'spe'], ['Impish', 'def', 'spa'], ['Lax', 'def', 'spd'],
+  ['Timid', 'spe', 'atk'], ['Hasty', 'spe', 'def'], ['Serious'], ['Jolly', 'spe', 'spa'], ['Naive', 'spe', 'spd'],
+  ['Modest', 'spa', 'atk'], ['Mild', 'spa', 'def'], ['Quiet', 'spa', 'spe'], ['Bashful'], ['Rash', 'spa', 'spd'],
+  ['Calm', 'spd', 'atk'], ['Gentle', 'spd', 'def'], ['Sassy', 'spd', 'spe'], ['Careful', 'spd', 'spa'], ['Quirky'],
+].map(([name, up = null, down = null]) => [name.toLowerCase(), { name, up, down }]));
+
 // Rarity label shown in the Pokédex and encounter text.
 function rarityOf(p) {
   if (p.legendary) return 'Legendary';

@@ -1,4 +1,5 @@
-// Simulates full playthroughs to measure pacing. Run: node tests/balance-sim.js [runs]
+// Simulates full playthroughs to measure pacing. Run: node tests/balance-sim.js [runs] [starter: 1, 4 or 7]
+// With a starter it simulates only that one, so several can run at the same time.
 // The simulated player grinds in the newest unlocked location, catches strong Pokémon it meets,
 // beats the location's trainers, and challenges the next gym whenever its team looks ready.
 // It plays without the optional boosts (Fast XP, Exp. Share, Lucky Egg, Training Grounds), but with
@@ -12,6 +13,7 @@ for (const f of ['i18n/lang.js', 'i18n/zh-text.js', 'i18n/zh-names.js', 'i18n/zh
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
 }
 const RUNS = +(process.argv[2] || 12);
+const STARTERS = process.argv[3] ? [+process.argv[3]] : [1, 4, 7];
 
 const out = vm.runInContext(`(() => {
   const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -110,7 +112,7 @@ const out = vm.runInContext(`(() => {
           const strong = !stage.league && stage.i >= 4;
           let won = true;
           for (const [t, gim] of teams) {
-            if (fight(trial, buildTeam(t, strong, true), 'trainer', st, gim || null, stage.league ? trainerHealItem('league') : trainerHealItem('gym', stage.i)) !== 'win') { won = false; break; }
+            if (fight(trial, buildTeam(t, strong, true, stage.league ? 8 : stage.i), 'trainer', st, gim || null, stage.league ? trainerHealItem('league') : trainerHealItem('gym', stage.i)) !== 'win') { won = false; break; }
             if (stage.league) trial.forEach(healMon);
           }
           if (won) {
@@ -144,7 +146,7 @@ const out = vm.runInContext(`(() => {
   }
 
   const results = {};
-  for (const starter of [1, 4, 7]) {
+  for (const starter of ${JSON.stringify(STARTERS)}) {
     results[POKEMON[starter].name] = [];
     for (let r = 0; r < ${RUNS}; r++) results[POKEMON[starter].name].push(playthrough(starter).log);
   }

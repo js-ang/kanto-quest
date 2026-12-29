@@ -29,21 +29,66 @@ function withRng(rngFn, fn) {
 }
 
 let _uid = Date.now();
-const STAT_KEYS = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'];
-const STAT_NAMES = { hp: 'HP', atk: 'Attack', def: 'Defense', spa: 'Sp. Atk', spd: 'Sp. Def', spe: 'Speed', acc: 'accuracy', eva: 'evasiveness' };
-
 // Medium-fast experience curve.
 function xpForLevel(lv) { return lv <= 1 ? 0 : lv * lv * lv; }
+
+// ---------- Natures, IVs and EVs ----------
+const MAX_IV = 31, MAX_EV = 252, MAX_EVS = 510; // EVs: in one stat, and in all six together
+const rollNature = () => RNG.pick(Object.keys(NATURES));
+// Pokémon from before natures existed get one from their uid, so it's the same every time and on every device.
+const natureFromUid = (uid) => withRng(seededRng('nature-' + uid), rollNature);
+// A Mint changes which stats rise and fall (mon.mint), not the nature itself.
+const natureEffect = (mon) => NATURES[mon.mint || mon.nature] || NATURES.hardy;
+// Bottle Caps make an IV count as 31 (mon.hyper lists those stats).
+const ivOf = (mon, k) => ((mon.hyper || []).includes(k) ? MAX_IV : mon.ivs[k]);
+const noEvs = () => ({ hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 });
+const evOf = (mon, k) => (mon.evs ? mon.evs[k] : 0);
+const evTotal = (mon) => STAT_KEYS.reduce((s, k) => s + evOf(mon, k), 0);
+const evRoom = (mon, k) => Math.max(0, Math.min(MAX_EV - evOf(mon, k), MAX_EVS - evTotal(mon)));
+// Adds EVs to a stat (or takes them off if n is negative), within the limits. Its stats follow with updateStats.
+function addEvs(mon, k, n) {
+  mon.evs = mon.evs || noEvs();
+  mon.evs[k] = Math.max(0, mon.evs[k] + Math.min(n, evRoom(mon, k)));
+}
+// The EVs for defeating a Pokémon: its species' own, plus 8 with a Power item.
+function gainEvs(mon, defeatedId) {
+  for (const [k, n] of Object.entries(POKEMON[defeatedId].evs)) addEvs(mon, k, n);
+  if (mon.item && ITEMS[mon.item].power) addEvs(mon, ITEMS[mon.item].power, POWER_EVS);
+  updateStats(mon);
+}
+// Works its stats out again. HP moves along with max HP, but nobody faints or wakes up from it.
+function updateStats(mon) {
+  const old = mon.stats.hp;
+  mon.stats = calcStats(mon);
+  if (mon.hp > 0) mon.hp = Math.max(1, Math.min(mon.stats.hp, mon.hp + mon.stats.hp - old));
+}
+// Gym leaders and the League train their Pokémon: a nature that fits its moves, and EVs in its better attacking stat and
+// in Speed (HP if it's slow). evs: how many in each of the two.
+const BOSS_FAST = 80; // base Speed from which it trains Speed
+const bossEvs = (badges) => 18 * badges; // badges: how many you need to get to this boss (picked from the balance sim)
+function trainBoss(mon, evs) {
+  const { base, types } = POKEMON[mon.id];
+  const hits = mon.moves.map((m) => MOVES[m.id]).filter((m) => m.cat !== 'X');
+  const best = (cat, k) => Math.max(0, ...hits.filter((m) => m.cat === cat).map((m) => (m.pow || 60) * (types.includes(m.type) ? 1.5 : 1))) * base[k];
+  const P = best('P', 'atk'), Sp = best('S', 'spa');
+  const main = P || Sp ? (P >= Sp ? 'atk' : 'spa') : base.atk >= base.spa ? 'atk' : 'spa';
+  const other = main === 'atk' ? 'spa' : 'atk', mixed = P > 0 && Sp > 0, fast = base.spe >= BOSS_FAST;
+  const down = !mixed ? other : !fast ? 'spe' : base.def < base.spd ? 'def' : 'spd';
+  mon.nature = Object.keys(NATURES).find((n) => NATURES[n].up === main && NATURES[n].down === down);
+  mon.evs = { ...noEvs(), [main]: evs, [fast ? 'spe' : 'hp']: evs };
+  mon.stats = calcStats(mon);
+  mon.hp = mon.stats.hp;
+}
 
 // A Mega-Evolved Pokémon (mon._mega = stone id) uses its Mega form's base stats, and a
 // Dynamaxed one (mon._dmax) has double max HP. Both last only for the battle.
 function calcStats(mon) {
   const b = mon._mega ? MEGA_FORMS[mon._mega].base : POKEMON[mon.id].base;
-  const L = mon.level;
+  const L = mon.level, { up, down } = natureEffect(mon);
   const s = {};
   for (const k of STAT_KEYS) {
-    const core = Math.floor(((2 * b[k] + mon.ivs[k]) * L) / 100);
-    s[k] = k === 'hp' ? core + L + 10 : core + 5;
+    const core = Math.floor(((2 * b[k] + ivOf(mon, k) + Math.floor(evOf(mon, k) / 4)) * L) / 100);
+    s[k] = k === 'hp' ? core + L + 10 : Math.floor(((core + 5) * (k === up ? 110 : k === down ? 90 : 100)) / 100);
   }
   if (mon._dmax) s.hp *= 2;
   return s;
@@ -61,7 +106,7 @@ function defaultMoves(id, level) {
 function createPokemon(id, level, opts = {}) {
   const ivs = {};
   for (const k of STAT_KEYS) ivs[k] = opts.strong ? RNG.int(20, 31) : RNG.int(0, 31);
-  const mon = { uid: ++_uid, id, level, xp: xpForLevel(level), ivs, moves: defaultMoves(id, level), status: null, slp: 0, item: null,
+  const mon = { uid: ++_uid, id, level, xp: xpForLevel(level), ivs, evs: noEvs(), nature: rollNature(), moves: defaultMoves(id, level), status: null, slp: 0, item: null,
     ability: opts.ability != null ? opts.ability : opts.noHidden ? rollAbilitySlot(id, 0) : rollAbilitySlot(id), gender: rollGender(id) };
   mon.stats = calcStats(mon);
   mon.hp = mon.stats.hp;
@@ -237,11 +282,12 @@ function trainingTeam(badges, champion, level) {
   return team;
 }
 
-// boss: gym leaders, the Elite Four and the Champion use the abilities in BOSS_ABILITY. badges: how many you need to get to this trainer.
+// boss: gym leaders, the Elite Four and the Champion use the abilities in BOSS_ABILITY and trained Pokémon (trainBoss). badges: how many you need to get to this trainer.
 function buildTeam(spec, strong, boss = false, badges = 0) {
   return spec.map(([id, lv]) => {
     const slot = boss && BOSS_ABILITY[id] ? abilitySlotFor(id, BOSS_ABILITY[id]) : null;
     const mon = createPokemon(id, lv, { strong, ability: slot });
+    if (boss) trainBoss(mon, bossEvs(badges));
     mon.ball = trainerBall(badges);
     return mon;
   });

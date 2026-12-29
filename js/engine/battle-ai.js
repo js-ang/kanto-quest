@@ -4,14 +4,14 @@
 // battle. Moves it hasn't used yet are guessed from its types.
 
 Object.assign(Battle.prototype, {
-  // Runs fn with your active Pokémon replaced by the trainer's estimate of it: average IVs, no
-  // held item, and its ability hidden until it has shown.
+  // Runs fn with your active Pokémon replaced by the trainer's estimate of it: average IVs and EVs, a
+  // neutral nature, no held item, and its ability hidden until it has shown.
   foeView(fn) {
     const sp = this.sides.p, real = this.active('p');
     const saved = { party: sp.party, vol: sp.vol };
-    const ivs = {};
-    for (const k of STAT_KEYS) ivs[k] = 15;
-    const est = { ...real, ivs, item: null };
+    const ivs = {}, evs = {}, ev = Math.min(85, Math.round(real.level * 1.7)); // 510 EVs spread evenly by Lv 50
+    for (const k of STAT_KEYS) { ivs[k] = 15; evs[k] = ev; }
+    const est = { ...real, ivs, evs, hyper: null, nature: 'hardy', mint: null, item: null };
     est.stats = calcStats(est);
     est.hp = real.hp <= 0 ? 0 : Math.max(1, Math.round((real.hp / real.stats.hp) * est.stats.hp));
     sp.party = sp.party.slice();

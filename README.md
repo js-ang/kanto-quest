@@ -19,10 +19,11 @@ Or open `index.html` in a browser. You need an internet connection, because spri
 - 475 moves that work as in the games: two-turn moves, recharging, Outrage, U-turn and Baton Pass, entry hazards, screens, Substitute, Protect, Taunt, Encore, Leech Seed, Toxic, weight and speed based power, and many more
 - All 229 Scarlet/Violet TMs, reusable: each Gym Leader gives one and the Poké Mart sells the rest
 - A description for every move, in battle (tap a move to read it, tap it again to use it), in the party, when learning moves, in the Pokédex and on TMs
+- Natures, IVs and EVs as in the real games, shown on every Pokémon's card. Defeated Pokémon give EVs, and the Poké Mart sells vitamins, EV-lowering berries, Power items, Mints and Bottle Caps to change them. Gym leaders and the League train their Pokémon too
 - XP and leveling, move learning, a move reminder and a Poké Mart
 - PC storage on the same screen as your party: tap two Pokémon to swap them, or open the details of any Pokémon you caught
 - An easy mode: switch Pokémon each time you defeat one of a trainer's Pokémon
-- Stat changes shown in the HP boxes, with a list of all of them when you tap a box
+- Stat changes shown in the HP boxes, with a list of all of them when you tap a box. Your own box also shows your Pokémon's six stats as they are at that moment
 - The official art of the 8 Kanto badges, and an animated evolution scene
 - A Pokédex that shows, for each Pokémon you catch, its moves (level-up and TMs), where to find it (chances and levels) and its whole evolution family
 - A level cap 2 levels above each gym leader's ace, plus optional ways to level faster: a Fast XP switch, the Exp. Share, Lucky Eggs and the Training Grounds
