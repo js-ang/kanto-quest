@@ -871,23 +871,28 @@ function renderControls() {
       <div class="move-info" id="move-info" aria-live="polite">${moveInfoHtml(picked)}</div>`;
   } else if (menu === 'bag') {
     setMode('list');
-    const usable = Object.keys(S.bag).filter((k) => S.bag[k] > 0 && ['ball', 'heal', 'cure', 'revive'].includes(ITEMS[k].kind) &&
-      (ITEMS[k].kind !== 'ball' || b.kind === 'wild'));
-    el.innerHTML = `<div class="list-box">${usable.length ? usable.map((k) =>
-      `<button class="gba-btn item" data-bact="item" data-item="${k}"><b>${ITEMS[k].name}</b><span>×${S.bag[k]}</span><small>${ITEMS[k].desc}</small></button>`).join('')
-      : T('<p class="muted">No usable items.</p>')}</div>${back}`;
+    el.innerHTML = `<div class="list-box" id="battle-bag">${battleBag()}</div><div class="list-foot">${usableItems().length ? searchBox('battle', T('Search items')) : ''}${back}</div>`;
   } else if (menu === 'party') {
     setMode('list');
     const forced = b.state === 'forceSwitch' || b.state === 'pivot';
     const trapped = !forced && b.state !== 'offer' && b.trapped('p');
-    el.innerHTML = `${trapped ? `<p class="trap-note">${trapText(b)}</p>` : ''}<div class="list-box party">${b.sides.p.party.map((m, i) => {
+    el.innerHTML = `<div class="list-box party">${b.sides.p.party.map((m, i) => {
       const isActive = i === b.sides.p.active;
       const ok = m.hp > 0 && !isActive && !trapped;
       return `<button class="gba-btn item partyrow ${m.hp <= 0 ? 'fainted' : ''}" data-bact="switch" data-idx="${i}" ${ok ? '' : 'disabled'}>
-        ${partySprite(m, 'mini')}<span class="pr-main"><b>${monName(m)}</b> <small>Lv${m.level}</small> ${koLabel(m) || statusChip(m.status)}${isActive ? T(' <em>in battle</em>') : ''}
-        ${hpBar(m.hp, m.stats.hp)}<small>HP ${m.hp}/${m.stats.hp}</small></span></button>`;
-    }).join('')}</div>${forced ? '' : back}`;
+        ${partySprite(m, 'mini')}<span class="pr-main"><span class="pr-text"><b ${monName(m).length > 11 ? 'class="long"' : ''}>${monName(m)}</b><span class="pr-state"><small>Lv${m.level}</small>${koLabel(m) || statusChip(m.status)}${isActive ? T(' <em>in battle</em>') : ''}</span></span>
+        <span class="pr-hp">${hpBar(m.hp, m.stats.hp)}<small>${m.hp}/${m.stats.hp}</small></span></span></button>`;
+    }).join('')}</div>${trapped ? `<div class="list-foot"><p class="trap-note">${trapText(b)}</p>${back}</div>` : forced ? '' : back}`;
   }
+}
+
+// The Bag in battle: what you can use now and what matches the search.
+const usableItems = () => Object.keys(S.bag).filter((k) => S.bag[k] > 0 && ['ball', 'heal', 'cure', 'revive'].includes(ITEMS[k].kind) &&
+  (ITEMS[k].kind !== 'ball' || ui.battle.b.kind === 'wild'));
+function battleBag() {
+  const usable = usableItems(), found = findItems(usable, ui.search.battle);
+  if (!found.length) return usable.length ? `<p class="muted">${T('Nothing found.')}</p>` : T('<p class="muted">No usable items.</p>');
+  return found.map((k) => `<button class="gba-btn item" data-bact="item" data-item="${k}"><b>${ITEMS[k].name}</b><span>×${S.bag[k]}</span><small>${ITEMS[k].desc}</small></button>`).join('');
 }
 
 // Why your Pokémon can't switch out.
@@ -917,7 +922,7 @@ document.addEventListener('click', async (e) => {
   if (act === 'stay') return doAction({ type: 'stay' });
   if (act === 'back' && ui.battle.b.state === 'offer') { offerSwitch(); return; }
   if (act === 'back') { ui.battle.gimmick = null; ui.battle.menu = 'main'; setText(T`What will ${monName(ui.battle.b.active('p'))} do?`); renderControls(); return; }
-  if (act === 'fight' || act === 'bag' || act === 'party') { ui.battle.moveSel = null; ui.battle.menu = act; renderControls(); return; }
+  if (act === 'fight' || act === 'bag' || act === 'party') { ui.battle.moveSel = null; ui.search.battle = ''; ui.battle.menu = act; renderControls(); return; }
   if (act === 'run') return doAction({ type: 'run' });
   if (act === 'forfeit') {
     const league = ui.battle.opts.bg.startsWith('league'), tower = ui.battle.opts.tower;

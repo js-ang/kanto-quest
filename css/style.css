@@ -542,14 +542,24 @@ canvas:is(.backdrop, .platform) { image-rendering: pixelated; }
 .gba-btn.item { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1cqw; font-size: clamp(12px, 2.2cqw, 20px); border: 2px solid #e2dfe8; }
 .gba-btn.item b { flex: 1; }
 .gba-btn.item small { width: 100%; font: 600 clamp(10px, 1.4cqw, 13px) var(--body); color: #787878; text-shadow: none; }
-.gba-btn.partyrow { flex-wrap: nowrap; align-items: center; padding-left: 2.6cqw; }
-.gba-btn.partyrow .sprite.mini { width: clamp(32px, 6cqw, 56px); height: clamp(32px, 6cqw, 56px); }
-.pr-main { flex: 1; display: flex; flex-direction: column; gap: 2px; font-size: .9em; }
+/* Your party: always 3 rows of 2, so all six fit in the box without scrolling. */
+.list-box.party { grid-template: repeat(3, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); align-content: stretch; gap: .5cqw; padding: .8cqw 1cqw; min-height: 0; }
+.gba-btn.partyrow { flex-wrap: nowrap; align-items: center; min-width: 0; min-height: 0; padding: 0 1cqw 0 1.9cqw; overflow: hidden; }
+.gba-btn.partyrow .sprite.mini { flex: none; width: clamp(30px, 4.8cqw, 48px); height: clamp(30px, 4.8cqw, 48px); }
+.pr-main { flex: 1; min-width: 0; line-height: 1.15; }
+.pr-text { display: flex; align-items: center; gap: 6px; }
+.gba-btn.item .pr-main b { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr-main b.long { font-size: .8em; }
+.gba-btn.item .pr-main small { width: auto; }
+.pr-state, .pr-hp { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
 .pr-main em { font-size: .75em; color: #787878; }
-.pr-main .status { align-self: flex-start; }
-.pr-main .bar.hp { flex: none; height: 9px; }
+.pr-main .status { margin: 0; }
+.pr-main .bar.hp { height: 9px; }
+.list-foot { flex: 0 0 16cqw; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; }
+.list-foot .search { box-sizing: border-box; width: 100%; min-width: 0; font: 600 16px var(--body); color: #fff; background: #3c3c44; border: 2px solid #706880; border-radius: 6px; padding: 7px 10px; }
+.list-foot .search:focus-visible { outline: 2px solid #8fb8ff; }
 .partyrow.fainted, .partyrow.fainted:disabled { opacity: 1; background: #dcdcdc; border-color: #d62839; color: #6a6a6a; }
-.controls > .gba-btn.back { align-self: flex-end; background: #f8f8f8; border-radius: 1cqw; padding: 1.2cqw 2cqw 1.2cqw 3cqw; }
+.controls > .gba-btn.back, .list-foot .gba-btn.back { align-self: flex-end; background: #f8f8f8; border-radius: 1cqw; padding: 1.2cqw 2cqw 1.2cqw 3cqw; }
 
 /* ---------- Battle gimmicks ---------- */
 .float-box { transform-origin: 50% 100%; transition: scale .6s cubic-bezier(.3,1.4,.5,1); }
@@ -664,7 +674,7 @@ canvas:is(.backdrop, .platform) { image-rendering: pixelated; }
 .infobox .gender.g-M { color: #8ec8ff; } .infobox .gender.g-F { color: #ff9cc4; }
 .mc-ability { display: flex; flex-direction: column; gap: 2px; font-size: 13px; background: #f6f3ea; border-radius: 8px; padding: 6px 9px; }
 .hidden-tag { display: inline-block; font-size: 10px; font-weight: 800; color: #fff; background: #8a5bd6; border-radius: 4px; padding: 0 5px; vertical-align: 1px; }
-.trap-note { margin: 0 0 6px; font-size: 13px; color: #b3261e; font-weight: 700; }
+.trap-note { margin: 0; font: 700 clamp(12px, 1.5cqw, 15px)/1.3 var(--body); color: #ffb0a6; }
 
 /* ---------- Small screens ---------- */
 @media (max-width: 720px) {
@@ -962,17 +972,24 @@ h2, h3 { color: #fff; }
   .list-box { grid-template-columns: 1fr; gap: 6px; }
   .gba-btn.item { font-size: 16px; padding: 7px 10px; gap: 0 8px; }
   .gba-btn.item small { font-size: 12.5px; }
-  .gba-btn.partyrow .sprite.mini { width: 40px; height: 40px; }
-  .gba-btn.partyrow { padding: 4px 10px; }
-  /* Name, level and state on one line; HP bar and numbers on the next. */
-  .pr-main { flex-flow: row wrap; align-items: center; gap: 2px 7px; font-size: 15px; }
-  .pr-main::before { content: ''; order: 1; width: 100%; }
-  .pr-main .bar.hp { order: 2; flex: 1; width: auto; }
-  .pr-main small:last-child { order: 2; }
-  .gba-btn.item .pr-main small { width: auto; }
-  .pr-main .status { align-self: center; }
-  .controls > .gba-btn.back { border-radius: 6px; padding: 8px 18px 8px 26px; }
-  .controls > .gba-btn.back::before { left: 9px; }
+  /* The slots are narrow here: name, level and state next to the picture, and HP below them. */
+  .list-box.party { gap: 5px; padding: 6px; }
+  .gba-btn.partyrow { display: grid; grid-template: auto auto / auto minmax(0, 1fr); align-content: center; gap: 3px 5px; padding: 0 5px; }
+  .gba-btn.partyrow::before { content: none; }
+  .gba-btn.partyrow .sprite.mini { width: clamp(32px, 11cqw, 42px); height: clamp(32px, 11cqw, 42px); }
+  .pr-main { display: contents; }
+  .pr-text { display: block; font-size: min(15px, 4.35cqw); line-height: 1.1; }
+  .gba-btn.item .pr-main b { display: block; white-space: normal; }
+  .pr-state { flex-wrap: wrap; gap: 0 3px; }
+  .pr-hp { grid-column: 1 / -1; }
+  .pr-main em { font-size: 11px; }
+  .pr-main .status { padding: 2px 4px; }
+  .list-foot { flex: none; flex-direction: row; align-items: center; gap: 10px; }
+  .trap-note { flex: 1; padding-left: 4px; }
+  .list-foot .search { flex: 1; width: auto; }
+  .list-foot .gba-btn.back { margin-left: auto; }
+  .controls > .gba-btn.back, .list-foot .gba-btn.back { border-radius: 6px; padding: 8px 18px 8px 26px; }
+  .controls > .gba-btn.back::before, .list-foot .gba-btn.back::before { left: 9px; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   .battle { flex-direction: row; }

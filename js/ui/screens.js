@@ -286,14 +286,23 @@ const tmClass = (k) => (ITEMS[k].kind === 'tm' ? 'tm' : '');
 const tmColor = (k) => (ITEMS[k].kind === 'tm' ? `style="--c:${TYPE_COLORS[MOVES[ITEMS[k].move].type]}"` : '');
 const tmBadge = (k) => (ITEMS[k].kind === 'tm' ? ` ${typeBadge(MOVES[ITEMS[k].move].type)}` : '');
 function bagTab() {
-  const keys = Object.keys(S.bag).filter((k) => S.bag[k] > 0);
-  if (!keys.length) return T('<p class="muted">Your bag is empty. Visit the Poké Mart!</p>');
+  if (!Object.values(S.bag).some((n) => n > 0)) return T('<p class="muted">Your bag is empty. Visit the Poké Mart!</p>');
+  return `<div class="find-row">${searchBox('bag', T('Search items'))}</div><div id="bag-body">${bagBody()}</div>`;
+}
+// Everything by section, or only what matches the search.
+function bagBody() {
+  const all = Object.keys(S.bag).filter((k) => S.bag[k] > 0), finding = !!plain(ui.search.bag), keys = finding ? findItems(all, ui.search.bag) : all;
+  if (!keys.length) return `<p class="muted">${T('Nothing found.')}</p>`;
   const row = (k, action) => `<div class="bag-row ${tmClass(k)}" ${tmColor(k)}><div><b>${ITEMS[k].name}</b>${tmBadge(k)}${ITEMS[k].unique || ITEMS[k].kind === 'key' ? '' : ` <span class="muted">×${S.bag[k]}</span>`}<br><small class="muted">${itemDesc(k)}</small></div>${action}</div>`;
   const items = keys.filter((k) => !['key', 'mega', 'zcrystal', 'berry', 'hold', 'tm'].includes(ITEMS[k].kind));
   const tms = keys.filter((k) => ITEMS[k].kind === 'tm').sort();
   const held = keys.filter(isHoldable);
   const key = keys.filter((k) => ITEMS[k].kind === 'key');
-  const section = (key, title, list, note, fn) => (list.length ? foldPart('bag-' + key, title, `${note ? `<p class="muted">${note}</p>` : ''}<div class="bag-list">${list.map(fn).join('')}</div>`) : '');
+  const section = (key, title, list, note, fn) => {
+    const rows = `<div class="bag-list">${list.map(fn).join('')}</div>`;
+    if (!list.length) return '';
+    return finding ? `<h3>${title}</h3>${rows}` : foldPart('bag-' + key, title, (note ? `<p class="muted">${note}</p>` : '') + rows); // results are never folded away
+  };
   return section('items', T('Items'), items, '', (k) => row(k, ITEMS[k].kind !== 'ball' ? `<button class="btn small" data-act="useitem" data-item="${k}">${T('Use')}</button>` : T('<small class="muted">Use in battle</small>')))
     + section('held', T('Held items'), held, T('Give one to a Pokémon to hold. A Pokémon can hold one item. Berries are eaten in battle when needed.'), (k) => row(k, `<button class="btn small" data-act="give" data-item="${k}">${T('Give')}</button>`))
     + section('tms', T('TMs'), tms, T('Teach a move to a Pokémon that can learn it. TMs are never used up.'), (k) => row(k, `<button class="btn small" data-act="teach" data-item="${k}">${T('Teach')}</button>`))
@@ -465,9 +474,9 @@ function martTab() {
 }
 // Everything by section, or only what matches the search: a name, or a TM's type.
 function martBody() {
-  const all = shopOrder(S.starter), q = plain(ui.search.mart);
-  if (q) {
-    const found = all.filter((k) => [ITEMS[k].name, k, ITEMS[k].kind === 'tm' ? typeName(MOVES[ITEMS[k].move].type) + ' ' + MOVES[ITEMS[k].move].type : ''].some((x) => plain(x).includes(q)));
+  const all = shopOrder(S.starter);
+  if (plain(ui.search.mart)) {
+    const found = findItems(all, ui.search.mart);
     return found.length ? martList(found) : `<p class="muted">${T('Nothing found.')}</p>`;
   }
   const berries = all.filter((k) => ITEMS[k].kind === 'berry');
@@ -1012,6 +1021,8 @@ document.addEventListener('input', (e) => {
   else if (pick) ui[pick] = e.target.value;
   else return;
   if (search === 'mart') $id('mart-body').innerHTML = martBody();
+  else if (search === 'bag') $id('bag-body').innerHTML = bagBody();
+  else if (search === 'battle') $id('battle-bag').innerHTML = battleBag();
   else { const { slot, empty } = pcParts(); $id('pc-body').innerHTML = pcBox(slot, empty); }
 });
 document.addEventListener('click', (e) => {

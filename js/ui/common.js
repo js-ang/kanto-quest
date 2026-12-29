@@ -3,7 +3,7 @@
 const SAVE_KEY = 'kanto-quest-save-v1';
 const SAVE_VERSION = 5;
 let S = null; // the saved game state
-const ui = { screen: 'title', tab: 'explore', loc: 'route1', battle: null, folds: {}, search: { mart: '', pc: '' }, pcType: '', pcSort: 'box' };
+const ui = { screen: 'title', tab: 'explore', loc: 'route1', battle: null, folds: {}, search: { mart: '', pc: '', bag: '', battle: '' }, pcType: '', pcSort: 'box' };
 
 function newGameState(starterId) {
   const starter = createPokemon(starterId, 5, { strong: true, noHidden: true });
@@ -111,6 +111,8 @@ const lossMoney = () => Math.min(S.money, Math.max(...S.party.map((m) => m.level
 // Search boxes: small letters, without spaces, accents or signs.
 const plain = (s) => String(s).toLowerCase().normalize('NFD').replace(/[^\p{L}\p{N}]/gu, '');
 const searchBox = (key, label) => `<input class="search" type="search" data-search="${key}" value="${esc(ui.search[key])}" placeholder="${label}" aria-label="${label}" autocomplete="off" spellcheck="false">`;
+// The items that match a search: by name, and TMs also by their type.
+const findItems = (list, query) => { const q = plain(query); return list.filter((k) => [ITEMS[k].name, k, ITEMS[k].kind === 'tm' ? typeName(MOVES[ITEMS[k].move].type) + ' ' + MOVES[ITEMS[k].move].type : ''].some((x) => plain(x).includes(q))); };
 const heldPic = (m) => (m.item ? `<img class="held-pic" src="${itemPicUrl(m.item)}" alt="${esc(ITEMS[m.item].name)}" title="${esc(ITEMS[m.item].name)}">` : '');
 const listText = (names) => names.join(T(', '));
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

@@ -415,7 +415,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 | TMs (power 75–95, or power that varies) | 6,000 | 3 | |
 | TMs (power 100+) | 12,000 | 6 | |
 
-- **Search** (`martBody`): the box at the top finds items by name, and TMs also by their type.
+- **Search** (`findItems`): the Poké Mart, the Bag tab and the Bag in battle each have a box that finds items by name, and TMs also by their type. Results are never folded away on phones. In battle the box is next to Back, and it starts empty each time you open the Bag.
 - **TMs show their type** in the Bag and the Mart: a badge and a row in the type's color (`tmClass`, `tmColor`, `tmBadge`).
 - **Using items in battle:** balls, healing items, Full Heal and Revive. Balls only in wild battles. Using an item takes your turn.
 - **In the hub:** all of the above (except balls), plus the stones, Max Soup, Tera Shard, Capsule, Patch, vitamins, EV-lowering berries, Mints and Bottle Caps.
@@ -1109,7 +1109,10 @@ Players can sign up with an email and a password to continue on other devices. I
   - **Two taps:** the first tap (or click) picks a move and shows its type, PP, power and description in the panel. A second tap on the same move uses it. It's the same on computers and phones (`ui.battle.moveSel`, `showMove`).
   - A move that can't be used can still be picked to read it, but the second tap does nothing.
   - Turning a gimmick on keeps the picked move, and the panel shows its Z-Move or Max Move.
-- **Party menu:** shows a trapped note and greys out the rows when the active Pokémon is trapped.
+- **Party menu:** all six Pokémon are in view without scrolling, on every screen: 3 rows of 2, from left to right (`.list-box.party`).
+  - Each slot shows the picture, name, level, state and HP. On phones the HP is below the picture, over the whole width of the slot.
+  - It must fit from 320×568 upright and 568×320 sideways, in both languages. Check it with a Mega with a status, which has the longest text.
+  - When the active Pokémon is trapped, the slots are greyed out and a note next to Back says why.
 - **Order after the battle:**
   1. result text
   2. revert battle forms
