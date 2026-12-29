@@ -101,7 +101,7 @@ void main() {
   }
   if (t0 > t1) discard;
   vec3 p = ro + rd * t0, N = T * n0; N.y = -N.y; N = turned(vec3(N.x, -N.y, N.z)); vec3 B = T * n1; float l = max(dot(N, normalize(SUN)), 0.), thick = t1 - t0, a = ss(0., .06, thick) * vB.z * uAlpha, edge = ss(.05, 0., e0); vec3 c;
-  if (uMat == 1) { float fr = pow(1. - abs(N.z), 2.), in_ = texture(uN, p * .7 + id).a; c = mix(uC[3] * .8, uC[1], clamp(.25 + l * .6 + abs(B.x) * .3 + in_ * .2, 0., 1.)) + uC[0] * (edge * .7 + fr * .45 + pow(l, 9.) * .9) + uC[1] * ss(.45, .3, in_) * .25; a *= .62 + .38 * clamp(edge + fr + l, 0., 1.); }
+  if (uMat == 1) { float fr = pow(max(1. - abs(N.z), 0.), 2.), in_ = texture(uN, p * .7 + id).a; c = mix(uC[3] * .8, uC[1], clamp(.25 + l * .6 + abs(B.x) * .3 + in_ * .2, 0., 1.)) + uC[0] * (edge * .7 + fr * .45 + pow(l, 9.) * .9) + uC[1] * ss(.45, .3, in_) * .25; a *= .62 + .38 * clamp(edge + fr + l, 0., 1.); }
   else if (uMat == 2) { float s = N.x * .6 + N.y, m = ss(-.8, .8, sin(s * 5.) + l); c = mix(uC[3] * .7, uC[1], m * .8 + l * .3) + uC[0] * (edge * .5 + pow(l, 14.) * 1.5); }
   else { float n = texture(uN, p * .55 + id * 3.).r, m = texture(uN, p * 1.6 + id).a, g = .3 + .75 * l + .12 * N.z; c = mix(uC[3], uC[2], clamp(n * .9 + m * .5 - .1, 0., 1.)) * g * (1. + edge * .35); c = mix(c, uC[1] * g, ss(.62, .8, m) * .4);
     if (uMat == 3) { float cr = ss(.52, .34, texture(uN, p * .8 + id * 2.).g); c = c * .5 + ramp(.4 + cr * .45) * cr * 1.5 * (1. - vB.x * .6); } }
@@ -131,7 +131,7 @@ void main() {
   vec2 u = vQ * .5 + .5; vec4 s = texture(uSym, u); float soft = textureLod(uSym, u, 5.).r, halo = max(0., soft - .1) * (1. - s.r) * ss(1., .8, max(abs(vQ.x), abs(vQ.y)));
   if (s.r < .01 && halo < .01) discard;
   float d = .014, hx = hill(u + vec2(d, 0.)) - hill(u - vec2(d, 0.)), hy = hill(u + vec2(0., d)) - hill(u - vec2(0., d)); vec3 n = normalize(vec3(-hx, -hy, .115)); n = turned(n);
-  vec3 L = normalize(SUN); float l = max(dot(n, L), 0.), rim = pow(1. - n.z, 1.6), sp = pow(max(dot(n, normalize(L + vec3(0., 0., 1.))), 0.), 34.), g = texture(uN, vec3(u * .9 + vB.y * 3., vB.y + uT * (uMat == 1 ? .35 : 0.))).r;
+  vec3 L = normalize(SUN); float l = max(dot(n, L), 0.), rim = pow(max(1. - n.z, 0.), 1.6), sp = pow(max(dot(n, normalize(L + vec3(0., 0., 1.))), 0.), 34.), g = texture(uN, vec3(u * .9 + vB.y * 3., vB.y + uT * (uMat == 1 ? .35 : 0.))).r;
   vec3 base = vB.w > -.5 ? tone() : mix(uC[2], uC[1], clamp(.62 - vQ.y * .35 + (g - .5) * .5, 0., 1.)), c;
   if (uMat == 1) { float f = texture(uN, vec3(u.x * .8, u.y * .8 + uT * .7, vB.y)).g; c = mix(uC[3] * .7, mix(uC[2], base, .55), .3 + l * .75) * (.6 + f * .45) + uC[1] * rim * .55 + uC[0] * (sp * .6 + ss(.66, .85, f) * .3); }
   else c = mix(base, uC[1], .25) * (.55 + .7 * l) + uC[1] * rim * .3 + uC[0] * sp * .8;
@@ -149,15 +149,15 @@ void main() {
   float x = vL.x, e = vL.y, z = vL.z, w = abs(e), a, n; vec3 c;
   if (uMat == 0) { n = texture(uN, vec3(x * .1 - uT * 1.6, e * .3 + uSeed, uSeed)).r; float g = exp(-w * w * 26.), s = exp(-w * w * 7.) * (.55 + n * .7), h = exp(-w * w * 3.) * .22; c = mix(uC[0], uC[1], .3) * g * 1.25 + uC[1] * s * .9 + uC[2] * h * 1.4; a = clamp(g + s * .8 + h, 0., 1.) * ss(1., .8, w); c *= ss(1., .8, w); }
   else if (uMat == 1) { n = texture(uN, vec3(x * .05 + uSeed, uT * .5, uSeed)).r; float g = exp(-w * w * 210.), s = exp(-w * w * 40.), h = exp(-w * 4.6) * .3; c = uC[0] * g * 3. + uC[1] * s * (.6 + n) + uC[2] * h; a = clamp(g + s + h, 0., 1.) * ss(1., .75, w); c *= ss(1., .75, w); }
-  else if (uMat == 2) { float s = texture(uN, vec3(z * .7 - uT * .8, e * 1.5 + uSeed, uSeed)).r, f = texture(uN, vec3(z * 1.4 - uT, e * 3.4, uSeed + .4)).a, lead = exp(-pow((e + .62) * 7., 2.)), body = ss(-.8, -.55, e) * ss(1., -.4, e); c = uC[0] * lead * 2.4 + mix(uC[2], uC[1], s) * body * (.35 + 1.1 * ss(.35, .75, s * .6 + f * .5)); a = clamp(lead + body * (.25 + .8 * ss(.3, .75, s * .6 + f * .5)), 0., 1.) * ss(1., .85, w); }
+  else if (uMat == 2) { float s = texture(uN, vec3(z * .7 - uT * .8, e * 1.5 + uSeed, uSeed)).r, f = texture(uN, vec3(z * 1.4 - uT, e * 3.4, uSeed + .4)).a, lead = exp(-sq((e + .62) * 7.)), body = ss(-.8, -.55, e) * ss(1., -.4, e); c = uC[0] * lead * 2.4 + mix(uC[2], uC[1], s) * body * (.35 + 1.1 * ss(.35, .75, s * .6 + f * .5)); a = clamp(lead + body * (.25 + .8 * ss(.3, .75, s * .6 + f * .5)), 0., 1.) * ss(1., .85, w); }
   else if (uMat == 3) { float y = sqrt(max(0., 1. - e * e)); vec3 N = normalize(vec3(-e * .75, -e * .55, y)); float l = max(dot(N, normalize(vec3(-.48, -.68, .55))), 0.), tw = sin(x * 2.2 + asin(clamp(e, -1., 1.)) * 1.8); n = texture(uN, vec3(x * .16, e * .5 + uSeed, uSeed)).a; c = mix(uC[3] * .85, uC[2], clamp(n * .8 + tw * .18 + l * .35, 0., 1.)) * (.35 + .95 * l) + uC[1] * pow(max(N.z * .8 + N.x * -.3, 0.), 14.) * .35; a = ss(1., .9, w); }
-  else if (uMat == 4) { n = texture(uN, vec3(vP * .012, uSeed)).a - .5; float q = w + n * .5; float in_ = ss(.42, .3, q), rim = exp(-pow((q - .44) * 7., 2.)), h = exp(-w * w * 3.) * .5; c = mix(vec3(.01), ramp(.25 + .5 * ss(.4, 0., q)), .85 * ss(.45, .05, q)) * in_ + ramp(.55) * rim * .6 + uC[2] * h * .35; a = clamp(in_ + rim * .6 + h * .35, 0., 1.) * ss(1., .7, w); }
+  else if (uMat == 4) { n = texture(uN, vec3(vP * .012, uSeed)).a - .5; float q = w + n * .5; float in_ = ss(.42, .3, q), rim = exp(-sq((q - .44) * 7.)), h = exp(-w * w * 3.) * .5; c = mix(vec3(.01), ramp(.25 + .5 * ss(.4, 0., q)), .85 * ss(.45, .05, q)) * in_ + ramp(.55) * rim * .6 + uC[2] * h * .35; a = clamp(in_ + rim * .6 + h * .35, 0., 1.) * ss(1., .7, w); }
   else if (uMat == 5) { n = texture(uN, vec3(x * .14 - uT * 1.4, e * .4 + uSeed, uSeed)).g; vec3 N = normalize(vec3(e * .4 + (n - .5), e, sqrt(max(.05, 1. - e * e)))); float l = max(dot(N, normalize(vec3(-.48, -.68, .55))), 0.); c = mix(uC[3], uC[2], .35 + l * .7) + uC[0] * (pow(l, 12.) * 1.2 + ss(.68, .85, n) * .6) + uC[1] * pow(w, 3.) * .5; a = ss(1., .88, w + (n - .5) * .25) * .92; }
   else if (uMat == 6) { float g = 0.; for (int i = 0; i < 4; i++) { float f = float(i), y = sin(x * (.32 + f * .07) + f * 2.1 + uSeed + uT * 2.) * (.25 + f * .16); g += exp(-abs(e - y) * 26.); } g += exp(-w * w * 8.) * .18; g *= ss(1., .8, w); c = mix(uC[1], uC[0], clamp(g, 0., 1.)) * g; a = clamp(g, 0., 1.) * .9; }
   else if (uMat == 7) { float y = sqrt(max(0., 1. - e * e)), ang = asin(clamp(e, -1., 1.)); vec2 g = vec2(x * 1.1, ang * 2.2); g.x += mod(floor(g.y), 2.) * .5; vec2 f = fract(g) - .5; float sc = length(f * vec2(1., .9) + vec2(.18, 0.)), rim = ss(.34, .5, sc); n = texture(uN, vec3(x * .08 - uT * .9, e * .3, uSeed)).g; vec3 N = normalize(vec3(-.2, e, y)); float l = max(dot(N, normalize(vec3(-.3, -.8, .5))), 0.); c = mix(uC[3], uC[2], .3 + l * .6) * (1. - rim * .45) + uC[1] * (pow(1. - y, 2.) * 1.1 + ss(.5, .75, n) * .8) + uC[0] * pow(l, 9.) * .6; a = ss(1., .92, w); }
   else if (uMat == 9) { float y = sqrt(max(0., 1. - e * e)), g = fract(z * 3.4 + asin(clamp(e, -1., 1.)) * .3183 - uT * 4.), cut = min(g, 1. - g); vec3 N = normalize(vec3(g < .5 ? .75 : -.35, e * 1.1, y)); float l = max(dot(N, normalize(vec3(-.3, -.75, .6))), 0.), m = sin(N.y * 7. + N.x * 3.) * .5 + .5; c = mix(uC[3] * .7, uC[2], clamp(l * 1.1 + .1, 0., 1.)) + uC[1] * ss(.5, 1., m) * .35 * (.4 + l) + uC[0] * pow(l, 9.) * .9; c *= mix(.3, 1., ss(0., .16, cut)); a = ss(1., .96, w) * ss(0., .04, z); }
   else if (uMat == 10) { float y = sqrt(max(0., 1. - e * e)), A = asin(clamp(e, -1., 1.)), v1 = z * 15. + A * 1.1 + sin(A * 2. + uSeed) * .3, v2 = z * 12. - A * 1.6 + .3, h1_ = sin(fract(v1) * 3.1416), h2_ = sin(fract(v2) * 3.1416), h = max(h1_ * .95, h2_ * h2_); n = texture(uN, vec3(A * .12 + uSeed, (h1_ * .95 > h2_ * h2_ ? v1 : v2 + 9.) * .8, uSeed)).a; float l = max(dot(normalize(vec3(e, (.5 - z) * 1.3, y)), normalize(vec3(-.45, -.6, .65))), 0.); c = mix(uC[3], uC[1], clamp(.1 + l * .95, 0., 1.)) * (.62 + .42 * h) * (.85 + .4 * n); a = ss(1., .95, w); }
-  else { n = texture(uN, vec3(x * .1 - uT * .5, e * .45 + uSeed, uSeed + uT * .1)).g; float f = (1. - w) * 1.3 + (n - .55) * 1.7, r = exp(-pow(f * 3.4 - .9, 2.)); a = ss(0., .35, f) * .95; c = mix(uC[3] * .35, uC[2] * .7, n * .6) + uC[1] * r * .8; }
+  else { n = texture(uN, vec3(x * .1 - uT * .5, e * .45 + uSeed, uSeed + uT * .1)).g; float f = (1. - w) * 1.3 + (n - .55) * 1.7, r = exp(-sq(f * 3.4 - .9)); a = ss(0., .35, f) * .95; c = mix(uC[3] * .35, uC[2] * .7, n * .6) + uC[1] * r * .8; }
   a *= uAlpha; o = vec4(c * uAlpha * uGain * (uMat < 2 ? 1. : a / max(uAlpha, .001)), a * uCover);
 }`],
 
@@ -179,7 +179,7 @@ void main() {
     if (uStyle == 2 || uStyle == 5) { float X = (fract((x - uT * 17.) / 7.) - .5) * 7., q = abs(length(vec2(X / .42, y / 1.85)) - 1.), s = exp(-q * q * 40.) * step(out_, 0.); c = mix(c, uC[0], s * .8); a = max(a, s * .8); }
   } else {
     float core = exp(-pow(r / (uStyle == 6 ? .2 : .32), 2.) * 1.3), sheath = exp(-pow(r / .95, 4.)), halo = exp(-r * 1.15) * .34, lines = ss(.5, .74, m) * exp(-r * r * .55);
-    if (uMat == 2) { float hole = exp(-pow(r / .62, 4.)); c = mix(uC[2] * sheath + uC[1] * (exp(-pow((r - .85) * 3.2, 2.)) * 1.2 + lines * .9) + uC[1] * halo * .8, vec3(.012, .004, .02) + uC[2] * ss(.55, .8, n) * .5, hole); a = clamp(sheath + halo + lines * .5, 0., 1.); }
+    if (uMat == 2) { float hole = exp(-pow(r / .62, 4.)); c = mix(uC[2] * sheath + uC[1] * (exp(-sq((r - .85) * 3.2)) * 1.2 + lines * .9) + uC[1] * halo * .8, vec3(.012, .004, .02) + uC[2] * ss(.55, .8, n) * .5, hole); a = clamp(sheath + halo + lines * .5, 0., 1.); }
     else { vec3 K = mix(uC[1], uC[2], .65), K2 = mix(uC[2], uC[3], .25); if (uStyle == 6) { float h = fract(y * .22 + x * .02 - uT * .5 + n * .25) * 4.; int i = int(h); K = mix(uHue[i], uHue[(i + 1) % 4], ss(0., 1., fract(h))); K2 = K; } c = mix(uC[0], K, uStyle == 6 ? .25 : 0.) * core * (uStyle == 6 ? .7 : 1.5) + K * sheath * (.6 + n * .6) + K2 * halo + K * lines * .8; a = clamp(core + sheath * .85 + halo + lines * .5, 0., 1.); }
     if (uStyle == 1) for (int i = 0; i < 2; i++) { float p = x * .62 - uT * 14. + float(i) * 3.1416, q = y - sin(p) * 1.5, dp = cos(p), s = (exp(-q * q * 46.) * 1.5 + exp(-q * q * 9.) * .35) * exp(-cap * 4.) * (dp > 0. ? 1. : 1. - core); c += mix(uC[1], uC[0], .5 + dp * .5) * s * (.75 + .35 * dp); a = clamp(a + s, 0., 1.); }
     if (uStyle == 2 || uStyle == 5) { float X = (fract((x - uT * 15.) / 6.) - .5) * 6., q = length(vec2(X / .5, y / 2.1)) - 1., s = (exp(-q * q * 60.) + exp(-q * q * 9.) * .25) * exp(-cap * 4.); c += mix(uC[1], uC[0], .5) * s * 1.2; a = clamp(a + s, 0., 1.); }
@@ -221,7 +221,7 @@ float body(vec2 P, out float foam) {
 }
 void main() {
   float foam, b; float f = body(vP, foam); if (f < 0.) discard; float e = max(uR.x, uR.y) * .12; float fx = body(vP + vec2(e, 0.), b), fy = body(vP + vec2(0., e), b);
-  float h = sqrt(clamp(f * 1.4, 0., 1.)), hx = sqrt(clamp(fx * 1.4, 0., 1.)), hy = sqrt(clamp(fy * 1.4, 0., 1.)); vec3 N = normalize(vec3(h - hx, h - hy, .2)); float l = max(dot(N, normalize(vec3(-.48, -.68, .55))), 0.), sp = pow(max(dot(N, normalize(vec3(-.48, -.68, 1.55))), 0.), 30.), fr = pow(1. - N.z, 2.), a = ss(0., .1, f); vec3 c;
+  float h = sqrt(clamp(f * 1.4, 0., 1.)), hx = sqrt(clamp(fx * 1.4, 0., 1.)), hy = sqrt(clamp(fy * 1.4, 0., 1.)); vec3 N = normalize(vec3(h - hx, h - hy, .2)); float l = max(dot(N, normalize(vec3(-.48, -.68, .55))), 0.), sp = pow(max(dot(N, normalize(vec3(-.48, -.68, 1.55))), 0.), 30.), fr = pow(max(1. - N.z, 0.), 2.), a = ss(0., .1, f); vec3 c;
   if (uMat == 0) { c = mix(uC[3], uC[2], clamp(.25 + l * .75 + f * .2, 0., 1.)) + uC[1] * (fr * .5 + pow(l, 4.) * .35) + uC[0] * (sp * 1.1 + foam * .6); a *= .88 + foam * .12; }
   else if (uMat == 1) c = mix(uC[3] * .85, uC[2] * 1.05, clamp(.2 + l * .85, 0., 1.)) + uC[1] * (fr * .3 + foam * .35) + uC[0] * sp * 1.1;
   else { float hot = clamp(foam * .5 + f * .75, 0., 1.); c = mix(uC[3] * .5 * (.4 + l), ramp(.35 + hot * .6) * 1.25, ss(.12, .5, hot + (l - .5) * .3)); }
@@ -246,7 +246,7 @@ void main() {
 in vec2 vP; uniform vec4 uAt; uniform float uHalf, uCover; uniform int uMat;
 void main() {
   float h = (uAt.y - vP.y) / uAt.w; if (h < -.08 || h > 1.12) discard; float R = uAt.z * (.26 + .74 * pow(clamp(h, 0., 1.), .8)), cx = uAt.x + (sin(uT * 5. + h * 4.) * .07 + sin(uT * 3.1 + h * 7.) * .04) * uAt.z, x = (vP.x - cx) / R; float ragged = texture(uN, vec3(h * .8 - uT * .4, x * .1, uSeed)).r - .5; x /= 1. + ragged * .3; if (abs(x) > 1.) discard;
-  float an = asin(x) * uHalf, z = cos(an); float u = an / TAU - uT * 1.15 * (1.35 - h * .5), v = h * 1.4 + an * .05; float n = texture(uN, vec3(u * 1., v * 1.1 - uT * .1, uSeed)).r, m = texture(uN, vec3(u * 2., v * 3.4 - uT * .25, uSeed + .4)).r, st = ss(.42, .72, n * .55 + m * .5), ends = ss(-.06, .08, h + (n - .5) * .16) * ss(1.1, .86, h + (n - .5) * .25), rim = pow(abs(x), 4.);
+  float an = asin(x) * uHalf, z = cos(an); float u = an / TAU - uT * 1.15 * (1.35 - h * .5), v = h * 1.4 + an * .05; float n = texture(uN, vec3(u * 1., v * 1.1 - uT * .1, uSeed)).r, m = texture(uN, vec3(u * 2., v * 3.4 - uT * .25, uSeed + .4)).r, st = ss(.42, .72, n * .55 + m * .5), ends = ss(-.06, .08, h + (n - .5) * .16) * ss(1.08, .62, h + (n - .5) * .5), rim = pow(abs(x), 4.);
   float a; vec3 c;
   if (uMat == 0) { c = ramp(.3 + st * .55 + rim * .1) * (st * 1.2 + .14 + rim * .3); a = st * .75 + .1 + rim * .2; }
   else if (uMat == 2) { float f = ss(.6, .78, m + rim * .15); c = mix(uC[3], uC[2], .25 + n * .8 + z * .15) + uC[0] * f * .8 + uC[1] * st * .35; a = .55 + st * .3 + f * .2; }
@@ -261,7 +261,7 @@ float cells(vec2 p, out float id) { vec2 s = vec2(1., 1.732), a = mod(p, s) - s 
 void main() {
   vec2 q = vQ * 1.12; float id, a; vec3 c; float sweep;
   if (uKind < 2) {
-    float r = length(q); if (r > 1.) discard; float z = sqrt(1. - r * r), fr = pow(1. - z, 2.4); vec2 g = q / (.35 + z * .65) * 3.2; float e = cells(g, id), n = texture(uN, vec3(q * .35 + uSeed, uT * .22)).r; sweep = exp(-pow((q.y * .8 + q.x * .5 - mix(-1.6, 1.8, uT * .85)) * 3.5, 2.)); float up = ss(0., .12, uOpen * 2.3 - (q.y * -1. + 1.) - (id - .5) * .3 * float(uKind));
+    float r = length(q); if (r > 1.) discard; float z = sqrt(1. - r * r), fr = pow(1. - z, 2.4); vec2 g = q / (.35 + z * .65) * 3.2; float e = cells(g, id), n = texture(uN, vec3(q * .35 + uSeed, uT * .22)).r; sweep = exp(-sq((q.y * .8 + q.x * .5 - mix(-1.6, 1.8, uT * .85)) * 3.5)); float up = ss(0., .12, uOpen * 2.3 - (q.y * -1. + 1.) - (id - .5) * .3 * float(uKind));
     float line = uKind == 1 ? ss(.055, .0, e) : 0., sp = exp(-dot(q + vec2(.45, .5), q + vec2(.45, .5)) * 22.); c = uC[1] * (fr * 1.25 + .06 + n * .1) + uC[0] * (sp * .7 + sweep * .22 + line * (.35 + .8 * sweep + fr * .7)) + uC[2] * (uKind == 1 ? .16 * id : .08); a = clamp(fr + .13 + sp * .5 + line * .6 + sweep * .2, 0., 1.) * up * ss(1., .97, r);
     float ed = exp(-pow((uOpen * 2.3 - (1. - q.y)) * 9., 2.)) * step(uOpen, .99); c = c * up + uC[0] * ed * .8; a = max(a, ed * .6);
   } else {
@@ -276,7 +276,7 @@ void main() {
 in vec2 vQ; uniform float uK, uCover;
 void main() {
   float r = length(vQ), a = atan(vQ.y, vQ.x); if (r > 1.) discard; float g = .3 + .7 * (1. - pow(1. - uK, 3.)), n = texture(uN, vec3(cos(a) * .9 + uSeed, sin(a) * .9, uSeed)).a, m = texture(uN, vec3(cos(a) * 2.2, sin(a) * 2.2, uSeed + .5)).r, out_ = g * (.42 + .6 * n), in_ = max(0., uK - .22) * 1.2 * (.5 + n);
-  float ray = ss(.5, .72, n * .55 + m * .55) * ss(out_, out_ * .55, r) * ss(in_ - .08, in_ + .1, r) * (1. - uK), mid = exp(-r * r * mix(60., 110., uK)) * pow(1. - uK, 3.) * .8, ring = exp(-pow((r - g * .74) * mix(16., 28., uK), 2.)) * (1. - uK) * .75 * ss(0., .3, uK), soft = exp(-r * r * 7.) * (1. - uK) * .3 * ss(1., .7, r);
+  float ray = ss(.5, .72, n * .55 + m * .55) * ss(out_, out_ * .55, r) * ss(in_ - .08, in_ + .1, r) * (1. - uK), mid = exp(-r * r * mix(60., 110., uK)) * pow(1. - uK, 3.) * .8, ring = exp(-sq((r - g * .74) * mix(16., 28., uK))) * (1. - uK) * .75 * ss(0., .3, uK), soft = exp(-r * r * 7.) * (1. - uK) * .3 * ss(1., .7, r);
   vec3 c = uC[0] * (ray * 1.6 + mid * 1.1) + mix(uC[1], uC[2], .55) * (ring * 1.2 + soft + ray * .5) + uC[2] * ring * .5; float al = clamp(ray + mid + ring + soft, 0., 1.); o = vec4(c * uAlpha * uGain, al * uAlpha * uCover);
 }`],
 
@@ -321,7 +321,7 @@ void main() {
 in vec2 vP; uniform vec3 uAt; uniform float uCover;
 void main() {
   vec2 q = (vP - uAt.xy) / uAt.z; float r = length(q); if (r > 4.2) discard; vec2 t = rot(-.32) * q; t.y /= .3; float d = length(t), a = atan(t.y, t.x), sw = a / TAU - uT * .55 / max(d, .6) - log(max(d, .2)) * .55; float n = texture(uN, vec3(cos(sw * TAU) * .55 * 1., sin(sw * TAU) * .55, d * .35 + uSeed)).r, m = texture(uN, vec3(cos(sw * TAU * 2.) * .8, sin(sw * TAU * 2.) * .8, d * .8)).g; float disk = ss(1.15, 1.45, d) * ss(4., 1.7, d), dens = disk * (.25 + 1.1 * ss(.35, .75, n * .6 + m * .45)), hot = ss(3., 1.2, d); vec3 dc = mix(vec3(.36, .12, .85), vec3(1., .78, 1.), hot) * (1. + .5 * t.x / max(d, .1) * -1.) * dens * 1.5;
-  float body = ss(1.02, .97, r), ring = exp(-pow((r - 1.05) * 13., 2.)) * 1.1, bent = exp(-pow((r - 1.28) * 5., 2.)) * .38 * (.5 + n), dusk = exp(-max(r - 1., 0.) * 1.3) * ss(4.2, 2.5, r); float near = step(0., t.y); // the near half of the disk passes in front
+  float body = ss(1.02, .97, r), ring = exp(-sq((r - 1.05) * 13.)) * 1.1, bent = exp(-sq((r - 1.28) * 5.)) * .38 * (.5 + n), dusk = exp(-max(r - 1., 0.) * 1.3) * ss(4.2, 2.5, r); float near = step(0., t.y); // the near half of the disk passes in front
   vec3 c = vec3(.75, .5, 1.) * ring + vec3(.5, .22, .95) * bent; float al = clamp(body + ring + bent + dusk * .85, 0., 1.); c *= 1. - body * .9; float da = clamp(dens, 0., 1.) * mix(1. - body, 1., near); c = c * (1. - da * .6) + dc * mix(1. - body, 1., near); al = max(al, da); o = vec4(c * uAlpha * uGain, al * uAlpha);
 }`],
 

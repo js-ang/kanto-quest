@@ -202,6 +202,7 @@ Contents:
 - **Levels:** Pokémon k gets `locMax − 1 + (0–2) + k`, run through `fitLevel` and capped at 100.
 - **IVs and abilities:** normal IVs, and abilities roll like wild Pokémon (2% hidden).
 - **Reward:** `maxLevel × 30`, halved for a rematch. Trainers can be rematched any number of times.
+- **Balls** (`trainerBall`): what a trainer's Pokémon come out of depends on how many badges you need to get to them: Poké Balls below 2, Great Balls from 2, Ultra Balls from 5. Gym leaders and challenges follow the same rule, the League uses Ultra Balls, and the Training Grounds go by the badges you have.
 - **Names:** from `TRAINER_NAMES`. Sprites are the Gen 3 Showdown trainer sprites (`TRAINER_SPRITES`).
 
 ### Gyms (`GYMS`): one at a time, in order
@@ -298,6 +299,7 @@ Contents:
 - **Shake checks** (`tryCatch`): each check holds with a chance of `(x/255)^(3/16)`, always if x is 255 or more. All 4 must hold, so the total chance is about `(x/255)^0.75`. The ball shakes once for each check that held (at most 3 times), and the message after it breaks open tells how close it was.
 - **Critical capture:** only 1 check is needed. The chance is `floor(min(255, x) · P / 6) / 256`, where P depends on the species caught: 0 up to 30, 0.5 from 31, 1 from 151, 1.5 from 301, 2 from 451 and 2.5 from 601. The ball rattles in the air first, then shakes once on the ground.
 - **Afterwards:** a caught Pokémon joins the party, or goes to the PC if the party is full. The catch marks it as seen and caught.
+- **Its ball:** a caught Pokémon keeps the ball it was caught in (`mon.ball`, read with `ballOf`). It comes out of that ball in every battle. The starter, and Pokémon caught before the game kept this, have a Poké Ball.
 
 ---
 
@@ -955,7 +957,7 @@ Players can sign up with an email and a password to continue on other devices. I
   - **HP in events:** the engine works out the whole turn before the screen plays it, so `hp`, `send`, `dmax` and `refresh` events carry the HP and max HP of their moment. The boxes show those, never the live `mon.hp` or `mon.stats.hp`. That keeps the total right when Dynamax starts or ends mid-turn.
 - **Fainted Pokémon** in every list of your party (Party tab, PC, the strip under the tabs, picking a Pokémon, the battle switch list) are gray and still, with a red border and a red "Fainted" label (`partySprite`, `koLabel`, the `.fainted` class). The small strip has no label.
 - **Badges** are the official art from the PokeAPI sprite repository (`badgeUrl`, `badgeImg`): in the top bar, on the gym cards and in the window when you win one. Badges not earned yet are dark silhouettes.
-- **Poké Balls** are 16×16 pixel art (`BALL_PIXELS`: one grid for each kind, one letter per pixel; `BALL_COLORS`; `ballSvg`): Poké, Great, Ultra and Master Ball. The thrown ball matches the ball used. The same drawing is used for the trainer's party row and the "caught before" icon.
+- **Poké Balls** are 16×16 pixel art (`BALL_PIXELS`: one grid for each kind, one letter per pixel; `BALL_COLORS`; `ballSvg`): Poké, Great, Ultra and Master Ball. The thrown ball matches the ball used, and a Pokémon is sent out of its own ball (§7). The same drawing is used for the trainer's party row and the "caught before" icon.
   - **Throws:** the ball flies in an arc while spinning. A thrown ball is 5.4% of the battle's width (`.ball-throw`).
   - **Catching:** the ball hits the Pokémon, then always drops onto the middle of the enemy platform (`platformSpot`), the same spot for every Pokémon. It wobbles there, and stars burst out when the catch clicks. In a critical capture (§7) it rattles in the air before it drops.
 - **Menus on phones** (`PHONE` in `screens.js`, "Menus on phones" in `style.css`; the same screen limits as the phone battle). Computers keep the normal header, tabs and open pages.
@@ -963,12 +965,12 @@ Players can sign up with an email and a password to continue on other devices. I
   - The tabs are a bar fixed to the bottom of the screen, each with an icon (third value in `TABS`). Changing tabs scrolls to the top.
   - Long pages fold: each Pokémon in the Party tab, and the groups in the Bag and the Poké Mart. Tap a title to open or close it. They start closed, and `ui.folds` remembers the open ones until you reload the page.
   - A new group in the Bag or Mart should go through `foldPart`, so it folds too.
-- **Gimmick visuals:** Dynamax scales the sprite up, to at most 1.8× for the foe and 1.25× for your (already big) Pokémon. A Gigantamax form (its own animated sprite, `showForm`) grows less if it would leave the screen or cover the foe's HP box.
+- **Gimmick visuals:** Dynamax scales the sprite up, to at most 1.8× for the foe and 1.25× for your (already big) Pokémon. A Gigantamax form (its own animated sprite, `showForm`) grows less if it would leave the screen or cover the foe's HP box. Each change of form plays as a full scene first ("Changes of form" below).
 - **Terastallized sprites** (`js/ui/tera-sprite.js`): the Pokémon's own animated sprite, rebuilt as a crystal in its own colors, wearing its Tera type's jewel.
   - **How:** the GIF is read, every frame is cut into shiny facets, the jewel is drawn on the head, and a new GIF is made (`teraSpriteUrl`). The jewel follows the head from frame to frame (`trackHead`). It takes up to about a second, in short slices, starts as soon as the Tera button is chosen, and the result is kept until the page is closed. If it fails, the normal sprite stays.
   - **Jewels** (`TERA_JEWEL_ART`): one pixel drawing per type, after the real designs (Fire's candelabra, Water's fountain, Dragon's dragon head…).
-  - **Head positions:** `HEAD_BACK` for back sprites, `HEAD_FRONT` for fronts, as x and y in the first frame. A species that isn't listed gets a guess (`guessHead`).
-- **Move animations** (`js/fx`): every one of the 475 moves has its own, and so have the 18 Max Moves, the 12 G-Max Moves, Max Guard, the 22 Z-Moves and the first turn of two-turn moves. They have their own part below. Stat changes, status, catching, Mega Evolution, Dynamax and Terastallization have simpler effects in `battle-ui.js`.
+  - **Head positions:** `HEAD_BACK` for back sprites, `HEAD_FRONT` for fronts, as x and y in the first frame. A species that isn't listed gets a guess (`guessHead`). All 151 are checked, from both sides.
+- **Move animations** (`js/fx`): every one of the 475 moves has its own, and so have the 18 Max Moves, the 12 G-Max Moves, Max Guard, the 22 Z-Moves and the first turn of two-turn moves. They have their own part below. So has every change of form. Stat changes, status and catching have simpler effects in `battle-ui.js`.
 - **Ability banners** slide out on the side of the Pokémon whose ability triggered.
 - **Field chip:** shows the current weather and terrain.
 - **Fight menu:**
@@ -1034,6 +1036,16 @@ Players can sign up with an email and a password to continue on other devices. I
   - `tools/fx-review.html` plays them in the real battle screen, new or old, from both sides, in slow motion and at phone size. It doesn't touch any save.
 - **Errors:** if an animation fails, it's written to the console and the battle goes on (`Fx.perform`).
 
+### Changes of form (`js/fx/forms.js`)
+
+- Mega Evolution, Terastallization, Dynamax and Gigantamax each play as a full scene over the battlefield, for both sides. The item is shown, but no trainer. A tap skips it, and the Pokémon still changes. The eye rules above apply.
+- **Mega Evolution** (about 6 seconds): the Pokémon's own Mega Stone and the Key Stone light up and join, a shell closes around the Pokémon, and it bursts open with the Mega Evolution symbol above it.
+- **Terastallization** (about 5): the Tera Orb charges, crystals of the Tera type's color grow around the Pokémon and break, and it stands there with its jewel.
+- **Dynamax and Gigantamax** (about 7): the Pokémon goes back into its own ball (§7). The Dynamax Band's power turns that ball into a giant, glowing Premier Ball, as in Sword and Shield. It is thrown, and the Pokémon grows in three steps under red storm clouds.
+- **A finish for each form** (`Fx.POWERS` in `form-powers.js`): `mega` has the colors of each Mega Stone and what bursts out around that form, `tera` the color and the bits of each type, `gmax` what appears around each Gigantamax form. `fx-test.js` fails if a form has none.
+- Without WebGL 2, `battle-ui.js` shows a simple effect instead.
+- `tools/fx-review.html` plays these too.
+
 ### Other effects on screen
 
 - **Weather icons:** ☀ sun, ☂ rain, ≋ sand, ❄ hail, ❅ snow (`WEATHER_ICON`, CSS `.w-snow` is slower, softer flakes than hail).
@@ -1084,7 +1096,10 @@ Scripts are plain classic `<script>` globals. They load in this order (index.htm
 | `js/fx/kit-rich.js` | the tools of `kit.js` again, made for the graphics card |
 | `js/fx/crystals.js` | `Fx.CRYSTALS`: the color and symbol of each Z-Crystal |
 | `js/fx/rich.js`, `rich-z.js` | `Fx.RICH`: Fire Fang, and all Z-Moves with their Z-Power |
+| `js/fx/shaders-forms.js` | the shaders for the changes of form: stones, balls, the Tera Orb, the Dynamax Band, crystals, the Mega shell |
+| `js/fx/form-powers.js` | `Fx.POWERS`: what is special about each Mega, Tera type and Gigantamax form in its scene |
 | `js/fx/play.js` | `Fx.perform`: finds the script for a move and runs it |
+| `js/fx/forms.js` | `Fx.FORMS`: the scenes for Mega Evolution, Terastallization, Dynamax and Gigantamax. Loads after `play.js` |
 | `js/ui/battle-ui.js` | `BATTLE_BG`, `startBattle`, battle sprites (`battleSpriteUrl`, `fitSprite`, `FLOATING_IDS`), the pixel balls (`ballSvg`) and catch animation, event playback (`play`), animations, the controls, `finishBattle` (catching, money, Pickup, evolution) |
 | `js/ui/screens.js` | title, starter and hub tabs, `ACT` (every hub action: explore, trainer, gym, league, challenge, give, use item, teach a TM, buy…), `bossTeam`, `leagueBattle` |
 | `css/style.css` | all styling, including the battle scene, banners and gimmick effects; the night city look for the title and menus is the last block |
@@ -1121,11 +1136,11 @@ Scripts are plain classic `<script>` globals. They load in this order (index.htm
   - move mechanics: bad poison, Outrage, Hyper Beam, Fly, U-turn, Stealth Rock, Substitute, Protect, Taunt, Encore, Baton Pass, Leech Seed, snow, variable power, Pay Day and the crit rate
   - easy mode: the offer after a trainer's Pokémon faints, staying, switching, Intimidate, and no offer when it's off or nobody can switch
   - stat change events: the right stages, also after Haze
-  - catching: official rates, every factor of the formula, critical captures, the Master Ball, the real chance over 40,000 throws, and the number of shakes
+  - catching: official rates, every factor of the formula, critical captures, the Master Ball, the ball a Pokémon keeps, trainers' balls, the real chance over 40,000 throws, and the number of shakes
   - learnsets and TMs: every TM exists and can be got, gym TMs aren't sold, sample compatibility and prices, the Z-Crystal and Metal Claw extras, and default moves for every species
   - descriptions: every move, and every Max Move, G-Max Move and Z-Move made from it, has one in English and Chinese
   - Chinese: every text, name and description has a translation, and 1,500 random battles in Chinese show no English
-- **`node tests/fx-test.js`** must print "All animation checks passed". It covers: every move, Z-Move, Max and G-Max Move and first turn has an animation of its own; each can be built and drawn from both sides, for a hit, a miss, a block and no effect; how long they take; how often they light up the scene; the `Fx.RICH` ones too, and that each has a simple one to fall back on; and that every sound exists.
+- **`node tests/fx-test.js`** must print "All animation checks passed". It covers: every move, Z-Move, Max and G-Max Move and first turn has an animation of its own; each can be built and drawn from both sides, for a hit, a miss, a block and no effect; how long they take; how often they light up the scene; the `Fx.RICH` ones too, and that each has a simple one to fall back on; that every Mega, Tera type and Gigantamax form has a scene of the right length; and that every sound exists.
 - **`node tests/balance-sim.js [runs]`** simulates greedy playthroughs for each starter and prints wild battles, attempts and levels for each stage. The sim plays without the optional boosts, but with the level cap (ace + 2). The latest numbers (48 runs for each starter, with the Scarlet/Violet catching rules; the numbers with the old rules are in brackets):
 
   | Stage | Top Lv | Attempts |
@@ -1181,7 +1196,8 @@ Go through this list every time a region is added. **Ask the user about every op
   - Run `node tools/sprite-sizes.js` after adding species or Mega forms, so they get their size (§2).
   - Watch each new sprite for strobing colors or very fast wing beats, and add a calmer copy to `img/sprites` and `CALM_SPRITES` if it's over the limit in §2.
   - Add hovering and flying species to `FLOATING_IDS`.
-  - Look at each new species Terastallized, and add its head to `HEAD_BACK` (and `HEAD_FRONT` for bosses that Terastallize) if the guess is off.
+  - Look at each new species Terastallized, and add its head to `HEAD_BACK` and `HEAD_FRONT` if the guess is off. Check both sides: the scene shows every Pokémon from the front.
+  - Add new Mega and Gigantamax forms to `Fx.POWERS` (§17), with the official colors of the Mega Stone. `fx-test.js` lists what is missing.
 
 - [ ] **Chinese:** add the official Simplified Chinese names of everything new to `zh-names.js`, the descriptions to `zh-data.js`, and any new text to `zh-text.js` (§17). `engine-test.js` lists what is missing.
 

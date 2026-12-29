@@ -68,6 +68,11 @@ function createPokemon(id, level, opts = {}) {
   return mon;
 }
 
+// The ball a Pokémon lives in: the one it was caught with. Your first Pokémon, and those caught before this was kept, have a Poké Ball.
+const ballOf = (mon) => (mon.ball && ITEMS[mon.ball] ? mon.ball : 'pokeball');
+// Trainers use better balls the further you are: badges: how many you need to get to them.
+const trainerBall = (badges) => (badges >= 5 ? 'ultraball' : badges >= 2 ? 'greatball' : 'pokeball');
+
 function monName(mon) { return mon._mega ? MEGA_FORMS[mon._mega].name : POKEMON[mon.id].name; }
 
 function healMon(mon) {
@@ -232,11 +237,13 @@ function trainingTeam(badges, champion, level) {
   return team;
 }
 
-// boss: gym leaders, the Elite Four and the Champion use the abilities in BOSS_ABILITY.
-function buildTeam(spec, strong, boss = false) {
+// boss: gym leaders, the Elite Four and the Champion use the abilities in BOSS_ABILITY. badges: how many you need to get to this trainer.
+function buildTeam(spec, strong, boss = false, badges = 0) {
   return spec.map(([id, lv]) => {
     const slot = boss && BOSS_ABILITY[id] ? abilitySlotFor(id, BOSS_ABILITY[id]) : null;
-    return createPokemon(id, lv, { strong, ability: slot });
+    const mon = createPokemon(id, lv, { strong, ability: slot });
+    mon.ball = trainerBall(badges);
+    return mon;
   });
 }
 

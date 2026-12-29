@@ -13,7 +13,7 @@ Object.assign(Fx.Show.prototype, (() => {
     // Makes the show a scene: one unit fits the whole picture, not the sprites.
     scene() {
       this.u = Math.min(this.w / 72, this.h / 46);
-      this.home = [this.U, this.T]; this.U0 = Fx.anchor(this.user, true); this.T0 = Fx.anchor(this.target, true);
+      this.home = [this.U, this.T]; this.U0 = Fx.anchor(this.user, true); this.T0 = Fx.anchor(this.target, true); this.N0 = Fx.anchor(this.user, 'next'); // N0: with the look it changes to (forms.js)
       this.c = WIPE / 2; this.actEnd = null;
       return this;
     },

@@ -18,12 +18,12 @@ Object.assign(Fx, (() => {
   // The Z-Power before a Z-Move, in the look of that move. next: its cue.
   const zpowerOf = (next) => (next && Fx.RICH[next.move] && Fx.gpu() && Fx.RICH[next.move.replace('z-', 'zpower-')]) || Fx.zpower;
 
-  // Your Pokémon as seen from the front, for the scenes of Z-Moves.
-  async function addFront(url) {
-    const box = document.querySelector('#pad-p .float-box');
+  // A Pokémon as seen from the front, for scenes: yours, or both looks of one that changes (next: the new one).
+  async function addFront(url, side = 'p', next = false) {
+    const box = document.querySelector(`#pad-${side} .float-box`);
     if (!box || !url) return null;
     const img = document.createElement('img');
-    img.className = 'cine'; img.alt = '';
+    img.className = next ? 'cine next' : 'cine'; img.alt = '';
     const ready = new Promise((resolve) => { img.onload = () => resolve(true); img.onerror = () => resolve(false); setTimeout(() => resolve(false), 2500); });
     img.src = url;
     if (!(await ready)) return null; // then the scene shows its back
@@ -35,7 +35,7 @@ Object.assign(Fx, (() => {
   // Sets up a show. o: { user, target, e (the cue), i, n, result, weather }
   function build(script, o) {
     const e = o.e || {}, scene = isScene(e, script), result = scene && o.result && o.result !== 'hit' ? 'none' : o.result || 'hit';
-    const show = new Fx.Show({ user: o.user, target: o.target, el: ELEMENT[e.mtype] || 'normal', name: e.name || '', i: o.i || 0, n: o.n || 1, result, wx: WEATHER_EL[o.weather] });
+    const show = new Fx.Show({ user: o.user, target: o.target, el: ELEMENT[e.mtype] || 'normal', name: e.name || '', i: o.i || 0, n: o.n || 1, result, spot: o.spot, caughtIn: o.caughtIn, wx: WEATHER_EL[o.weather] });
     script(show);
     if (result === 'blocked') { show.c = Math.max(0, (show.contact ?? show.len * 0.5) - 220); show.shield('T', e.big ? 'max' : 'light', { d: 900, style: e.big ? 'hex' : 'dome' }); }
     if (!scene && show.dim) show.dim.d = Math.max(show.dim.d, show.len - show.dim.t);
@@ -46,18 +46,22 @@ Object.assign(Fx, (() => {
     if (!scene && !e.big && show.n === 1) show.tempo(show.len > 1600 ? Math.min(show.len / 1600, 1.5) : show.len < 1100 ? Math.max(show.len / 1100, 0.75) : 1);
     return show;
   }
-  // Runs one script. o: the same as above, and front (your Pokémon's picture for scenes), onShow(show)
+  // Runs one script. o: the same as above, and front (your Pokémon's picture for scenes), onShow(show). For a change of form
+  // (forms.js): looks: its [old, new] picture, spot: where its Tera Jewel is in the new one, caughtIn: its ball, change(): does it on the battlefield. That is called in any case, once.
   async function perform(script, o) {
-    const e = o.e || {}, front = isScene(e, script) ? await addFront(o.front) : null;
+    const e = o.e || {}, pics = await Promise.all(o.looks ? o.looks.map((url, i) => addFront(url, o.user, i > 0)) : isScene(e, script) ? [addFront(o.front)] : []);
+    let changed; const change = () => (changed = changed || Promise.resolve(o.change && o.change()));
     try {
-      if (!Fx.stage()) return;
+      if (!Fx.stage() || (o.looks && !pics.every(Boolean))) return;
       const show = build(script, o);
+      if (o.change) show.onHome = change;
       if (o.onShow) o.onShow(show);
       await show.run();
     } catch (err) {
       console.error('Animation of', e.move, err); // the battle goes on without it
     } finally {
-      if (front) front.remove();
+      for (const p of pics) if (p) p.remove();
+      await change();
     }
   }
 

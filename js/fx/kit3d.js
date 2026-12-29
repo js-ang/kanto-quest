@@ -96,13 +96,13 @@ Object.assign(Fx.Show.prototype, (() => {
     // What sweeps over the scene between two shots: the element, but where that would only be black, something that glows.
     wave() { return this.el === 'dark' ? 'ghost' : this.el; },
     // The next shot of a scene, d ms long. U, T: where the Pokémon are (see act() in scenes-z.js). place: the backdrop, in
-    // the words of place() below, or of act() when it has a sky.
+    // the words of place() below, of act() when it has a sky, or of scape() in forms.js. U: false: it is moved some other way.
     shot(d, { U = null, T = null, place, wipe = true } = {}) {
       this.c = this.actEnd ?? this.c - 240; if (this.actEnd === null) this.cinema = [Math.max(0, this.c), 0]; // scene() left room for a wipe
       if (wipe) this.curtain({ e: this.wave() }); this.actStart = this.c; this.actEnd = this.cinema[1] = this.c + d;
       this.note('shot', [d, U, T]);
-      if (place.sky) this.paint(d, place); else this.place({ e: this.wave(), d: d + 30, ...place });
-      for (const [who, spot] of [['U', U], ['T', T]]) this.cast(who, d, spot);
+      if (place.sky) this.paint(d, place); else if (place.scape) this.scape({ ...place, kind: place.scape, d: d + 30 }); else this.place({ e: this.wave(), d: d + 30, ...place });
+      for (const [who, spot] of [['U', U], ['T', T]]) if (spot !== false) this.cast(who, d, spot);
       return this;
     },
     shotEnd() { this.c = this.actEnd; return this.curtain({ e: this.wave() }); },

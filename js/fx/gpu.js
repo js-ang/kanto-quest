@@ -18,6 +18,7 @@ float ss(float a, float b, float x) { x = clamp((x - a) / (b - a), 0., 1.); retu
 `;
   // What most of them share. uN: noise in 3D (r: soft, g: billows, b: fine, a: fine billows). ramp: 0 dark edge → 1 hot core.
   const LIB = `
+float sq(float x) { return x * x; } // pow() of a number below 0 is not defined
 uniform sampler3D uN; uniform vec3 uC[4]; uniform vec2 uRes; uniform float uT, uSeed, uGain, uAlpha;
 out vec4 o;
 vec3 ramp(float h) {
@@ -170,7 +171,7 @@ in vec2 vP; uniform vec4 uAt; uniform float uSq, uRough, uCover, uBand, uHalf;
 void main() {
   vec2 d = (vP - uAt.xy) / vec2(1., uSq); if (uHalf != 0. && d.y * uHalf < 0.) discard; float r = length(d), a = atan(d.y, d.x);
   float n = texture(uN, vec3(cos(a) * .5, sin(a) * .5, uSeed + uT * .3) + r * .0006).g - .45; r += n * uRough * uAt.w * 2.2;
-  float x = (r - uAt.z) / uAt.w, inn = exp(-pow(min(x, 0.) / uBand, 2.)), out_ = exp(-pow(max(x, 0.) * 2.6, 2.)), f = inn * out_, g = f * uAlpha;
+  float x = (r - uAt.z) / uAt.w, inn = exp(-sq(min(x, 0.) / uBand)), out_ = exp(-pow(max(x, 0.) * 2.6, 2.)), f = inn * out_, g = f * uAlpha;
   o = vec4(ramp(clamp(f * .75 + n * .5 + .12, 0., 1.)) * g * uGain, g * uCover);
 }`],
 
@@ -206,7 +207,7 @@ vec4 jaw(vec2 p, float side) {
     if (abs(x) > 1.) continue;
     float aa = ss(1., 1. - max(px / max(half_, .001), .02), abs(x)), n = texture(uN, vec3(p * .5 + f * .37 + id, .1)).a, c = texture(uN, vec3(p * vec2(1.5, .8) + f + id, .7)).g;
     vec3 N = normalize(vec3(x, .22 - v * .3, sqrt(max(0., 1. - x * x)) + .05)), l1 = normalize(vec3(-.5, .55 * side, .7)), h = normalize(l1 + vec3(0., 0., 1.));
-    float dif = clamp(dot(N, l1), 0., 1.), spec = pow(clamp(dot(N, h), 0., 1.), 42.), rim = pow(1. - N.z, 2.2);
+    float dif = clamp(dot(N, l1), 0., 1.), spec = pow(clamp(dot(N, h), 0., 1.), 42.), rim = pow(max(1. - N.z, 0.), 2.2);
     vec3 ivory = mix(vec3(.86, .74, .55), vec3(1., .96, .86), v) * (.24 + .86 * dif) * (.86 + .2 * n);
     float heat = ss(.62, -.05, v + (n - .5) * .5) * uHot, vein = ss(.46, .3, c) * ss(1., .25, v) * uHot;
     vec3 col = mix(ivory, ramp(.42 + n * .3), heat * .85) + ramp(.7) * vein * 1.1 + spec * vec3(1., .95, .85) * 1.1 + ramp(.55) * rim * (.45 + .5 * uHot);
@@ -275,7 +276,7 @@ void main() {
       float d = -y; vec2 g = vec2(q.x * .42 + (uKind == 2 ? go * -.5 : uT * .012), d * .75) ; float s = uKind == 2 ? .22 : 1.;
       vec4 n = texture(uN, vec3(g * vec2(s, 1.3) + vec2(0., uT * .008), uT * .015)), m = texture(uN, vec3(g * vec2(2.3 * s, 2.8), 3. + uT * .02)); float cl = ss(.36, .8, n.g * .62 + m.g * .42);
       float lit = exp(-d * 3.6) + uGlow * exp(-fd * 2.4) * 1.5; c = mix(uC[3] * .16, vec3(.02, .012, .03), clamp(d * 1.7, 0., 1.)); c = mix(c, uC[3] * .35 + ramp(.45) * lit * .55, cl * .85) + ramp(.42) * exp(-d * 9.) * .75;
-      c += ramp(.6) * pow(1. - cl, 3.) * lit * .22;
+      c += ramp(.6) * pow(max(1. - cl, 0.), 3.) * lit * .22;
       float hill = .035 + texture(uN, vec3(q.x * .33 + (uKind == 2 ? -go * -.12 : 0.), .5, .2)).r * .14 + texture(uN, vec3(q.x * 1.3, .1, .8)).b * .035 - .06; c = mix(c, uC[3] * .1 + vec3(.01), ss(.004, -.004, d - hill) * (uKind == 2 ? .0 : .92));
     }
   }
@@ -301,7 +302,7 @@ in vec2 vQ; uniform sampler2D uA; uniform float uMix; out vec4 o;
 void main() { vec2 u = vQ * vec2(.5, -.5) + .5, t = 1. / vec2(textureSize(uA, 0)); vec4 c = texture(uA, u) * 4.; for (int i = 0; i < 4; i++) { float a = float(i) * 1.5708; c += texture(uA, u + t * vec2(cos(a), sin(a))) * 2. + texture(uA, u + t * vec2(cos(a) - sin(a), sin(a) + cos(a))); } o = c / 16. * uMix; }`],
     last: [QUAD, `${HEAD}
 in vec2 vQ; uniform sampler2D uA, uB; uniform float uBloom; out vec4 o;
-void main() { vec2 u = vQ * vec2(.5, -.5) + .5; vec4 a = texture(uA, u); vec3 b = texture(uB, u).rgb * uBloom, c = a.rgb + b; vec3 m = vec3(max(max(c.r, c.g), max(c.b, 1e-4))), q = c * (1. + c * .12) / (1. + c * .62) * 1.12, w = min(m * (1. + m * .12) / (1. + m * .62) * 1.12, 1.); c = mix(q, pow(c / m, vec3(1.2)) * w, .6); float l = max(b.r, max(b.g, b.b)); o = vec4(min(c, 1.), clamp(a.a + (1. - a.a) * l * .45, 0., 1.)); }`],
+void main() { vec2 u = vQ * vec2(.5, -.5) + .5; vec4 a = max(texture(uA, u), 0.); vec3 b = max(texture(uB, u).rgb, 0.) * uBloom, c = a.rgb + b; vec3 m = vec3(max(max(c.r, c.g), max(c.b, 1e-4))), q = c * (1. + c * .12) / (1. + c * .62) * 1.12, w = min(m * (1. + m * .12) / (1. + m * .62) * 1.12, 1.); c = mix(q, pow(c / m, vec3(1.2)) * w, .6); float l = max(b.r, max(b.g, b.b)); o = vec4(min(c, 1.), clamp(a.a + (1. - a.a) * l * .45, 0., 1.)); }`],
   };
 
   Object.assign(SHADERS, Fx.moreShaders({ HEAD, LIB, QUAD })); // the materials in shaders.js
@@ -341,7 +342,7 @@ void main() { vec2 u = vQ * vec2(.5, -.5) + .5; vec4 a = texture(uA, u); vec3 b 
       const gl = this.gl, P = this.progs[name];
       if (P.parts) {
         if (!gl.getProgramParameter(P.p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(`${name}: ${P.parts.map((s) => gl.getShaderInfoLog(s)).join(' ') || gl.getProgramInfoLog(P.p)}`);
-        P.parts = null;
+        P.parts = null; gl.useProgram(P.p); gl.uniform1i(P.at('uSym'), 3); // a flat picture must never share a place with the noise, not even when it isn't used
       }
       return P;
     }
@@ -438,6 +439,7 @@ void main() { vec2 u = vQ * vec2(.5, -.5) + .5; vec4 a = texture(uA, u); vec3 b 
       if (!this.marks.has(path)) {
         const c = document.createElement('canvas'), x = c.getContext('2d'), t = gl.createTexture(); c.width = 512; c.height = 256; x.scale(2.56, 2.56); x.translate(50, 0); x.fillStyle = '#fff'; x.fill(new Path2D(path), 'evenodd');
         gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); this.marks.set(path, t);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); for (const w of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, w, gl.CLAMP_TO_EDGE);
       }
       gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.marks.get(path)); gl.activeTexture(gl.TEXTURE0); return { i: 3 };
     }

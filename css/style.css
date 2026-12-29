@@ -407,7 +407,10 @@ button.pick:hover:not(:disabled) { border-color: var(--ink); }
 .pad .spr-wrap.fx-free { clip-path: none; } /* it may leave its platform */
 /* A Z-Move's scene: only the picture and the two Pokémon, yours seen from the front (.cine). */
 .cine { position: absolute; left: 50%; bottom: 0; width: calc(var(--nw, 80) * var(--bpx)); translate: -50% 0; scale: -1 1; image-rendering: pixelated; visibility: hidden; }
-.arena.cinema .cine { visibility: visible; }
+/* One that changes its form has two of them, for either side; .turned: it has its new look (.next). */
+.pad.enemy .cine { scale: 1 1; }
+.arena.cinema .pad:not(.turned) .cine:not(.next), .arena.cinema .pad.turned .cine.next { visibility: visible; }
+.pad.swift .float-box { transition: none; }
 .arena.cinema .bsprite:has(~ .cine) { visibility: hidden; }
 .arena.cinema :is(.platform, .float-shadow, .infobox, .weather, .terrain, .field-chip, .enemy-balls, .sound-btn, .ab-banner) { visibility: hidden; }
 .sound-btn { position: absolute; z-index: 4; right: 1cqw; top: 1cqw; width: clamp(26px, 3.4cqw, 34px); aspect-ratio: 1; padding: 5px; border: 0; border-radius: 50%; background: rgba(20, 24, 40, .6); color: #fff; cursor: pointer; }

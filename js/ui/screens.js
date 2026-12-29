@@ -446,7 +446,7 @@ const ACT = {
     if (firstAlive() < 0) { toast(T('Your Pokémon need rest! Visit the Pokémon Center.')); return; }
     const title = trainerName(TRAINING_COACH);
     startBattle({
-      kind: 'trainer', enemy: buildTeam(trainingTeam(S.badges, S.champion, teamAverage())), bg: 'training', xpMult: TRAINING_XP,
+      kind: 'trainer', enemy: buildTeam(trainingTeam(S.badges, S.champion, teamAverage()), false, false, S.badges), bg: 'training', xpMult: TRAINING_XP,
       trainer: { title, sprite: trainerSpriteUrl(TRAINING_COACH.cls), reward: 0, // no healing item, unlike other trainers
         intro: T`${title} wants to train! Every win here is worth double Exp. Points.` },
       onEnd() { saveGame(); return false; },
@@ -496,7 +496,7 @@ const ACT = {
     if (firstAlive() < 0) { toast(T('Your Pokémon need rest! Visit the Pokémon Center.')); return; }
     const title = trainerName(c);
     startBattle({
-      kind: 'trainer', enemy: buildTeam(c.team, true), bg: c.loc,
+      kind: 'trainer', enemy: buildTeam(c.team, true, false, LOCATIONS.find((l) => l.id === c.loc).badges), bg: c.loc,
       trainer: { title, sprite: trainerSpriteUrl(c.cls), reward: Math.max(...c.team.map((x) => x[1])) * 60,
         intro: T`${title} wants to battle! They're holding a ${ITEMS[c.reward].name}.`, item: trainerHealItem('route', S.badges) },
       async onEnd(result) {
@@ -520,7 +520,7 @@ const ACT = {
     const maxLv = Math.max(...t.team.map((x) => x[1]));
     const title = trainerName(t);
     startBattle({
-      kind: 'trainer', enemy: buildTeam(t.team), bg: loc.id,
+      kind: 'trainer', enemy: buildTeam(t.team, false, false, loc.badges), bg: loc.id,
       trainer: { title, sprite: trainerSpriteUrl(t.cls), reward: Math.floor(maxLv * 30 * (rematch ? 0.5 : 1)), item: trainerHealItem('route', S.badges) },
       onEnd(result) { if (result === 'win') S.beaten[t.key] = 1; saveGame(); return false; },
     });
@@ -532,7 +532,7 @@ const ACT = {
     if (firstAlive() < 0) { toast(T('Heal your Pokémon before challenging a gym!')); return; }
     const maxLv = Math.max(...g.team.map((x) => x[1]));
     startBattle({
-      kind: 'trainer', enemy: bossTeam(g.team, g.gimmick, i >= 4), bg: 'gym',
+      kind: 'trainer', enemy: bossTeam(g.team, g.gimmick, i >= 4, i), bg: 'gym',
       trainer: { title: T`Leader ${personName(g.leader)}`, sprite: trainerSpriteUrl(g.leader), reward: maxLv * 100, intro: T`${g.city} Gym Leader ${personName(g.leader)} wants to battle!`, gimmick: g.gimmick, item: trainerHealItem('gym', i) },
       async onEnd(result) {
         if (result !== 'win') return false;
@@ -708,8 +708,8 @@ const ACT = {
 };
 
 // A boss team: the gimmick Pokémon holds its Mega Stone or Z-Crystal, or can Gigantamax.
-function bossTeam(team, gimmick, strong) {
-  const mons = buildTeam(team, strong, true);
+function bossTeam(team, gimmick, strong, badges) {
+  const mons = buildTeam(team, strong, true, badges);
   if (gimmick && gimmick.item) mons[gimmick.slot].item = gimmick.item;
   if (gimmick && gimmick.gmax) mons[gimmick.slot].gmax = true;
   return mons;
@@ -728,7 +728,7 @@ function leagueBattle(stage) {
   const foe = isChamp ? { leader: 'Blue', team: championTeam(S.starter), gimmick: CHAMPION_GIMMICK } : ELITE_FOUR[stage];
   const maxLv = Math.max(...foe.team.map((x) => x[1]));
   startBattle({
-    kind: 'trainer', enemy: bossTeam(foe.team, foe.gimmick, false), bg: 'league',
+    kind: 'trainer', enemy: bossTeam(foe.team, foe.gimmick, false, 8), bg: 'league',
     trainer: {
       gimmick: foe.gimmick,
       item: trainerHealItem('league'),

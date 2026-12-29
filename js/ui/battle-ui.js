@@ -507,12 +507,12 @@ function ballPop(x, y) {
   setTimeout(() => pop.remove(), 500);
 }
 
-// Send-out: the ball flies to the platform and bursts open.
-async function throwBall(side) {
+// Send-out: the ball flies to the platform and bursts open. kind: the ball this Pokémon was caught with.
+async function throwBall(side, kind) {
   const spot = platformSpot(side);
   const to = side === 'p' ? { x: spot.x, y: Math.min(spot.y - 12, 78) } : { x: spot.x, y: spot.y - 8 };
   const from = side === 'p' ? { x: -4, y: 74 } : { x: 104, y: 16 };
-  const ball = flyBall('pokeball', from, to, 480, side === 'p' ? 720 : -720);
+  const ball = flyBall(kind, from, to, 480, side === 'p' ? 720 : -720);
   await sleep(480);
   ball.remove();
   ballPop(to.x, to.y);
@@ -577,7 +577,7 @@ async function sendOut(e) {
   setSprite(img, e.mon.id, e.side === 'p', e.mon._mega ? MEGA_FORMS[e.mon._mega].form : null);
   syncPad(e.side, e.mon);
   const crystal = e.mon._tera && crystallize(e.side, e.mon._tera);
-  await throwBall(e.side);
+  await throwBall(e.side, ballOf(e.mon));
   await crystal;
   img.classList.remove('gone');
   restartClass(img, 'appear', 450);
@@ -663,6 +663,18 @@ async function moveFx(e, o = {}, script = Fx.scriptOf(e)) {
   B.skip = null;
 }
 
+// Shows a change of form as a scene (js/fx/forms.js), if there is one for it. next: the picture of its new look from the
+// front; change(): makes the change on the battlefield, also when the scene is skipped; spot: where its Tera Jewel is.
+// False: there is no scene.
+async function formFx(e, next, change, spot) {
+  const script = Fx.formOf(e), B = ui.battle, pad = $id('pad-' + e.side), now = $id('spr-' + e.side)._sprite;
+  if (!script || !now || !next) return false;
+  await Fx.perform(script, { user: e.side, target: e.side === 'p' ? 'e' : 'p', e: { move: e.t }, looks: [spriteUrl(now.id), next], spot, caughtIn: ballOf(B.view[e.side].mon), onShow: (show) => { B.skip = () => show.skip(); },
+    change: async () => { pad.classList.add('swift'); await change(); await sleep(50); pad.classList.remove('swift'); } });
+  B.skip = null;
+  return true;
+}
+
 async function play(events) {
   const view = ui.battle.view;
   let multi = null; // a move that hits several times, while it does
@@ -721,11 +733,13 @@ async function play(events) {
         break;
       }
       case 'mega': {
-        const img = $id('spr-' + e.side);
+        const img = $id('spr-' + e.side), mon = view[e.side].mon;
+        if (Fx.formOf(e)) await Promise.race([preload(battleSpriteUrl(e.form, e.side === 'p')), sleep(3000)]);
+        if (await formFx(e, spriteUrl(e.form), () => showForm(img, view[e.side], e.side === 'p', e.form))) break;
         fxBurst(e.side, 'fx-mega', 1300);
         await sleep(650);
         restartClass(img, 'flash', 500);
-        setSprite(img, view[e.side].mon.id, e.side === 'p', e.form);
+        setSprite(img, mon.id, e.side === 'p', e.form);
         await sleep(600);
         break;
       }
@@ -733,16 +747,18 @@ async function play(events) {
         const pad = $id('pad-' + e.side), img = $id('spr-' + e.side), now = view[e.side];
         if (e.on) {
           if (e.form) await Promise.race([preload(battleSpriteUrl(e.form, e.side === 'p')), sleep(3000)]);
+          const grow = async () => {
+            if (e.form) await showForm(img, now, e.side === 'p', e.form); // Gigantamax: a form of its own
+            pad.style.setProperty('--dscale', dmaxScale(e.side, !!e.form).toFixed(2));
+            pad.classList.add('dmax');
+            Object.assign(view[e.side], { hp: e.hp, max: e.max, dmax: true, gmax: !!e.form });
+            updateInfo(e.side);
+          };
+          if (await formFx(e, spriteUrl(e.form || img._sprite.id), grow)) break;
           fxBurst(e.side, 'fx-dmax', 1000);
           await sleep(300);
-          if (e.form) { // Gigantamax: a form of its own
-            restartClass(img, 'flash', 500);
-            await showForm(img, now, e.side === 'p', e.form);
-          }
-          pad.style.setProperty('--dscale', dmaxScale(e.side, !!e.form).toFixed(2));
-          pad.classList.add('dmax');
-          Object.assign(view[e.side], { hp: e.hp, max: e.max, dmax: true, gmax: !!e.form });
-          updateInfo(e.side);
+          if (e.form) restartClass(img, 'flash', 500);
+          await grow();
           restartClass($id('arena'), 'shake', 450);
           await sleep(700);
         } else {
@@ -755,9 +771,13 @@ async function play(events) {
         break;
       }
       case 'tera': {
-        const pad = $id('pad-' + e.side), { url, head } = $id('spr-' + e.side)._sprite;
+        const pad = $id('pad-' + e.side), { id, url, head } = $id('spr-' + e.side)._sprite;
         pad.style.setProperty('--tc', TYPE_COLORS[e.type]);
         await Promise.race([teraSpriteUrl(url, e.type, head), sleep(5000)]);
+        if (Fx.formOf(e)) {
+          const look = await Promise.race([teraSpriteUrl(spriteUrl(id), e.type, HEAD_FRONT[id]), sleep(5000)]);
+          if (await formFx(e, look && look.url, async () => { pad.classList.add('tera'); await crystallize(e.side, e.type); }, look && look.jewel)) break;
+        }
         fxBurst(e.side, 'fx-tera', 1100).style.setProperty('--tc', TYPE_COLORS[e.type]);
         await sleep(450);
         restartClass($id('spr-' + e.side), 'flash', 500);
@@ -942,8 +962,9 @@ document.addEventListener('click', async (e) => {
   if (act === 'gimmick') {
     ui.battle.gimmick = ui.battle.gimmick === btn.dataset.g ? null : btn.dataset.g;
     if (ui.battle.gimmick === 'tera') { // start making its crystal sprite, so it's ready in time
-      const { url, head } = $id('spr-p')._sprite;
-      teraSpriteUrl(url, teraTypeOf(ui.battle.b.active('p')), head);
+      const { id, url, head } = $id('spr-p')._sprite, type = teraTypeOf(ui.battle.b.active('p'));
+      teraSpriteUrl(url, type, head);
+      if (Fx.formOf({ t: 'tera', type })) teraSpriteUrl(spriteUrl(id), type, HEAD_FRONT[id]); // from the front, for its scene
     }
     renderControls();
     return;

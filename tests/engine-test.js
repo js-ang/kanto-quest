@@ -469,6 +469,12 @@ const result = run(`(() => {
       chance: Math.abs(rate(full, 40000, 1, { badges: 8, caught: 0 }) - (x / 255) ** 0.75) < 0.01,
       shakes: Array.from({ length: 3000 }, () => tryCatch(full, 2, { badges: 8, caught: 151 })).every(r => (r.caught ? r.shakes === (r.critical ? 1 : 3) : r.critical ? r.shakes === 0 : r.shakes <= 3)),
     };
+    // A caught Pokémon keeps its ball, also when it evolves. Trainers use better balls later on.
+    const foe = wild(16, 5, 0.1), b = new Battle({ kind: 'wild', playerParty: [wild(149, 60)], enemyParty: [foe], bag: { ultraball: 1, masterball: 1 }, keys: {}, catching: { badges: 8, caught: 0 } });
+    b.start(); b.turn({ type: 'ball', item: 'masterball' });
+    c.keepsBall = foe.ball === 'masterball' && ballOf(foe) === 'masterball' && (evolve(foe, 17), ballOf(foe) === 'masterball');
+    c.noBall = ballOf(wild(1, 5)) === 'pokeball' && ballOf({ ball: 'nothing' }) === 'pokeball';
+    c.trainerBall = [0, 1, 2, 4, 5, 8].map((n) => buildTeam([[16, 10]], false, false, n)[0].ball).join() === 'pokeball,pokeball,greatball,greatball,ultraball,ultraball';
     for (const k in c) if (!c[k]) throw new Error('catching: ' + k);
   }
   // 8. Trainer AI: a few clear situations.

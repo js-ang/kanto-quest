@@ -16,7 +16,7 @@ if (isMainThread) {
       const logs = new Map(); // no two may look the same
       for (const [id, log] of outs.flatMap((o) => o.logs)) { if (logs.has(log)) { failed++; console.error(`FAIL ${id} looks the same as ${logs.get(log)}`); } logs.set(log, id); }
       const all = (kind) => outs.filter((o) => !o.deep).slice(0, 2).flatMap((o) => o.lens[kind]), mean = (l) => Math.round(l.reduce((a, b) => a + b, 0) / l.length);
-      console.log(`${all('moves').length} moves (${mean(all('moves'))} ms on average), ${all('max').length} Max and G-Max Moves (${mean(all('max'))} ms), ${all('z').length} Z-Moves (${mean(all('z'))} ms), ${all('rich').length} rich ones`);
+      console.log(`${all('moves').length} moves (${mean(all('moves'))} ms on average), ${all('max').length} Max and G-Max Moves (${mean(all('max'))} ms), ${all('z').length} Z-Moves (${mean(all('z'))} ms), ${all('rich').length} rich ones, ${outs.filter((o) => o.deep).slice(0, 2).flatMap((o) => o.lens.forms).length} changes of form`);
       console.log(failed ? `${failed} checks failed` : 'All animation checks passed');
       process.exitCode = failed ? 1 : 0;
     });
@@ -67,10 +67,10 @@ const box = vm.createContext({ console: { ...console, warn() {} }, performance: 
 box.window = box;
 const load = (f) => new vm.Script(fs.readFileSync(path.join(root, f), 'utf8'), { filename: f }).runInContext(box);
 const loads = [...fs.readFileSync(path.join(root, '..', 'index.html'), 'utf8').matchAll(/<script src="js\/([^?"]+)/g)].map((m) => m[1]);
-['data/moves.js', 'data/gimmicks.js'].forEach(load);
+['data/types.js', 'data/moves.js', 'data/gimmicks.js'].forEach(load);
 loads.filter((f) => f.startsWith('fx/')).forEach(load);
 for (const f of fs.readdirSync(path.join(root, 'fx'))) check(loads.includes('fx/' + f), `index.html doesn't load js/fx/${f}`);
-const { Fx, Snd, MOVES, MAX, GMAX, ZTYPES, ZITEMS } = vm.runInContext('({ Fx, Snd, MOVES, MAX: Object.keys(MAX_MOVES), GMAX: Object.keys(GMAX_FORMS), ZTYPES: Object.keys(Z_MOVE_NAMES), ZITEMS: Object.keys(Z_EXCLUSIVE) })', box);
+const { Fx, Snd, MOVES, MAX, GMAX, ZTYPES, ZITEMS, MEGAS, GMAXES, TYPE_COLORS } = vm.runInContext('({ Fx, Snd, MOVES, TYPE_COLORS, MEGAS: Object.values(MEGA_FORMS).map((m) => m.form), GMAXES: Object.values(GMAX_FORMS).map((m) => m.form), MAX: Object.keys(MAX_MOVES), GMAX: Object.keys(GMAX_FORMS), ZTYPES: Object.keys(Z_MOVE_NAMES), ZITEMS: Object.keys(Z_EXCLUSIVE) })', box);
 
 // One for everything, and nothing left over.
 const same = (have, want, what) => { for (const id of want) check(have[id], `no animation for ${what} ${id}`); for (const id in have) check(want.includes(id), `${what} ${id} doesn't exist`); };
@@ -124,5 +124,16 @@ const rich = Object.entries(Fx.RICH).map(([id, s]) => {
   return test(id, s, elOf(type), kind === 'move' ? [1000, 1700] : kind === 'z' ? [7000, 12000] : [3000, 6000]);
 });
 
+// The changes of form (js/fx/forms.js): Mega Evolution takes about 6 seconds, Terastallization 5, Dynamax and Gigantamax 7. Every form has one. They need the graphics card; without it
+// battle-ui.js shows its simple effect.
+check(Fx.formOf({ t: 'dmax', on: true }) === undefined, 'changes of form need WebGL 2');
+const forms = Object.entries(Fx.FORMS).map(([id, s]) => {
+  const [kind, of] = id.split('-');
+  check(kind === 'mega' ? MEGAS.includes(+of) : kind === 'tera' ? Fx.ELEMENT[of] : kind === 'gmax' ? GMAXES.includes(+of) : id === 'dmax', `there is no form for ${id}`);
+  check(s.scene && s.form, `${id} is not a scene`);
+  return deep ? test(id, s, 'normal', kind === 'mega' ? [5400, 6200] : kind === 'tera' ? [4400, 5200] : [6300, 7000]) : null;
+});
+for (const id of [...MEGAS.map((m) => 'mega-' + m), ...Object.keys(TYPE_COLORS).map((t) => 'tera-' + t), ...GMAXES.map((g) => 'gmax-' + g), 'dmax']) check(Fx.FORMS[id], `${id} has no scene`);
+
 const mine = (l) => l.filter((x) => x !== null);
-parentPort.postMessage({ failed, deep, logs, lens: { moves: mine(moves), max: mine(max), z: mine(z), rich: mine(rich) } });
+parentPort.postMessage({ failed, deep, logs, lens: { moves: mine(moves), max: mine(max), z: mine(z), rich: mine(rich), forms: mine(forms) } });

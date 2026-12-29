@@ -1316,6 +1316,7 @@ class Battle {
     const target = this.active('e');
     this.msg(T`You threw a ${item.name}!`);
     const { caught, shakes, critical } = tryCatch(target, item.ball, this.catching);
+    if (caught) target.ball = itemId; // it keeps this ball (ballOf)
     this.push({ t: 'catch', caught, shakes, critical, ball: itemId });
     if (caught) {
       this.msg(T`Gotcha! ${monName(target)} was caught!`);

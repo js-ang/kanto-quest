@@ -71,6 +71,7 @@
   <script src="../js/fx/art.js"></script>
   <script src="../js/fx/kit.js"></script>
   <script src="../js/fx/shaders.js"></script>
+  <script src="../js/fx/shaders-forms.js"></script>
   <script src="../js/fx/gpu.js"></script>
   <script src="../js/fx/kit3d.js"></script>
   <script src="../js/fx/moves-1.js"></script>
@@ -82,15 +83,28 @@
   <script src="../js/fx/crystals.js"></script>
   <script src="../js/fx/rich.js"></script>
   <script src="../js/fx/rich-z.js"></script>
+  <script src="../js/fx/form-powers.js"></script>
   <script src="../js/fx/play.js"></script>
+  <script src="../js/fx/forms.js"></script>
   <script src="../js/ui/battle-ui.js"></script>
   <script src="../js/ui/screens.js"></script>
   <script>
     const set = { old: '', side: 'p', speed: '1', view: '' }, inPhone = new URLSearchParams(location.search).has('phone'), frame = document.getElementById('phone');
     if (inPhone) document.body.classList.add('in-phone');
+    { const own = spriteUrl; spriteUrl = (id, back) => own(id, back).replace(/^img\//, '../img/'); } // this page is one folder down
     // Every animation there is: id → [name, type].
     const LIST = { ...Object.fromEntries(Object.keys(Fx.MOVES).map((id) => [id, [MOVES[id]?.name || id, MOVES[id]?.type || 'Normal']])),
       ...Object.fromEntries(Object.keys(Fx.Z).map((id) => { const k = id.slice(2), z = Z_EXCLUSIVE[k]; return [id, z ? [z.move.name, z.move.type] : [Z_MOVE_NAMES[k], k]]; })), ...Object.fromEntries(Object.keys(Fx.MAX).map((id) => { const k = id.split('-')[1], g = GMAX_FORMS[k]; return [id, g ? [g.move.name, g.type] : ['Max: ' + k, k]]; })) };
+    // The transformations (js/fx/forms.js): id → the battle event, the Pokémon (of) and the ball it was caught with.
+    const FORM = {}, BALLS = ['pokeball', 'greatball', 'ultraball', 'masterball'];
+    { // each Tera type with a Pokémon of that type
+      const TERA = { Normal: 143, Fire: 6, Water: 9, Electric: 25, Grass: 3, Ice: 131, Fighting: 68, Poison: 89, Ground: 105, Flying: 18, Psychic: 65, Bug: 12, Rock: 76, Ghost: 94, Dragon: 149, Dark: 130, Steel: 82, Fairy: 36 }; let n = 0;
+      const add = (id, e, name, type) => { FORM[id] = { ball: BALLS[n++ % 4], ...e }; LIST[id] = [name, type]; };
+      for (const m of Object.values(MEGA_FORMS)) add('mega-' + m.form, { t: 'mega', form: m.form, of: m.species }, 'Mega Evolution: ' + m.name, m.types[0]);
+      for (const [type, of] of Object.entries(TERA)) add('tera-' + type, { t: 'tera', type, of }, 'Terastallize: ' + type, type);
+      BALLS.forEach((ball, i) => add('dmax-' + ball, { t: 'dmax', on: true, of: [143, 9, 131, 150][i], ball }, 'Dynamax from a ' + ITEMS[ball].name, 'Normal'));
+      for (const [of, g] of Object.entries(GMAX_FORMS)) add('giga-' + g.form, { t: 'dmax', on: true, form: g.form, of: +of }, 'Gigantamax: ' + POKEMON[of].name, g.type);
+    }
     const cue = (move, side) => ({ move, side, scene: move.startsWith('gmax') ? move : undefined, mtype: LIST[move][1], name: LIST[move][0], big: /^(z|max|gmax)-/.test(move) });
     async function ready() {
       S = newGameState(6); S.party = [createPokemon(6, 60)];
@@ -100,35 +114,50 @@
     }
     // The scripts a move plays, one after the other.
     function scripts(move, old) {
+      if (FORM[move]) return [[move, Fx.formOf(FORM[move])]];
       const own = old ? Fx.Z[move] || Fx.MAX[move] || Fx.MOVES[move] : Fx.scriptOf({ move, scene: move }), power = !old && Fx.RICH[move.replace('z-', 'zpower-')];
       return Fx.Z[move] ? [['zpower', power || Fx.zpower], [move, own]] : [[move, own]];
     }
     async function playMove(move, o) {
       Fx.speed = +o.speed;
+      if (FORM[move]) { await playForm(FORM[move], o); Fx.speed = 1; return; }
       for (const [id, script] of scripts(move, o.old)) await moveFx({ ...cue(move, o.side), move: id === 'zpower' ? id : move }, { result: 'hit' }, script);
       Fx.speed = 1;
       restartClass($id('spr-' + (o.side === 'p' ? 'e' : 'p')), 'hit', 600);
     }
+    async function playForm(e, { side, old }) {
+      const img = $id('spr-' + side), pad = $id('pad-' + side), v = ui.battle.view[side], keep = { ...v }, of = Fx.formOf, back = side === 'p';
+      if (old) Fx.formOf = () => undefined;
+      v.mon = { ...v.mon, id: e.of, ball: e.ball }; await showForm(img, v, back, null);
+      try { await play([{ ...e, side, hp: v.hp * 2, max: v.max * 2 }]); await sleep(1800); } finally {
+        Fx.formOf = of; pad.classList.add('swift'); pad.classList.remove('dmax', 'tera'); Object.assign(v, keep); await showForm(img, v, back, null); updateInfo(side); await sleep(50); pad.classList.remove('swift');
+      }
+    }
     // The show of a move, always the same one. which: 'zpower' for what comes before a Z-Move.
-    function fixed(id, side = 'p', { result = 'hit', which = id, i = 0, n = 1 } = {}) {
+    function fixed(id, side = 'p', { result = 'hit', which = id, i = 0, n = 1, spot } = {}) {
       Fx.stage(); Fx.paint([]); let s = 7; const real = Math.random; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647;
-      try { return Fx.build(which === 'zpower' ? scripts(id)[0][1] : scripts(id).pop()[1], { user: side, target: side === 'p' ? 'e' : 'p', e: cue(id, side), result, i, n }); } finally { Math.random = real; }
+      try { return Fx.build(which === 'zpower' ? scripts(id)[0][1] : scripts(id).pop()[1], { user: side, target: side === 'p' ? 'e' : 'p', e: cue(id, side), result, i, n, spot, caughtIn: FORM[id]?.ball }); } finally { Math.random = real; }
     }
     // Many moments next to each other: rows of [id, options], `per` of them on a line, each at `cols` times (or at the given ones: { at: [ms, …] }). For checking.
     async function sheet(rows, { cols = 5, per = 1, side = 'p', w = 256, from = 0.04, to = 0.92 } = {}) {
       document.getElementById('sheet')?.remove(); const st = Fx.stage(), A = $id('arena'), W = st.w, H = st.h, h = Math.round((w * H) / W), c = document.createElement('canvas'), x = c.getContext('2d'), info = []; c.id = 'sheet'; c.width = cols * per * w; c.height = Math.ceil(rows.length / per) * h;
       const cine = document.createElement('img'); cine.className = 'cine'; cine.src = $id('spr-p').src.replace('/back', '').replace('-back', ''); await cine.decode().catch(() => {}); cine.style.setProperty('--nw', cine.naturalWidth || 80); document.querySelector('#pad-p .float-box').append(cine);
-      const svg = document.querySelector('.backdrop').cloneNode(true); svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); svg.setAttribute('width', W); svg.setAttribute('height', H); const bg = new Image(); bg.src = 'data:image/svg+xml,' + encodeURIComponent(svg.outerHTML); await bg.decode().catch(() => {}); const pics = new Map(); for (const i of [$id('spr-e'), $id('spr-p'), cine]) { const p = new Image(); p.crossOrigin = 'anonymous'; p.src = i.src + '?c'; await p.decode().catch(() => {}); pics.set(i, p); } const sprite = (img) => { const r = img.getBoundingClientRect(), a = A.getBoundingClientRect(), wrap = img.closest('.spr-wrap'), s = getComputedStyle(wrap), cs = getComputedStyle(img); if (cs.visibility === 'hidden' || !r.width) return; const sc = s.scale === 'none' ? [1, 1] : s.scale.split(' ').map(Number), rot = parseFloat(s.rotate) || 0; x.save(); x.translate(r.left - a.left + r.width / 2, r.top - a.top + r.height / 2); x.rotate((rot * Math.PI) / 180); x.scale(sc[0] * (img.className === 'cine' ? -1 : 1), sc[1] ?? sc[0]); x.globalAlpha = +s.opacity; x.imageSmoothingEnabled = false; x.drawImage(pics.get(img), -img.offsetWidth / 2, -img.offsetHeight / 2, img.offsetWidth, img.offsetHeight); x.restore(); };
-      rows.forEach((row, n) => {
-        const [id, o = {}] = [].concat(row), show = fixed(id, o.side || side, o), at = o.at || Array.from({ length: cols }, (_, i) => show.len * (from + ((to - from) * i) / (cols - 1))); info.push(id + ' ' + Math.round(show.len));
+      const svg = document.querySelector('.backdrop').cloneNode(true); svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); svg.setAttribute('width', W); svg.setAttribute('height', H); const bg = new Image(); bg.src = 'data:image/svg+xml,' + encodeURIComponent(svg.outerHTML); await bg.decode().catch(() => {}); const pics = new Map(); for (const i of [$id('spr-e'), $id('spr-p'), cine]) { const p = new Image(); p.crossOrigin = 'anonymous'; p.src = i.src + '?c'; await p.decode().catch(() => {}); pics.set(i, p); } const sprite = (img) => { const r = img.getBoundingClientRect(), a = A.getBoundingClientRect(), wrap = img.closest('.spr-wrap'), s = getComputedStyle(wrap), cs = getComputedStyle(img); if (cs.visibility === 'hidden' || !r.width) return; const sc = s.scale === 'none' ? [1, 1] : s.scale.split(' ').map(Number), rot = parseFloat(s.rotate) || 0; x.save(); x.translate(r.left - a.left + r.width / 2, r.top - a.top + r.height / 2); x.rotate((rot * Math.PI) / 180); x.scale(sc[0] * (img.classList.contains('cine') && img.closest('.player') ? -1 : 1), sc[1] ?? sc[0]); x.globalAlpha = +s.opacity; x.imageSmoothingEnabled = false; x.drawImage(pics.get(img), -img.offsetWidth / 2, -img.offsetHeight / 2, img.offsetWidth, img.offsetHeight); x.restore(); };
+      // A transformation needs its two pictures on that side
+      const dress = async (id, s) => { const e = FORM[id]; document.querySelectorAll('.cine').forEach((c) => { if (c !== cine) c.remove(); else if (e) c.remove(); }); if (!e) { document.querySelector('#pad-p .float-box').append(cine); return []; }
+        const front = spriteUrl(e.of), gem = e.t === 'tera' && (await teraSpriteUrl(front, e.type, HEAD_FRONT[e.of])), next = gem ? gem.url : spriteUrl(e.form || e.of), out = []; if (gem) out.spot = gem.jewel;
+        for (const url of [front, next]) { const c = document.createElement('img'); c.className = 'cine' + (out.length ? ' next' : ''); c.src = url; await c.decode().catch(() => {}); c.style.setProperty('--nw', c.naturalWidth || 80); document.querySelector(`#pad-${s} .float-box`).append(c); if (!pics.has(c)) { const p = new Image(); p.crossOrigin = 'anonymous'; p.src = url.startsWith('blob:') ? url : url + '?c'; await p.decode().catch(() => {}); pics.set(c, p); } out.push(c); }
+        return out; };
+      for (const [n, row] of rows.entries()) {
+        const [id, o = {}] = [].concat(row), wear = await dress(id, o.side || side), show = fixed(id, o.side || side, { ...o, spot: wear.spot }), at = o.at || Array.from({ length: cols }, (_, i) => show.len * (from + ((to - from) * i) / (cols - 1))); info.push(id + ' ' + Math.round(show.len));
         at.forEach((ms, m) => {
           const i = m + (n % per) * cols, j = Math.floor(n / per);
           A.classList.add('bare'); Fx.paint([[show, ms]]); x.save(); x.beginPath(); x.rect(i * w, j * h, w, h); x.clip(); x.translate(i * w, j * h); x.scale(w / W, h / H); x.fillStyle = '#7fae6a'; x.fillRect(0, 0, W, H); try { x.drawImage(bg, 0, 0, W, H); } catch (e) { /* not a picture */ }
-          x.drawImage(st.back, 0, 0, W, H); if (st.planes) x.drawImage(st.planes[0].canvas, 0, 0, W, H); for (const id of ['spr-e', 'spr-p']) sprite($id(id)); sprite(cine); if (st.planes) x.drawImage(st.planes[1].canvas, 0, 0, W, H); x.drawImage(st.front, 0, 0, W, H); x.restore();
+          x.drawImage(st.back, 0, 0, W, H); if (st.planes) x.drawImage(st.planes[0].canvas, 0, 0, W, H); for (const id of ['spr-e', 'spr-p']) sprite($id(id)); if (wear.length) wear.forEach(sprite); else sprite(cine); if (st.planes) x.drawImage(st.planes[1].canvas, 0, 0, W, H); x.drawImage(st.front, 0, 0, W, H); x.restore();
           x.font = '11px sans-serif'; x.fillStyle = '#000'; x.fillText(id + ' ' + Math.round(ms), i * w + 5, j * h + 13); x.fillStyle = '#ff0'; x.fillText(id + ' ' + Math.round(ms), i * w + 4, j * h + 12);
         });
-      });
-      Fx.paint([]); A.classList.remove('bare', 'cinema'); cine.remove(); document.body.append(c); scrollTo(0, 0); return (st.planes ? '' : 'NO GRAPHICS CARD: simple version. ') + info.join(', ');
+      }
+      Fx.paint([]); A.classList.remove('bare', 'cinema'); document.querySelectorAll('.pad').forEach((p) => p.classList.remove('turned')); document.querySelectorAll('.cine').forEach((c) => c.remove()); document.body.append(c); scrollTo(0, 0); return (st.planes ? '' : 'NO GRAPHICS CARD: simple version. ') + info.join(', ');
     }
     // Sends a sheet to a small helper on this computer that saves it as a picture.
     async function shoot(name, rows, o = {}) { const r = await sheet(rows, { w: 310, ...o }), b = await new Promise((f) => $id('sheet').toBlob(f, 'image/jpeg', 0.86)); await fetch('http://127.0.0.1:8777/' + name, { method: 'POST', body: b }); return r; }

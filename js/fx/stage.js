@@ -46,13 +46,14 @@ const Fx = (() => {
   }
 
   // Where a side's Pokémon is, in pixels of the scene. In a Z-Move scene yours is shown from the front: a picture of its
-  // own (class `cine`, added by battle-ui.js).
+  // own (class `cine`, added by play.js). scene: true, or 'next' for the look a Pokémon changes to (class `next`).
   function anchor(side, scene = false) {
-    const a = st.arena.getBoundingClientRect(), pad = document.getElementById('pad-' + side), img = (scene && pad.querySelector('.cine')) || document.getElementById('spr-' + side);
+    const a = st.arena.getBoundingClientRect(), pad = document.getElementById('pad-' + side), img = (scene && pad.querySelector(scene === 'next' ? '.cine.next' : '.cine:not(.next)')) || document.getElementById('spr-' + side);
     const wrap = pad.querySelector('.spr-wrap').getBoundingClientRect(), dir = side === 'p' ? 1 : -1, u = st.u;
     let r = img.getBoundingClientRect();
     if (r.width < 4) r = { left: wrap.left + wrap.width / 2 - 8 * u, right: wrap.left + wrap.width / 2 + 8 * u, top: wrap.bottom - 16 * u, bottom: wrap.bottom, width: 16 * u };
-    const top = Math.max(r.top - a.top, 0), foot = Math.max(top + 4 * u, Math.min(r.bottom - a.top, st.h));
+    const whole = scene && pad.querySelector('.cine.next'); // in a change of form, also what sticks out of the scene counts
+    const top = whole ? r.top - a.top : Math.max(r.top - a.top, 0), foot = whole ? r.bottom - a.top : Math.max(top + 4 * u, Math.min(r.bottom - a.top, st.h));
     const x = r.left + r.width / 2 - a.left, h = foot - top, w = r.width;
     // o: its middle inside the wrapper that gets moved, and its height, so that it turns around its middle and shrinks onto its feet
     return { side, dir, o: [x + a.left - wrap.left, top + h / 2 + a.top - wrap.top, h], x, y: top + h * 0.52, w, h, top, foot, r: clamp((w + h) / 4, 6 * u, 15 * u),
@@ -80,20 +81,24 @@ const Fx = (() => {
     // A layer draws itself: draw(ctx, k, ms) with k from 0 to 1. back: behind the Pokémon.
     add(t, d, draw, back = false) {
       t = Math.max(0, t + this.c);
-      this.layers.push({ t, d, draw, back });
+      this.layers.push({ t, d, draw, back, on: this.now() });
       this.len = Math.max(this.len, t + d);
       return this;
     }
+    // The unit and the places of the Pokémon at this point of the script. Every layer is drawn with those it was made
+    // with: a scene has others than the battlefield, on phones above all.
+    now() { return [this.u, this.U, this.T]; }
+    with(on, go) { const old = this.now(); if (on) [this.u, this.U, this.T] = on; try { return go(); } finally { [this.u, this.U, this.T] = old; } }
     // Moves a Pokémon: at(k) → { x, y (units), r (degrees), s, sx, sy (scale), a (opacity), b (brightness), glow (color) }
     motion(who, t, d, at) {
       if (who === 'T' && this.still && !this.self) return this;
       t = Math.max(0, t + this.c);
       const A = who === 'T' ? this.T : this.U;
-      this.motions.push({ side: A.side, u: this.u, o: A.o, t, d, at });
+      this.motions.push({ side: A.side, u: this.u, o: A.o, t, d, at, on: this.now() });
       this.len = Math.max(this.len, t + d);
       return this;
     }
-    camera(t, d, at) { t = Math.max(0, t + this.c); this.motions.push({ side: 'cam', u: this.u, t, d, at }); this.len = Math.max(this.len, t + d); return this; }
+    camera(t, d, at) { t = Math.max(0, t + this.c); this.motions.push({ side: 'cam', u: this.u, t, d, at, on: this.now() }); this.len = Math.max(this.len, t + d); return this; }
     snd(name, o = {}) { this.sounds.push({ name, ...o, t: Math.max(0, (o.t || 0) + this.c) }); return this; }
 
     // Plays faster (rate above 1) or slower. Light over the whole scene still takes its time.
@@ -119,21 +124,24 @@ const Fx = (() => {
       clearTimeout(this.gone);
       st.shows.delete(this);
       if (this.cinema) st.arena.classList.remove('cinema');
+      if (this.turnAt !== undefined) document.getElementById('pad-' + this.user).classList.remove('turned');
       if (this.bare) st.arena.classList.remove('bare');
       if (!st.shows.size) settle();
     }
     draw(ms) {
       if (this.cinema) st.arena.classList.toggle('cinema', ms > this.cinema[0] && ms < this.cinema[1]);
+      if (this.turnAt !== undefined) document.getElementById('pad-' + this.user).classList.toggle('turned', ms >= this.turnAt); // its new look (forms.js)
+      if (this.onHome && this.cinema && ms >= this.cinema[1]) { const go = this.onHome; this.onHome = null; pose({}); go(); } // the scene is over, but a curtain still hides the battlefield
       for (const l of this.layers) {
         if (l.gpu || ms < l.t || ms >= l.t + l.d) continue;
         const c = l.back ? st.bc : st.fc;
         c.save();
-        l.draw(c, (ms - l.t) / l.d, ms - l.t);
+        this.with(l.on, () => l.draw(c, (ms - l.t) / l.d, ms - l.t));
         c.restore();
       }
     }
     // The layers of the graphics card that are on now. A layer's draw(plane, k, ms) may be behind and in front.
-    drawGpu(plane, back, ms) { for (const l of this.layers) if (l.gpu && l.back === back && ms >= l.t && ms < l.t + l.d) l.draw(plane, (ms - l.t) / l.d, ms - l.t); }
+    drawGpu(plane, back, ms) { for (const l of this.layers) if (l.gpu && l.back === back && ms >= l.t && ms < l.t + l.d) this.with(l.on, () => l.draw(plane, (ms - l.t) / l.d, ms - l.t)); }
     onGpu(back, ms) { return this.layers.some((l) => l.gpu && l.back === back && ms >= l.t && ms < l.t + l.d); }
   }
 
@@ -157,7 +165,7 @@ const Fx = (() => {
       s.draw(ms);
       for (const m of s.motions) {
         if (ms < m.t || ms >= m.t + m.d) continue;
-        const v = m.at((ms - m.t) / m.d, ms - m.t), t = (sum[m.side] = sum[m.side] || { x: 0, y: 0, r: 0, sx: 1, sy: 1, a: 1, b: 1, glow: null });
+        const v = s.with(m.on, () => m.at((ms - m.t) / m.d, ms - m.t)), t = (sum[m.side] = sum[m.side] || { x: 0, y: 0, r: 0, sx: 1, sy: 1, a: 1, b: 1, glow: null });
         t.x += (v.x || 0) * m.u; t.y += (v.y || 0) * m.u; t.o = m.o || t.o; t.r += v.r || 0;
         t.sx *= (v.s ?? 1) * (v.sx ?? 1); t.sy *= (v.s ?? 1) * (v.sy ?? 1);
         t.a *= v.a ?? 1; t.b *= v.b ?? 1; t.glow = v.glow || t.glow; t.warm = Math.max(t.warm || 0, v.warm || 0); t.haze = Math.max(t.haze || 0, v.haze || 0);

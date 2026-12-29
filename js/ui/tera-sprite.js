@@ -80,7 +80,19 @@ const HEAD_BACK = {
   147: [24, 9], 148: [37, 15], 149: [58, 9], 150: [64, 8], 151: [44, 25],
 };
 const HEAD_FRONT = {
-  3: [29, 33], 5: [17, 4], 6: [14, 42], 8: [21, 11], 9: [25, 5],
+  1: [11, 12], 2: [20, 28], 3: [29, 33], 5: [17, 4], 6: [14, 42], 8: [21, 11], 9: [25, 5], 10: [15, 5], 12: [32, 18],
+  15: [38, 28], 17: [34, 40], 19: [13, 17], 20: [19, 9], 22: [25, 20], 25: [18, 9], 26: [45, 19], 27: [12, 3],
+  28: [23, 13], 29: [14, 6], 30: [17, 15], 31: [33, 6], 32: [15, 17], 33: [16, 25], 34: [27, 11], 36: [24, 5],
+  38: [50, 10], 40: [21, 32], 41: [13, 22], 42: [51, 30], 43: [20, 17], 45: [28, 2], 46: [19, 9], 48: [20, 12],
+  49: [59, 36], 52: [17, 20], 53: [20, 5], 56: [28, 23], 57: [35, 11], 58: [15, 14], 61: [34, 11], 62: [41, 4],
+  63: [33, 13], 64: [33, 10], 65: [45, 11], 67: [31, 17], 68: [28, 12], 70: [30, 7], 76: [37, 20], 78: [12, 10],
+  79: [19, 29], 80: [16, 4], 81: [16, 11], 82: [35, 11], 83: [18, 4], 85: [34, 9], 87: [26, 21], 89: [48, 22],
+  91: [33, 14], 92: [30, 14], 93: [32, 8], 94: [36, 16], 95: [16, 22], 97: [30, 8], 98: [28, 14], 99: [38, 24],
+  103: [39, 8], 105: [36, 11], 106: [49, 26], 110: [33, 31], 111: [20, 13], 112: [31, 12], 115: [29, 2],
+  118: [27, 13], 119: [26, 16], 122: [28, 5], 123: [17, 26], 125: [33, 17], 126: [31, 11], 127: [39, 21],
+  128: [16, 20], 130: [22, 38], 131: [15, 6], 133: [14, 14], 134: [23, 8], 135: [11, 13], 136: [12, 21],
+  141: [32, 5], 142: [27, 35], 143: [37, 14], 144: [29, 27], 145: [37, 11], 146: [40, 43], 147: [17, 10],
+  148: [28, 14], 149: [23, 12], 150: [28, 8], 151: [16, 19],
 };
 // The guess: the highest part of the body that is at least 7 pixels wide (so ears, horns and
 // antennae don't count).
@@ -328,10 +340,11 @@ function* teraGif(bytes, type, head) {
     out.push({ px: o, delay });
     yield;
   }
-  return { gif: yield* encodeGif(W, H, out), top };
+  // jewel: where the middle of its jewel is at first, from 0 to 1 of the picture
+  return { gif: yield* encodeGif(W, H, out), top, jewel: [(hx + side) / W, (hy + top + JEWEL_SINK - jewel.h / 2) / H] };
 }
 
-// Loads and builds one, giving { url, top }, or null if the sprite can't be loaded. Each is made only once.
+// Loads and builds one, giving { url, top, jewel }, or null if the sprite can't be loaded. Each is made only once.
 const teraCache = new Map();
 function teraSpriteUrl(url, type, head) {
   const key = type + ' ' + url;
@@ -345,7 +358,7 @@ function teraSpriteUrl(url, type, head) {
         const until = performance.now() + 10;
         let step;
         do step = work.next(); while (!step.done && performance.now() < until);
-        if (step.done) return { url: URL.createObjectURL(new Blob([step.value.gif], { type: 'image/gif' })), top: step.value.top };
+        if (step.done) return { url: URL.createObjectURL(new Blob([step.value.gif], { type: 'image/gif' })), top: step.value.top, jewel: step.value.jewel };
         await new Promise((go) => setTimeout(go));
       }
     })().catch(() => { teraCache.delete(key); return null; });
