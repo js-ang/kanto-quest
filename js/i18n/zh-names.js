@@ -197,6 +197,6 @@ const ZH_NAMES = {
     'Mahogany Town': '卡吉镇', 'Blackthorn City': '烟墨市' },
   badges: { 'Boulder Badge': '灰色徽章', 'Cascade Badge': '蓝色徽章', 'Thunder Badge': '橙色徽章', 'Rainbow Badge': '彩虹徽章',
     'Soul Badge': '粉红徽章', 'Marsh Badge': '金色徽章', 'Volcano Badge': '深红徽章', 'Earth Badge': '绿色徽章',
-    'Zephyr Badge': '飞翼徽章', 'Hive Badge': '昆虫徽章', 'Plain Badge': '普通徽章', 'Fog Badge': '幻影徽章', 'Storm Badge': '震动徽章', 'Mineral Badge': '钢铁徽章',
-    'Glacier Badge': '冰河徽章', 'Rising Badge': '升龙徽章' },
+    'Zephyr Badge': '飞翼徽章', 'Hive Badge': '昆虫徽章', 'Plain Badge': '常规徽章', 'Fog Badge': '幻影徽章', 'Storm Badge': '打击徽章', 'Mineral Badge': '钢铁徽章',
+    'Glacier Badge': '冰雪徽章', 'Rising Badge': '升龙徽章' },
 };

@@ -341,7 +341,8 @@ function oakFoe(starterId) {
 }
 const legendFoes = (l, starterId) => (l.oak ? [oakFoe(starterId)] : l.foes);
 
-// Gen 3 trainer sprites (Pokémon Showdown's sprite set, copied to img/trainers), by trainer class or leader name.
+// Trainer sprites (Pokémon Showdown's sprite set, copied to img/trainers), by trainer class or leader name: Gen 3 for Kanto,
+// HeartGold and SoulSilver for Johto. Who is in both regions has a second one ('Johto Koga', a leader's `sprite` in johto.js).
 const TRAINER_SPRITES = {
   'Youngster': 'youngster-gen3', 'Lass': 'lass-gen3', 'Bug Catcher': 'bugcatcher-gen3', 'Hiker': 'hiker-gen3',
   'Super Nerd': 'supernerd-gen3', 'Camper': 'camper-gen3', 'Picnicker': 'picnicker-gen3', 'Black Belt': 'blackbelt-gen3',
@@ -352,6 +353,8 @@ const TRAINER_SPRITES = {
   'Brock': 'brock-gen3', 'Misty': 'misty-gen3', 'Lt. Surge': 'ltsurge-gen3', 'Erika': 'erika-gen3', 'Koga': 'koga-gen3',
   'Sabrina': 'sabrina-gen3', 'Blaine': 'blaine-gen3', 'Giovanni': 'giovanni-gen3', 'Lorelei': 'lorelei-gen3',
   'Bruno': 'bruno-gen3', 'Agatha': 'agatha-gen3', 'Lance': 'lance-gen3', 'Blue': 'blue-gen3',
+  'Falkner': 'falkner', 'Bugsy': 'bugsy', 'Whitney': 'whitney', 'Morty': 'morty', 'Chuck': 'chuck', 'Jasmine': 'jasmine', 'Pryce': 'pryce',
+  'Clair': 'clair', 'Will': 'will', 'Johto Koga': 'koga', 'Johto Bruno': 'bruno', 'Karen': 'karen', 'Johto Lance': 'lance',
 };
 function trainerSpriteUrl(key) {
   const f = TRAINER_SPRITES[key];

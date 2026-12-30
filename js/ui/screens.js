@@ -952,7 +952,7 @@ function gymRematch(i) {
 
 // A boss team: the gimmick Pokémon holds its Mega Stone or Z-Crystal, or can Gigantamax.
 function bossTeam(team, gimmick, strong, badges, evs) {
-  const mons = buildTeam(team, strong, true, badges, evs);
+  const mons = buildTeam(team, strong, true, badges, evs, here().gen);
   if (gimmick && gimmick.item) mons[gimmick.slot].item = gimmick.item;
   if (gimmick && gimmick.gmax) mons[gimmick.slot].gmax = true;
   return mons;
@@ -976,7 +976,7 @@ function leagueBattle(stage) {
       gimmick: foe.gimmick,
       item: trainerHealItem('league'),
       title: isChamp ? T`Champion ${personName(foe.leader)}` : T`Elite Four ${personName(foe.leader)}`,
-      sprite: trainerSpriteUrl(foe.leader),
+      sprite: trainerSpriteUrl(foe.sprite || foe.leader),
       reward: maxLv * (isChamp ? 200 : 120),
       intro: isChamp ? here().championIntro : T`Elite Four ${personName(foe.leader)} wants to battle!`,
     },

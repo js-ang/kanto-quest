@@ -257,7 +257,7 @@ Contents:
 - **IVs and abilities:** normal IVs, and abilities roll like wild Pokémon (2% hidden).
 - **Reward:** `maxLevel × 30`, halved for a rematch. Trainers can be rematched any number of times.
 - **Balls** (`trainerBall`): what a trainer's Pokémon come out of depends on how many badges you need to get to them: Poké Balls below 2, Great Balls from 2, Ultra Balls from 5. Gym leaders and challenges follow the same rule, the League uses Ultra Balls, and the Training Grounds go by the badges you have.
-- **Names:** from `TRAINER_NAMES`. Sprites are the Gen 3 Showdown trainer sprites (`TRAINER_SPRITES`).
+- **Names:** from `TRAINER_NAMES`. Sprites are Showdown's trainer sprites (`TRAINER_SPRITES`): Gen 3 for Kanto and the trainer classes, HeartGold and SoulSilver for Johto's leaders. Koga, Bruno and Lance have one for each region (`sprite` in `johto.js`).
 
 ### Gyms (`GYMS`): one at a time, in order
 
@@ -301,7 +301,21 @@ Contents:
 
   - All are fully evolved, and each type that beats the leader's is hit super effectively by the type of at least one of them.
   - `gearTeam` gives each a different battle item, planned moves (`plannedMoves`, TMs included) with `cover` on, so the attacks hit as many types as possible, and training to match. An ace with a Mega Stone is planned with its Mega form's stats. They have strong IVs and 144 EVs in two stats, like the League.
-- No species appears twice. The ace is sent out last and uses the leader's gimmick (Brock and Misty have none).
+- **Johto's leaders** (`JOHTO_REMATCH`, `JOHTO_LV90`) follow the same rules:
+
+| Leader | Joining before you're the Champion (ace first) | Lv 90: the leader's type (ace last) | Lv 90: the others |
+|---|---|---|---|
+| Falkner | Pidgeot, Noctowl, Fearow, Xatu, Murkrow, Skarmory | Noctowl, Skarmory, Xatu, Pidgeot | Donphan, Typhlosion |
+| Bugsy | Scizor, Butterfree, Beedrill, Heracross, Pinsir, Yanma | Pinsir, Beedrill, Heracross, Scizor | Politoed, Ampharos |
+| Whitney | Miltank, Clefable, Girafarig, Furret, Wigglytuff, Lickitung | Girafarig, Wigglytuff, Lickitung, Miltank | Clefable, Espeon |
+| Morty | Gengar, Misdreavus, Haunter, Hypno, Noctowl, Umbreon | Misdreavus, Gengar | Noctowl, Hypno, Granbull, Umbreon |
+| Chuck | Poliwrath, Primeape, Hitmontop, Machamp, Hitmonlee, Hitmonchan | Primeape, Machamp, Heracross, Poliwrath | Magneton, Sneasel |
+| Jasmine | Steelix, Magneton, Skarmory, Ampharos, Forretress, Scizor | Magneton, Skarmory, Forretress, Steelix | Ampharos, Lanturn |
+| Pryce | Piloswine, Dewgong, Cloyster, Jynx, Sneasel, Lapras | Dewgong, Lapras, Sneasel, Piloswine | Slowking, Machamp |
+| Clair | Kingdra, Dragonite, Gyarados, Dragonair, Charizard, Ampharos | Dragonite, Kingdra | Steelix, Aerodactyl, Charizard, Gyarados |
+
+  - Only two fully evolved Ghosts and two Dragons exist up to Johto, so Morty and Clair have two of their type and four others.
+- No species appears twice. The ace is sent out last and uses the leader's gimmick (Brock, Misty, Falkner, Bugsy and Whitney have none).
 - **Prize:** `highest level × 100`, plus normal XP and EVs. No badge, TM or item again.
 - The gym card shows the size and top level of the team, and how many rematches you've won (`S.gyms`).
 
@@ -425,7 +439,7 @@ An endless streak of battles for the Champion, in sets of 7. The 7th battle of e
 - **Battles:** no Bag, one gimmick per battle, full healing and used-up items back before each one. No XP, EVs, money, Pickup or Pay Day.
 - **Stopping:** after any battle, to continue later. If the game is closed during a battle, that battle starts over against the same opponent: everything about it comes from the streak's seed and the number of wins (`towerFoe`).
 - **Losing or forfeiting** ends the streak. It costs no money.
-- **Opponents** (`TOWER_SETS`): six species with six different first types and six different items. EVs are in each of two stats.
+- **Opponents** (`TOWER_SETS`): six species with six different first types and six different items, never one without a normal attack (Wobbuffet). EVs are in each of two stats.
 
   | Set | Pokémon | Level | EVs | IVs | Items | Moves | AI | Gimmick | Boss | Points (win / boss) |
   |---|---|---|---|---|---|---|---|---|---|---|
@@ -435,11 +449,11 @@ An endless streak of battles for the Champion, in sets of 7. The 7th battle of e
   | 4 | same | 50 | 126 | any | battle items | planned | smarter | everyone | gym leader | 4 / 20 |
   | 5 | same | 50 | 190 | any | battle items | planned | smarter | everyone | Elite Four | 5 / 25 |
   | 6 | same | 50 | 190 | strong | battle items | planned | smarter | everyone | Elite Four | 5 / 25 |
-  | 7 | same | 50 | 252 | best | battle items | planned | smarter | everyone | Blue | 5 / 25 |
-  | 8+ | same | +1 per set, up to 60 | 252 | best | battle items | planned | smarter | everyone | all 13 in turn | 5 / 25 |
+  | 7 | same | 50 | 252 | best | battle items | planned | smarter | everyone | Champion | 5 / 25 |
+  | 8+ | same | +1 per set, up to 60 | 252 | best | battle items | planned | smarter | everyone | everyone in turn | 5 / 25 |
 
 - **Planned moves** (`plannedMoves`): the best attack of each of its types, a status move that suits it, then its other strongest attacks of new types, mostly from its better attacking stat. (Gym leaders' Lv 90 teams also prefer attacks that are super effective against types the others don't hit, with `cover`. The Tower doesn't use it.) Only attacks with a Choice item or Assault Vest.
-- **Bosses** (`TOWER_BOSSES`): their best-known Pokémon plus partners that cover their weakness. Blue has his Champion team. The gimmick is always the last Pokémon's. The order is random for each streak, and never the same boss twice in a row.
+- **Bosses** (`TOWER_BOSSES`): their best-known Pokémon plus partners that cover their weakness. There are 13 with Kanto only and 23 with Johto (`towerBosses`). Who is in several regions is there once, as in the newest finished one: with Johto, Koga is of the Elite Four and Lance a Champion. Blue has his Champion team. The gimmick is always the last Pokémon's. The order is random for each streak, and never the same boss twice in a row.
 - **Shop** (`TOWER_SHOP`), paid with Battle Points (BP): vitamins 2, Mints 15, Ability Capsule 15, Bottle Cap 20, each battle item 25, Ability Patch 40, Gold Bottle Cap 80.
 - **Prizes** (`TOWER_PRIZES`), once each, for wins in a row: 7 Leftovers, 21 Gold Bottle Cap, 35 Master Ball, 49 Ability Patch and the title **Tower Master**, which replaces "Champion" in the top bar.
 - **Record:** the best streak and the team that reached it.
@@ -852,7 +866,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   | Houndoom | Solar Power |
   | Tyranitar | Sand Stream |
 
-- **Boss abilities** (`BOSS_ABILITY`, by species): gym leaders, the Elite Four and the Champion always use these, e.g. Gyarados has Intimidate, Alakazam Magic Guard, Gengar Cursed Body, Dragonite Multiscale and Cloyster Skill Link. The engine test checks that every entry is legal for its species.
+- **Boss abilities** (`BOSS_ABILITY`, by species): gym leaders, the Elite Four and the Champion always use these, e.g. Gyarados has Intimidate, Alakazam Magic Guard, Gengar Cursed Body, Dragonite Multiscale and Cloyster Skill Link. The engine test checks that every entry is legal for its species. `LATER_BOSS_ABILITY` holds Kanto's Pokémon that only have one from Johto on (such as Pidgeotto and Magneton): in the main list they would change Kanto's bosses and Tower. `bossAbility(id, gen)` looks in both.
 - **Gender:** the female share is stored in eighths, and genderless is −1. It is rolled when the Pokémon is created.
 - **Display:** the gender sign shows in battle and on the Party card, with the ability name, a "Hidden" tag and a description.
 
@@ -1360,7 +1374,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/data/move-desc.js` | `MOVE_DESC` (the English description of each move), `MOVE_FULL` (the full text of the vague ones), `moveDesc` (the text shown to the player, short or full), `conditionInfo`, `fieldInfo` (what each active effect does), `itemDesc` |
 | `js/data/learnsets.js` | `LEARNSETS`, `learnsetOf`, `evolutionMoves`, `evoMoveLevel`, `TM_LIST`, `TM_COMPAT`, `tmNumbersOf`, `tmId`, `TM_MOVE`, `canLearnTm` |
 | `js/data/gimmicks.js` | `MEGA_FORMS`, `STARTER_STONES`, the Z-Move tables (`Z_MOVE_NAMES`, `Z_CRYSTAL_OF_TYPE`, `Z_EXCLUSIVE`, `zPower`, `Z_STATUS_EFFECTS`), `MAX_MOVES`, `maxPower`, `DYNAMAX_TURNS`, `GMAX_FORMS`, `gmaxOf`, `WEATHER`, `TERRAIN`, `FIELD_TURNS`, `GIMMICK_KEY`, `teraTypeOf` |
-| `js/data/abilities.js` | `ABILITIES`, `SPECIES_ABILITIES`, `MEGA_ABILITY`, `BREAKABLE`, `UNTRACEABLE`, `HIDDEN_ABILITY_PCT`, `abilityOf`, `rollAbilitySlot`, `rollGender`, `BOSS_ABILITY`, `abilitySlotFor` |
+| `js/data/abilities.js` | `ABILITIES`, `SPECIES_ABILITIES`, `MEGA_ABILITY`, `BREAKABLE`, `UNTRACEABLE`, `HIDDEN_ABILITY_PCT`, `abilityOf`, `rollAbilitySlot`, `rollGender`, `BOSS_ABILITY`, `LATER_BOSS_ABILITY`, `bossAbility`, `abilitySlotFor` |
 | `js/data/world.js` | `LOCATIONS`, `TRAINER_NAMES`, `GYMS`, `ELITE_FOUR`, `championTeam`, `CHAMPION_GIMMICK`, `ITEMS`, `BERRY_LIST`, `BATTLE_ITEMS`, `TRAINING_ITEMS`, `isTraining`, `GYM_TMS`, `tmPrice`, `SHOP_ORDER`, `shopOrder`, `rewardItems`, `CHALLENGES`, `LEGENDS`, `oakFoe`, `legendFoes`, `TRAINER_SPRITES` |
 | `js/data/regions.js` | `REGIONS`, `addRegion`, `regionOf`, `regionSpecies`, `belongsTo`, `stageKey` |
 | `js/data/johto.js` | Johto: its places, challenges, gyms, Elite Four, Champion and Mart |
@@ -1422,7 +1436,8 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   - the data: 251 Pokémon, every move referenced exists, every species of a region that is in the game can be obtained, and challenge locations exist
   - Johto: every one of its 131 can be had there (its legendaries come in part 11), trainers and challenges use Pokémon from there at levels they can have, and every key item, TM, evolution item, Z-Crystal and Mega Stone has a source in Johto itself
   - encounter rarity: the tiers, that evolutions are rarer, that no legendary lives in the grass, where evolved Pokémon may live, and the chances in every place, also over 20,000 encounters each
-  - gym rematches: every leader with every number of badges, the Lv 90 teams (types, coverage, moves, items), and how often each AI is used
+  - every region's leaders: pictures, Chinese names, boss abilities and gimmicks that work
+  - gym rematches: every leader of every region with every number of badges, the Lv 90 teams (types, coverage, moves, items), and how often each AI is used
   - Mega forms: each has an ability, stats and a real source for its stone
   - the legendaries' trainers: full teams, no repeated type, gimmicks that work, EVs, pictures and Chinese names
   - 1,500 random battles with no `undefined`/`NaN` text, and every battle finishes
@@ -1438,7 +1453,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   - trainer AI: set situations (switching to a counter, healing, Quick Attack to finish a faster foe, no set-up when about to faint, smart send-outs, ignoring moves it hasn't seen), and trainers must switch and heal in the random battles
   - battle items: what each one does, and when it doesn't work
   - smarter AI: thinking never changes the real battle, hidden information never changes a choice, random battles with every move, item and gimmick, and obvious choices
-  - the Battle Tower: every opponent follows the rules, has a gimmick that works and is the same each time; points, prizes and prices; who may enter; and your real Pokémon never change
+  - the Battle Tower, with one and with two finished regions: every opponent follows the rules, has a gimmick that works and is the same each time; points, prizes and prices; who may enter; and your real Pokémon never change
   - move mechanics: bad poison, Outrage, Hyper Beam, Fly, U-turn, Stealth Rock, Substitute, Protect, Taunt, Encore, Baton Pass, Leech Seed, snow, variable power, Pay Day and the crit rate
   - easy mode: the offer after a trainer's Pokémon faints, staying, switching, Intimidate, and no offer when it's off or nobody can switch
   - stat change events: the right stages, also after Haze
@@ -1531,7 +1546,7 @@ Go through this list every time a region is added. The user already decided how 
 - [ ] **Learnsets:** add a `LEARNSETS` string for each new species with its real level-up moves from its latest game (and note the game), level 0 for evolution moves.
   - Check that every Pokémon still learns a damaging move early.
 - [ ] **TMs:** add the species' TM numbers to `TM_COMPAT` from the same game. Keep the numbers of the TMs there are; moves without a TM get new numbers after the last one. Each gym gives the TM its leader gives in the real games, or one that fits its type.
-  - Moves without a TM: add them to `EXTRA_TMS`, or to `SIGNATURE_MOVES`. New gym leaders need a `GYM_REMATCH` and a `GYM_CHAMPION` row, and `LOSS_PAYOUT` one number for each new badge.
+  - Moves without a TM: add them to `EXTRA_TMS`, or to `SIGNATURE_MOVES`. New gym leaders need a row in the region's `rematch` and `champions` (`addRegion`), and `LOSS_PAYOUT` one number for each new badge.
 - [ ] **Weights:** add each species' weight to `WEIGHTS` (and `weight` to new Mega forms).
 - [ ] **Mega forms:** if the region adds any, add a `MEGA_FORMS` entry (base stats, types, PokeAPI form id), a `MEGA_ABILITY` entry, the stone's name in the `ITEMS` name map, and a source for the stone.
 - [ ] **Animations:** write a script in `js/fx` for every new move, Max or G-Max Move and exclusive Z-Move (§17). `fx-test.js` lists what is missing. Then watch it in the game, from both sides and on a phone size.
@@ -1553,13 +1568,13 @@ Go through this list every time a region is added. The user already decided how 
 - [ ] **Locations:** add `LOCATIONS` entries (id, name, badges, levels, types or species, cap, minBst, extra, desc, trainers).
   - Keep the level ranges rising smoothly between gyms (§5 table).
   - Paint a battle stage of its own for each one, under its id in `STAGES` (§17).
-- [ ] **Gyms:** 8 `GYMS`-style entries with teams, badge names, rewards and gimmicks. Add `BOSS_ABILITY` entries for every boss species; the test checks they're legal.
+- [ ] **Gyms:** 8 `GYMS`-style entries with teams, badge names, rewards and gimmicks. Add `BOSS_ABILITY` entries for every new boss species, and `LATER_BOSS_ABILITY` ones for older species without one (§13); the test checks they're there and legal.
   - Keep gym aces near the targets in §19, and use strong IVs from gym 5 on.
   - Paint a stage for each gym and each League room (§17). The keys `gym0`–`gym7` and `league0`–`league3` are Kanto's, so new ones need other names (`stageKey`).
 - [ ] **Elite Four and Champion:** teams, rewards and gimmicks, and the Champion's counter-starter logic if the region has new starters.
 - [ ] **Challenges** for the region's Mega Stones and Z-Crystals.
 - [ ] **Legendaries:** a `LEGENDS` entry for each, with its trainers (§6). The test fails if one has none.
-- [ ] **Battle Tower:** the new region's leaders become bosses there too (`TOWER_BOSSES`, `towerBossName`; `towerBossName` goes by names, and some people are in two regions, like Koga, Bruno and Lance).
+- [ ] **Battle Tower:** the new region's leaders become bosses there too (`TOWER_BOSSES`, by region). They go by name, so somebody who was already in an older region is only there with the newest role and team.
 - [ ] **Trainer classes:** add any new ones to `TRAINER_SPRITES`, and extend `TRAINER_NAMES` if needed.
 - [ ] **Items and Mart:** new items go in `ITEMS` and `SHOP_ORDER` with prices and badge gates. Decide which TM each new gym gives (`GYM_TMS`). Update the explore item finds and `pickupPool` if they're gated by badges.
 - [ ] **Starters:** if the region has its own starters, update `STARTER_BLURB` and `STARTER_STONES`, and give `addRegion` its `starters` and a Champion's team that depends on them.
@@ -1755,7 +1770,7 @@ Put these on the start page, with a suggestion:
 | Region | Branch | Done | Next |
 |---|---|---|---|
 | Kanto | `main` | everything | |
-| Johto | `region-johto` | parts 1 to 9 | part 10, Gyms and League |
+| Johto | `region-johto` | parts 1 to 10 | part 11, After the Champion |
 
 #### Johto: progress
 
@@ -1768,9 +1783,9 @@ Branch `region-johto`. Tick a part in the same commit that finishes it.
 - [x] 5. Animations
 - [x] 6. Sprites
 - [x] 7. Megas and other forms (the challenges that give their stones come in part 8)
-- [x] 8. Places. The gyms' and League's first teams, rewards and gimmicks are in `johto.js` too, because the level cap and the Mart need them. Left for part 10: `rematch` and `champions` (the Gyms tab breaks after the first badge without them), `BOSS_ABILITY`, badge and trainer pictures, the Tower, the tests of the gyms, and a check of the Chinese badge names
+- [x] 8. Places. The gyms' and League's first teams, rewards and gimmicks are in `johto.js` too, because the level cap and the Mart need them.
 - [x] 9. Stages, after the maps of HeartGold and SoulSilver. The five League rooms share ribs, a gate and a Poké Ball on the floor (`paintRibs`, `paintGate`, `paintFloorBall`)
-- [ ] 10. Gyms and League
+- [x] 10. Gyms and League: rematches, Lv 90 teams, boss abilities (also those of part 11's Ace Trainers), pictures and Tower bosses. The Lv 90 teams and the bosses' levels haven't been measured yet (part 12)
 - [ ] 11. After the Champion (then empty the list `coming` in `engine-test.js`)
 - [ ] 12. Balance
 - [ ] 13. Last check

@@ -512,19 +512,22 @@ const result = run(`(() => {
   out.rarity = [16, 17, 18, 130, 143, 1, 3, 147, 149, 150].map((id) => POKEMON[id].name + ': ' + rarityOf(POKEMON[id])).join(', ');
   if (out.rarity !== 'Pidgey: Common, Pidgeotto: Uncommon, Pidgeot: Rare, Gyarados: Rare, Snorlax: Rare, Bulbasaur: Very Rare, Venusaur: Very Rare, Dratini: Very Rare, Dragonite: Very Rare, Mewtwo: Legendary') out.problems.push('rarity: ' + out.rarity);
   // Gym rematches: the team follows the level cap and the badges; every species fits its level; the gimmick is the ace's.
-  GYMS.forEach((g, i) => {
-    const bad = (m) => out.problems.push(g.leader + "'s rematch " + m), stone = g.gimmick && g.gimmick.item && MEGA_FORMS[g.gimmick.item];
+  // Then the first battles of the leaders, the Elite Four and the Champion: a picture, names in Chinese, abilities and a gimmick that works.
+  for (const { id: region, gen, gyms, four, champion, starters, name: regionName } of everyRegion) gyms.forEach((g, i) => {
+    const bad = (m) => out.problems.push(regionName + ': ' + g.leader + "'s rematch " + m), stone = g.gimmick && g.gimmick.item && MEGA_FORMS[g.gimmick.item];
     for (let badges = i + 1; badges <= 8; badges++) {
-      const cap = levelCap(badges, false, 1), t = gymRematchTeam(i, badges, false, 1);
-      if (t.length !== Math.max(g.team.length, Math.min(6, 2 + Math.ceil(badges / 2))) || t[t.length - 1][1] !== cap || t.some(([id, lv]) => lv > cap || lv < cap - 3 || fitLevel(POKEMON[id], lv) !== lv)
+      const cap = levelCap(badges, false, starters[0], region), t = gymRematchTeam(i, badges, false, starters[0], region);
+      if (t.length !== Math.max(g.team.length, Math.min(6, 2 + Math.ceil(badges / 2))) || t[t.length - 1][1] !== cap || t.some(([id, lv]) => lv > cap || lv < cap - 3 || fitLevel(POKEMON[id], lv, gen) !== lv || POKEMON[id].gen > gen)
         || new Set(t.map((x) => x[0])).size !== t.length) bad('with ' + badges + ' badges: ' + JSON.stringify(t));
       if (stone && t[t.length - 1][0] !== stone.species) bad('cannot Mega Evolve');
     }
     // As the Champion: six fully evolved Lv 90 Pokémon, four of the leader's type, and an answer to everything that beats that type.
-    const t = gymRematchTeam(i, 8, true, 1), ids = t.map((x) => x[0]), types = ids.map((id) => POKEMON[id].types);
-    if (new Set(ids).size !== 6 || t.some((x) => x[1] !== 90) || ids.some((id) => evolutionsUpTo(POKEMON[id], 1).length || POKEMON[id].legendary)) bad('at Lv 90: ' + ids);
-    if (types.filter((x) => x.includes(g.type)).length !== 4 || !types[5].includes(g.type) || (stone && ids[5] !== stone.species)) bad('at Lv 90 has the wrong types');
-    const team = buildTeam(t, true, true, 8);
+    const t = gymRematchTeam(i, 8, true, starters[0], region), ids = t.map((x) => x[0]), types = ids.map((id) => POKEMON[id].types);
+    if (new Set(ids).size !== 6 || t.some((x) => x[1] !== 90) || ids.some((id) => evolutionsUpTo(POKEMON[id], gen).length || POKEMON[id].legendary || POKEMON[id].gen > gen)) bad('at Lv 90: ' + ids);
+    // Four, or as many as there are: only two fully evolved Ghosts and Dragons exist in Johto.
+    const most = Math.min(4, POKEMON.slice(1).filter((p) => p.gen <= gen && !p.legendary && p.types.includes(g.type) && !evolutionsUpTo(p, gen).length).length);
+    if (types.filter((x) => x.includes(g.type)).length !== most || !types[5].includes(g.type) || (stone && ids[5] !== stone.species)) bad('at Lv 90 has the wrong types');
+    const team = buildTeam(t, true, true, 8, bossEvs(8), gen);
     if (stone || g.gimmick && g.gimmick.item) team[5].item = g.gimmick.item;
     gearTeam(team, bossEvs(8));
     for (const w of Object.keys(TYPE_CHART).filter((x) => typeEffectiveness(x, [g.type]) > 1)) {
@@ -536,7 +539,23 @@ const result = run(`(() => {
       if (m.moves.length !== 4 || new Set(hits.map((x) => x.type)).size < 3 || evTotal(m) !== 2 * bossEvs(8)) bad(POKEMON[m.id].name + ': ' + m.moves.map((x) => x.id));
     }
     if (g.gimmick && g.gimmick.type === 'z' && !team[5].moves.some((x) => MOVES[x.id].type === ITEMS[g.gimmick.item].ztype)) bad('has no move for its Z-Crystal');
+    if (i) return;
+    // Once for each region: everyone's first battle.
+    const champ = { ...champion, team: champion.team(starters[0]) };
+    for (const [f, badges] of [...gyms.map((x, k) => [x, k]), ...[...four, champ].map((x) => [x, 8])]) {
+      const no = (m) => out.problems.push(regionName + ': ' + f.leader + ' ' + m), gim = f.gimmick;
+      if (!TRAINER_SPRITES[f.sprite || f.leader] || !ZH_NAMES.people[f.leader]) no('has no picture or Chinese name');
+      if (gen > 1 && f.team.some(([id]) => !bossAbility(id, gen) || POKEMON[id].gen > gen)) no('has a Pokémon without a boss ability, or from a later region');
+      if (!gim) continue;
+      const mon = buildTeam([f.team[gim.slot]], true, true, badges, bossEvs(badges), gen)[0];
+      mon.item = gim.item || null; if (gim.gmax) mon.gmax = true;
+      if (!bossAbility(mon.id, gen) || (gim.gmax && !gmaxOf(mon))) no('ability or Gigantamax');
+      const b = new Battle({ kind: 'trainer', playerParty: [createPokemon(143, 70)], enemyParty: [mon], trainer: { title: 'T', gimmick: { ...gim, slot: 0 } }, bag: {}, keys: { mega: 1, z: 1, dmax: 1, tera: 1 } });
+      if (!b.canGimmick('e', gim.type)) no("can't use " + gim.type);
+    }
   });
+  // Boss abilities that only count from Johto on don't touch Kanto's.
+  for (const [id, a] of Object.entries(LATER_BOSS_ABILITY)) if (abilitySlotFor(+id, a) === null || BOSS_ABILITY[id] || bossAbility(+id) || bossAbility(+id, 2) !== a) out.problems.push('later boss ability of ' + POKEMON[id].name);
   if ([1, 3, 4, 6, 7, 8].map((n) => rematchSmart(n, false)).join() !== 'false,false,0.5,0.5,true,true' || rematchSmart(8, true) !== true) out.problems.push('rematchSmart');
   {
     const n = 4000, count = (smart) => { const b = new Battle({ kind: 'trainer', playerParty: [createPokemon(25, 20)], enemyParty: [createPokemon(74, 20)], trainer: { title: 'T', smart }, bag: {}, keys: {} }); let c = 0; for (let i = 0; i < n; i++) c += b.thinksAhead(); return c / n; };
@@ -1130,22 +1149,30 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
 {
   const bad = run(`(() => {
     const bad = [], ok = (c, m) => { if (!c) bad.push(m); }, dup = (l) => new Set(l).size !== l.length;
-    for (let s = 0; s < 6; s++) for (let won = 0; won < 7 * 22; won++) {
-      const set = towerSetOf(won), r = towerRules(set), f = towerFoe(won, 's' + s, [1, 4, 7][s % 3]), at = 'seed ' + s + ' battle ' + (won + 1) + ': ';
+    const met = { 1: new Set(), 2: new Set() };
+    for (const gen of [1, 2]) for (let s = 0; s < 6; s++) for (let won = 0; won < 7 * (gen === 1 ? 22 : 32); won++) {
+      const foeAt = () => towerFoe(won, 's' + s, [1, 4, 7][s % 3], gen), boss = (n) => towerBossName(n, 's' + s, gen);
+      const set = towerSetOf(won), r = towerRules(set), f = foeAt(), at = gen + ' regions, seed ' + s + ' battle ' + (won + 1) + ': ';
+      if (f.boss) met[gen].add(f.name);
+      ok(f.team.every((m) => POKEMON[m.id].gen <= gen), at + 'a Pokémon from a region that is not finished');
       ok(f.team.length === 6 && !dup(f.team.map((m) => m.id)) && !dup(f.team.map((m) => m.item)) && !f.team.some((m) => POKEMON[m.id].legendary), at + 'breaks the Tower rules');
       ok(f.team.every((m) => m.item && ITEMS[m.item] && m.level === r.level && m.moves.length && !dup(m.moves.map((x) => x.id)) && m.moves.some((x) => MOVES[x.id].cat !== 'X')), at + 'level, item or moves');
       ok(f.team.every((m) => evTotal(m) === 2 * r.evs && m.hp === m.stats.hp), at + 'EVs or HP');
       ok(!f.team.some((m) => (ITEMS[m.item].choice || ITEMS[m.item].noStatus) && m.moves.some((x) => MOVES[x.id].cat === 'X')), at + 'a status move with a Choice item or Assault Vest');
-      ok(f.boss === (won % 7 === 6) && (!f.boss || (set <= 4 ? GYMS.some((g) => g.leader === f.name) : set <= 6 ? ELITE_FOUR.some((e) => e.leader === f.name) : set > 7 || f.name === 'Blue')), at + 'boss ' + f.name);
+      ok(f.boss === (won % 7 === 6) && (!f.boss || f.role === (set <= 4 ? 'gym' : set <= 6 ? 'four' : set === 7 ? 'champion' : f.role)), at + 'boss ' + f.name);
       ok(!!f.gimmick === (f.boss || set >= 4) && f.smart === (set >= 4) && TRAINER_SPRITES[f.sprite], at + 'gimmick, AI or picture');
       if (f.gimmick) {
         const b = new Battle({ kind: 'trainer', playerParty: [createPokemon(143, 50)], enemyParty: [f.team[5]], trainer: { title: 'T', gimmick: { ...f.gimmick, slot: 0 } }, bag: {}, keys: { mega: 1, z: 1, dmax: 1, tera: 1 } });
         ok(b.canGimmick('e', f.gimmick.type), at + f.name + ' cannot use ' + f.gimmick.type + ' with ' + POKEMON[f.team[5].id].name);
       }
       const plain = (x) => JSON.stringify({ ...x, team: x.team.map((m) => ({ ...m, uid: 0 })) });
-      if (won % 5 === 0) ok(plain(f) === plain(towerFoe(won, 's' + s, [1, 4, 7][s % 3])), at + 'another opponent the second time');
-      if (f.boss && set > 1) ok(towerBossName(set, 's' + s) !== towerBossName(set - 1, 's' + s), at + 'the same boss twice in a row');
+      if (won % 5 === 0) ok(plain(f) === plain(foeAt()), at + 'another opponent the second time');
+      if (f.boss && set > 1) ok(boss(set) !== boss(set - 1), at + 'the same boss twice in a row');
     }
+    const roles = (gen, role) => Object.entries(towerBosses(gen)).filter(([, b]) => b.role === role).map(([n]) => n).join();
+    ok([...met[1]].sort().join() === [...GYMS, ...ELITE_FOUR, { leader: 'Blue' }].map((x) => x.leader).sort().join(), 'bosses with Kanto only: ' + [...met[1]]);
+    ok(met[2].size === 23, 'bosses with Johto: ' + [...met[2]]);
+    ok(roles(2, 'champion') === 'Lance,Blue' && roles(2, 'four') === 'Koga,Lorelei,Bruno,Agatha,Will,Karen' && roles(2, 'gym').split(',').length === 15, 'who is what with Johto');
     ok([0, 6, 7, 13, 21, 27, 28, 34, 48, 60].map(towerPoints).join() === '1,5,2,10,4,20,5,25,25,5', 'points');
     ok([1, 7, 8, 17, 30].map((s) => towerRules(s).level).join() === '50,50,51,60,60', 'levels');
     ok(Object.keys(TOWER_SHOP).length === 6 + 21 + 4 + 10 && Object.keys(TOWER_SHOP).every((k) => ITEMS[k]) && Object.values(TOWER_PRIZES).every((k) => ITEMS[k]), 'shop or prizes');
@@ -1363,7 +1390,7 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
   const urls = JSON.parse(vm.runInContext(`JSON.stringify([
     ...[...POKEMON.slice(1).map((p) => p.id), ...Object.values(MEGA_FORMS).map((f) => f.form), ...Object.values(GMAX_FORMS).map((f) => f.form), ...UNOWN_SHAPES.map((s) => UNOWN + '-' + s)].flatMap((id) => [spriteUrl(id), spriteUrl(id, true)]),
     ...Object.keys(ITEMS).filter((k) => ['mega', 'zcrystal', 'berry', 'hold'].includes(ITEMS[k].kind)).map(itemPicUrl),
-    ...GYMS.map((g, i) => badgeUrl(i)), ...Object.keys(TRAINER_SPRITES).map(trainerSpriteUrl)])`, ctx));
+    ...Object.values(REGIONS).flatMap((r) => r.gyms.map((g, i) => badgeUrl(i, r.id))), ...Object.keys(TRAINER_SPRITES).map(trainerSpriteUrl)])`, ctx));
   for (const kind of ['pokeball', 'greatball', 'ultraball', 'masterball']) urls.push(`img/balls/${kind}.png`, `img/balls/${kind}-open.png`);
   for (const url of urls) check(fs.existsSync(path.join(__dirname, '..', url)), 'no picture ' + url);
   for (const n of vm.runInContext('[...CALM_SPRITES]', ctx)) check(fs.existsSync(path.join(dir, n + '.gif')), 'no calm sprite ' + n);

@@ -77,9 +77,20 @@ const JOHTO_GYMS = [
 ];
 const JOHTO_FOUR = [
   { leader: 'Will', type: 'Psychic', team: [[178, 52], [124, 52], [103, 52], [80, 53], [178, 54]], rewards: ['psychiumz'], gimmick: { type: 'dmax', slot: 4 } },
-  { leader: 'Koga', type: 'Poison', team: [[168, 52], [49, 53], [89, 54], [205, 55], [169, 56]], rewards: ['poisoniumz'], gimmick: { type: 'z', slot: 4, item: 'poisoniumz' } },
-  { leader: 'Bruno', type: 'Fighting', team: [[237, 54], [106, 54], [107, 54], [95, 55], [68, 58]], rewards: ['rockiumz'], gimmick: { type: 'dmax', slot: 4, gmax: true } },
+  { leader: 'Koga', sprite: 'Johto Koga', type: 'Poison', team: [[168, 52], [49, 53], [89, 54], [205, 55], [169, 56]], rewards: ['poisoniumz'], gimmick: { type: 'z', slot: 4, item: 'poisoniumz' } },
+  { leader: 'Bruno', sprite: 'Johto Bruno', type: 'Fighting', team: [[237, 54], [106, 54], [107, 54], [95, 55], [68, 58]], rewards: ['rockiumz'], gimmick: { type: 'dmax', slot: 4, gmax: true } },
   { leader: 'Karen', type: 'Dark', team: [[197, 56], [45, 56], [198, 58], [94, 58], [229, 60]], rewards: ['darkiniumz'], gimmick: { type: 'mega', slot: 4, item: 'houndoominite' } },
+];
+
+// Rematches: before you're the Champion (the ace first, then in the order they join) and after (Lv 90, the ace last). See world.js.
+// Of the Ghost and Dragon types only two fully evolved Pokémon exist so far, so Morty and Clair fill up with others that suit them.
+const JOHTO_REMATCH = [
+  [18, 164, 22, 178, 198, 227], [212, 12, 15, 214, 127, 193], [241, 36, 203, 162, 40, 108], [94, 200, 93, 97, 164, 197],
+  [62, 57, 237, 68, 106, 107], [208, 82, 227, 181, 205, 212], [221, 87, 91, 124, 215, 131], [230, 149, 130, 148, 6, 181],
+];
+const JOHTO_LV90 = [
+  [164, 227, 232, 157, 178, 18], [186, 181, 127, 15, 214, 212], [36, 196, 203, 40, 108, 241], [164, 97, 210, 197, 200, 94],
+  [82, 215, 57, 68, 214, 62], [181, 171, 82, 227, 205, 208], [87, 199, 68, 131, 215, 221], [208, 142, 6, 130, 149, 230],
 ];
 
 // The Mart sells what Kanto's does, plus Johto's evolution items, starter stones and new TMs. The gyms' own TMs aren't sold.
@@ -92,8 +103,8 @@ const JOHTO_SHOP = [
 
 addRegion('johto', {
   name: 'Johto', professor: 'Professor Elm', offer: 'Professor Elm holds out three Poké Balls…', starters: [152, 155, 158],
-  gyms: JOHTO_GYMS, four: JOHTO_FOUR, shop: JOHTO_SHOP,
-  champion: { leader: 'Lance', team: () => [[130, 59], [149, 60], [149, 60], [142, 60], [6, 60], [149, 63]], gimmick: { type: 'tera', slot: 5, tera: 'Dragon' } },
+  gyms: JOHTO_GYMS, rematch: JOHTO_REMATCH, champions: JOHTO_LV90, four: JOHTO_FOUR, shop: JOHTO_SHOP,
+  champion: { leader: 'Lance', sprite: 'Johto Lance', team: () => [[130, 59], [149, 60], [149, 60], [142, 60], [6, 60], [149, 63]], gimmick: { type: 'tera', slot: 5, tera: 'Dragon' } },
   championIntro: 'Lance is the Champion! "I knew you would get this far. Let\'s battle as Trainers, with all we have!"',
   afterwards: 'Professor Elm gives you a <b>Master Ball</b>. <b>Mt. Silver</b> is now open, and Ace Trainers are waiting at the places where legendary Pokémon hide.',
 });

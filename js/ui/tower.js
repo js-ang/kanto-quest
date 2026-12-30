@@ -66,8 +66,8 @@ function towerNext() {
     tw.run.team = S.party.map(towerCopy);
     saveGame();
   }
-  const { won, seed, team, gen } = tw.run, foe = towerFoe(won, seed, progressIn('kanto').starter, gen), four = towerRegions(gen || 1).some((r) => r.four.some((e) => e.leader === foe.name));
-  const title = !foe.boss ? trainerName(foe) : foe.name === 'Blue' ? T`Champion ${personName(foe.name)}` : four ? T`Elite Four ${personName(foe.name)}` : T`Leader ${personName(foe.name)}`;
+  const { won, seed, team, gen } = tw.run, foe = towerFoe(won, seed, progressIn('kanto').starter, gen);
+  const title = !foe.boss ? trainerName(foe) : foe.role === 'champion' ? T`Champion ${personName(foe.name)}` : foe.role === 'four' ? T`Elite Four ${personName(foe.name)}` : T`Leader ${personName(foe.name)}`;
   startBattle({
     kind: 'trainer', tower: true, party: team.map(towerCopy), enemy: foe.team, bg: 'battletower',
     trainer: { title, sprite: trainerSpriteUrl(foe.sprite), reward: 0, gimmick: foe.gimmick, smart: foe.smart,

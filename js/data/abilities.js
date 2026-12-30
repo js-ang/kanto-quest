@@ -252,7 +252,7 @@ function rollGender(id) {
 }
 const GENDER_SIGN = { M: '♂', F: '♀' };
 
-// Gym leaders, the Elite Four and the Champion use these abilities (by species).
+// Gym leaders, the Elite Four and the Champion use these abilities (by species), see bossAbility.
 const BOSS_ABILITY = {
   3: 'chlorophyll', 6: 'blaze', 9: 'torrent', 18: 'keeneye', 24: 'intimidate', 25: 'lightningrod', 26: 'static',
   31: 'sheerforce', 34: 'sheerforce', 42: 'innerfocus', 45: 'effectspore', 49: 'tintedlens', 51: 'arenatrap',
@@ -266,7 +266,21 @@ const BOSS_ABILITY = {
   36: 'magicguard', 55: 'cloudnine', 62: 'waterabsorb', 73: 'clearbody', 76: 'sturdy', 97: 'insomnia', 101: 'static', 115: 'scrappy',
   123: 'technician', 125: 'static', 126: 'flamebody', 127: 'moxie', 128: 'intimidate', 134: 'waterabsorb', 135: 'voltabsorb',
   136: 'flashfire', 141: 'battlearmor',
+  // Johto
+  154: 'overgrow', 157: 'blaze', 162: 'frisk', 164: 'tintedlens', 168: 'swarm', 169: 'infiltrator', 171: 'voltabsorb', 176: 'serenegrace',
+  178: 'magicbounce', 181: 'static', 182: 'chlorophyll', 184: 'hugepower', 185: 'rockhead', 186: 'waterabsorb', 189: 'chlorophyll', 193: 'speedboost',
+  195: 'waterabsorb', 196: 'magicbounce', 197: 'innerfocus', 198: 'superluck', 199: 'regenerator', 200: 'levitate', 203: 'sapsipper', 205: 'sturdy',
+  207: 'hypercutter', 208: 'sturdy', 210: 'intimidate', 211: 'intimidate', 212: 'technician', 213: 'sturdy', 214: 'moxie', 215: 'innerfocus',
+  217: 'guts', 219: 'flamebody', 221: 'thickfat', 226: 'waterabsorb', 227: 'sturdy', 229: 'flashfire', 230: 'sniper', 232: 'sturdy',
+  233: 'download', 234: 'intimidate', 237: 'intimidate', 241: 'thickfat', 242: 'naturalcure', 248: 'sandstream',
 };
+// Kanto's Pokémon that only have a fixed ability from Johto on. In the list above they would change Kanto's bosses and its Tower.
+const LATER_BOSS_ABILITY = {
+  11: 'shedskin', 12: 'tintedlens', 14: 'shedskin', 15: 'swarm', 16: 'keeneye', 17: 'keeneye', 22: 'keeneye', 35: 'magicguard', 40: 'competitive',
+  57: 'defiant', 81: 'sturdy', 82: 'sturdy', 86: 'thickfat', 92: 'levitate', 108: 'cloudnine',
+};
+// gen: the region's number (regions.js). null: the ability is rolled like a wild Pokémon's.
+const bossAbility = (id, gen = 1) => BOSS_ABILITY[id] || (gen > 1 && LATER_BOSS_ABILITY[id]) || null;
 // The slot that gives a species a given ability (or null).
 function abilitySlotFor(id, ability) {
   const [reg, hidden] = SPECIES_ABILITIES[id];

@@ -37,8 +37,9 @@ for (const [k, it] of Object.entries(ITEMS)) if (it.kind === 'mint') TOWER_SHOP[
 Object.assign(TOWER_SHOP, { abilitycapsule: 15, bottlecap: 20, abilitypatch: 40, goldbottlecap: 80 });
 for (const k of BATTLE_ITEMS) TOWER_SHOP[k] = 25;
 
-// Bosses: their best-known Pokémon, fully evolved, and partners that cover their weakness. The gimmick is always the last one's.
-const TOWER_BOSSES = {
+// Bosses of each region: their best-known Pokémon, fully evolved, and partners that cover their weakness. The gimmick is always the
+// last one's. Without a team it's the Champion's from the League.
+const TOWER_BOSSES = { kanto: {
   'Brock': { team: [95, 139, 103, 59, 76, 142], gimmick: { type: 'mega', item: 'aerodactylite' } },
   'Misty': { team: [62, 34, 131, 78, 130, 121], gimmick: { type: 'mega', item: 'starminite' } },
   'Lt. Surge': { team: [101, 82, 130, 125, 103, 26], gimmick: { type: 'mega', item: 'raichunitey' } },
@@ -52,7 +53,21 @@ const TOWER_BOSSES = {
   'Agatha': { team: [42, 24, 143, 110, 121, 94], gimmick: { type: 'mega', item: 'gengarite' } },
   'Lance': { team: [142, 117, 6, 34, 130, 149], gimmick: { type: 'mega', item: 'dragoninite' } },
   'Blue': { gimmick: { type: 'tera' } }, // the Champion's team
-};
+}, johto: {
+  'Falkner': { team: [164, 178, 181, 227, 232, 18], gimmick: { type: 'mega', item: 'pidgeotite' } },
+  'Bugsy': { team: [15, 12, 171, 127, 214, 212], gimmick: { type: 'mega', item: 'scizorite' } },
+  'Whitney': { team: [36, 203, 40, 128, 196, 241], gimmick: { type: 'dmax' } },
+  'Morty': { team: [164, 97, 197, 210, 200, 94], gimmick: { type: 'mega', item: 'gengarite' } },
+  'Chuck': { team: [57, 237, 82, 214, 68, 62], gimmick: { type: 'z', item: 'fightiniumz' } },
+  'Jasmine': { team: [82, 227, 171, 205, 181, 208], gimmick: { type: 'mega', item: 'steelixite' } },
+  'Pryce': { team: [87, 124, 199, 91, 215, 221], gimmick: { type: 'z', item: 'iciumz' } },
+  'Clair': { team: [6, 130, 181, 208, 149, 230], gimmick: { type: 'dmax' } },
+  'Will': { team: [124, 103, 80, 210, 196, 178], gimmick: { type: 'dmax' } },
+  'Koga': { team: [168, 49, 205, 89, 110, 169], gimmick: { type: 'z', item: 'poisoniumz' } },
+  'Bruno': { team: [237, 106, 107, 208, 214, 68], gimmick: { type: 'dmax', gmax: true } },
+  'Karen': { team: [197, 45, 198, 94, 248, 229], gimmick: { type: 'mega', item: 'houndoominite' } },
+  'Lance': { team: [130, 142, 6, 230, 248, 149], gimmick: { type: 'tera', tera: 'Dragon' } },
+} };
 const TOWER_BERRIES = BERRY_LIST.map(([id]) => id);
 function shuffled(list) {
   const a = [...list];
@@ -61,15 +76,25 @@ function shuffled(list) {
 }
 // Opponents only come from the regions the player has finished: gen is the newest one's number.
 const towerRegions = (gen) => Object.values(REGIONS).filter((r) => r.gen <= gen);
-// Sets 1-4: gym leaders. 5 and 6: the Elite Four. 7: Blue. Then everyone in turn, in a new order each time.
-function towerBossName(set, seed) {
+// Everyone who can be a boss, by name: { role: 'gym', 'four' or 'champion', sprite, team, gimmick }. Who is in several regions
+// (Koga, Bruno, Lance) is there once, as in the newest one.
+function towerBosses(gen = 1) {
+  const all = {};
+  for (const r of towerRegions(gen)) for (const [role, list] of [['gym', r.gyms], ['four', r.four], ['champion', [r.champion]]]) {
+    for (const f of list) all[f.leader] = { ...all[f.leader], role, sprite: f.sprite || f.leader, ...(TOWER_BOSSES[r.id] || {})[f.leader] };
+  }
+  return all;
+}
+// Sets 1-4: gym leaders. 5 and 6: the Elite Four. 7: a Champion. Then everyone in turn, in a new order each time.
+function towerBossName(set, seed, gen = 1) {
+  const bosses = towerBosses(gen), all = Object.keys(bosses), only = (role) => all.filter((n) => bosses[n].role === role);
   const order = (tag, list) => withRng(seededRng(`tower-${seed}-${tag}`), () => shuffled(list));
-  if (set <= 4) return order('gyms', GYMS.map((g) => g.leader))[set - 1];
-  if (set <= 6) return order('four', ELITE_FOUR.map((e) => e.leader))[set - 5];
-  if (set === 7) return 'Blue';
-  const all = Object.keys(TOWER_BOSSES), round = Math.floor((set - 8) / all.length), at = (set - 8) % all.length;
+  if (set <= 4) return order('gyms', only('gym'))[set - 1];
+  if (set <= 6) return order('four', only('four'))[set - 5];
+  if (set === 7) return order('champions', only('champion'))[0];
+  const round = Math.floor((set - 8) / all.length), at = (set - 8) % all.length;
   const list = order('all' + round, all);
-  if (list[0] === towerBossName(8 + round * all.length - 1, seed)) list.push(list.shift()); // never twice in a row
+  if (list[0] === towerBossName(8 + round * all.length - 1, seed, gen)) list.push(list.shift()); // never twice in a row
   return list[at];
 }
 
@@ -131,10 +156,11 @@ function gearTeam(mons, evs) {
 }
 
 // ---------- Opponents ----------
-// Six different species, no two with the same first type, and never a legendary.
+// Six different species, no two with the same first type, and never a legendary or one without a real attack (Wobbuffet).
+const canAttack = (p) => learnsetOf(p.id).some(([, m]) => MOVES[m].pow > 0);
 function towerSpecies(pool, gen) {
   const out = [], used = new Set();
-  for (const p of shuffled(POKEMON.slice(1).filter((x) => x.gen <= gen && !x.legendary && TOWER_POOLS[pool](x, gen)))) {
+  for (const p of shuffled(POKEMON.slice(1).filter((x) => x.gen <= gen && !x.legendary && canAttack(x) && TOWER_POOLS[pool](x, gen)))) {
     if (used.has(p.types[0])) continue;
     used.add(p.types[0]); out.push(p.id);
     if (out.length === 6) break;
@@ -150,16 +176,16 @@ function towerGimmick(ids) {
   if (type === 'z') return { type, item: Z_CRYSTAL_OF_TYPE[POKEMON[ids[5]].types[0]] };
   return { type };
 }
-// The opponent after `won` wins: { cls, name, sprite, boss, smart, gimmick, team }.
+// The opponent after `won` wins: { cls, name, sprite, role, boss, smart, gimmick, team }.
 function towerFoe(won, seed, starterId, gen = 1) {
   const set = towerSetOf(won), rules = towerRules(set), boss = isTowerBoss(won);
   return withRng(seededRng(`tower-${seed}-${won}`), () => {
     let who, ids, gimmick = null;
     if (boss) {
-      const name = towerBossName(set, seed), b = TOWER_BOSSES[name];
+      const name = towerBossName(set, seed, gen), b = towerBosses(gen)[name];
       ids = b.team ? [...b.team] : championTeam(starterId).map(([id]) => id);
       gimmick = b.gimmick;
-      who = { name, sprite: name };
+      who = { name, sprite: b.sprite, role: b.role };
     } else {
       ids = towerSpecies(rules.pool, gen);
       if (rules.gimmick) gimmick = towerGimmick(ids);
@@ -168,7 +194,7 @@ function towerFoe(won, seed, starterId, gen = 1) {
     }
     const taken = new Set(gimmick && gimmick.item ? [gimmick.item] : []);
     const team = ids.map((id, i) => {
-      const mon = createPokemon(id, rules.level, { strong: rules.ivs === 'strong', ability: BOSS_ABILITY[id] ? abilitySlotFor(id, BOSS_ABILITY[id]) : null });
+      const mon = createPokemon(id, rules.level, { strong: rules.ivs === 'strong', ability: bossAbility(id, gen) ? abilitySlotFor(id, bossAbility(id, gen)) : null });
       if (rules.ivs === 'best') for (const k of STAT_KEYS) mon.ivs[k] = MAX_IV;
       if (gimmick && i === 5 && gimmick.item) mon.item = gimmick.item;
       else {

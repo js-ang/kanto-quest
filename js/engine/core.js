@@ -324,10 +324,10 @@ function gymRematchTeam(i, badges, champion, starterId, region = 'kanto') {
 const rematchSmart = (badges, champion) => (champion || badges >= 7 ? true : badges >= 4 ? 0.5 : false);
 
 // boss: gym leaders, the League, Ace Trainers and Professor Oak use the abilities in BOSS_ABILITY and trained Pokémon (trainBoss).
-// badges: how many you need to get to this trainer. evs: in each of the two stats a boss trains.
-function buildTeam(spec, strong, boss = false, badges = 0, evs = bossEvs(badges)) {
+// badges: how many you need to get to this trainer. evs: in each of the two stats a boss trains. gen: the boss's region.
+function buildTeam(spec, strong, boss = false, badges = 0, evs = bossEvs(badges), gen = 1) {
   return spec.map(([id, lv]) => {
-    const slot = boss && BOSS_ABILITY[id] ? abilitySlotFor(id, BOSS_ABILITY[id]) : null;
+    const slot = boss && bossAbility(id, gen) ? abilitySlotFor(id, bossAbility(id, gen)) : null;
     const mon = createPokemon(id, lv, { strong, ability: slot });
     if (boss) trainBoss(mon, evs);
     mon.ball = trainerBall(badges);
