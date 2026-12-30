@@ -597,7 +597,7 @@ function learnsetOf(id) {
 function evolutionMoves(id) { return learnsetOf(id).filter(([lv]) => lv === 0).map(([, m]) => m); }
 // The level an evolution move counts as for Pokémon created already evolved: the level the species evolves at
 // (or 1 if it evolves another way).
-function evoMoveLevel(id) { const pre = POKEMON[id].preEvo; return pre && pre.level ? pre.level : 1; }
+function evoMoveLevel(id) { const pre = preEvoOf(POKEMON[id], POKEMON[id].gen); return pre && pre.level ? pre.level : 1; }
 const _tmCompatCache = {};
 function tmNumbersOf(id) {
   if (!_tmCompatCache[id]) {

@@ -167,6 +167,10 @@ p { margin: .4em 0 .7em; }
 .loc:hover { border-color: var(--line); }
 .loc.active { background: #fff; border-color: var(--ink); box-shadow: 0 3px 0 var(--ink); }
 .loc.locked { opacity: .55; }
+/* The region switch, first in the list (journey.js) */
+.loc.region { border: 2px dashed rgba(255,255,255,.22); }
+.loc.region.here { border: 2px solid #ffd35c; cursor: default; }
+.loclist .region + .loc:not(.region) { margin-top: 8px; }
 .loc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .btn.grass-btn { width: 100%; margin: 6px 0 18px; background: linear-gradient(180deg, #58b84a, #3a8f30); color: #fff; }
 .btn.grass-btn:hover:not(:disabled) { background: linear-gradient(180deg, #67c85a, #44a03a); }
@@ -704,6 +708,7 @@ canvas:is(.backdrop, .platform) { image-rendering: pixelated; }
   .explore { grid-template-columns: 1fr; }
   .loclist { flex-direction: row; overflow: auto hidden; position: static; max-height: none; min-width: 0; align-self: auto; padding: 0 0 4px; }
   .loc { min-width: 150px; }
+  .loclist .region + .loc:not(.region) { margin: 0 0 0 8px; }
   .arena { aspect-ratio: 240 / 150; --fpx: .27cqw; --bpx: .46cqw; }
   .battle-bottom { aspect-ratio: auto; min-height: 168px; flex-direction: column; }
   .mode-cmd .controls { width: 100%; }
@@ -891,6 +896,7 @@ h2, h3 { color: #fff; }
   .topbar .stat-pill { font-size: 12px; padding: 2px 8px; }
   .badges { order: 1; padding: 3px 5px; margin-right: auto; }
   .badges ~ .stat-pill { order: 1; }
+  .region-pill + .stat-pill { margin-right: auto; }
   .badge { width: 20px; height: 20px; }
   .badge.med { width: 44px; height: 44px; }
   .badge.huge { width: 110px; height: 110px; }

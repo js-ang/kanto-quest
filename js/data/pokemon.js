@@ -156,6 +156,11 @@ const POKEMON_RAW = [
   ['Mew', 'Psychic', 100, 100, 100, 100, 100, 100],
 ];
 
+// The new Pokémon of each region, in the order of the regions: the first and last id. A Pokémon's place in this list is its
+// generation (p.gen): 1 for Kanto. A region uses only Pokémon up to its own generation (js/data/regions.js).
+const REGION_DEX = [[1, 151]];
+const genOf = (id) => REGION_DEX.findIndex(([a, b]) => id >= a && id <= b) + 1;
+
 const LEGENDARY_IDS = [144, 145, 146, 150, 151];
 // Hard-to-find species get a lower weight in the teams of route trainers (trainerWeight in core.js).
 const RARE_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 83, 106, 107, 108, 113, 115, 122, 123, 124, 125, 126, 127, 128,
@@ -171,7 +176,7 @@ const POKEMON = POKEMON_RAW.map((r, id) => {
     return /^\d+$/.test(how) ? { to: +to, level: +how } : { to: +to, item: how };
   }) : [];
   return {
-    id, name, types: types.split('/'), base, bst, evolutions,
+    id, name, gen: genOf(id), types: types.split('/'), base, bst, evolutions,
     legendary: LEGENDARY_IDS.includes(id),
     rare: RARE_IDS.includes(id),
   };
@@ -183,12 +188,17 @@ POKEMON.forEach((p) => {
   for (const e of p.evolutions) POKEMON[e.to].preEvo = { id: p.id, level: e.level || null };
 });
 
+// Older Pokémon got new relatives in later regions (Golbat → Crobat, Pichu → Pikachu). These leave out what is newer than `gen`.
+const preEvoOf = (p, gen) => (p.preEvo && POKEMON[p.preEvo.id].gen <= gen ? p.preEvo : null);
+const evolutionsUpTo = (p, gen) => p.evolutions.filter((e) => POKEMON[e.to].gen <= gen);
+
 // How rare each species is in the wild: 0 Common, 1 Uncommon, 2 Rare, 3 and up Very Rare. Evolving moves it one tier up.
 // Others start as Common, or Uncommon from a base stat total of 330. With 520 or more they are at least Rare.
 const VERY_RARE_LINES = [1, 4, 7, 147]; // the starters and Dratini
 const RARE_LINES = [83, 106, 107, 108, 113, 115, 122, 123, 124, 125, 126, 127, 128, 131, 132, 133, 137, 138, 140, 142, 143];
 const RARITIES = ['Common', 'Uncommon', 'Rare', 'Very Rare'];
-const rarityTier = (p) => Math.max(p.bst >= 520 ? 2 : 0, p.preEvo ? rarityTier(POKEMON[p.preEvo.id]) + 1
+// It depends on the region: where Pichu lives, Pikachu is one tier rarer than in Kanto. p.tier is the one in its first region.
+const rarityTier = (p, gen = p.gen) => Math.max(p.bst >= 520 ? 2 : 0, preEvoOf(p, gen) ? rarityTier(POKEMON[p.preEvo.id], gen) + 1
   : VERY_RARE_LINES.includes(p.id) ? 3 : RARE_LINES.includes(p.id) ? 2 : p.bst >= 330 ? 1 : 0);
 for (const p of POKEMON.slice(1)) p.tier = rarityTier(p);
 
@@ -230,8 +240,8 @@ const NATURES = Object.fromEntries([
 ].map(([name, up = null, down = null]) => [name.toLowerCase(), { name, up, down }]));
 
 // Rarity label shown in the Pokédex and encounter text.
-function rarityOf(p) {
-  return p.legendary ? 'Legendary' : RARITIES[Math.min(3, p.tier)];
+function rarityOf(p, gen = p.gen) {
+  return p.legendary ? 'Legendary' : RARITIES[Math.min(3, rarityTier(p, gen))];
 }
 
 // Animated Black/White sprites from the PokeAPI sprite repository, used everywhere. id can be a
@@ -256,8 +266,8 @@ const menuScale = (id) => Math.min(1.25, drawnSize(id) * SPRITE_SIZES[id][2] / S
 // Gigantamax forms have no entry and keep their own size.
 const BATTLE_BODY = 80;
 const battleScale = (id, back) => (SPRITE_SIZES[id] ? BATTLE_BODY * drawnSize(id) / SPRITE_SIZES[id][back ? 3 : 1] : 1);
-// The official art of a gym's badge (i = index in GYMS), from the same repository.
-const badgeUrl = (i) => `img/badges/${i + 1}.png`;
+// The official art of a gym's badge (i = its place in the region's gyms), from the same repository.
+const badgeUrl = (i, region = 'kanto') => `img/badges/${region === 'kanto' ? '' : region + '-'}${i + 1}.png`;
 // The official picture of a held item.
 const itemPicUrl = (id) => `img/items/${id}.png`;
 

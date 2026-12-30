@@ -1,17 +1,12 @@
 // Shared UI state, saving, HTML helpers, modals, and the move-learning / evolution flows.
 
 const SAVE_KEY = 'kanto-quest-save-v1';
-const SAVE_VERSION = 5;
-let S = null; // the saved game state
+const SAVE_VERSION = 6;
+let S = null; // the saved game state; enterGame (journey.js) sets it
 const ui = { screen: 'title', tab: 'explore', loc: 'route1', battle: null, folds: {}, search: { mart: '', pc: '', bag: '', battle: '' }, pcType: '', pcSort: 'box' };
 
 function newGameState(starterId) {
-  const starter = createPokemon(starterId, 5, { strong: true, noHidden: true });
-  return {
-    version: SAVE_VERSION, starter: starterId, party: [starter], pc: [],
-    bag: { pokeball: 5, potion: 3 }, money: 3000, badges: 0, champion: false, autoHeal: true,
-    dex: { seen: { [starterId]: 1 }, caught: { [starterId]: 1 } }, beaten: {},
-  };
+  return { version: SAVE_VERSION, region: 'kanto', regions: {}, away: null, ...newProgress(starterId), ...newCarried(starterId), autoHeal: true };
 }
 
 function saveGame() {
@@ -26,7 +21,9 @@ function readSave(raw) {
   try {
     if (!raw) return null;
     const st = JSON.parse(raw);
-    for (const m of [...st.party, ...st.pc]) {
+    if (!st.region) Object.assign(st, { region: 'kanto', regions: {}, away: null }); // saves from before there were regions (version 6)
+    if (!st.gyms) st.gyms = {};
+    for (const m of [...st.party, ...st.pc, ...(st.away ? [...st.away.party, ...st.away.pc] : [])]) {
       _uid = Math.max(_uid, m.uid);
       if (m.item === undefined) m.item = null; // saves from before held items
       if (m.ability === undefined) m.ability = rollAbilitySlot(m.id, 0); // saves from before abilities
@@ -56,10 +53,9 @@ function readSave(raw) {
 }
 function hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } }
 
-function markSeen(id) { S.dex.seen[id] = 1; }
-function markCaught(id) { S.dex.seen[id] = 1; S.dex.caught[id] = 1; }
-function locUnlocked(loc) { return S.badges >= loc.badges && (!loc.champion || S.champion); }
-function currentCap() { return levelCap(S.badges, S.champion, S.starter); }
+// me: the player's progress in the region of the place.
+function locUnlocked(loc, me = S) { return me.badges >= loc.badges && (!loc.champion || me.champion); }
+function currentCap() { return levelCap(S.badges, S.champion, S.starter, S.region); }
 // XP rules for a battle: Fast XP and the battle's own bonus multiply; the Exp. Share only counts while it's on.
 function battleXp(opts) {
   if (opts.tower) return { none: true };
@@ -143,8 +139,8 @@ const partySprite = (m, cls) => spriteImg(m.id, { cls: cls + (m.hp <= 0 ? ' ko' 
 const koLabel = (m) => (m.hp <= 0 ? `<span class="status st-fnt">${T('Fainted')}</span>` : '');
 // A gym badge in full color, or as a dark silhouette until it's earned.
 function badgeImg(i, earned, cls = '') {
-  const name = GYMS[i].badge + (earned ? '' : T(' (not earned)'));
-  return `<img class="badge ${earned ? 'earned' : ''} ${cls}" src="${badgeUrl(i)}" alt="${name}" title="${name}">`;
+  const name = here().gyms[i].badge + (earned ? '' : T(' (not earned)'));
+  return `<img class="badge ${earned ? 'earned' : ''} ${cls}" src="${badgeUrl(i, S.region)}" alt="${name}" title="${name}">`;
 }
 function hpColor(frac) { return frac > 0.5 ? 'hp-good' : frac > 0.2 ? 'hp-mid' : 'hp-low'; }
 function hpBar(hp, max) {

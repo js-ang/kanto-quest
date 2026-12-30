@@ -366,7 +366,7 @@ class Battle {
   // What the held item multiplies a stat by. Choice items do nothing while their holder is Dynamaxed.
   itemMul(side, key) {
     const mon = this.active(side), it = ITEMS[mon.item];
-    if (!it || !it.mul || !it.mul[key] || (it.choice && mon._dmax) || (it.unevolved && !POKEMON[mon.id].evolutions.length)) return 1;
+    if (!it || !it.mul || !it.mul[key] || (it.choice && mon._dmax) || (it.unevolved && !evolutionsOf(mon.id).length)) return 1;
     return it.mul[key];
   }
   // Max HP without Dynamax: what held items count with.

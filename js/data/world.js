@@ -1,6 +1,7 @@
 // Locations: which types live there, the max base-stat total that can appear, level range,
 // and how many badges you need to go there. `extra` adds specific species. Legendaries are in LEGENDS below.
 // Evolved Pokémon only live in the wild where `evolved` is set (wildPool in core.js); trainers have them anywhere.
+// Every place belongs to a region: `region`, or Kanto without it (regions.js).
 // `rares`: the share of Rare Pokémon in %, if it isn't the normal one (RARITY_SHARE).
 const LOCATIONS = [
   { id: 'route1', name: 'Route 1', badges: 0, levels: [2, 5], species: [16, 19, 21, 52, 39, 133], cap: 330,
@@ -95,9 +96,9 @@ function championTeam(starterId) {
 // Level cap: no Pokémon can level more than 2 past the next gym leader's ace. With 8 badges it's the Champion's ace + 2;
 // after becoming Champion there's no cap.
 const CAP_ROOM = 2; // levels allowed past the ace
-function levelCap(badges, champion, starterId) {
+function levelCap(badges, champion, starterId, region = 'kanto') {
   if (champion) return 100;
-  const team = badges < GYMS.length ? GYMS[badges].team : championTeam(starterId);
+  const { gyms, champion: last } = REGIONS[region], team = badges < gyms.length ? gyms[badges].team : last.team(starterId);
   return Math.min(100, Math.max(...team.map((x) => x[1])) + CAP_ROOM);
 }
 // Fast XP doubles all XP and the Training Grounds give 2×. Boosts multiply.
@@ -251,10 +252,10 @@ const SHOP_ORDER = ['pokeball', 'greatball', 'ultraball', 'potion', 'superpotion
   ...TRAINING_ITEMS,
   ...BERRY_LIST.map((b) => b[0]),
   ...TM_LIST.map(([n]) => tmId(n)).filter((k) => !GYM_TMS.includes(k))];
-// Your own starter's Mega Stones come from Misty, so the Mart only sells the other starters' stones.
-function shopOrder(starterId) {
+// Your own starter's Mega Stones come from the second gym, so the Mart only sells the other starters' stones.
+function shopOrder(starterId, region = 'kanto') {
   const own = STARTER_STONES[starterId] || [];
-  return SHOP_ORDER.filter((k) => !own.includes(k));
+  return REGIONS[region].shop.filter((k) => !own.includes(k));
 }
 // What a gym or League reward list gives this player ('starterstone' = the starter's own Mega Stone(s)).
 function rewardItems(list, starterId) {

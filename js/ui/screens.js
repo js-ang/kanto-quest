@@ -32,7 +32,7 @@ function titleScreen() {
   return `<div class="title-screen">
     <div class="title-sprites">${[25, 6, 9, 3].map((id) => spriteImg(id, { cls: 'big', full: true })).join('')}</div>
     <h1 class="logo">${T("Champion's Journey")}</h1>
-    <p class="tagline">${T('Catch all 151. Earn 8 badges. Become Champion.')}</p>
+    <p class="tagline">${T('Catch them all. Earn 8 badges. Become the Champion.')}</p>
     <div class="title-buttons">
       ${can ? `<button class="btn primary big" data-act="continue">${T('Continue')}</button>` : ''}
       <button class="btn ${can ? '' : 'primary'} big" data-act="newgame">${T('New Game')}</button>
@@ -47,15 +47,18 @@ const STARTER_BLURB = {
   4: 'The flame on its tail shows its life force. Fast and fierce.',
   7: 'It shelters in its shell, then strikes back with water. Tough and reliable.',
 };
+// For a new game, or for a journey to the region in ui.journey.
 function starterScreen() {
+  const region = REGIONS[ui.journey || 'kanto'];
   return `<div class="starter-screen">
     <h1 class="logo small">${T('Choose your partner')}</h1>
-    <p class="tagline">${T('Professor Oak holds out three Poké Balls…')}</p>
-    <div class="starter-cards">${[1, 4, 7].map((id) => {
+    <p class="tagline">${region.offer}</p>
+    <div class="starter-cards">${region.starters.map((id) => {
       const p = POKEMON[id];
       return `<button class="starter-card" data-act="pickstarter" data-id="${id}" style="--c:${TYPE_COLORS[p.types[0]]}">
         ${spriteImg(id, { cls: 'big', full: true })}<h3>${p.name}</h3><div>${typeBadges(p.types)}</div><p>${T(STARTER_BLURB[id])}</p></button>`;
     }).join('')}</div>
+    ${ui.journey ? `<div class="title-buttons"><button class="btn ghost" data-act="nojourney">${T('Back')}</button></div>` : ''}
   </div>`;
 }
 
@@ -76,15 +79,16 @@ function foldPart(key, title, body, always = false) {
 const foldButton = (key, label, cls = '') => `<button class="fold-btn ${cls}" data-act="fold" data-key="${key}" aria-expanded="${!!ui.folds[key]}"><span>${label}</span></button>`;
 
 function hubScreen() {
-  const badgeIcons = GYMS.map((g, i) => badgeImg(i, i < S.badges)).join('');
-  const caughtN = Object.keys(S.dex.caught).length;
+  const badgeIcons = here().gyms.map((g, i) => badgeImg(i, i < S.badges)).join('');
+  const dex = countOf(S.region);
   const body = { explore: exploreTab, gyms: gymsTab, party: partyTab, bag: bagTab, pc: pcTab, dex: dexTab, mart: martTab }[ui.tab]();
   return `<div class="hub">
     <header class="topbar">
       <div class="brand">${T("Champion's Journey")}${towerMaster() ? T(' <span class="champ">★ Tower Master</span>') : S.champion ? T(' <span class="champ">★ Champion</span>') : ''}</div>
       <div class="top-stats">
         <span class="stat-pill">${money(S.money)}</span>
-        <span class="stat-pill">${T`Pokédex ${caughtN}/151`}</span>
+        ${Object.keys(REGIONS).length > 1 ? `<span class="stat-pill region-pill">${here().name}</span>` : ''}
+        <span class="stat-pill">${T`Pokédex ${dex.caught}/${dex.total}`}</span>
         <span class="badges">${badgeIcons}</span>
         ${currentCap() < 100 ? `<span class="stat-pill" title="${T("Your Pokémon can't level past this until you earn the next badge.")}">${T`Level cap ${currentCap()}`}</span>` : ''}
       </div>
@@ -105,15 +109,15 @@ function hubScreen() {
 }
 
 // ----- Explore
-const placeNow = () => LOCATIONS.find((l) => l.id === ui.loc) || LOCATIONS[0];
+const placeNow = () => here().places.find((l) => l.id === ui.loc) || here().places[0];
 const placeDetail = () => (ui.loc === 'training' ? trainingDetail() : ui.loc === 'battletower' ? towerDetail() : locationDetail(placeNow()));
 function exploreTab() {
   const training = ui.loc === 'training', tower = ui.loc === 'battletower';
   const loc = placeNow();
-  const list = `<button class="loc ${training ? 'active' : ''}" data-act="loc" data-id="training">
+  const list = regionCards() + `<button class="loc ${training ? 'active' : ''}" data-act="loc" data-id="training">
       ${T('<b>Training Grounds</b>')}<small>${T('2× Exp. Points')}</small></button>
     <button class="loc ${tower ? 'active' : ''} ${S.champion ? '' : 'locked'}" data-act="loc" data-id="battletower">
-      <b>${S.champion ? '' : '🔒 '}${T('Battle Tower')}</b><small>${!S.champion ? T('Champion only') : S.tower && S.tower.run ? T`Streak: ${S.tower.run.won}` : T('Win battles in a row')}</small></button>` + LOCATIONS.map((l) => {
+      <b>${S.champion ? '' : '🔒 '}${T('Battle Tower')}</b><small>${!S.champion ? T('Champion only') : S.tower && S.tower.run ? T`Streak: ${S.tower.run.won}` : T('Win battles in a row')}</small></button>` + here().places.map((l) => {
     const open = locUnlocked(l);
     const req = l.champion ? T('Champion only') : T`${l.badges} badge${l.badges === 1 ? '' : 's'}`;
     return `<button class="loc ${!training && !tower && l.id === loc.id ? 'active' : ''} ${open ? '' : 'locked'}" data-act="loc" data-id="${l.id}">
@@ -133,7 +137,7 @@ function locationDetail(loc) {
   const chances = wildChances(loc), pool = [...chances.keys()];
   const caughtN = pool.filter((p) => S.dex.caught[p.id]).length;
   // By rarity, with how often you meet one of each kind.
-  const groups = RARITIES.map((name) => [name, pool.filter((p) => rarityOf(p) === name)]).filter(([, list]) => list.length);
+  const groups = RARITIES.map((name) => [name, pool.filter((p) => rarityOf(p, here().gen) === name)]).filter(([, list]) => list.length);
   const share = (list) => { const n = list.reduce((s, p) => s + chances.get(p), 0); return n >= 10 ? n.toFixed(0) : n.toFixed(1); };
   const speciesHtml = groups.map(([name, list]) => `<div class="rarity-group">${rarityTag(name, ` ${share(list)}%`)}
     <div class="species-row">${list.map((p) => speciesIcon(p.id)).join('')}</div></div>`).join('');
@@ -217,7 +221,7 @@ const rarityTag = (name, extra = '') => `<span class="rarity r-${name.replace(' 
 function speciesIcon(id, legendary = false) {
   const caught = S.dex.caught[id], seen = S.dex.seen[id];
   const p = POKEMON[id];
-  const label = seen ? `${p.name} · ${T(rarityOf(p))}${caught ? T(' · caught') : ''}` : T('Unknown Pokémon');
+  const label = seen ? `${p.name} · ${T(rarityOf(p, here().gen))}${caught ? T(' · caught') : ''}` : T('Unknown Pokémon');
   return `<button class="species ${caught ? 'caught' : seen ? 'seen' : 'unseen'} ${legendary ? 'legend' : ''}" data-act="dexinfo" data-id="${id}" title="${esc(label)}">
     ${seen ? spriteImg(id, { cls: 'mini', silhouette: !caught }) : '<span class="q">?</span>'}</button>`;
 }
@@ -225,9 +229,9 @@ function speciesIcon(id, legendary = false) {
 // ----- Gyms
 const gymWins = (i) => (S.gyms && S.gyms[i]) || 0; // rematches won against this leader
 function gymsTab() {
-  const gyms = GYMS.map((g, i) => {
+  const gyms = here().gyms.map((g, i) => {
     const earned = i < S.badges, open = i === S.badges;
-    const team = earned ? gymRematchTeam(i, S.badges, S.champion, S.starter) : g.team;
+    const team = earned ? gymRematchTeam(i, S.badges, S.champion, S.starter, S.region) : g.team;
     const maxLv = Math.max(...team.map((x) => x[1]));
     return `<div class="gym-card ${earned ? 'earned' : ''} ${open ? 'open' : ''}" style="--c:${TYPE_COLORS[g.type]}">
       ${badgeImg(i, earned, 'med')}
@@ -243,7 +247,7 @@ function gymsTab() {
     : T('You can battle gym leaders again as often as you like. Their team grows with your level cap, and they get smarter the more badges you have.')}</p>` : ''}
     <div class="gyms">${gyms}</div>
     <div class="league-card ${leagueOpen ? 'open' : ''}">
-      <div><h3>${T('Pokémon League')}</h3><p class="muted">${T`Face the Elite Four — ${listText(ELITE_FOUR.map((e) => personName(e.leader)))} — and then the Champion, back to back. Your team is healed between battles, but losing any battle sends you back to the start.`}</p></div>
+      <div><h3>${T('Pokémon League')}</h3><p class="muted">${T`Face the Elite Four — ${listText(here().four.map((e) => personName(e.leader)))} — and then the Champion, back to back. Your team is healed between battles, but losing any battle sends you back to the start.`}</p></div>
       ${leagueOpen ? `<button class="btn primary big" data-act="league">${S.champion ? T('Defend your title') : T('Enter the League')}</button>` : `<span class="muted">${T('🔒 Needs all 8 badges')}</span>`}
     </div>`;
 }
@@ -346,37 +350,40 @@ function pcBox(slot, empty) {
 }
 
 // ----- Pokédex
+// One page for each region the player can go to. ui.dexRegion: the one on screen, if it isn't the region they're in.
 function dexTab() {
-  const seenN = Object.keys(S.dex.seen).length, caughtN = Object.keys(S.dex.caught).length;
-  const cells = POKEMON.slice(1).map((p) => {
-    const caught = S.dex.caught[p.id], seen = S.dex.seen[p.id];
-    return `<button class="dex-cell ${caught ? 'caught' : seen ? 'seen' : 'unseen'}" data-act="dexinfo" data-id="${p.id}">
+  const region = ui.dexRegion || S.region, pages = openRegions(), { dex } = progressIn(region), n = countOf(region);
+  const tabs = pages.length < 2 ? '' : `<div class="tabs dex-regions">${pages.map((r) => `<button class="tab ${r === region ? 'active' : ''}" data-act="dexregion" data-id="${r}">${REGIONS[r].name} <small>${countOf(r).caught}/${countOf(r).total}</small></button>`).join('')}</div>`;
+  const cells = regionSpecies(region).map((p) => {
+    const caught = dex.caught[p.id], seen = dex.seen[p.id];
+    return `<button class="dex-cell ${caught ? 'caught' : seen ? 'seen' : 'unseen'}" data-act="dexinfo" data-id="${p.id}" data-region="${region}">
       <small>#${String(p.id).padStart(3, '0')}</small>
       ${seen ? spriteImg(p.id, { cls: 'mini', silhouette: !caught }) : '<span class="q">?</span>'}
       <span class="dex-name">${seen ? p.name : '???'}</span></button>`;
   }).join('');
-  return `<p class="muted">${T`Seen ${seenN} · Caught ${caughtN} of 151`}</p><div class="dex-grid">${cells}</div>`;
+  return `${tabs}<p class="muted">${T`Seen ${n.seen} · Caught ${n.caught} of ${n.total}`}</p><div class="dex-grid">${cells}</div>`;
 }
 
 // A Pokédex page. Every Pokémon shows where to get it, also unseen ones ("???"). Seen Pokémon show their stats too, and
 // caught ones also get tabs for their moves and their evolution line.
-function dexInfo(id) {
-  const p = POKEMON[id];
+// region: whose page it is, which decides the places, the rarity and what you've seen.
+function dexInfo(id, region = S.region) {
+  const p = POKEMON[id], { dex } = progressIn(region);
   const num = `#${String(id).padStart(3, '0')}`;
-  if (!S.dex.seen[id]) { modal({ title: `${num} ???`, wide: true, body: `${T('<p>You haven\'t seen this Pokémon yet.</p>')}<h3>${T('Where to get it')}</h3>${dexHabitat(id)}` }); return; }
-  const caught = !!S.dex.caught[id];
+  if (!dex.seen[id]) { modal({ title: `${num} ???`, wide: true, body: `${T('<p>You haven\'t seen this Pokémon yet.</p>')}<h3>${T('Where to get it')}</h3>${dexHabitat(id, region)}` }); return; }
+  const caught = !!dex.caught[id];
   const maxStat = 160;
   const stats = STAT_KEYS.map((k) => `<div class="statbar"><small>${STAT_NAMES[k]}</small><div class="bar"><div class="fill" style="width:${Math.min(100, (p.base[k] / maxStat) * 100)}%"></div></div><b>${p.base[k]}</b></div>`).join('');
   const info = `<div class="dex-info"><div class="dex-art">${spriteImg(id, { cls: 'big', silhouette: !caught })}</div>
       <div><div>${typeBadges(p.types)}</div>
-      <p>${T`<b>Rarity:</b> ${rarityTag(rarityOf(p))} · <b>Catch rate:</b> ${p.catchRate} · <b>Base total:</b> ${p.bst}`}</p></div></div>
+      <p>${T`<b>Rarity:</b> ${rarityTag(rarityOf(p, REGIONS[region].gen))} · <b>Catch rate:</b> ${p.catchRate} · <b>Base total:</b> ${p.bst}`}</p></div></div>
     <div class="statbars">${stats}</div>`;
   const title = `${num} ${p.name}`;
   const hint = `<p class="muted dex-hint">${T`Catch ${p.name} to see its moves and its evolution line.`}</p>`;
-  const tabs = caught ? [['info', T('Info'), info], ['moves', T('Moves'), dexMoves(id)], ['habitat', T('Habitat'), dexHabitat(id)], ['evo', T('Evolution'), dexEvolution(id)]]
-    : [['info', T('Info'), info + hint], ['habitat', T('Habitat'), dexHabitat(id)]];
+  const tabs = caught ? [['info', T('Info'), info], ['moves', T('Moves'), dexMoves(id)], ['habitat', T('Habitat'), dexHabitat(id, region)], ['evo', T('Evolution'), dexEvolution(id, region)]]
+    : [['info', T('Info'), info + hint], ['habitat', T('Habitat'), dexHabitat(id, region)]];
   const megas = caught ? Object.entries(MEGA_FORMS).filter(([, f]) => f.species === id) : [];
-  if (megas.length) tabs.push(['mega', T('Mega'), megas.map(([stone, f]) => dexMega(p, stone, f)).join('')]);
+  if (megas.length) tabs.push(['mega', T('Mega'), megas.map(([stone, f]) => dexMega(p, stone, f, region)).join('')]);
   modal({ title, wide: true, body: `<div class="tabs dex-tabs">${tabs.map(([k, label], i) => `<button class="tab ${i ? '' : 'active'}" data-dextab="${k}">${label}</button>`).join('')}</div>
     ${tabs.map(([k, , html], i) => `<div class="dex-pane" data-pane="${k}" ${i ? 'hidden' : ''}>${html}</div>`).join('')}` });
   const wrap = document.querySelector('.modal-wrap:last-child');
@@ -389,21 +396,21 @@ function dexInfo(id) {
 }
 
 // Mega tab: what each Mega form looks like, its types, ability and stats next to the normal ones, and where its stone comes from.
-function dexMega(p, stone, f) {
+function dexMega(p, stone, f, region) {
   const a = ABILITIES[MEGA_ABILITY[f.form]], sum = STAT_KEYS.reduce((s, k) => s + f.base[k], 0);
   const row = (name, before, now, bar) => `<div class="statbar mega"><small>${name}</small>${bar}<b>${now}</b><small class="${now > before ? 'up' : now < before ? 'down' : ''}">${now === before ? '—' : `${now > before ? '▲' : '▼'} ${Math.abs(now - before)}`}</small></div>`;
   return `<section class="dex-mega"><h3>${f.name}</h3>
     <div class="dex-info"><div class="dex-art"><img class="sprite big" src="${spriteUrl(f.form)}" alt="${esc(f.name)}" loading="lazy" onerror="this.classList.add('broken')" style="--size:${menuScale(f.form).toFixed(3)}"></div>
       <div><div>${typeBadges(f.types)}</div>
         <p><b>${T`Ability: ${a.name}`}</b><br><small class="muted">${a.desc}</small></p>
-        <p class="mega-stone"><img src="${itemPicUrl(stone)}" alt=""><span><b>${ITEMS[stone].name}</b>${ownsItem(stone) ? T(' <span class="earned-tag">Owned</span>') : ''}<br><small class="muted">${stoneSource(stone)}</small></span></p></div></div>
+        <p class="mega-stone"><img src="${itemPicUrl(stone)}" alt=""><span><b>${ITEMS[stone].name}</b>${ownsItem(stone) ? T(' <span class="earned-tag">Owned</span>') : ''}<br><small class="muted">${stoneSource(stone, region)}</small></span></p></div></div>
     <div class="statbars">${STAT_KEYS.map((k) => row(STAT_NAMES[k], p.base[k], f.base[k], `<div class="bar"><div class="fill" style="width:${Math.min(100, f.base[k] / 2)}%"></div></div>`)).join('')}
       ${row(T('Base total'), p.bst, sum, '<span></span>')}</div></section>`;
 }
-function stoneSource(stone) {
-  const c = CHALLENGES.find((x) => x.reward === stone);
+function stoneSource(stone, region) {
+  const c = CHALLENGES.find((x) => x.reward === stone && isIn(x, region)), [, second] = REGIONS[region].gyms;
   if (c) return T`Beat ${trainerName(c)} at ${LOCATIONS.find((l) => l.id === c.loc).name}.`;
-  return (STARTER_STONES[S.starter] || []).includes(stone) ? T`Beat ${personName('Misty')} in ${GYMS[1].city}.` : T`Sold in the Poké Mart for ${money(ITEMS[stone].price)}, from ${ITEMS[stone].badges} badges on.`;
+  return (STARTER_STONES[progressIn(region).starter] || []).includes(stone) ? T`Beat ${personName(second.leader)} in ${second.city}.` : T`Sold in the Poké Mart for ${money(ITEMS[stone].price)}, from ${ITEMS[stone].badges} badges on.`;
 }
 
 // A row of the Pokédex move tables.
@@ -428,50 +435,51 @@ function dexMoves(id) {
 
 // Habitat tab: each place it appears, with its normal encounter chance (no lead-ability effects) and levels.
 // What it evolves from and how, back to the first of its family. Unseen ones are "???". Tap one to open its page.
-function dexFrom(id) {
-  const p = POKEMON[id], name = (sp) => (S.dex.seen[sp.id] ? sp.name : `#${String(sp.id).padStart(3, '0')} ???`);
-  if (!p.preEvo) return '';
-  const pre = POKEMON[p.preEvo.id], e = pre.evolutions.find((x) => x.to === id);
-  const link = `<button class="dex-link" data-act="dexjump" data-id="${pre.id}">${name(pre)}</button>`;
-  return `<li>${e.level ? T`<b>${name(p)}</b> evolves from ${link} at Lv ${e.level}.` : T`<b>${name(p)}</b> evolves from ${link} with a ${ITEMS[stoneId(e.item)].name}.`}</li>${dexFrom(pre.id)}`;
+function dexFrom(id, region) {
+  const p = POKEMON[id], { dex } = progressIn(region), before = preEvoOf(p, REGIONS[region].gen), name = (sp) => (dex.seen[sp.id] ? sp.name : `#${String(sp.id).padStart(3, '0')} ???`);
+  if (!before) return '';
+  const pre = POKEMON[before.id], e = pre.evolutions.find((x) => x.to === id);
+  const link = `<button class="dex-link" data-act="dexjump" data-id="${pre.id}" data-region="${region}">${name(pre)}</button>`;
+  return `<li>${e.level ? T`<b>${name(p)}</b> evolves from ${link} at Lv ${e.level}.` : T`<b>${name(p)}</b> evolves from ${link} with a ${ITEMS[stoneId(e.item)].name}.`}</li>${dexFrom(pre.id, region)}`;
 }
 // Habitat: where it lives in the wild, how often you meet it there, and what it evolves from.
-function dexHabitat(id) {
-  const p = POKEMON[id];
+function dexHabitat(id, region) {
+  const p = POKEMON[id], { gen, places } = REGIONS[region], me = progressIn(region);
   const legend = LEGENDS.find((l) => l.id === id);
   if (legend) {
     return `<p>${legend.oak ? T`Beat Professor Oak at ${LOCATIONS.find((l) => l.id === legend.loc).name} to meet it at Lv ${legend.level}.`
       : T`Beat the Ace Trainers at ${LOCATIONS.find((l) => l.id === legend.loc).name} to meet it at Lv ${legend.level}.`} ${T('Only one exists.')}</p>`;
   }
   const rows = [];
-  for (const loc of LOCATIONS) {
-    const lock = locUnlocked(loc) ? '' : ` <small class="muted">🔒 ${loc.champion ? T('Beat the League') : T`${loc.badges} badge${loc.badges === 1 ? '' : 's'}`}</small>`;
+  for (const loc of places) {
+    const lock = locUnlocked(loc, me) ? '' : ` <small class="muted">🔒 ${loc.champion ? T('Beat the League') : T`${loc.badges} badge${loc.badges === 1 ? '' : 's'}`}</small>`;
     const pct = wildChances(loc).get(p);
     if (!pct) continue;
-    const lo = Math.min(100, fitLevel(p, loc.levels[0])), hi = Math.min(100, fitLevel(p, loc.levels[1]));
+    const lo = Math.min(100, fitLevel(p, loc.levels[0], gen)), hi = Math.min(100, fitLevel(p, loc.levels[1], gen));
     rows.push([loc.name + lock, pct < 0.1 ? '<0.1%' : `${pct.toFixed(1)}%`, lo === hi ? `Lv ${lo}` : `Lv ${lo}–${hi}`]);
   }
   const table = rows.length ? `<div class="dex-table-wrap"><table class="dex-moves dex-habitat"><tr><th>${T('Place')}</th><th>${T('Chance')}</th><th>${T('Levels')}</th></tr>
     ${rows.map(([name, pct, lv]) => `<tr><td>${name}</td><td>${pct}</td><td>${lv}</td></tr>`).join('')}</table></div>` : '';
-  const from = p.preEvo ? `<ul class="dex-from">${dexFrom(id)}</ul>` : '';
+  const from = preEvoOf(p, gen) ? `<ul class="dex-from">${dexFrom(id, region)}</ul>` : '';
   if (!rows.length) return `<p>${T("It doesn't live in the wild. You can only get it by evolving:")}</p>${from}`;
   return `<p class="muted">${T("How often the wild Pokémon you meet in each place is this one, without help from your lead Pokémon's ability.")}</p>
     ${table}${from && `<p>${T('You can also get it by evolving:')}</p>${from}`}`;
 }
 
 // Evolution tab: the whole family as a tree, with how each step happens. Unseen members show as "???".
-function dexEvolution(id) {
+// Relatives from a later region appear once the player has been there; they open on that region's page.
+function dexEvolution(id, region) {
   let root = POKEMON[id];
-  while (root.preEvo) root = POKEMON[root.preEvo.id];
+  while (preEvoOf(root, openGen)) root = POKEMON[root.preEvo.id];
   const node = (sp) => {
-    const seen = S.dex.seen[sp.id], caught = S.dex.caught[sp.id];
-    const card = `<button class="evo-mon ${sp.id === id ? 'current' : ''}" ${seen && sp.id !== id ? `data-act="dexjump" data-id="${sp.id}"` : 'disabled'}>
+    const page = pageOf(sp.id, region), { dex } = progressIn(page), seen = dex.seen[sp.id], caught = dex.caught[sp.id], evolutions = evolutionsOf(sp.id);
+    const card = `<button class="evo-mon ${sp.id === id ? 'current' : ''}" ${seen && sp.id !== id ? `data-act="dexjump" data-id="${sp.id}" data-region="${page}"` : 'disabled'}>
       ${spriteImg(sp.id, { cls: 'med', silhouette: !caught })}<span>${seen ? sp.name : '???'}</span></button>`;
-    if (!sp.evolutions.length) return card;
-    const branches = sp.evolutions.map((e) => `<div class="evo-branch"><div class="evo-step"><span>→</span><small>${e.level ? `Lv ${e.level}` : ITEMS[stoneId(e.item)].name}</small></div>${node(POKEMON[e.to])}</div>`).join('');
+    if (!evolutions.length) return card;
+    const branches = evolutions.map((e) => `<div class="evo-branch"><div class="evo-step"><span>→</span><small>${e.level ? `Lv ${e.level}` : ITEMS[stoneId(e.item)].name}</small></div>${node(POKEMON[e.to])}</div>`).join('');
     return `<div class="evo-node">${card}<div class="evo-branches">${branches}</div></div>`;
   };
-  if (!root.evolutions.length) return `<p>${T`${POKEMON[id].name} doesn't evolve.`}</p><div class="evo-tree">${node(root)}</div>`;
+  if (!evolutionsOf(root.id).length) return `<p>${T`${POKEMON[id].name} doesn't evolve.`}</p><div class="evo-tree">${node(root)}</div>`;
   return `<p class="muted">${T("Tap a Pokémon you've seen to open its page.")}</p><div class="evo-tree">${node(root)}</div>`;
 }
 
@@ -482,7 +490,7 @@ function martTab() {
 }
 // Everything by section, or only what matches the search: a name, or a TM's type.
 function martBody() {
-  const all = shopOrder(S.starter);
+  const all = shopOrder(S.starter, S.region);
   if (plain(ui.search.mart)) {
     const found = findItems(all, ui.search.mart);
     return found.length ? martList(found) : `<p class="muted">${T('Nothing found.')}</p>`;
@@ -521,26 +529,43 @@ const ACT = {
     if (syncState === 'busy') toast(syncText());
     await accountReady; // the account's save may be newer
     if (ui.screen !== 'title') return;
-    S = loadGame(); if (!S) { toast(T('Could not load the save.')); return; } ui.screen = 'hub'; render();
+    enterGame(loadGame()); if (!S) { toast(T('Could not load the save.')); return; } ui.screen = 'hub'; render();
   },
   async newgame() {
     await accountReady;
     if (hasSave() && !(await confirmModal(T('Start over?'), loggedIn() ? T('<p>This will erase your current save, on this device and in your account.</p>') : T('<p>This will erase your current save.</p>'), T('Erase and start'), T('Cancel')))) return;
-    ui.screen = 'starter'; render();
+    ui.journey = null; ui.screen = 'starter'; render();
   },
   async pickstarter(d) {
     const id = +d.id;
     const ok = await confirmModal(T`Choose ${POKEMON[id].name}?`, `<div class="evo">${spriteImg(id, { cls: 'big', full: true })}</div><p>${T`So, you want the ${typeName(POKEMON[id].types[0])}-type Pokémon, ${POKEMON[id].name}?`}</p>`);
     if (!ok) return;
-    S = newGameState(id);
-    ui.tab = 'explore'; ui.loc = 'route1'; ui.screen = 'hub';
+    if (ui.journey && !canStart(ui.journey)) { ui.journey = null; ui.screen = 'hub'; render(); return; } // another save came in from the account
+    if (ui.journey) startJourney(ui.journey, id); else enterGame(newGameState(id));
+    ui.journey = null; visit(S.region); ui.screen = 'hub';
     saveGame(); render();
-    await alertModal(T('Professor Oak'), `<p>${T`${POKEMON[id].name} is yours! I've also given you <b>5 Poké Balls</b>, <b>3 Potions</b> and <b>₽3,000</b>.`}</p>
+    const [first] = here().gyms;
+    await alertModal(here().professor, `<p>${T`${POKEMON[id].name} is yours! I've also given you <b>5 Poké Balls</b>, <b>3 Potions</b> and <b>₽3,000</b>.`}</p>
       <p>${T('Weaken wild Pokémon, then throw a ball to catch them. Strong Pokémon are rarer and harder to catch.')}</p>
-      <p>${T("Pewter City's gym leader, Brock, is waiting. Good luck!")}</p>`);
+      <p>${T`${first.city}'s gym leader, ${personName(first.leader)}, is waiting. Good luck!`}</p>`);
+  },
+  nojourney() { ui.journey = null; ui.screen = 'hub'; render(); },
+  // A card of the region switch: travel there, start its journey, or say why not.
+  async region(d) {
+    if (d.id === S.region) return;
+    const lock = regionLock(d.id);
+    if (lock) { toast(`🔒 ${REGIONS[d.id].name}: ${lock}`); return; }
+    if (canStart(d.id)) {
+      if (!(await askJourney(d.id)) || !canStart(d.id)) return;
+      ui.journey = d.id; ui.screen = 'starter'; render(); scrollTo(0, 0);
+      return;
+    }
+    if (!goTo(d.id)) return;
+    visit(S.region); saveGame(); render();
+    toast(T`Welcome back to ${here().name}!`);
   },
   tab(d) {
-    ui.tab = d.tab; ui.pcSel = null; render();
+    ui.tab = d.tab; ui.pcSel = null; ui.dexRegion = null; render();
     if (PHONE.matches) scrollTo(0, 0); // the tab bar is always in reach there, also from far down a page
   },
   fold(d, el) {
@@ -575,7 +600,7 @@ const ACT = {
     if (!teamReady()) return;
     const title = trainerName(TRAINING_COACH);
     startBattle({
-      kind: 'trainer', enemy: buildTeam(trainingTeam(S.badges, S.champion, teamAverage()), false, false, S.badges), bg: 'training', xpMult: TRAINING_XP,
+      kind: 'trainer', enemy: buildTeam(trainingTeam(S.badges, S.champion, teamAverage(), S.region), false, false, S.badges), bg: 'training', xpMult: TRAINING_XP,
       trainer: { title, sprite: trainerSpriteUrl(TRAINING_COACH.cls), reward: 0, // no healing item, unlike other trainers
         intro: T`${title} wants to train! Every win here is worth double Exp. Points.` },
       onEnd() { saveGame(); return false; },
@@ -589,11 +614,12 @@ const ACT = {
     toast(!loggedIn() ? T('Game saved.') : (await uploadSave()) ? T('Game saved to your account.') : syncText());
   },
   account() { openAccount(); },
-  dexinfo(d) { dexInfo(+d.id); },
-  dexjump(d, el) { el.closest('.modal-wrap').remove(); dexInfo(+d.id); }, // from one Pokédex page to another
+  dexinfo(d) { dexInfo(+d.id, d.region); },
+  dexregion(d) { ui.dexRegion = d.id; render(); },
+  dexjump(d, el) { el.closest('.modal-wrap').remove(); dexInfo(+d.id, d.region); }, // from one Pokédex page to another
 
   async explore() {
-    const loc = LOCATIONS.find((l) => l.id === ui.loc);
+    const loc = placeNow();
     if (!teamReady()) return;
     const lead = S.party[firstAlive()], leadAb = abilityOf(lead);
     // Stench makes finding items more likely; Illuminate and Arena Trap make it less likely.
@@ -657,7 +683,7 @@ const ACT = {
   },
 
   trainer(d) {
-    const loc = LOCATIONS.find((l) => l.id === ui.loc);
+    const loc = placeNow();
     const t = locationTrainers(loc).find((x) => x.key === d.key);
     if (!teamReady()) return;
     const rematch = !!S.beaten[t.key];
@@ -672,12 +698,12 @@ const ACT = {
 
   gym(d) {
     const i = +d.idx;
-    const g = GYMS[i];
+    const g = here().gyms[i];
     if (!teamReady()) return;
     if (i < S.badges) { gymRematch(i); return; }
     const maxLv = Math.max(...g.team.map((x) => x[1]));
     startBattle({
-      kind: 'trainer', enemy: bossTeam(g.team, g.gimmick, i >= 4, i), bg: `gym${i}`,
+      kind: 'trainer', enemy: bossTeam(g.team, g.gimmick, i >= 4, i), bg: stageKey(`gym${i}`, S.region),
       trainer: { title: T`Leader ${personName(g.leader)}`, sprite: trainerSpriteUrl(g.leader), reward: maxLv * 100, intro: T`${g.city} Gym Leader ${personName(g.leader)} wants to battle!`, gimmick: g.gimmick, item: trainerHealItem('gym', i) },
       async onEnd(result) {
         if (result !== 'win') return false;
@@ -686,7 +712,7 @@ const ACT = {
         items.forEach(giveItem);
         saveGame();
         ui.screen = 'hub'; render();
-        const unlocked = LOCATIONS.filter((l) => l.badges === i + 1 && !l.champion).map((l) => l.name);
+        const unlocked = here().places.filter((l) => l.badges === i + 1 && !l.champion).map((l) => l.name);
         const key = items.find((id) => ITEMS[id].kind === 'key');
         await alertModal(T`You earned the ${g.badge}!`, `<div class="evo">${badgeImg(i, true, 'huge')}</div>
           <p>${T`${personName(g.leader)}: "You've proven yourself. Take this ${g.badge}!"`}</p>
@@ -900,12 +926,12 @@ async function trainWith(id) {
 // A rematch with a gym leader you've beaten. Their team follows your level cap (gymRematchTeam) and their AI your badges
 // (rematchSmart). Once you're the Champion they also have battle items and planned moves.
 function gymRematch(i) {
-  const g = GYMS[i], spec = gymRematchTeam(i, S.badges, S.champion, S.starter);
+  const g = here().gyms[i], spec = gymRematchTeam(i, S.badges, S.champion, S.starter, S.region);
   const gimmick = g.gimmick && { ...g.gimmick, slot: spec.length - 1 };
   const enemy = bossTeam(spec, gimmick, i >= 4 || S.champion, S.badges);
   if (S.champion) gearTeam(enemy, bossEvs(8));
   startBattle({
-    kind: 'trainer', enemy, bg: `gym${i}`,
+    kind: 'trainer', enemy, bg: stageKey(`gym${i}`, S.region),
     trainer: { title: T`Leader ${personName(g.leader)}`, sprite: trainerSpriteUrl(g.leader), reward: Math.max(...spec.map((x) => x[1])) * 100,
       intro: T`Leader ${personName(g.leader)} wants a rematch!`, gimmick, smart: rematchSmart(S.badges, S.champion), item: trainerHealItem('gym', S.badges) },
     onEnd(result) {
@@ -932,18 +958,18 @@ const GIMMICK_HELP = {
 
 // The League: Elite Four in order, then the Champion.
 function leagueBattle(stage) {
-  const isChamp = stage === ELITE_FOUR.length;
-  const foe = isChamp ? { leader: 'Blue', team: championTeam(S.starter), gimmick: CHAMPION_GIMMICK } : ELITE_FOUR[stage];
+  const { four, champion } = here(), isChamp = stage === four.length;
+  const foe = isChamp ? { ...champion, team: champion.team(S.starter) } : four[stage];
   const maxLv = Math.max(...foe.team.map((x) => x[1]));
   startBattle({
-    kind: 'trainer', enemy: bossTeam(foe.team, foe.gimmick, false, 8), bg: isChamp ? 'league' : `league${stage}`,
+    kind: 'trainer', enemy: bossTeam(foe.team, foe.gimmick, false, 8), bg: stageKey(isChamp ? 'league' : `league${stage}`, S.region),
     trainer: {
       gimmick: foe.gimmick,
       item: trainerHealItem('league'),
-      title: isChamp ? T('Champion Blue') : T`Elite Four ${personName(foe.leader)}`,
+      title: isChamp ? T`Champion ${personName(foe.leader)}` : T`Elite Four ${personName(foe.leader)}`,
       sprite: trainerSpriteUrl(foe.leader),
       reward: maxLv * (isChamp ? 200 : 120),
-      intro: isChamp ? T('Your rival Blue is the Champion! "I\'ve been waiting for you. Let\'s settle this!"') : T`Elite Four ${personName(foe.leader)} wants to battle!`,
+      intro: isChamp ? here().championIntro : T`Elite Four ${personName(foe.leader)} wants to battle!`,
     },
     async onEnd(result) {
       if (result !== 'win') return false;
@@ -953,21 +979,25 @@ function leagueBattle(stage) {
         items.forEach(giveItem);
         saveGame();
         ui.screen = 'hub'; render();
-        const next = stage + 1 === ELITE_FOUR.length ? T('the Champion') : T`Elite Four ${personName(ELITE_FOUR[stage + 1].leader)}`;
+        const next = stage + 1 === four.length ? T('the Champion') : T`Elite Four ${personName(four[stage + 1].leader)}`;
         await modal({ title: T`${personName(foe.leader)} defeated!`, body: `${items.length ? `<p>${T`${personName(foe.leader)} gave you:`}</p><ul class="reward-list">${rewardHtml(items)}</ul>` : ''}
           <p>${T('Your team rests and is fully healed.')}</p><p>${T`Next up: <b>${next}</b>.`}</p>`,
           buttons: [{ label: T('Continue'), value: true, cls: 'primary' }] });
         leagueBattle(stage + 1);
         return true;
       }
-      const first = !S.champion;
+      const first = !S.champion, journey = !!S.away, team = [...S.party];
       S.champion = true;
       if (first) S.bag.masterball = (S.bag.masterball || 0) + 1;
+      endJourney();
+      const next = first && nextRegion();
       saveGame();
       ui.screen = 'hub'; render();
       await alertModal(T('Hall of Fame!'), `<p>${T('You are the new Pokémon League Champion!')}</p>
-        <div class="hof">${S.party.map((m) => `<div>${spriteImg(m.id, { cls: 'med' })}<small>${T`${monName(m)} Lv${m.level}`}</small></div>`).join('')}</div>
-        ${first ? T('<p>Professor Oak gives you a <b>Master Ball</b>. <b>Cerulean Cave</b> is now open, and Ace Trainers are waiting at the places where legendary Pokémon hide.</p>') : ''}`);
+        <div class="hof">${team.map((m) => `<div>${spriteImg(m.id, { cls: 'med' })}<small>${T`${monName(m)} Lv${m.level}`}</small></div>`).join('')}</div>
+        ${first ? `<p>${here().afterwards}</p>` : ''}
+        ${journey ? `<p>${T('Everything from before your journey is back: your Pokémon are in the PC, and your items and money in the Bag. You can now travel between your regions: they come first in the list of places in Explore.')}</p>` : ''}
+        ${next ? `<p>${T`A new region is open to you: <b>${REGIONS[next].name}</b>. You can start your journey there: it comes first in the list of places in Explore.`}</p>` : ''}`);
       return true;
     },
   });

@@ -58,4 +58,6 @@ Or open `index.html` in a browser. Opened as a file, it needs an internet connec
 
 `node tests/fx-test.js` checks the animations of moves and changes of form.
 
+`node tests/region-test.js` checks that Kanto stays the same when regions are added, and plays a journey to a made-up region.
+
 `node tests/account-test.js` checks accounts and syncing between devices, with a stand-in for Firebase.

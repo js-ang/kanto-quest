@@ -175,8 +175,8 @@ const ZH_TEXT = {
   'Mega Evolution': '超级进化', 'Z-Move': 'Ｚ招式', Dynamax: '极巨化', Terastallize: '太晶化', 'Tera type': '太晶属性',
 
   // ---------- Title and starter ----------
-  "Champion's Journey": '冠军之旅', 'Catch all 151. Earn 8 badges. Become Champion.': '捕捉全部151种宝可梦，赢得8枚徽章，成为冠军！', 'New Game': '新的冒险',
-  'Choose your partner': '选择你的伙伴', 'Professor Oak holds out three Poké Balls…': '大木博士拿出了三个精灵球……',
+  "Champion's Journey": '冠军之旅', 'Catch them all. Earn 8 badges. Become the Champion.': '捕捉所有宝可梦，赢得8枚徽章，成为冠军！', 'New Game': '新的冒险',
+  'Choose your partner': '选择你的伙伴',
   'A strange seed was planted on its back at birth. Steady and sturdy.': '从出生起，背上就种着一颗神奇的种子。沉稳而坚韧。',
   'The flame on its tail shows its life force. Fast and fierce.': '尾巴上的火焰代表着它的生命力。迅速而勇猛。',
   'It shelters in its shell, then strikes back with water. Tough and reliable.': '缩进甲壳保护自己，再喷水反击。坚强而可靠。',
@@ -184,7 +184,7 @@ const ZH_TEXT = {
   'Choose {0}?': '选择{0}吗？', 'So, you want the {0}-type Pokémon, {1}?': '你想要{0}属性的宝可梦{1}，对吧？', 'Professor Oak': '大木博士',
   "{0} is yours! I've also given you <b>5 Poké Balls</b>, <b>3 Potions</b> and <b>₽3,000</b>.": '{0}是你的了！我再给你<b>5个精灵球</b>、<b>3个伤药</b>和<b>₽3,000</b>。',
   'Weaken wild Pokémon, then throw a ball to catch them. Strong Pokémon are rarer and harder to catch.': '先削弱野生宝可梦，再投球捕捉它们。越强的宝可梦越稀有，也越难捕捉，传说的宝可梦更是如此。',
-  "Pewter City's gym leader, Brock, is waiting. Good luck!": '深灰市的道馆馆主小刚正在等着你。祝你好运！',
+  "{0}'s gym leader, {1}, is waiting. Good luck!": '{0}的道馆馆主{1}正在等着你。祝你好运！',
 
   // ---------- Stat changes, PC details, easy mode ----------
   'Atk': '攻击', 'Def': '防御', 'SpA': '特攻', 'SpD': '特防', 'Spe': '速度', 'Acc': '命中', 'Eva': '闪避', 'Stat changes of {0}': '{0}的能力变化', 'Tap to see all stat changes': '点击查看所有能力变化',
@@ -224,7 +224,7 @@ const ZH_TEXT = {
 
   // ---------- Top bar and tabs ----------
   Explore: '探索', Gyms: '道馆', Party: '同行', Bag: '包包', PC: '电脑', 'Pokédex': '图鉴', 'Poké Mart': '友好商店', ' (not earned)': '（未获得）', ' <span class="champ">★ Champion</span>': ' <span class="champ">★ 冠军</span>',
-  'Pokédex {0}/151': '图鉴 {0}/151', 'Level cap {0}': '等级上限 {0}', "Your Pokémon can't level past this until you earn the next badge.": '在获得下一枚徽章之前，宝可梦的等级无法超过这个上限。',
+  'Pokédex {0}/{1}': '图鉴 {0}/{1}', 'Level cap {0}': '等级上限 {0}', "Your Pokémon can't level past this until you earn the next badge.": '在获得下一枚徽章之前，宝可梦的等级无法超过这个上限。',
   'Fast XP: {0}': '快速升级：{0}', "Doubles all Exp. Points while it's on.": '开启后，获得的经验值全部翻倍。', 'Fast XP is on: all Exp. Points are doubled.': '快速升级已开启：经验值全部翻倍。', 'Fast XP is off.': '快速升级已关闭。',
   'Auto heal: {0}': '自动恢复：{0}', "Heals your team after every battle while it's on.": '开启后，每场对战结束后队伍都会恢复健康。',
   'Auto heal is on: your team is healed now and after every battle.': '自动恢复已开启：队伍现在已恢复健康，以后每场对战后也会恢复。', 'Auto heal is off: heal your team with items.': '自动恢复已关闭：请用道具来恢复队伍。', Save: '保存', 'Game saved.': '游戏已保存。', '{0} Lv{1}': '{0} Lv{1}',
@@ -294,10 +294,20 @@ const ZH_TEXT = {
   '{0} can now Gigantamax! Choose GIGANTAMAX in battle.': '{0}现在可以超极巨化了！在对战中选择“超极巨化”即可。', 'Can Gigantamax': '可超极巨化',
   'Choose TERASTALLIZE before picking a move. Your Pokémon turns into its Tera type. Tera Shards change it.': '在选择招式前选择“太晶化”。宝可梦会变成自己的太晶属性。使用太晶碎块可以改变太晶属性。',
   'Enter the Pokémon League?': '要挑战宝可梦联盟吗？', '<p>You will face 5 trainers in a row. Your team is healed between battles, but one loss and you start over.</p>': '<p>你将连续对战5位训练家。每场对战之间队伍会恢复健康，但只要输掉一场就必须从头开始。</p>', "Let's go!": '出发！', 'Not yet': '再等等',
-  'Champion Blue': '冠军 青绿', 'the Champion': '冠军', 'Elite Four {0}': '四天王 {0}', 'Elite Four {0} wants to battle!': '四天王{0}向你发起了挑战！',
-  'Your rival Blue is the Champion! "I\'ve been waiting for you. Let\'s settle this!"': '你的劲敌青绿就是冠军！“我一直在等你。来一决胜负吧！”', '{0} defeated!': '战胜了{0}！', 'Your team rests and is fully healed.': '你的队伍稍作休息，完全恢复了健康。', 'Next up: <b>{0}</b>.': '下一位：<b>{0}</b>。',
+  'Champion {0}': '冠军 {0}', 'the Champion': '冠军', 'Elite Four {0}': '四天王 {0}', 'Elite Four {0} wants to battle!': '四天王{0}向你发起了挑战！',
+  '{0} defeated!': '战胜了{0}！', 'Your team rests and is fully healed.': '你的队伍稍作休息，完全恢复了健康。', 'Next up: <b>{0}</b>.': '下一位：<b>{0}</b>。',
   'Hall of Fame!': '登上名人堂！', 'You are the new Pokémon League Champion!': '你成为了新的宝可梦联盟冠军！',
-  '<p>Professor Oak gives you a <b>Master Ball</b>. <b>Cerulean Cave</b> is now open, and Ace Trainers are waiting at the places where legendary Pokémon hide.</p>': '<p>大木博士送给你一个<b>大师球</b>。<b>华蓝洞窟</b>现在已经开放，精英训练家们正在传说的宝可梦藏身的地方等着你。</p>',
+  // Regions and journeys (journey.js)
+  '{0} region': '{0}地区', 'You are here': '你在这里', 'Start a new journey': '开始新的旅程', 'Travel here': '前往这里', 'Region: {0}': '地区：{0}',
+  "Opens when you're the Champion of {0}": '成为{0}冠军后开放', 'Needs the Champion of {0}': '需要成为{0}冠军', 'Welcome back to {0}!': '欢迎回到{0}！',
+  'Start a new journey in {0}?': '要在{0}开始新的旅程吗？', 'Start the journey': '开始旅程',
+  'You start from the beginning: a new partner at Lv 5, no badges, 5 Poké Balls, 3 Potions and ₽3,000.': '你将从头开始：一只Lv 5的新伙伴，没有徽章，5个精灵球、3个伤药和₽3,000。',
+  "Until you become the Champion there, all of this is put away safely, and you can't use it:": '在成为那里的冠军之前，以下所有东西都会被妥善保管，无法使用：',
+  'all your Pokémon, in your party and your PC': '队伍和电脑里的所有宝可梦', 'all your items and your money': '所有道具和零花钱',
+  'all your TMs and key items, such as the Mega Bracelet': '所有招式学习器和重要物品，例如超级手镯',
+  "<b>You can't go back to another region until you are the Champion of {0}.</b> Then you get everything back, and you can travel between your regions as you like.": '<b>在成为{0}冠军之前，你不能回到其他地区。</b>成为冠军后，所有东西都会还给你，你也可以在各个地区之间自由往来。',
+  'Everything from before your journey is back: your Pokémon are in the PC, and your items and money in the Bag. You can now travel between your regions: they come first in the list of places in Explore.': '旅程开始之前的一切都回来了：宝可梦在电脑里，道具和零花钱在包包里。现在你可以在各个地区之间往来：它们排在“探索”地点列表的最前面。',
+  'A new region is open to you: <b>{0}</b>. You can start your journey there: it comes first in the list of places in Explore.': '新的地区向你开放了：<b>{0}</b>。你可以开始那里的旅程：它排在“探索”地点列表的最前面。',
 
   // ---------- Party, PC, moves, evolution ----------
   'The first healthy Pokémon leads in battle. Tap a move to read what it does. Use "Moves" to relearn moves from a Pokémon\'s level-up list.': '排在最前面且健康的宝可梦会率先出战。点一下招式可以查看说明。使用“招式”可以重新回忆起升级学会的招式。',
@@ -330,7 +340,7 @@ const ZH_TEXT = {
   Buy: '购买', '(own {0})': '（持有{0}）', '<span class="earned-tag">Owned ✓</span>': '<span class="earned-tag">已持有 ✓</span>', "Bought the {0}. It's on; switch it off from the Bag.": '购买了{0}。目前已开启，可以在包包里关闭。', 'Bought {0} × {1}.': '购买了{1} × {0}。',
 
   // ---------- Pokédex ----------
-  'Seen {0} · Caught {1} of 151': '见过 {0} · 捕捉 {1}/151', "<p>You haven't seen this Pokémon yet.</p>": '<p>你还没有见过这只宝可梦。</p>', '<b>Rarity:</b> {0} · <b>Catch rate:</b> {1} · <b>Base total:</b> {2}': '<b>稀有度：</b>{0} · <b>捕获率：</b>{1} · <b>种族值总和：</b>{2}',
+  'Seen {0} · Caught {1} of {2}': '见过 {0} · 捕捉 {1}/{2}', "<p>You haven't seen this Pokémon yet.</p>": '<p>你还没有见过这只宝可梦。</p>', '<b>Rarity:</b> {0} · <b>Catch rate:</b> {1} · <b>Base total:</b> {2}': '<b>稀有度：</b>{0} · <b>捕获率：</b>{1} · <b>种族值总和：</b>{2}',
   'Catch {0} to see its moves and its evolution line.': '捕捉{0}后，可以查看它的招式和进化过程。', 'Where to get it': '获得方法',
   '<b>{0}</b> evolves from {1} at Lv {2}.': '<b>{0}</b>：由{1}在Lv {2}时进化而来。', '<b>{0}</b> evolves from {1} with a {2}.': '<b>{0}</b>：由{1}使用{2}进化而来。',
   "It doesn't live in the wild. You can only get it by evolving:": '它没有野生栖息地，只能通过进化获得：', 'You can also get it by evolving:': '也可以通过进化获得：',

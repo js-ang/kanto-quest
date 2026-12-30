@@ -27,6 +27,15 @@ const ZH_LOCATIONS = {
   ceruleancave: ['华蓝洞窟', '只有冠军才能进入。这里栖息着各种强大的宝可梦。'],
 };
 
+// The texts of each region (regions.js).
+const ZH_REGIONS = {
+  kanto: {
+    name: '关都', professor: '大木博士', offer: '大木博士拿出了三个精灵球……',
+    championIntro: '你的劲敌青绿就是冠军！“我一直在等你。来一决胜负吧！”',
+    afterwards: '大木博士送给你一个<b>大师球</b>。<b>华蓝洞窟</b>现在已经开放，精英训练家们正在传说的宝可梦藏身的地方等着你。',
+  },
+};
+
 const ZH_ITEM_DESC = {
   pokeball: '用来捕捉野生宝可梦的基本款球。', greatball: '比精灵球更容易捕捉宝可梦的球。', ultraball: '性能非常高的球。', masterball: '必定能捕捉到野生宝可梦。',
   potion: '回复20点HP。', superpotion: '回复60点HP。', hyperpotion: '回复200点HP。', fullheal: '治愈所有异常状态。', revive: '让濒死的宝可梦复活，并回复一半HP。',
@@ -109,7 +118,10 @@ const ZH_TERRAIN = {
     for (const [id, texts] of Object.entries(zh)) for (const [k, text] of Object.entries(texts)) localize(table[id], k, text);
   }
   for (const l of LOCATIONS) { localize(l, 'name', ZH_LOCATIONS[l.id][0]); localize(l, 'desc', ZH_LOCATIONS[l.id][1]); }
-  for (const g of GYMS) { localize(g, 'city', N.cities[g.city]); localize(g, 'badge', N.badges[g.badge]); }
+  for (const [id, r] of Object.entries(REGIONS)) {
+    for (const [k, text] of Object.entries(ZH_REGIONS[id] || {})) localize(r, k, text);
+    for (const g of r.gyms) { localize(g, 'city', N.cities[g.city]); localize(g, 'badge', N.badges[g.badge]); }
+  }
 
   // Items. Mega Stones, Z-Crystals, resist berries and TMs have descriptions built from other names, as in world.js.
   const zhItemDesc = (id, it) => {

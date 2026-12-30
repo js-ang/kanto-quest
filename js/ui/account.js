@@ -159,7 +159,7 @@ async function compareSaves() {
 function takeSave(uid, cloud) {
   patchAccount(uid, { synced: { time: cloud.time, hash: saveHash(cloud.save) }, sent: [] });
   localStorage.setItem(SAVE_KEY, cloud.save);
-  if (ui.screen === 'hub') { S = loadGame(); ui.pcSel = null; }
+  if (ui.screen === 'hub') { enterGame(loadGame()); ui.pcSel = null; ui.dexRegion = null; }
   if (ui.screen === 'hub' || ui.screen === 'title') render();
 }
 // Sends this device's save. If another device saved in the meantime, compares them once the player isn't in a battle.
@@ -298,7 +298,7 @@ async function logOut() {
   if (safe) try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* storage unavailable */ }
   clearTimeout(_uploadTimer); _uploadTimer = null;
   setAccount(null); setSync('idle');
-  S = null; ui.screen = 'title'; ui.tab = 'explore'; ui.pcSel = null;
+  enterGame(null); ui.screen = 'title'; ui.tab = 'explore'; ui.pcSel = null;
   render();
   toast(T('You are logged out.'));
 }
@@ -309,7 +309,7 @@ function chooseSave(local, cloud) {
     const st = readSave(text), top = [...st.party, ...st.pc].reduce((a, m) => (m.level > a.level ? m : a));
     const when = st.playedAt ? new Date(st.playedAt).toLocaleString(LANG === 'zh' ? 'zh-CN' : 'en', { dateStyle: 'medium', timeStyle: 'short' }) : T('unknown');
     return `<div class="save-card"><h3>${title}</h3>${spriteImg(top.id, { cls: 'med' })}<ul>
-      <li>${T`Badges: ${`<b>${st.badges}/8</b>`}`}${st.champion ? T(' <span class="champ">★ Champion</span>') : ''}</li><li>${T`Pokédex: ${`<b>${Object.keys(st.dex.caught).length}/151</b>`}`}</li>
+      <li>${T`Region: ${`<b>${REGIONS[st.region].name}</b>`}`}</li><li>${T`Badges: ${`<b>${st.badges}/8</b>`}`}${st.champion ? T(' <span class="champ">★ Champion</span>') : ''}</li><li>${T`Pokédex: ${`<b>${Object.keys(st.dex.caught).length}/${regionSpecies(st.region).length}</b>`}`}</li>
       <li>${T`Strongest: ${`<b>${POKEMON[top.id].name} Lv${top.level}</b>`}`}</li><li>${T`Last played: ${`<b>${when}</b>`}`}</li></ul></div>`;
   };
   return modal({

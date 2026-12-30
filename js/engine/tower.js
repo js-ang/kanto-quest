@@ -20,7 +20,7 @@ const TOWER_SETS = [
 ];
 const TOWER_POOLS = {
   average: (p) => p.bst >= 330 && p.bst <= 450,
-  evolved: (p) => !p.evolutions.length && p.bst >= 400,
+  evolved: (p, gen) => !evolutionsUpTo(p, gen).length && p.bst >= 400,
 };
 // Battles are counted from 0: won = how many you've won so far in this streak.
 const towerSetOf = (won) => Math.floor(won / TOWER_SET) + 1;
@@ -59,6 +59,8 @@ function shuffled(list) {
   for (let i = a.length - 1; i > 0; i--) { const j = RNG.int(0, i); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
+// Opponents only come from the regions the player has finished: gen is the newest one's number.
+const towerRegions = (gen) => Object.values(REGIONS).filter((r) => r.gen <= gen);
 // Sets 1-4: gym leaders. 5 and 6: the Elite Four. 7: Blue. Then everyone in turn, in a new order each time.
 function towerBossName(set, seed) {
   const order = (tag, list) => withRng(seededRng(`tower-${seed}-${tag}`), () => shuffled(list));
@@ -130,9 +132,9 @@ function gearTeam(mons, evs) {
 
 // ---------- Opponents ----------
 // Six different species, no two with the same first type, and never a legendary.
-function towerSpecies(pool) {
+function towerSpecies(pool, gen) {
   const out = [], used = new Set();
-  for (const p of shuffled(POKEMON.slice(1).filter((x) => !x.legendary && TOWER_POOLS[pool](x)))) {
+  for (const p of shuffled(POKEMON.slice(1).filter((x) => x.gen <= gen && !x.legendary && TOWER_POOLS[pool](x, gen)))) {
     if (used.has(p.types[0])) continue;
     used.add(p.types[0]); out.push(p.id);
     if (out.length === 6) break;
@@ -149,7 +151,7 @@ function towerGimmick(ids) {
   return { type };
 }
 // The opponent after `won` wins: { cls, name, sprite, boss, smart, gimmick, team }.
-function towerFoe(won, seed, starterId) {
+function towerFoe(won, seed, starterId, gen = 1) {
   const set = towerSetOf(won), rules = towerRules(set), boss = isTowerBoss(won);
   return withRng(seededRng(`tower-${seed}-${won}`), () => {
     let who, ids, gimmick = null;
@@ -159,9 +161,9 @@ function towerFoe(won, seed, starterId) {
       gimmick = b.gimmick;
       who = { name, sprite: name };
     } else {
-      ids = towerSpecies(rules.pool);
+      ids = towerSpecies(rules.pool, gen);
       if (rules.gimmick) gimmick = towerGimmick(ids);
-      const ace = rules.smart && RNG.chance(50), cls = ace ? 'Ace Trainer' : RNG.pick(LOCATIONS.flatMap((l) => l.trainers));
+      const ace = rules.smart && RNG.chance(50), cls = ace ? 'Ace Trainer' : RNG.pick(towerRegions(gen).flatMap((r) => r.places.flatMap((l) => l.trainers)));
       who = { cls, name: RNG.pick(TRAINER_NAMES), sprite: ace ? RNG.pick(['Ace Trainer', 'Ace Trainer F']) : cls };
     }
     const taken = new Set(gimmick && gimmick.item ? [gimmick.item] : []);
