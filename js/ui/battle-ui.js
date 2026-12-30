@@ -472,13 +472,13 @@ async function catchAnim(caught, shakes, kind = 'pokeball', critical = false) {
   await sleep(450);
   img.classList.add('gone');
   ball.innerHTML = ballPic(kind);
-  if (critical) { restartClass(ball, 'wobble', 600); await sleep(620); } // a critical capture rattles in the air first
+  if (critical) { ball.classList.add('rattle'); restartClass(ball, 'wobble', 600); await sleep(620); ball.classList.remove('rattle'); } // a critical capture rattles in the air first
   const rest = spot.y - (ball.offsetHeight / 2 / $id('arena').offsetHeight) * 100;
   ball.style.left = spot.x + '%';
   ball.style.setProperty('--ry', rest + '%');
   ball.classList.add('drop');
   await sleep(420);
-  for (let i = 0; i < shakes; i++) { restartClass(ball, 'wobble'); await sleep(650); }
+  for (let i = 0; i < shakes; i++) { restartClass(ball, 'wobble'); await sleep(1100); } // a swing (.8s), then a still moment to hold your breath
   if (caught) {
     ball.classList.add('caught');
     const stars = document.createElement('div');

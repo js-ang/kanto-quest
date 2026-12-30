@@ -366,9 +366,11 @@ function rarityOf(p, gen = p.gen) {
 const REMOTE_SPRITES = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/';
 const SPRITE_BASE = typeof location !== 'undefined' && location.protocol === 'file:' ? REMOTE_SPRITES : 'img/sprites/';
 // Sprites that flashed too much are calmer in img/sprites than at PokeAPI:
-// Gigantamax Butterfree keeps one wing color, the others play at half speed.
+// Gigantamax Butterfree keeps one wing color, the flames of Cyndaquil's family and Lanturn's lights change less often, and the
+// others play more slowly (GAME_DESIGN.md §2).
 const CALM_SPRITE_BASE = 'img/sprites/';
-const CALM_SPRITES = new Set(['10198', 'back/10198', '49', 'back/49', 'back/15', 'back/117', 'back/121', 'back/142', 'back/10042', 'back/10280', 'back/250']);
+const CALM_SPRITES = new Set(['10198', 'back/10198', '49', 'back/49', 'back/15', 'back/117', 'back/121', 'back/142', 'back/10042', 'back/10280', 'back/250',
+  '155', 'back/155', '156', 'back/156', '157', 'back/157', 'back/171', 'back/193', 'back/212', 'back/10038', 'back/10041', 'back/10046', '10090']);
 // Unown comes in 28 shapes. They are only looks: mon.shape is one of these, and A has none.
 const UNOWN = 201, UNOWN_SHAPES = [...'bcdefghijklmnopqrstuvwxyz', 'exclamation', 'question'];
 // The name of a Pokémon's sprite: its id, or '201-b' for an Unown shaped like a B.

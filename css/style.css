@@ -491,7 +491,8 @@ canvas:is(.backdrop, .platform) { image-rendering: pixelated; }
 @keyframes ballY { 0% { top: var(--sy); animation-timing-function: cubic-bezier(.25,.6,.55,1); } 45% { top: var(--py); animation-timing-function: cubic-bezier(.45,0,.75,.4); } 100% { top: var(--ty); } }
 @keyframes ballRoll { from { background-position: 0 0; } to { background-position: 100% 0; } }
 .ball-throw.drop { top: var(--ry) !important; transition: top .38s cubic-bezier(.5,0,.8,1.6), left .38s ease-out; }
-.ball-throw.wobble { animation: wobble .6s ease-in-out; transform-origin: 50% 100%; }
+.ball-throw.wobble { animation: wobble .8s ease-in-out; transform-origin: 50% 100%; }
+.ball-throw.wobble.rattle { animation-duration: .6s; } /* a critical capture, in the air */
 @keyframes wobble { 25% { transform: rotate(-28deg); } 75% { transform: rotate(28deg); } }
 .ball-throw.caught { filter: brightness(.72); transition: filter .3s; }
 .catch-stars { position: absolute; }
