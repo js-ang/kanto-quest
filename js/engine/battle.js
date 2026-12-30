@@ -114,6 +114,7 @@ class Battle {
     this.lastActor = null;
     // What the trainer AI has seen of your Pokémon this battle: moves used, abilities and held items shown, and who was out.
     this.seen = { moves: new Map(), abilities: new Set(), items: new Map(), stats: new Map(), out: new Set([this.active('p').uid]) };
+    this.foeShown = new Set(); // what you have seen of the foe's abilities this battle: 'uid:ability'
     this.trainerItem = (trainer && trainer.item) || null;
     this.aiSwitched = false; // the trainer switched last turn (it won't switch twice in a row)
   }
@@ -192,6 +193,7 @@ class Battle {
   }
   showAbility(side, a = this.ab(side)) {
     if (a && side === 'p' && this.active('p')) this.seen.abilities.add(this.active('p').uid);
+    if (a && side === 'e' && this.active('e')) this.foeShown.add(`${this.active('e').uid}:${a}`);
     if (a) this.push({ t: 'ability', side, who: monName(this.active(side)), name: ABILITIES[a].name });
   }
 

@@ -1271,6 +1271,49 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
     check(Math.max(...light) - Math.min(...light) < .06, f + ' flashes: brightness ' + light.map((x) => x.toFixed(2)));
   }
 }
+// The effectiveness on the move buttons: types, special rules, the gimmick you picked, and the foe's ability only once it has shown.
+{
+  const bad = JSON.parse(run(`JSON.stringify((() => {
+    const bad = [], is = (what, got, want) => { if (got !== want) bad.push(what + ': ' + got + ', not ' + want); };
+    const mk = (id, moves, o = {}) => { const m = createPokemon(id, o.level || 50, { ability: o.ab ? abilitySlotFor(id, o.ab) : 0 }); m.moves = moves.map((x) => ({ id: x, pp: 5 })); m.item = o.item || null; if (o.tera) m.teraType = o.tera; return m; };
+    const fight = (me, foe) => new Battle({ kind: 'trainer', playerParty: [me], enemyParty: [foe], trainer: { title: 'T' }, bag: {}, keys: { mega: true, z: true, dmax: true, tera: true } });
+    const hint = (me, foe, g) => fight(me, foe).moveHint(0, g);
+    const foe = (id, ab) => mk(id, ['splash'], { ab });
+    is('Thunderbolt on Gyarados', hint(mk(25, ['thunderbolt']), foe(130)), 4);
+    is('Thunderbolt on Venusaur', hint(mk(25, ['thunderbolt']), foe(3)), 0.5);
+    is('Body Slam on Pikachu', hint(mk(143, ['bodyslam']), foe(25)), 1);
+    is('Body Slam on Gengar', hint(mk(143, ['bodyslam']), foe(94)), 0);
+    is('Freeze-Dry on Blastoise', hint(mk(131, ['freezedry']), foe(9)), 2);
+    is('Seismic Toss on Snorlax', hint(mk(68, ['seismictoss']), foe(143)), 1);
+    is('Seismic Toss on Gengar', hint(mk(68, ['seismictoss']), foe(94)), 0);
+    is('Future Sight on Machamp', hint(mk(65, ['futuresight']), foe(68)), 2);
+    is('Dream Eater on a foe that is awake', hint(mk(97, ['dreameater']), foe(68)), 0);
+    is('Swords Dance', hint(mk(15, ['swordsdance']), foe(25)), null);
+    is('Thunder Wave on Pikachu', hint(mk(26, ['thunderwave']), foe(25)), 0);
+    is('Thunder Wave on Sandslash', hint(mk(26, ['thunderwave']), foe(28)), 0);
+    is('Thunder Wave on Snorlax', hint(mk(26, ['thunderwave']), foe(143)), null);
+    is('Sleep Powder on Venusaur', hint(mk(3, ['sleeppowder']), foe(3)), 0);
+    is('Toxic on Muk', hint(mk(143, ['toxic']), foe(89)), 0);
+    is('Leech Seed on Venusaur', hint(mk(3, ['leechseed']), foe(3)), 0);
+    is('Horn Drill on a higher level', hint(mk(112, ['horndrill']), mk(143, ['splash'], { level: 60 })), 0);
+    is('Mega Pinsir, Body Slam on Venusaur', hint(mk(127, ['bodyslam'], { item: 'pinsirite' }), foe(3), 'mega'), 2);
+    is('Pinsir, Body Slam on Venusaur', hint(mk(127, ['bodyslam'], { item: 'pinsirite' }), foe(3)), 1);
+    const tb = mk(143, ['terablast']), was = JSON.stringify(tb), fire = teraTypeOf(tb);
+    is('Tera Blast', hint(tb, foe(94), 'tera'), typeEffectiveness(fire, POKEMON[94].types));
+    is('Tera Blast leaves the Pokémon as it was', JSON.stringify(tb), was);
+    const b = fight(mk(28, ['earthquake']), foe(93, 'levitate')), vols = JSON.stringify([b.sides.p.vol, b.sides.e.vol]);
+    is('Levitate not seen yet', b.moveHint(0), 2);
+    is('the sides stay as they were', JSON.stringify([b.sides.p.vol, b.sides.e.vol]), vols);
+    b.turn({ type: 'move', idx: 0 });
+    is('Levitate seen', b.moveHint(0), 0);
+    const g = fight(mk(130, ['earthquake'], { item: 'gyaradosite' }), foe(93, 'levitate'));
+    g.showAbility('e');
+    is('Levitate seen, Gyarados', g.moveHint(0), 0);
+    is('Levitate seen, Mega Gyarados with Mold Breaker', g.moveHint(0, 'mega'), 2);
+    return bad;
+  })())`));
+  for (const x of bad) check(false, 'move menu: ' + x);
+}
 check(result.missing.length === 0, 'not obtainable: ' + result.missing.join(', '));
 console.log(JSON.stringify(result, null, 1).slice(0, 4000));
 console.log(failures ? `\n${failures} problem(s)` : '\nAll checks passed');

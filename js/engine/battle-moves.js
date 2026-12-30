@@ -437,6 +437,39 @@ Object.assign(Battle.prototype, {
     if (move.powder && a === 'overcoat') return a;
     return null;
   },
+  // For the move menu: how well your move at idx works on the foe that's out. 0: no effect, otherwise its type effectiveness,
+  // or null when there's nothing to say (Struggle, and status moves that can work).
+  // gimmick: the one picked in the menu, as it can change the move's type. The foe's ability only counts once you've seen it
+  // this battle (abilities it got from a move or by copying are always told).
+  moveHint(idx, gimmick = null) {
+    if (idx < 0) return null;
+    const me = this.active('p'), foe = this.active('e'), sp = this.sides.p, se = this.sides.e;
+    const saved = { p: sp.vol, e: se.vol, tera: me._tera, mold: this.moldBreaking };
+    if (gimmick === 'mega') sp.vol = { ...sp.vol, ability: MEGA_ABILITY[MEGA_FORMS[me.item].form] };
+    if (gimmick === 'tera') me._tera = teraTypeOf(me);
+    if (!se.vol.ability && !this.foeShown.has(`${foe.uid}:${this.rawAbility('e')}`)) se.vol = { ...se.vol, ability: 'unknown' };
+    this.moldBreaking = this.ab('p') === 'moldbreaker' ? 'p' : null;
+    try {
+      const mv = this.abilityMove('p', this.resolveMove('p', this.moveFor('p', idx, gimmick === 'z' || gimmick === 'dmax' ? gimmick : null)));
+      const types = this.types('e'), special = mv.z || mv.max;
+      if (!this.targetsFoe(mv)) return null;
+      if (this.abilityBlocks('e', mv) || (mv.powder && types.includes('Grass'))) return 0;
+      if (mv.cat === 'X') {
+        if (mv.id === 'thunderwave' && typeEffectiveness('Electric', types) === 0) return 0;
+        if (mv.id === 'leechseed' && types.includes('Grass')) return 0;
+        return mv.status && ['type', 'ability'].includes(this.statusBlock('e', mv.status.s, null, true)) ? 0 : null;
+      }
+      if (mv.selfdestruct === 'always' && !special && [this.ab('p'), this.ab('e')].includes('damp')) return 0;
+      if (mv.ohko && !special && (foe._dmax || foe.level > me.level || this.tab('e') === 'sturdy' || (mv.ohko === 'Ice' && types.includes('Ice')))) return 0;
+      if (mv.id === 'dreameater' && foe.status !== 'slp') return 0;
+      if (mv.ignoreImmunity) return typeEffectiveness(mv.type, types); // Future Sight, which hits two turns later
+      const eff = this.effectiveness('p', 'e', mv);
+      return eff && this.fixedDamage('p', 'e', mv) != null ? 1 : eff;
+    } finally {
+      sp.vol = saved.p; se.vol = saved.e; this.moldBreaking = saved.mold;
+      if (gimmick === 'tera') me._tera = saved.tera;
+    }
+  },
   absorb(tSide, a) {
     this.showAbility(tSide, a);
     const mon = this.active(tSide);
