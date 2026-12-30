@@ -7,18 +7,18 @@
 const SMART_LIMITS = { moves: 4, switches: 3, foeMoves: 4, foeSwitches: 2, laterMoves: 3, laterFoeMoves: 2 };
 const SMART_STATUS = { slp: 0.25, frz: 0.3, tox: 0.18, brn: 0.12, par: 0.14, psn: 0.1 }; // what a status costs, in Pokémon
 const SMART_WEIGHTS = { race: 0.35, dmax: 0.4 }; // what winning the race between the two that are out is worth, and being Dynamaxed, in Pokémon
-const EXPECTED_MOVES = {}; // species-level -> its best move of each type
+const EXPECTED_MOVES = {}; // species-level-newest generation -> its best move of each type
 
 // The moves a Pokémon of this species and level most likely has: its best attack of each of its types, then its best other one.
 function likelyMoves(id, level) {
-  const key = id + '-' + level;
+  const key = id + '-' + level + '-' + openGen;
   if (EXPECTED_MOVES[key]) return EXPECTED_MOVES[key];
   const { base, types } = POKEMON[id];
   const ids = new Set(learnsetOf(id).filter(([lv]) => lv <= level).map(([, m]) => m));
-  if (level >= 40) for (const [n, m] of TM_LIST) if (tmNumbersOf(id).has(n)) ids.add(m);
+  if (level >= 40) for (const [n, m] of TM_LIST) if (tmNumbersOf(id).has(n) && (openGen > 1 || n <= KANTO_TMS)) ids.add(m);
   const score = (m) => m.pow * Math.min(3, m.hits || 1) * ((m.acc || 100) / 100) * (types.includes(m.type) ? 1.5 : 1) * (m.cat === 'P' ? base.atk : base.spa);
   const good = [...ids].map((x) => MOVES[x]).filter((m) => m.cat !== 'X' && m.pow && !m.charge && !m.recharge && !m.selfdestruct && !m.lock && !m.ohko
-    && !['dreameater', 'snore', 'lastresort', 'belch', 'focuspunch', 'futuresight', 'suckerpunch', 'fakeout', 'fling', 'steelbeam', 'poltergeist'].includes(m.id))
+    && !['dreameater', 'snore', 'lastresort', 'belch', 'focuspunch', 'futuresight', 'suckerpunch', 'fakeout', 'fling', 'steelbeam', 'poltergeist', 'present'].includes(m.id))
     .sort((a, b) => score(b) - score(a));
   const own = types.map((t) => good.find((m) => m.type === t)).filter(Boolean);
   const other = good.find((m) => !types.includes(m.type));
@@ -66,7 +66,7 @@ const TryBattle = Object.assign(Object.create(Battle.prototype), {
     const s = Object.create(TryBattle);
     Object.assign(s, this);
     const side = (x) => {
-      const c = { party: x.party.map((m) => (m._dmax ? { ...m, _dmax: { ...m._dmax } } : { ...m })), active: x.active, vol: copyVol(x.vol), cond: { ...x.cond, future: x.cond.future && { ...x.cond.future }, lash: x.cond.lash && { ...x.cond.lash } } };
+      const c = { party: x.party.map((m) => (m._dmax ? { ...m, _dmax: { ...m._dmax } } : { ...m })), active: x.active, vol: copyVol(x.vol), cond: { ...x.cond, future: x.cond.future && { ...x.cond.future }, lash: x.cond.lash && { ...x.cond.lash }, wish: x.cond.wish && { ...x.cond.wish } } };
       const m = c.party[c.active];
       m.moves = m.moves.map((v) => ({ ...v })); // only the one that's out uses PP
       return c;
@@ -89,7 +89,7 @@ const TryBattle = Object.assign(Object.create(Battle.prototype), {
     for (const m of e.party) v += this.monValue(m);
     for (const m of p.party) v -= this.monValue(m);
     if (this.result) return v + (this.result === 'lose' ? 5 : -5); // 'lose' is your loss
-    const traps = (c) => c.spikes * 0.04 + c.toxicspikes * 0.04 + (c.stealthrock ? 0.07 : 0);
+    const traps = (c) => c.spikes * 0.04 + c.toxicspikes * 0.04 + (c.stealthrock ? 0.07 : 0) + (c.stickyweb ? 0.05 : 0);
     v += traps(p.cond) * this.benched('p').length - traps(e.cond) * this.benched('e').length;
     // Whoever just lost a Pokémon brings in a good answer for free.
     if (foe.hp <= 0 || me.hp <= 0) return v + (me.hp > 0 ? -0.1 : foe.hp > 0 ? 0.1 : 0);

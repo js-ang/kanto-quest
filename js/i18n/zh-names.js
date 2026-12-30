@@ -14,6 +14,14 @@ const ZH_NAMES = {
     '钻角犀兽', '吉利蛋', '蔓藤怪', '袋兽', '墨海马', '海刺龙', '角金鱼', '金鱼王', '海星星', '宝石海星', '魔墙人偶', '飞天螳螂', '迷唇姐', '电击兽', '鸭嘴火兽',
     '凯罗斯', '肯泰罗', '鲤鱼王', '暴鲤龙', '拉普拉斯', '百变怪', '伊布', '水伊布', '雷伊布', '火伊布', '多边兽', '菊石兽', '多刺菊石兽', '化石盔', '镰刀盔', '化石翼龙',
     '卡比兽', '急冻鸟', '闪电鸟', '火焰鸟', '迷你龙', '哈克龙', '快龙', '超梦', '梦幻',
+    '菊草叶', '月桂叶', '大竺葵', '火球鼠', '火岩鼠', '火暴兽', '小锯鳄', '蓝鳄', '大力鳄', '尾立', '大尾立', '咕咕', '猫头夜鹰', '芭瓢虫',
+    '安瓢虫', '圆丝蛛', '阿利多斯', '叉字蝠', '灯笼鱼', '电灯怪', '皮丘', '皮宝宝', '宝宝丁', '波克比', '波克基古', '天然雀', '天然鸟', '咩利羊',
+    '茸茸羊', '电龙', '美丽花', '玛力露', '玛力露丽', '树才怪', '蚊香蛙皇', '毽子草', '毽子花', '毽子棉', '长尾怪手', '向日种子', '向日花怪', '蜻蜻蜓',
+    '乌波', '沼王', '太阳伊布', '月亮伊布', '黑暗鸦', '呆呆王', '梦妖', '未知图腾', '果然翁', '麒麟奇', '榛果球', '佛烈托斯', '土龙弟弟', '天蝎',
+    '大钢蛇', '布鲁', '布鲁皇', '千针鱼', '巨钳螳螂', '壶壶', '赫拉克罗斯', '狃拉', '熊宝宝', '圈圈熊', '熔岩虫', '熔岩蜗牛', '小山猪', '长毛猪',
+    '太阳珊瑚', '铁炮鱼', '章鱼桶', '信使鸟', '巨翅飞鱼', '盔甲鸟', '戴鲁比', '黑鲁加', '刺龙王', '小小象', '顿甲', '多边兽２型', '惊角鹿', '图图犬',
+    '无畏小子', '战舞郎', '迷唇娃', '电击怪', '鸭嘴宝宝', '大奶罐', '幸福蛋', '雷公', '炎帝', '水君', '幼基拉斯', '沙基拉斯', '班基拉斯', '洛奇亚',
+    '凤王', '时拉比',
   ],
   types: {
     Normal: '一般', Fire: '火', Water: '水', Electric: '电', Grass: '草', Ice: '冰', Fighting: '格斗', Poison: '毒', Ground: '地面', Flying: '飞行', Psychic: '超能力',
@@ -81,6 +89,12 @@ const ZH_NAMES = {
     mirrorshot: '镜光射击', smartstrike: '修长之角', steelbeam: '铁蹄光线', steelwing: '钢翼', alluringvoice: '魅诱之声', babydolleyes: '圆瞳', charm: '撒娇',
     dazzlinggleam: '魔法闪耀', disarmingvoice: '魅惑之声', drainingkiss: '吸取之吻', fairywind: '妖精之风', mistyexplosion: '薄雾炸裂', mistyterrain: '薄雾场地',
     moonblast: '月亮之力', moonlight: '月光', playrough: '嬉闹', spiritbreak: '灵魂冲击', sweetkiss: '天使之吻',
+    // Johto
+    aeroblast: '气旋攻击', armthrust: '猛推', attract: '迷人', autotomize: '身体轻量化', beatup: '围攻', bounce: '弹跳', chillyreception: '冷笑话', cometpunch: '连续拳', comeuppance: '复仇',
+    cottonguard: '棉花防守', cottonspore: '棉孢子', crosspoison: '十字毒刃', defog: '清除浓雾', eruption: '喷火', fellstinger: '致命针刺', guardsplit: '防守平分', headsmash: '双刃头锤', healbell: '治愈铃声',
+    hiddenpower: '觉醒力量', honeclaws: '磨爪', hyperdrill: '强力钻', infestation: '纠缠不休', milkdrink: '喝牛奶', morningsun: '晨光', octazooka: '章鱼桶炮', powersplit: '力量平分', powertrick: '力量戏法',
+    present: '礼物', psychoshift: '精神转移', quash: '延后', sacredfire: '神圣之火', silverwind: '银色旋风', sketch: '写生', stickyweb: '黏黏网', tearfullook: '泪眼汪汪', torment: '无理取闹',
+    toxicthread: '毒丝', triplekick: '三连踢', twinbeam: '双光束', wish: '祈愿',
   },
   abilities: {
     adaptability: '适应力', aerilate: '飞行皮肤', aftermath: '诱爆', analytic: '分析', angerpoint: '愤怒穴位', anticipation: '危险预知', arenatrap: '沙穴',
@@ -99,15 +113,20 @@ const ZH_NAMES = {
     static: '静电', steadfast: '不屈之心', stench: '恶臭', stickyhold: '黏着', sturdy: '结实', swarm: '虫之预感', swiftswim: '悠游自如', synchronize: '同步',
     tangledfeet: '蹒跚', technician: '技术高手', thickfat: '厚脂肪', tintedlens: '有色眼镜', torrent: '激流', toughclaws: '硬爪', trace: '复制', unaware: '纯朴',
     unburden: '轻装', unnerve: '紧张感', vitalspirit: '干劲', voltabsorb: '蓄电', waterabsorb: '储水', waterveil: '水幕', weakarmor: '碎裂铠甲', wonderskin: '奇迹皮肤',
+    // Johto
+    superluck: '超幸运', plus: '正电', sapsipper: '食草', drizzle: '降雨', speedboost: '加速', prankster: '恶作剧之心', telepathy: '心灵感应', lightmetal: '轻金属', contrary: '唱反调',
+    pickpocket: '顺手牵羊', honeygather: '采蜜', magmaarmor: '熔岩铠甲', moody: '心情不定', suctioncups: '吸盘', sandstream: '扬沙', megasol: '超级日光', dragonize: '龙皮肤', stalwart: '坚毅',
   },
   // The TMs are named after their move (zh-data.js).
   items: {
     pokeball: '精灵球', greatball: '超级球', ultraball: '高级球', masterball: '大师球', potion: '伤药', superpotion: '好伤药', hyperpotion: '厉害伤药', fullheal: '万灵药',
-    revive: '活力碎片', firestone: '火之石', waterstone: '水之石', thunderstone: '雷之石', leafstone: '叶之石', moonstone: '月之石', megabracelet: '超级手镯', zring: 'Ｚ手环',
+    revive: '活力碎片', firestone: '火之石', waterstone: '水之石', thunderstone: '雷之石', leafstone: '叶之石', moonstone: '月之石', sunstone: '日之石', kingsrock: '王者之证', metalcoat: '金属膜', dragonscale: '龙之鳞片', upgrade: '升级数据', megabracelet: '超级手镯', zring: 'Ｚ手环',
     dynamaxband: '极巨腕带', teraorb: '太晶珠', expshare: '学习装置', luckyegg: '幸运蛋', venusaurite: '妙蛙花进化石', charizarditex: '喷火龙进化石Ｘ', charizarditey: '喷火龙进化石Ｙ',
     blastoisinite: '水箭龟进化石', beedrillite: '大针蜂进化石', pidgeotite: '大比鸟进化石', alakazite: '胡地进化石', slowbronite: '呆壳兽进化石', gengarite: '耿鬼进化石',
     kangaskhanite: '袋兽进化石', pinsirite: '凯罗斯进化石', gyaradosite: '暴鲤龙进化石', aerodactylite: '化石翼龙进化石', mewtwonitex: '超梦进化石Ｘ', mewtwonitey: '超梦进化石Ｙ',
     raichunitex: '雷丘进化石Ｘ', raichunitey: '雷丘进化石Ｙ', clefablite: '皮可西进化石', victreebelite: '大食花进化石', starminite: '宝石海星进化石', dragoninite: '快龙进化石',
+    meganiumite: '大竺葵进化石', feraligite: '大力鳄进化石', ampharosite: '电龙进化石', steelixite: '大钢蛇进化石', scizorite: '巨钳螳螂进化石', heracronite: '赫拉克罗斯进化石',
+    skarmorite: '盔甲鸟进化石', houndoominite: '黑鲁加进化石', tyranitarite: '班基拉斯进化石',
     normaliumz: '一般Ｚ', firiumz: '火Ｚ', wateriumz: '水Ｚ', electriumz: '电Ｚ', grassiumz: '草Ｚ', iciumz: '冰Ｚ', fightiniumz: '格斗Ｚ', poisoniumz: '毒Ｚ',
     groundiumz: '地面Ｚ', flyiniumz: '飞行Ｚ', psychiumz: '超能力Ｚ', buginiumz: '虫Ｚ', rockiumz: '岩石Ｚ', ghostiumz: '幽灵Ｚ', dragoniumz: '龙Ｚ', darkiniumz: '恶Ｚ',
     steeliumz: '钢Ｚ', fairiumz: '妖精Ｚ', pikaniumz: '皮卡丘Ｚ', snorliumz: '卡比兽Ｚ', eeviumz: '伊布Ｚ', mewniumz: '梦幻Ｚ', oranberry: '橙橙果', sitrusberry: '文柚果',
@@ -133,6 +152,8 @@ const ZH_NAMES = {
     alakazite: '超级胡地', slowbronite: '超级呆壳兽', gengarite: '超级耿鬼', kangaskhanite: '超级袋兽', pinsirite: '超级凯罗斯', gyaradosite: '超级暴鲤龙',
     aerodactylite: '超级化石翼龙', mewtwonitex: '超级超梦Ｘ', mewtwonitey: '超级超梦Ｙ', raichunitex: '超级雷丘Ｘ', raichunitey: '超级雷丘Ｙ', clefablite: '超级皮可西',
     victreebelite: '超级大食花', starminite: '超级宝石海星', dragoninite: '超级快龙',
+    meganiumite: '超级大竺葵', feraligite: '超级大力鳄', ampharosite: '超级电龙', steelixite: '超级大钢蛇', scizorite: '超级巨钳螳螂', heracronite: '超级赫拉克罗斯',
+    skarmorite: '超级盔甲鸟', houndoominite: '超级黑鲁加', tyranitarite: '超级班基拉斯',
   },
   zMoves: {
     Normal: '究极无敌大冲撞', Fighting: '全力无双激烈拳', Flying: '极速俯冲轰烈撞', Poison: '强酸剧毒灭绝雨', Ground: '地隆啸天大终结', Rock: '毁天灭地巨岩坠', Bug: '绝对捕食回旋斩',
@@ -157,6 +178,7 @@ const ZH_NAMES = {
   people: {
     Brock: '小刚', Misty: '小霞', 'Lt. Surge': '马志士', Erika: '莉佳', Koga: '阿桔', Sabrina: '娜姿', Blaine: '夏伯', Giovanni: '坂木', Lorelei: '科拿', Bruno: '希巴',
     Agatha: '菊子', Lance: '阿渡', Blue: '青绿',
+    Falkner: '阿速', Bugsy: '阿笔', Whitney: '小茜', Morty: '松叶', Chuck: '阿四', Jasmine: '阿蜜', Pryce: '柳伯', Clair: '小椿', Will: '一树', Karen: '梨花', Red: '赤红',
     // own
     'Coach Rowan': '罗文教练', Joey: '乔伊', Ben: '小本', Iris: '爱丽丝', Rick: '瑞克', Dana: '黛娜', Kent: '肯特', Robin: '罗宾', Sam: '山姆', Tina: '蒂娜', Max: '麦克斯',
     Leah: '莉亚', Owen: '欧文', Nina: '妮娜', Gary: '加里', Ruth: '露丝', Hugo: '雨果', Mia: '米娅', Paul: '保罗', Zoe: '佐伊', Dale: '戴尔', Ivy: '艾薇', Cole: '科尔',
@@ -165,9 +187,19 @@ const ZH_NAMES = {
     Milo: '米洛', Gil: '吉尔', Volt: '伏特', Skye: '斯凯', Fuji: '富士',
     Quinn: '奎因', Nadia: '娜迪娅', Silas: '赛拉斯', Freya: '芙蕾雅', Edwin: '埃德温', Helga: '赫尔加', Marcus: '马库斯', Elena: '埃琳娜', Victor: '维克多',
     Simone: '西蒙娜', Adrian: '阿德里安', Vera: '薇拉',
+    // Johto's challenges
+    Bram: '布拉姆', Toby: '托比', Fiona: '菲奥娜', Simon: '西蒙', Duncan: '邓肯', Walter: '沃尔特', Milton: '米尔顿', Jett: '杰特', Heather: '希瑟', Magnus: '马格纳斯',
+    Laurel: '洛蕾尔', Nora: '诺拉', Oscar: '奥斯卡', Elliot: '艾略特', Ember: '恩珀', Dylan: '迪伦', Tess: '苔丝', Norris: '诺里斯',
+    // Johto's Ace Trainers
+    Felix: '菲利克斯', Ingrid: '英格丽德', Conrad: '康拉德', Selma: '塞尔玛', Tobias: '托拜厄斯', Naomi: '娜奥米', Linnea: '琳内娅', Anton: '安东', Bertram: '伯特伦',
+    Caspar: '卡斯帕', Marina: '玛丽娜', Odette: '奥黛特', Amara: '阿玛拉', Leopold: '利奥波德', Julian: '朱利安',
   },
   cities: { 'Pewter City': '深灰市', 'Cerulean City': '华蓝市', 'Vermilion City': '枯叶市', 'Celadon City': '玉虹市', 'Fuchsia City': '浅红市',
-    'Saffron City': '金黄市', 'Cinnabar Island': '红莲镇', 'Viridian City': '常青市' },
+    'Saffron City': '金黄市', 'Cinnabar Island': '红莲镇', 'Viridian City': '常青市',
+    'Violet City': '桔梗市', 'Azalea Town': '桧皮镇', 'Goldenrod City': '满金市', 'Ecruteak City': '缘朱市', 'Cianwood City': '湛蓝市', 'Olivine City': '浅葱市',
+    'Mahogany Town': '卡吉镇', 'Blackthorn City': '烟墨市' },
   badges: { 'Boulder Badge': '灰色徽章', 'Cascade Badge': '蓝色徽章', 'Thunder Badge': '橙色徽章', 'Rainbow Badge': '彩虹徽章',
-    'Soul Badge': '粉红徽章', 'Marsh Badge': '金色徽章', 'Volcano Badge': '深红徽章', 'Earth Badge': '绿色徽章' },
+    'Soul Badge': '粉红徽章', 'Marsh Badge': '金色徽章', 'Volcano Badge': '深红徽章', 'Earth Badge': '绿色徽章',
+    'Zephyr Badge': '飞翼徽章', 'Hive Badge': '昆虫徽章', 'Plain Badge': '常规徽章', 'Fog Badge': '幻影徽章', 'Storm Badge': '打击徽章', 'Mineral Badge': '钢铁徽章',
+    'Glacier Badge': '冰雪徽章', 'Rising Badge': '升龙徽章' },
 };

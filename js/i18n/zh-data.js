@@ -25,12 +25,43 @@ const ZH_LOCATIONS = {
   cinnabar: ['宝可梦屋', '被烧毁的研究所。复活的化石宝可梦在走廊里徘徊。'],
   victory: ['冠军之路', '通往宝可梦联盟的最后考验。'],
   ceruleancave: ['华蓝洞窟', '只有冠军才能进入。这里栖息着各种强大的宝可梦。'],
+  // Johto
+  route29: ['２９号道路', '若叶镇西边一条宁静的乡间小路。'],
+  darkcave: ['黑暗洞穴', '没有一丝光线的洞穴。每个角落都传来窸窣的声响。'],
+  alph: ['阿露福遗迹', '古老的石室。墙上的文字看起来就像宝可梦。'],
+  route32: ['３２号道路', '桔梗市南边沿着水边延伸的漫长道路。'],
+  ilex: ['栎树林', '树木茂密，白天也很昏暗。林中有一座小小的祠堂。'],
+  goldenrod: ['满金市郊外', '环绕城都最大城市的３４号和３５号道路。'],
+  nationalpark: ['自然公园', '这里有花坛、喷泉，还有著名的捕虫大赛。'],
+  burnedtower: ['烧焦塔', '缘朱市的一座塔，大火之后只剩下烧焦的梁柱。'],
+  whirlislands: ['漩涡岛', '被漩涡环绕的四座岛屿，洞窟一直通往海底深处。'],
+  lakeofrage: ['愤怒之湖', '卡吉镇北边的广阔湖泊，雷雨云时常聚集在这里。'],
+  mtmortar: ['擂钵山', '山体内部中空，瀑布在其中轰鸣。'],
+  icepath: ['冰雪小径', '通往烟墨市的冰冻洞窟。小心脚下。'],
+  belltower: ['铃铛塔', '由古老木材建成的九层高塔，铃声清澈。据说彩虹色的宝可梦会降落在塔顶。'],
+  route45: ['４５号道路', '陡峭的山路，挑战宝可梦联盟前的最后考验。'],
+  mtsilver: ['白银山', '只有冠军才能攀登。城都最强的野生宝可梦栖息在这里。'],
+};
+
+// The texts of each region (regions.js).
+const ZH_REGIONS = {
+  kanto: {
+    name: '关都', professor: '大木博士', offer: '大木博士拿出了三个精灵球……',
+    championIntro: '你的劲敌青绿就是冠军！“我一直在等你。来一决胜负吧！”',
+    afterwards: '大木博士送给你一个<b>大师球</b>。<b>华蓝洞窟</b>现在已经开放，精英训练家们正在传说的宝可梦藏身的地方等着你。',
+  },
+  johto: {
+    name: '城都', professor: '空木博士', offer: '空木博士拿出了三个精灵球……',
+    championIntro: '阿渡就是冠军！“我就知道你能走到这里。让我们以训练家的身份全力一战吧！”',
+    afterwards: '空木博士送给你一个<b>大师球</b>。<b>白银山</b>现在已经开放，精英训练家们正在传说的宝可梦藏身的地方等着你。',
+  },
 };
 
 const ZH_ITEM_DESC = {
   pokeball: '用来捕捉野生宝可梦的基本款球。', greatball: '比精灵球更容易捕捉宝可梦的球。', ultraball: '性能非常高的球。', masterball: '必定能捕捉到野生宝可梦。',
   potion: '回复20点HP。', superpotion: '回复60点HP。', hyperpotion: '回复200点HP。', fullheal: '治愈所有异常状态。', revive: '让濒死的宝可梦复活，并回复一半HP。',
   firestone: '能让某些宝可梦进化。', waterstone: '能让某些宝可梦进化。', thunderstone: '能让某些宝可梦进化。', leafstone: '能让某些宝可梦进化。', moonstone: '能让某些宝可梦进化。',
+  sunstone: '能让某些宝可梦进化。', kingsrock: '能让某些宝可梦进化。', metalcoat: '能让某些宝可梦进化。', dragonscale: '能让某些宝可梦进化。', upgrade: '能让某些宝可梦进化。',
   megabracelet: '让携带对应超级石的宝可梦在对战中超级进化。', zring: '让携带Ｚ纯晶的宝可梦使出Ｚ招式。', dynamaxband: '让宝可梦极巨化，持续3回合。',
   teraorb: '让宝可梦太晶化，变成自己的太晶属性。', maxsoup: '让拥有超极巨化样子的宝可梦从此可以超极巨化。', terashard: '将宝可梦的太晶属性改变成你选择的属性。',
   expshare: '开启后，未参加对战的宝可梦也能获得全部经验值，而不是一半。', luckyegg: '携带后，该宝可梦获得的经验值变成1.5倍。',
@@ -77,6 +108,25 @@ const ZH_ABILITY_DESC = {
   tangledfeet: '混乱时，较难被击中。', technician: '威力60以下的招式威力提高50%。', thickfat: '受到火和冰属性招式的伤害减半。', tintedlens: '“效果不好”的招式造成的伤害变成2倍。', torrent: 'HP在1/3以下时，水属性招式威力提高50%。',
   toughclaws: '接触类招式的威力提高30%。', trace: '出场时，复制对手的特性。', unaware: '无视对手的能力变化。', unburden: '失去携带的道具后，速度变成2倍。', unnerve: '对手无法食用树果。', vitalspirit: '不会睡着。对战外：较强的野生宝可梦更容易出现。',
   voltabsorb: '受到电属性招式攻击时不会受伤，反而回复HP。', waterabsorb: '受到水属性招式攻击时不会受伤，反而回复HP。', waterveil: '不会灼伤。', weakarmor: '受到物理招式攻击时，防御降低，速度大幅提高。', wonderskin: '较难被变化招式击中。',
+  // Johto
+  superluck: '招式更容易击中要害。',
+  plus: '与拥有正电或负电特性的同伴配合。在单打对战中没有效果。',
+  sapsipper: '受到草属性招式攻击时不会受到伤害，反而会提高攻击。',
+  drizzle: '出场时降雨，持续5回合。',
+  speedboost: '每回合结束时提高速度。',
+  prankster: '变化招式会先制使出（优先度+1），但对恶属性无效。',
+  telepathy: '能避开同伴的攻击。在单打对战中没有效果。',
+  lightmetal: '体重减半。',
+  contrary: '能力变化会逆转：提高变成降低，降低变成提高。',
+  pickpocket: '没有携带道具时，会偷走接触自己的对手的道具。',
+  honeygather: '对战外：没有携带道具时，对战后有时会采集甜甜蜜并卖掉。等级越高越容易采到。',
+  magmaarmor: '不会陷入冰冻状态。',
+  moody: '每回合结束时，一项能力会大幅提高，另一项能力会降低。',
+  suctioncups: '不会被吼叫等招式强制替换下场。',
+  sandstream: '出场时扬起沙暴，持续5回合。',
+  megasol: '无论天气如何，自己的招式都会像在大晴天下一样发挥效果。',
+  dragonize: '一般属性的招式变成龙属性，威力提高20%。',
+  stalwart: '招式可以穿过替身，也不会被引向其他目标。',
 };
 
 const ZH_WEATHER = {
@@ -109,7 +159,10 @@ const ZH_TERRAIN = {
     for (const [id, texts] of Object.entries(zh)) for (const [k, text] of Object.entries(texts)) localize(table[id], k, text);
   }
   for (const l of LOCATIONS) { localize(l, 'name', ZH_LOCATIONS[l.id][0]); localize(l, 'desc', ZH_LOCATIONS[l.id][1]); }
-  for (const g of GYMS) { localize(g, 'city', N.cities[g.city]); localize(g, 'badge', N.badges[g.badge]); }
+  for (const [id, r] of Object.entries(REGIONS)) {
+    for (const [k, text] of Object.entries(ZH_REGIONS[id] || {})) localize(r, k, text);
+    for (const g of r.gyms) { localize(g, 'city', N.cities[g.city]); localize(g, 'badge', N.badges[g.badge]); }
+  }
 
   // Items. Mega Stones, Z-Crystals, resist berries and TMs have descriptions built from other names, as in world.js.
   const zhItemDesc = (id, it) => {

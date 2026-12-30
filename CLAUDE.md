@@ -1,4 +1,4 @@
-# Kanto Quest
+# Champion's Journey
 
 A Pokémon game in the browser: plain HTML, CSS and JavaScript, no build step. English and Simplified Chinese, for computers and phones. Live at https://js-ang.github.io/kanto-quest/ (GitHub Pages, branch `main`).
 
@@ -23,10 +23,11 @@ When the user types this, for example "build johto", read `GAME_DESIGN.md` §22 
 - Scripts are classic `<script>` globals, and the order in `index.html` matters. The game must also work when `index.html` is opened as a file.
 - After changing CSS or JS, run `node tools/stamp-assets.js` (the pre-commit hook does it too).
 - Every text on screen goes through `T()` and needs its Chinese in `js/i18n/zh-text.js`.
-- Tests, all three before a commit. They don't depend on each other, so run them at the same time (about 20 seconds):
+- Tests, all four before a commit. They don't depend on each other, so run them at the same time (about 20 seconds):
   - `node tests/engine-test.js`
   - `node tests/fx-test.js`
   - `node tests/account-test.js`
+  - `node tests/region-test.js` (proves that Kanto and Johto stay the same)
 - `node tests/balance-sim.js` takes minutes. Run it only when balance changes.
 - Look at visual changes in the browser too, on a computer and at phone size.
 - Ask before committing (except on a region's branch, see above). Push only when the user says so.

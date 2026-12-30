@@ -26,13 +26,23 @@ const MEGA_FORMS = {
   victreebelite: { species: 71, name: 'Mega Victreebel', types: ['Grass', 'Poison'], base: [80, 125, 85, 135, 95, 70], form: 10279, weight: 125.5 },
   starminite:    { species: 121, name: 'Mega Starmie', types: ['Water', 'Psychic'], base: [60, 100, 105, 130, 105, 120], form: 10280, weight: 80 },
   dragoninite:   { species: 149, name: 'Mega Dragonite', types: ['Dragon', 'Flying'], base: [91, 124, 115, 145, 125, 100], form: 10281, weight: 290 },
+  // Johto
+  meganiumite:   { species: 154, name: 'Mega Meganium', types: ['Grass', 'Fairy'], base: [80, 92, 115, 143, 115, 80], form: 10282, weight: 201 },
+  feraligite:    { species: 160, name: 'Mega Feraligatr', types: ['Water', 'Dragon'], base: [85, 160, 125, 89, 93, 78], form: 10283, weight: 108.8 },
+  ampharosite:   { species: 181, name: 'Mega Ampharos', types: ['Electric', 'Dragon'], base: [90, 95, 105, 165, 110, 45], form: 10045, weight: 61.5 },
+  steelixite:    { species: 208, name: 'Mega Steelix', types: ['Steel', 'Ground'], base: [75, 125, 230, 55, 95, 30], form: 10072, weight: 740 },
+  scizorite:     { species: 212, name: 'Mega Scizor', types: ['Bug', 'Steel'], base: [70, 150, 140, 65, 100, 75], form: 10046, weight: 125 },
+  heracronite:   { species: 214, name: 'Mega Heracross', types: ['Bug', 'Fighting'], base: [80, 185, 115, 40, 105, 75], form: 10047, weight: 62.5 },
+  skarmorite:    { species: 227, name: 'Mega Skarmory', types: ['Steel', 'Flying'], base: [65, 140, 110, 40, 100, 110], form: 10284, weight: 40.4 },
+  houndoominite: { species: 229, name: 'Mega Houndoom', types: ['Dark', 'Fire'], base: [75, 90, 90, 140, 90, 115], form: 10048, weight: 49.5 },
+  tyranitarite:  { species: 248, name: 'Mega Tyranitar', types: ['Rock', 'Dark'], base: [100, 164, 150, 95, 120, 71], form: 10049, weight: 255 },
 };
 for (const m of Object.values(MEGA_FORMS)) {
   const [hp, atk, def, spa, spd, spe] = m.base;
   m.base = { hp, atk, def, spa, spd, spe };
 }
-// Which stone(s) each starter's final form uses.
-const STARTER_STONES = { 1: ['venusaurite'], 4: ['charizarditex', 'charizarditey'], 7: ['blastoisinite'] };
+// The stone(s) the second gym gives for each starter: those of its final form. Typhlosion has no Mega form, so Cyndaquil gets Ampharos's.
+const STARTER_STONES = { 1: ['venusaurite'], 4: ['charizarditex', 'charizarditey'], 7: ['blastoisinite'], 152: ['meganiumite'], 155: ['ampharosite'], 158: ['feraligite'] };
 
 // ---------- Z-Moves ----------
 const Z_MOVE_NAMES = {
@@ -108,6 +118,12 @@ const Z_STATUS_EFFECTS = {
   trick: { stat: { spe: 2 } }, trickroom: { stat: { acc: 1 } }, whirlwind: { stat: { spd: 1 } }, wideguard: { stat: { def: 1 } },
   willowisp: { stat: { atk: 1 } }, withdraw: { stat: { def: 1 } }, wonderroom: { stat: { spd: 1 } }, workup: { stat: { atk: 1 } },
   worryseed: { stat: { spe: 1 } }, yawn: { stat: { spe: 1 } },
+  // Johto
+  attract: { reset: true }, autotomize: { reset: true }, chillyreception: { reset: true }, cottonguard: { reset: true }, cottonspore: { reset: true },
+  defog: { stat: { acc: 1 } }, guardsplit: { stat: { spe: 1 } }, healbell: { heal: true }, honeclaws: { stat: { atk: 1 } }, milkdrink: { reset: true },
+  morningsun: { reset: true }, powersplit: { stat: { spe: 1 } }, powertrick: { stat: { atk: 1 } }, psychoshift: { stat: { spa: 2 } }, quash: { stat: { spe: 1 } },
+  sketch: { stat: { atk: 1, def: 1, spa: 1, spd: 1, spe: 1 } }, stickyweb: { stat: { spe: 1 } }, tearfullook: { stat: { def: 1 } }, torment: { stat: { def: 1 } },
+  toxicthread: { stat: { spe: 1 } }, wish: { stat: { spd: 1 } },
 };
 
 // ---------- Dynamax / Max Moves ----------

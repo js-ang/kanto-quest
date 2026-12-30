@@ -1,22 +1,30 @@
-// Simulates full playthroughs to measure pacing. Run: node tests/balance-sim.js [runs] [starter: 1, 4 or 7]
-// With a starter it simulates only that one, so several can run at the same time.
-// The simulated player grinds in the newest unlocked location, catches strong Pokémon it meets,
+// Simulates full playthroughs to measure pacing. Run: node tests/balance-sim.js [runs] [region, or a starter's id]
+// Without a region it plays Kanto. The runs are shared out over several workers: 48 for each starter take about a minute.
+// The simulated player grinds in the places that opened last, catches strong Pokémon it meets (no two of a species),
 // beats the location's trainers, and challenges the next gym whenever its team looks ready.
 // It plays without the optional boosts (Fast XP, Exp. Share, Lucky Egg, Training Grounds), but with
 // the level cap, which is part of normal play.
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const os = require('os');
+const { Worker, isMainThread, parentPort } = require('worker_threads');
 
 const ctx = vm.createContext({ console, Math, Date, JSON, Set, Map });
-for (const f of ['i18n/lang.js', 'i18n/zh-text.js', 'i18n/zh-names.js', 'i18n/zh-moves.js', 'data/types.js', 'data/pokemon.js', 'data/moves.js', 'data/move-desc.js', 'data/learnsets.js', 'data/gimmicks.js', 'data/abilities.js', 'data/world.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'engine/battle-smart.js', 'engine/tower.js', 'i18n/zh-data.js']) {
+for (const f of ['i18n/lang.js', 'i18n/zh-text.js', 'i18n/zh-names.js', 'i18n/zh-moves.js', 'data/types.js', 'data/pokemon.js', 'data/moves.js', 'data/move-desc.js', 'data/learnsets.js', 'data/gimmicks.js', 'data/abilities.js', 'data/world.js', 'data/regions.js', 'data/johto.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'engine/battle-smart.js', 'engine/tower.js', 'i18n/zh-data.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
 }
 const RUNS = +(process.argv[2] || 12);
-const STARTERS = process.argv[3] ? [+process.argv[3]] : [1, 4, 7];
+const WHAT = process.argv[3] || 'kanto';
+const REGION = vm.runInContext(`REGIONS[${JSON.stringify(WHAT)}] ? ${JSON.stringify(WHAT)} : Object.keys(REGIONS).find((r) => REGIONS[r].starters.includes(${+WHAT || 0}))`, ctx);
+if (!REGION) { console.log('Unknown region or starter: ' + WHAT); process.exit(1); }
+const STARTERS = +WHAT ? [+WHAT] : vm.runInContext(`REGIONS.${REGION}.starters`, ctx);
 
-const out = vm.runInContext(`(() => {
+// runs: how many for each of the starters. Returns the log of every run by the starter's name.
+const simulate = (starters, runs) => vm.runInContext(`(() => {
   const clone = (x) => JSON.parse(JSON.stringify(x));
+  const region = '${REGION}', R = REGIONS[region];
+  openGen = R.gen; // which evolutions there are
 
   // Greedy player: best damaging move; send the healthiest Pokémon with the best matchup when forced to switch.
   function bestMove(b) {
@@ -43,7 +51,7 @@ const out = vm.runInContext(`(() => {
     if (!party.some(m => m.hp > 0)) return 'lose';
     if (gimmick && gimmick.item) enemy[gimmick.slot].item = gimmick.item;
     if (gimmick && gimmick.gmax) enemy[gimmick.slot].gmax = true;
-    const xp = { mult: xpMult, cap: levelCap(st.badges, false, st.starter) };
+    const xp = { mult: xpMult, cap: levelCap(st.badges, false, st.starter, region) };
     const b = new Battle({ kind, playerParty: party, enemyParty: enemy, trainer: { title: 'T', gimmick, item }, bag: st.bag, keys: keysFor(st.badges), xp });
     b.start();
     let n = 0;
@@ -78,6 +86,8 @@ const out = vm.runInContext(`(() => {
     for (let i = 0; i < 4 && st.bag[ball] > 0; i++) { st.bag[ball]--; if (tryCatch(w, ITEMS[ball].ball, { badges: st.badges, caught: st.caught.size }).caught) { st.caught.add(w.id); return true; } }
     return false;
   }
+  // Shuckle, Wobbuffet and Kanto's Chansey have a high base total but can hardly attack, so nobody would build a team on them.
+  const harmless = (id) => Math.max(POKEMON[id].base.atk, POKEMON[id].base.spa) < 40 && !evolutionsUpTo(POKEMON[id], R.gen).length;
   const teamPower = (party) => party.reduce((s, m) => s + m.level, 0) / party.length;
 
   function playthrough(starter) {
@@ -89,15 +99,19 @@ const out = vm.runInContext(`(() => {
       const pot = st.badges >= 1 ? 'superpotion' : 'potion';
       while (st.money > 2000 && (st.bag[pot] || 0) < 5) { st.money -= ITEMS[pot].price; st.bag[pot] = (st.bag[pot] || 0) + 1; }
     };
-    const stages = [...GYMS.map((g, i) => ({ g, i })), { league: true }];
+    // The gym's Mega Stone goes to the first Pokémon whose family has that Mega: the starter, or Mareep's line for Cyndaquil.
+    const root = (id) => { const pre = preEvoOf(POKEMON[id], R.gen); return pre ? root(pre.id) : id; };
+    const stone = STARTER_STONES[starter][0], home = root(MEGA_FORMS[stone].species);
+    const giveStone = () => { if (st.badges < 2 || st.party.some((m) => m.item === stone)) return; const m = st.party.find((x) => root(x.id) === home); if (m) m.item = stone; };
+    const stages = [...R.gyms.map((g, i) => ({ g, i })), { league: true }];
     let attempts = 0, wildAtStage = 0;
     for (const stage of stages) {
       attempts = 0; wildAtStage = 0;
       while (true) {
-        const locs = LOCATIONS.filter(l => st.badges >= l.badges && !l.champion);
-        const loc = locs[locs.length - 1];
+        const locs = R.places.filter(l => st.badges >= l.badges && !l.champion);
+        const newest = locs.filter((l) => l.badges === locs[locs.length - 1].badges);
         // Route trainers once
-        for (const t of locationTrainers(loc)) {
+        for (const t of newest.flatMap(locationTrainers)) {
           if (st.beaten[t.key]) continue;
           st.party.forEach(healMon);
           if (fight(st.party, buildTeam(t.team), 'trainer', st, null, trainerHealItem('route', st.badges)) === 'win') { st.beaten[t.key] = 1; st.money += Math.max(...t.team.map(x => x[1])) * 30; }
@@ -107,12 +121,13 @@ const out = vm.runInContext(`(() => {
         if (wildAtStage % 10 === 0) {
           attempts++;
           shop();
+          giveStone();
           const trial = clone(st.party); trial.forEach(healMon);
-          const teams = stage.league ? [...ELITE_FOUR.map(e => [e.team, e.gimmick]), [championTeam(starter), CHAMPION_GIMMICK]] : [[stage.g.team, stage.g.gimmick]];
+          const teams = stage.league ? [...R.four.map(e => [e.team, e.gimmick]), [R.champion.team(starter), R.champion.gimmick]] : [[stage.g.team, stage.g.gimmick]];
           const strong = !stage.league && stage.i >= 4;
           let won = true;
           for (const [t, gim] of teams) {
-            if (fight(trial, buildTeam(t, strong, true, stage.league ? 8 : stage.i), 'trainer', st, gim || null, stage.league ? trainerHealItem('league') : trainerHealItem('gym', stage.i)) !== 'win') { won = false; break; }
+            if (fight(trial, buildTeam(t, strong, true, stage.league ? 8 : stage.i, undefined, R.gen), 'trainer', st, gim || null, stage.league ? trainerHealItem('league') : trainerHealItem('gym', stage.i)) !== 'win') { won = false; break; }
             if (stage.league) trial.forEach(healMon);
           }
           if (won) {
@@ -121,8 +136,6 @@ const out = vm.runInContext(`(() => {
               lead: Math.max(...st.party.map(m => m.level)), size: st.party.length, money: st.money });
             if (!stage.league) {
               st.badges++; st.money += Math.max(...stage.g.team.map(x => x[1])) * 100;
-              // Misty gives the starter's Mega Stone: the starter holds it.
-              if (st.badges === 2) { const s0 = st.party.find(m => STARTER_STONES[starter] && [1, 2, 3, 4, 5, 6, 7, 8, 9].includes(m.id)); if (s0) s0.item = STARTER_STONES[starter][0]; }
             }
             break;
           }
@@ -131,10 +144,10 @@ const out = vm.runInContext(`(() => {
         }
         // Wild battle
         st.party.forEach(healMon);
-        const wild = rollEncounter(loc);
+        const wild = rollEncounter(newest[RNG.int(0, newest.length - 1)]);
         st.wild++; wildAtStage++;
         const weakest = st.party.reduce((a, m) => (POKEMON[m.id].bst < POKEMON[a.id].bst ? m : a), st.party[0]);
-        if ((st.party.length < 6 || POKEMON[wild.id].bst > POKEMON[weakest.id].bst + 60) && tryCatchWild(st, wild)) {
+        if (!harmless(wild.id) && !st.party.some((m) => m.id === wild.id) && (st.party.length < 6 || POKEMON[wild.id].bst > POKEMON[weakest.id].bst + 60) && tryCatchWild(st, wild)) {
           wild.hp = wild.stats.hp;
           if (st.party.length < 6) st.party.push(wild); else st.party[st.party.indexOf(weakest)] = wild;
           continue;
@@ -146,24 +159,43 @@ const out = vm.runInContext(`(() => {
   }
 
   const results = {};
-  for (const starter of ${JSON.stringify(STARTERS)}) {
+  for (const starter of ${JSON.stringify(starters)}) {
     results[POKEMON[starter].name] = [];
-    for (let r = 0; r < ${RUNS}; r++) results[POKEMON[starter].name].push(playthrough(starter).log);
+    for (let r = 0; r < ${runs}; r++) results[POKEMON[starter].name].push(playthrough(starter).log);
   }
   return results;
 })()`, ctx);
 
 // Summarize: average wild battles, attempts and levels per stage.
-for (const [starter, runs] of Object.entries(out)) {
-  console.log(`\n== ${starter} (${runs.length} runs) ==`);
-  const stages = runs[0].map((s) => s.stage);
-  const all = ['Brock', 'Misty', 'Lt. Surge', 'Erika', 'Koga', 'Sabrina', 'Blaine', 'Giovanni', 'League'];
-  for (const name of all) {
-    const rows = runs.map((r) => r.find((s) => s.stage === name)).filter(Boolean);
-    if (!rows.length) continue;
-    const stuck = rows.filter((r) => r.stuck).length;
-    const ok = rows.filter((r) => !r.stuck);
-    const avg = (k) => (ok.reduce((s, r) => s + r[k], 0) / Math.max(1, ok.length)).toFixed(1);
-    console.log(`${name.padEnd(10)} wild ${avg('wild').padStart(6)}  attempts ${avg('attempts').padStart(5)}  avgLv ${avg('avgLv').padStart(5)}  topLv ${avg('lead').padStart(5)}  party ${avg('size')}  ${stuck ? `STUCK ${stuck}/${rows.length}` : ''}`);
+function summarize(out) {
+  for (const [starter, runs] of Object.entries(out)) {
+    console.log(`\n== ${starter} (${runs.length} runs) ==`);
+    for (const name of [...vm.runInContext(`REGIONS.${REGION}.gyms.map((g) => g.leader)`, ctx), 'League']) {
+      const rows = runs.map((r) => r.find((s) => s.stage === name)).filter(Boolean);
+      if (!rows.length) continue;
+      const stuck = rows.filter((r) => r.stuck).length;
+      const ok = rows.filter((r) => !r.stuck);
+      const avg = (k) => (ok.reduce((s, r) => s + r[k], 0) / Math.max(1, ok.length)).toFixed(1);
+      console.log(`${name.padEnd(10)} wild ${avg('wild').padStart(6)}  attempts ${avg('attempts').padStart(5)}  avgLv ${avg('avgLv').padStart(5)}  topLv ${avg('lead').padStart(5)}  party ${avg('size')}  ${stuck ? `STUCK ${stuck}/${rows.length}` : ''}`);
+    }
+  }
+}
+
+if (!isMainThread) {
+  parentPort.on('message', (starter) => (starter ? parentPort.postMessage(simulate([starter], 1)) : process.exit(0)));
+} else {
+  // Every run is a job of its own; a worker takes the next one when it's done. Some processor cores stay free.
+  const jobs = Array.from({ length: RUNS }, () => STARTERS).flat(), out = {};
+  let left = jobs.length;
+  for (let i = Math.min(jobs.length, Math.max(1, os.cpus().length - 4)); i > 0; i--) {
+    const w = new Worker(__filename, { argv: process.argv.slice(2) });
+    const next = () => w.postMessage(jobs.shift() || null);
+    w.on('message', (res) => {
+      for (const [name, logs] of Object.entries(res)) (out[name] = out[name] || []).push(...logs);
+      if (--left === 0) summarize(out);
+      next();
+    });
+    w.on('error', (err) => { console.log(err); process.exit(1); });
+    next();
   }
 }

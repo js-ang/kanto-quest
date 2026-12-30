@@ -1,7 +1,7 @@
 // The Battle Tower's page, battles, prizes and shop. Its rules and opponents are in js/engine/tower.js.
 
 // S.tower: { points, best: { streak, team: [species] }, prizes: { [wins]: 1 }, run }.
-// run: { won, seed, team } or null. won: battles won in a row. team: your six for this set, copied when the set starts
+// run: { won, seed, gen, team } or null. gen: the newest generation the opponents come from (older saves: 1). won: battles won in a row. team: your six for this set, copied when the set starts
 // (null between sets, when you may bring another team).
 function towerState() {
   if (!S.tower) S.tower = { points: 0, best: null, prizes: {}, run: null };
@@ -25,7 +25,7 @@ function towerDetail() {
       <div class="tower-run"><b>${run ? T`Streak: ${won}` : T('No streak yet')}</b> <small class="muted">${T`Set ${towerSetOf(won)}, battle ${at} of ${TOWER_SET}`}</small>
         <div class="tower-dots" aria-hidden="true">${dots}</div></div>
       <small class="muted">${locked ? T('Your team for this set. You can change it after the boss.') : T('Your party will enter. It stays the same until the set of 7 is over.')}</small>
-      <div class="tower-team">${team.map((m) => `<div>${spriteImg(m.id, { cls: 'mini' })}<small>${monName(m)}</small><small class="muted">${m.item ? ITEMS[m.item].name : T('No item')}</small></div>`).join('')}</div>
+      <div class="tower-team">${team.map((m) => `<div>${spriteImg(lookOf(m), { cls: 'mini' })}<small>${monName(m)}</small><small class="muted">${m.item ? ITEMS[m.item].name : T('No item')}</small></div>`).join('')}</div>
       ${problems.map((p) => `<p class="tower-no">✕ ${T(TOWER_PROBLEM[p])}</p>`).join('')}
       <button class="btn primary big" data-act="tower" ${problems.length ? 'disabled' : ''}>${label}</button>
     </div>
@@ -62,12 +62,12 @@ function towerNext() {
   if (!S.champion) return;
   if (!tw.run || !tw.run.team) {
     if (towerProblems(S.party).length) return;
-    if (!tw.run) tw.run = { won: 0, seed: String(Math.floor(Math.random() * 1e9)), team: null };
+    if (!tw.run) tw.run = { won: 0, seed: String(Math.floor(Math.random() * 1e9)), gen: openGen, team: null };
     tw.run.team = S.party.map(towerCopy);
     saveGame();
   }
-  const { won, seed, team } = tw.run, foe = towerFoe(won, seed, S.starter), four = ELITE_FOUR.some((e) => e.leader === foe.name);
-  const title = !foe.boss ? trainerName(foe) : foe.name === 'Blue' ? T('Champion Blue') : four ? T`Elite Four ${personName(foe.name)}` : T`Leader ${personName(foe.name)}`;
+  const { won, seed, team, gen } = tw.run, foe = towerFoe(won, seed, progressIn('kanto').starter, gen);
+  const title = !foe.boss ? trainerName(foe) : foe.role === 'champion' ? T`Champion ${personName(foe.name)}` : foe.role === 'four' ? T`Elite Four ${personName(foe.name)}` : T`Leader ${personName(foe.name)}`;
   startBattle({
     kind: 'trainer', tower: true, party: team.map(towerCopy), enemy: foe.team, bg: 'battletower',
     trainer: { title, sprite: trainerSpriteUrl(foe.sprite), reward: 0, gimmick: foe.gimmick, smart: foe.smart,

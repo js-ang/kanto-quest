@@ -50,7 +50,7 @@ p { margin: .4em 0 .7em; }
 .btn.ghost:hover:not(:disabled) { background: #fff; border-color: var(--ink); }
 .btn.big { font-size: 17px; padding: 12px 22px; }
 .btn.small { font-size: 13px; padding: 5px 10px; box-shadow: 0 2px 0 var(--ink); }
-.btn:focus-visible, .tab:focus-visible, .loc:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.btn:focus-visible, .tab:focus-visible, .loc:focus-visible, .rtab:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 
 /* ---------- Type & status chips ---------- */
 .type {
@@ -156,8 +156,12 @@ p { margin: .4em 0 .7em; }
 
 /* Explore */
 .explore { display: grid; grid-template-columns: 230px 1fr; gap: 16px; }
-/* On wider screens the list of places scrolls by itself and stays in view next to the page of the place. */
-.loclist { display: flex; flex-direction: column; gap: 6px; position: sticky; top: 12px; align-self: start; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-right: 4px; }
+/* On wider screens the side bar stays in view next to the page of the place. The regions' tabs, the Training Grounds and the
+   Battle Tower stay at its top, and the region's places scroll below them. */
+.places { display: flex; flex-direction: column; gap: 10px; min-width: 0; position: sticky; top: 12px; align-self: start; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); }
+.fixedplaces { display: flex; flex-direction: column; gap: 6px; }
+.list-head { margin: 4px 0 -4px; font-size: 14px; }
+.loclist { display: flex; flex-direction: column; gap: 6px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-right: 4px; }
 .loclist .loc { flex: none; }
 .loc {
   font: inherit; text-align: left; cursor: pointer; background: #f7f2e8; color: var(--ink); border: 2px solid transparent;
@@ -167,6 +171,13 @@ p { margin: .4em 0 .7em; }
 .loc:hover { border-color: var(--line); }
 .loc.active { background: #fff; border-color: var(--ink); box-shadow: 0 3px 0 var(--ink); }
 .loc.locked { opacity: .55; }
+/* The regions' tabs (journey.js) */
+.rtabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.rtab { font: inherit; font-weight: 800; flex: 1 1 auto; min-height: 38px; padding: 5px 12px; cursor: pointer; color: #e9eefb; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.22); border-radius: 999px; white-space: nowrap; }
+.rtab:hover { border-color: rgba(255,255,255,.45); }
+.rtab.here { color: #10182e; background: #ffd35c; border-color: #ffd35c; cursor: default; }
+.rtab.locked { opacity: .55; }
+.rtab small { font-size: 11px; color: #10182e; background: #7fdc9a; border-radius: 999px; padding: 1px 7px; margin-left: 3px; }
 .loc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .btn.grass-btn { width: 100%; margin: 6px 0 18px; background: linear-gradient(180deg, #58b84a, #3a8f30); color: #fff; }
 .btn.grass-btn:hover:not(:disabled) { background: linear-gradient(180deg, #67c85a, #44a03a); }
@@ -487,7 +498,8 @@ canvas:is(.backdrop, .platform) { image-rendering: pixelated; }
 @keyframes ballY { 0% { top: var(--sy); animation-timing-function: cubic-bezier(.25,.6,.55,1); } 45% { top: var(--py); animation-timing-function: cubic-bezier(.45,0,.75,.4); } 100% { top: var(--ty); } }
 @keyframes ballRoll { from { background-position: 0 0; } to { background-position: 100% 0; } }
 .ball-throw.drop { top: var(--ry) !important; transition: top .38s cubic-bezier(.5,0,.8,1.6), left .38s ease-out; }
-.ball-throw.wobble { animation: wobble .6s ease-in-out; transform-origin: 50% 100%; }
+.ball-throw.wobble { animation: wobble .8s ease-in-out; transform-origin: 50% 100%; }
+.ball-throw.wobble.rattle { animation-duration: .6s; } /* a critical capture, in the air */
 @keyframes wobble { 25% { transform: rotate(-28deg); } 75% { transform: rotate(28deg); } }
 .ball-throw.caught { filter: brightness(.72); transition: filter .3s; }
 .catch-stars { position: absolute; }
@@ -710,8 +722,10 @@ canvas:is(.backdrop, .platform) { image-rendering: pixelated; }
 @media (max-width: 720px) {
   #app { padding: 10px; }
   .explore { grid-template-columns: 1fr; }
-  .loclist { flex-direction: row; overflow: auto hidden; position: static; max-height: none; min-width: 0; align-self: auto; padding: 0 0 4px; }
-  .loc { min-width: 150px; }
+  .places { position: static; max-height: none; align-self: auto; }
+  .fixedplaces { display: grid; grid-template-columns: 1fr 1fr; }
+  .loclist { flex-direction: row; overflow: auto hidden; padding: 0 0 4px; }
+  .loclist .loc { min-width: 150px; }
   .arena { aspect-ratio: 240 / 150; --fpx: .27cqw; --bpx: .46cqw; }
   .battle-bottom { aspect-ratio: auto; min-height: 168px; flex-direction: column; }
   .mode-cmd .controls { width: 100%; }
@@ -867,6 +881,7 @@ h2, h3 { color: #fff; }
 .evo-branches { display: flex; flex-direction: column; gap: 6px; }
 .evo-step { display: flex; flex-direction: column; align-items: center; width: 92px; flex: none; padding: 0 4px; font-size: 18px; opacity: .85; }
 .evo-step small { font-size: 11px; white-space: nowrap; }
+.evo-step .evo-if { white-space: normal; text-align: center; }
 .evo-mon { display: flex; flex-direction: column; align-items: center; gap: 2px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); border-radius: 12px; padding: 6px 8px; color: inherit; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 .evo-mon:disabled { cursor: default; }
 .evo-mon.current { border-color: var(--red); box-shadow: 0 0 0 2px rgba(255,90,104,.35); }
@@ -899,6 +914,7 @@ h2, h3 { color: #fff; }
   .topbar .stat-pill { font-size: 12px; padding: 2px 8px; }
   .badges { order: 1; padding: 3px 5px; margin-right: auto; }
   .badges ~ .stat-pill { order: 1; }
+  .region-pill + .stat-pill { margin-right: auto; }
   .badge { width: 20px; height: 20px; }
   .badge.med { width: 44px; height: 44px; }
   .badge.huge { width: 110px; height: 110px; }
@@ -917,7 +933,7 @@ h2, h3 { color: #fff; }
   .hub { padding-bottom: 58px; }
   .tab-body { margin-top: 10px; padding: 12px; }
   .pc-party { margin: -12px -12px 12px; padding: 10px 12px; }
-  .loclist { max-height: calc(100dvh - 80px); } /* sideways: ends above the tabs */
+  .places { max-height: calc(100dvh - 80px); } /* sideways: ends above the tabs */
   .toast { bottom: 66px; }
 
   .bag-row .earned-tag { white-space: nowrap; }
@@ -938,6 +954,12 @@ h2, h3 { color: #fff; }
   .tab-icon { font-size: 16px; }
   .hub { padding-bottom: 42px; }
   .toast { bottom: 50px; }
+  /* The top of the side bar is low, so more of the places are in view. */
+  .places { gap: 6px; max-height: calc(100dvh - 54px); }
+  .rtab { min-height: 32px; padding: 3px 10px; }
+  .fixedplaces { gap: 4px; }
+  .fixedplaces .loc { padding: 4px 10px; }
+  .fixedplaces small, .list-head { display: none; }
   .top-actions { display: flex; flex-wrap: wrap; width: auto; margin-left: auto; }
   .top-actions .btn { padding: 7px 10px; }
 }

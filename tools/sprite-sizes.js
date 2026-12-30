@@ -5,9 +5,9 @@ const path = require('path');
 const vm = require('vm');
 
 const js = path.join(__dirname, '..', 'js');
-const { decodeGif, REMOTE_SPRITES, POKEMON, MEGA_FORMS } = vm.runInThisContext(
+const { decodeGif, REMOTE_SPRITES, POKEMON, MEGA_FORMS, UNOWN, UNOWN_SHAPES } = vm.runInThisContext(
   ['data/types.js', 'data/pokemon.js', 'data/gimmicks.js', 'ui/tera-sprite.js'].map((f) => fs.readFileSync(path.join(js, f), 'utf8')).join('\n')
-  + ';({ decodeGif, REMOTE_SPRITES, POKEMON, MEGA_FORMS })');
+  + ';({ decodeGif, REMOTE_SPRITES, POKEMON, MEGA_FORMS, UNOWN, UNOWN_SHAPES })');
 
 async function get(url) {
   for (let tries = 1; ; tries++) {
@@ -32,21 +32,21 @@ function measure(bytes) {
 (async () => {
   const csv = new TextDecoder().decode(await get('https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/pokemon.csv'));
   const height = Object.fromEntries(csv.split('\n').slice(1).map((l) => l.split(',')).map((c) => [c[0], c[3] / 10]));
-  const ids = [...POKEMON.slice(1).map((p) => p.id), ...Object.values(MEGA_FORMS).map((f) => f.form)];
-  const rows = {};
+  const ids = [...POKEMON.slice(1).map((p) => p.id), ...Object.values(MEGA_FORMS).map((f) => f.form), ...UNOWN_SHAPES.map((s) => `${UNOWN}-${s}`)];
+  const rows = Object.fromEntries(ids.map((id) => [id])); // in this order, however the downloads finish
   const queue = [...ids];
   await Promise.all(Array.from({ length: 8 }, async () => {
     for (let id; (id = queue.shift());) {
       const [front, picture] = measure(await get(`${REMOTE_SPRITES}${id}.gif`));
       const [back] = measure(await get(`${REMOTE_SPRITES}back/${id}.gif`));
-      rows[id] = [height[id], front, picture, back];
+      rows[id] = [height[parseInt(id)], front, picture, back];
     }
   }));
-  const cells = Object.entries(rows).map(([id, r]) => `${id}: [${r.join(', ')}]`);
+  const cells = Object.entries(rows).map(([id, r]) => `${/-/.test(id) ? `'${id}'` : id}: [${r.join(', ')}]`);
   const lines = [];
   for (let i = 0; i < cells.length; i += 5) lines.push('  ' + cells.slice(i, i + 5).join(', ') + ',');
   fs.writeFileSync(path.join(js, 'data', 'sprite-sizes.js'), `// Made by tools/sprite-sizes.js: don't edit by hand.
-// id (a species, or a Mega form's PokeAPI id): [official height in m, then in sprite pixels the longer side of the
+// id (a species, a Mega form's PokeAPI id, or the look of an Unown): [official height in m, then in sprite pixels the longer side of the
 // Pokémon's body in its front sprite, of the whole front picture, and of the body in its back sprite]
 const SPRITE_SIZES = {
 ${lines.join('\n')}

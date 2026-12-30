@@ -63,7 +63,8 @@ function teraJewel(type) {
 
 // ---------- Where each head is ----------
 // The top of the head (x, y) in the first frame, for sprites where the automatic guess is off.
-// Two more numbers give the middle of the face, for one whose wings would confuse the following.
+// Two more numbers give the middle of the face, for one whose wings would confuse the following,
+// and a fifth how far the head can move in one frame, if that is more than 5 pixels.
 const HEAD_BACK = {
   1: [28, 13], 2: [44, 23], 3: [76, 23], 4: [33, 6], 5: [50, 5], 6: [87, 24], 8: [37, 13], 10: [22, 4], 12: [34, 13],
   15: [32, 22], 17: [51, 36], 18: [56, 3], 19: [42, 15], 20: [46, 5], 22: [37, 20], 24: [36, 7], 25: [29, 14],
@@ -78,6 +79,16 @@ const HEAD_BACK = {
   127: [31, 19], 128: [61, 15], 129: [42, 16], 130: [84, 20], 131: [55, 9], 133: [32, 16], 135: [39, 9],
   136: [64, 17], 141: [26, 5], 142: [69, 26, 77, 36], 143: [38, 12], 144: [32, 30], 145: [41, 18], 146: [66, 15],
   147: [24, 9], 148: [37, 15], 149: [58, 9], 150: [64, 8], 151: [44, 25],
+  // Johto
+  152: [28, 26], 153: [35, 26], 154: [40, 10], 155: [37, 10], 156: [50, 21], 157: [41, 11], 159: [28, 13], 160: [58, 16], 161: [20, 14],
+  162: [45, 12], 163: [26, 24], 164: [23, 11], 168: [27, 18], 169: [50, 26, 50, 36], 170: [31, 26], 171: [40, 19], 172: [27, 28],
+  176: [27, 25, 26, 32, 13], 177: [25, 12], 179: [26, 5], 180: [25, 5], 182: [22, 21], 183: [33, 7], 184: [36, 20], 185: [24, 14], 186: [29, 36, 29, 43, 13],
+  187: [36, 47], 189: [33, 33], 190: [16, 7], 191: [18, 20], 193: [47, 10, 48, 20], 196: [49, 20], 197: [39, 15], 198: [19, 8],
+  199: [26, 5], 200: [25, 26], 203: [53, 16], 204: [19, 12], 207: [43, 17], 208: [66, 3, 66, 10, 13], 209: [21, 6], 210: [22, 12], 212: [27, 9],
+  214: [31, 31], 215: [27, 9], 216: [14, 5], 218: [17, 9], 219: [36, 18], 222: [30, 17], 223: [38, 11], 225: [28, 12], 226: [58, 24],
+  227: [58, 14], 228: [29, 6], 230: [35, 22], 232: [42, 4], 234: [46, 29], 236: [18, 7], 237: [38, 24], 238: [15, 14], 239: [22, 16],
+  242: [25, 8], 243: [61, 12], 245: [62, 19], 247: [27, 14], 249: [50, 28, 52, 29, 13], 250: [67, 28, 66, 34, 13], 251: [18, 30],
+  158: [26, 25, 26, 32, 13], 174: [30, 26, 30, 33, 13], 240: [16, 19, 16, 26, 13],
 };
 const HEAD_FRONT = {
   1: [11, 12], 2: [20, 28], 3: [29, 33], 5: [17, 4], 6: [14, 42], 8: [21, 11], 9: [25, 5], 10: [15, 5], 12: [32, 18],
@@ -93,6 +104,16 @@ const HEAD_FRONT = {
   128: [16, 20], 130: [22, 38], 131: [15, 6], 133: [14, 14], 134: [23, 8], 135: [11, 13], 136: [12, 21],
   141: [32, 5], 142: [27, 35], 143: [37, 14], 144: [29, 27], 145: [37, 11], 146: [40, 43], 147: [17, 10],
   148: [28, 14], 149: [23, 12], 150: [28, 8], 151: [16, 19],
+  // Johto
+  152: [11, 22], 153: [21, 27], 154: [18, 8], 155: [9, 9], 156: [13, 26], 157: [17, 13], 159: [19, 13], 160: [26, 14], 161: [28, 15],
+  162: [31, 11], 163: [24, 20], 164: [20, 10], 165: [18, 14], 168: [24, 32], 169: [48, 27, 48, 36], 170: [33, 25], 171: [27, 20],
+  172: [24, 27], 176: [11, 24, 11, 32, 13], 179: [15, 10], 181: [20, 8], 182: [18, 20], 183: [18, 7], 184: [34, 21], 185: [41, 15], 186: [25, 31, 25, 38, 13], 187: [24, 46],
+  189: [33, 31], 190: [19, 4], 191: [9, 20], 193: [36, 14, 36, 22], 196: [13, 24], 197: [12, 15], 198: [21, 7], 200: [22, 10],
+  203: [10, 15], 204: [17, 10, 17, 17, 13], 206: [13, 19], 207: [42, 18], 208: [36, 11], 209: [19, 6], 210: [24, 12], 212: [35, 4], 214: [29, 29],
+  215: [33, 8], 216: [15, 6], 218: [12, 8], 219: [13, 17], 222: [20, 18], 223: [16, 9], 224: [28, 6], 225: [22, 12], 226: [30, 30],
+  227: [12, 23], 228: [16, 4], 230: [20, 23], 232: [38, 6], 234: [22, 27], 236: [21, 6], 237: [43, 27], 239: [24, 16], 242: [26, 6],
+  243: [23, 8], 244: [46, 4], 245: [14, 20], 247: [22, 14], 248: [23, 8], 249: [50, 48, 49, 60], 250: [25, 50, 27, 60], 251: [20, 29],
+  158: [16, 23, 16, 30, 13], 174: [27, 22, 27, 29, 13], 240: [12, 17, 12, 24, 13], 246: [16, 16, 16, 23, 13],
 };
 // The guess: the highest part of the body that is at least 7 pixels wide (so ears, horns and
 // antennae don't count).
@@ -280,7 +301,7 @@ function crystalColor(c, tint, facet) {
 
 // ---------- Following the head ----------
 // Finds how far the head has moved in each frame, by looking for the first frame's head nearby.
-function* trackHead(frames, w, h, [hx, hy, fx, fy]) {
+function* trackHead(frames, w, h, [hx, hy, fx, fy, reach = 5]) {
   // The part to look for: around the face when it is given, otherwise just below the top of the head.
   const [x0, x1, y0, y1] = fx ? [fx - 8, fx + 8, fy - 8, fy + 8] : [hx - 10, hx + 10, hy - 1, hy + 14];
   const base = frames[0].px, spots = [], moves = [[0, 0]];
@@ -288,8 +309,8 @@ function* trackHead(frames, w, h, [hx, hy, fx, fy]) {
   for (let i = 1; i < frames.length; i++) {
     const at = moves[i - 1], px = frames[i].px;
     let best = Infinity, spot = at;
-    for (let dy = at[1] - 5; dy <= at[1] + 5; dy++) {
-      for (let dx = at[0] - 5; dx <= at[0] + 5; dx++) {
+    for (let dy = at[1] - reach; dy <= at[1] + reach; dy++) {
+      for (let dx = at[0] - reach; dx <= at[0] + reach; dx++) {
         let cost = 300 * (Math.abs(dx - at[0]) + Math.abs(dy - at[1]));
         for (const [x, y, c] of spots) {
           const X = x + dx, Y = y + dy, o = X >= 0 && Y >= 0 && X < w && Y < h ? px[Y * w + X] : 0;
@@ -306,10 +327,13 @@ function* trackHead(frames, w, h, [hx, hy, fx, fy]) {
 }
 
 // ---------- The whole sprite ----------
+// Sprites whose facets flicker too much when they are crystal (GAME_DESIGN.md §2): their crystal plays this much slower.
+const CALM_CRYSTALS = { 49: 2, 'back/49': 2, 'back/94': 2, 'back/119': 2, 'back/157': 2, 'back/237': 2, 'back/247': 2 };
+const crystalPace = (url) => CALM_CRYSTALS[(/(back\/)?[^/]+(?=\.gif$)/.exec(url) || [])[0]] || 1;
 // Turns a sprite's GIF into its Terastallized one. The picture grows upward, and equally to both
 // sides, to fit the jewel, so the Pokémon itself stays where it was; `top` is how many rows were added.
 // Works in small steps (it yields after each frame), so it can be spread out over time.
-function* teraGif(bytes, type, head) {
+function* teraGif(bytes, type, head, slow = 1) {
   const { w, h, frames } = decodeGif(bytes), jewel = teraJewel(type);
   yield;
   const at = head || guessHead(frames[0].px, w, h), [hx, hy] = at;
@@ -337,7 +361,7 @@ function* teraGif(bytes, type, head) {
       }
     }
     for (let y = 0; y < jewel.h; y++) for (let x = 0; x < JEWEL_W; x++) { const c = jewel.px[y * JEWEL_W + x]; if (c) o[(y + jy + top) * W + x + jx + side] = c; }
-    out.push({ px: o, delay });
+    out.push({ px: o, delay: delay * slow });
     yield;
   }
   // jewel: where the middle of its jewel is at first, from 0 to 1 of the picture
@@ -353,7 +377,7 @@ function teraSpriteUrl(url, type, head) {
       // A page opened as a file can't read its own img folder, so the original sprite is used there.
       const res = await fetch(url).catch(() => fetch(url.replace(CALM_SPRITE_BASE, REMOTE_SPRITES)));
       if (!res.ok) throw new Error('no sprite');
-      const work = teraGif(new Uint8Array(await res.arrayBuffer()), type, head);
+      const work = teraGif(new Uint8Array(await res.arrayBuffer()), type, head, crystalPace(url));
       for (;;) {
         const until = performance.now() + 10;
         let step;

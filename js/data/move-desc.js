@@ -125,6 +125,17 @@ const MOVE_DESC = {
   workup: 'Pumps itself up.',
   wrap: 'Wraps a long body or vines around the target.',
   yawn: 'Gives a big yawn. The target falls asleep at the end of the next turn.',
+  attract: 'Makes a target of the opposite gender fall in love, so it often can\'t move.',
+  cometpunch: 'Throws a flurry of punches.',
+  healbell: 'Rings a soothing bell that cures the status conditions of the whole team.',
+  hiddenpower: 'Attacks with a hidden power. Its type depends on the user\'s IVs.',
+  hyperdrill: 'Spins a pointed part of its body to pierce the target. Hits even through Protect.',
+  milkdrink: 'Drinks its own milk.',
+  morningsun: 'Restores half of the user\'s HP: more in harsh sunlight, less in other weather.',
+  present: 'Gives the target a trapped present. Its power varies, and sometimes it heals instead.',
+  sketch: 'Sketch turns into the last move the target used, for good.',
+  tearfullook: 'Gives the target a tearful look that takes away its fighting spirit. Hits even through Protect.',
+  wish: 'Makes a wish that restores HP at the end of the next turn, even for a teammate that came in.',
   // Fire
   blastburn: 'Burns everything with a fiery explosion.',
   blazekick: 'A kick wrapped in flames.',
@@ -149,6 +160,8 @@ const MOVE_DESC = {
   sunnyday: 'Makes the sun harsh for 5 turns. Fire moves get stronger and Water moves weaker.',
   temperflare: 'An attack driven by frustration. Power doubles if the user\'s last move failed.',
   willowisp: 'Sends eerie, sinister flames at the target.',
+  eruption: 'Erupts with explosive fury. The less HP the user has left, the weaker it is.',
+  sacredfire: 'Burns the target with a mystical fire. Thaws the user if it\'s frozen.',
   // Water
   aquajet: 'Shoots at the target wrapped in water, too fast to see.',
   aquaring: 'A veil of water restores 1/16 of the user\'s max HP each turn.',
@@ -176,6 +189,7 @@ const MOVE_DESC = {
   wavecrash: 'Wraps itself in water and crashes into the target.',
   whirlpool: 'Traps the target in a whirlpool. Double damage to a target using Dive.',
   withdraw: 'Pulls its body into its hard shell.',
+  octazooka: 'Sprays ink in the target\'s face.',
   // Grass
   absorb: 'Drains the target\'s energy.',
   bulletseed: 'Fires seeds rapidly.',
@@ -207,6 +221,8 @@ const MOVE_DESC = {
   vinewhip: 'Strikes with thin, whip-like vines.',
   woodhammer: 'Slams its hard body into the target.',
   worryseed: 'Plants a seed that changes the target\'s Ability to Insomnia, which also wakes it.',
+  cottonguard: 'Wraps the user in soft cotton.',
+  cottonspore: 'Covers the target in clinging cotton spores. Doesn\'t work on Grass types.',
   // Electric
   charge: 'Builds up electricity. The user\'s next Electric move does double damage.',
   chargebeam: 'Fires a beam of electricity and may keep some of the charge.',
@@ -250,6 +266,7 @@ const MOVE_DESC = {
   sheercold: 'A blast of absolute-zero cold. Ice types are immune.',
   snowscape: 'Makes it snow for 5 turns, which raises the Defense of Ice types.',
   tripleaxel: 'Kicks up to 3 times: 20, then 40, then 60 power. It stops at the first miss.',
+  chillyreception: 'Tells a chillingly bad joke. It snows for 5 turns, and the user switches out.',
   // Fighting
   aurasphere: 'Releases a blast of aura from deep within.',
   axekick: 'Kicks up high, then brings the heel down.',
@@ -283,6 +300,8 @@ const MOVE_DESC = {
   upperhand: 'Strikes first. Works only if the target is about to use an attack that strikes early.',
   vacuumwave: 'Spins its fists to send out a wave of vacuum.',
   vitalthrow: 'Lets the target move first, then throws it.',
+  armthrust: 'Strikes with open-palmed thrusts.',
+  triplekick: 'Kicks up to 3 times: 10, then 20, then 30 power. It stops at the first miss.',
   // Poison
   acid: 'Sprays strong acid.',
   acidarmor: 'Turns its body to liquid.',
@@ -305,6 +324,8 @@ const MOVE_DESC = {
   toxic: 'Its poison hurts more every turn. Never misses when a Poison type uses it.',
   toxicspikes: 'Lays poison spikes that poison foes switching in, or badly poison them with 2 layers.',
   venoshock: 'Drenches the target in poison. Power doubles if it\'s already poisoned.',
+  crosspoison: 'Slashes with blades that drip poison.',
+  toxicthread: 'Shoots poisonous threads at the target.',
   // Ground
   bonerush: 'Beats the target with a hard bone.',
   bonemerang: 'Throws a bone that hits going out and coming back.',
@@ -342,6 +363,9 @@ const MOVE_DESC = {
   skyattack: 'Takes its time to find a weak spot.',
   tailwind: 'Whips up a wind that doubles the Speed of the user\'s team for 4 turns.',
   wingattack: 'Strikes with its wings spread wide.',
+  aeroblast: 'Shoots a vortex of air at the target.',
+  bounce: 'Bounces high up, then drops onto the target.',
+  defog: 'Lowers the target\'s evasion and blows away hazards, terrain, and the target\'s screens.',
   // Psychic
   agility: 'Relaxes its body to move faster.',
   allyswitch: 'Swaps places with a partner. It always fails in single battles.',
@@ -381,6 +405,11 @@ const MOVE_DESC = {
   trickroom: 'For 5 turns, slower Pokémon move first. Using it again ends it.',
   wonderroom: 'Swaps every Pokémon\'s Defense and Sp. Def for 5 turns. Using it again ends it.',
   zenheadbutt: 'Focuses its willpower and rams with its head.',
+  guardsplit: 'Shares the Defense and Sp. Def of the user and the target equally between them.',
+  powersplit: 'Shares the Attack and Sp. Atk of the user and the target equally between them.',
+  powertrick: 'Swaps the user\'s Attack and Defense.',
+  psychoshift: 'Passes the user\'s status condition to the target.',
+  twinbeam: 'Shoots mystical beams from its eyes.',
   // Bug
   bugbite: 'Bites the target. If it holds a Berry, the user eats it.',
   bugbuzz: 'Makes a damaging buzz by shaking its wings.',
@@ -400,6 +429,10 @@ const MOVE_DESC = {
   twineedle: 'Stabs with two stingers.',
   uturn: 'Attacks, then quickly turns back.',
   xscissor: 'Slashes with crossed claws or scythes.',
+  fellstinger: 'Stings the target. If this knocks it out, the user\'s Attack rises drastically.',
+  infestation: 'Swarms all over the target and won\'t let go.',
+  silverwind: 'Attacks with powdery scales carried by the wind.',
+  stickyweb: 'Spreads a sticky net that lowers the Speed of foes switching in.',
   // Rock
   ancientpower: 'Attacks with an ancient power.',
   meteorbeam: 'Gathers space power, which raises Sp. Atk on the first turn, then fires.',
@@ -415,6 +448,7 @@ const MOVE_DESC = {
   stealthrock: 'Floats sharp stones that hurt foes switching in. Weakness to Rock means more damage.',
   stoneedge: 'Stabs the target with sharp stones.',
   wideguard: 'Protects the user\'s team from wide attacks like Surf this turn. More likely to fail when used in a row.',
+  headsmash: 'Rams the target with its head with all its might.',
   // Ghost
   astonish: 'Startles the target with a sudden shout.',
   confuseray: 'Shines a strange light at the target.',
@@ -467,6 +501,11 @@ const MOVE_DESC = {
   taunt: 'Makes the target angry, so it can use only attacking moves for 3 turns.',
   thief: 'Attacks and steals the target\'s held item if the user has none.',
   throatchop: 'Hits the target\'s throat, so it can\'t use sound moves for 2 turns.',
+  beatup: 'The whole team joins in: one hit for each Pokémon that is fit to fight.',
+  comeuppance: 'Pays back 1.5 times the damage of the last hit the user took this turn.',
+  honeclaws: 'Sharpens its claws.',
+  quash: 'Makes the target move last. It always fails in single battles.',
+  torment: 'Keeps the target from using the same move twice in a row.',
   // Steel
   bulletpunch: 'Throws punches as fast as bullets.',
   flashcannon: 'Gathers light and releases it all at once.',
@@ -483,6 +522,7 @@ const MOVE_DESC = {
   smartstrike: 'Stabs with a sharp horn.',
   steelbeam: 'Fires a beam of steel from its whole body. The user loses half its max HP.',
   steelwing: 'Hits with wings of steel.',
+  autotomize: 'Sheds part of its body, which also makes it lighter.',
   // Fairy
   alluringvoice: 'Sings with an angelic voice. Confuses a target whose stats were raised this turn.',
   babydolleyes: 'Stares with big, round puppy eyes.',
@@ -548,6 +588,18 @@ const MOVE_FULL = {
   hardpress: 'Crushes the target. The power is 100 if the target has full HP and falls with its HP: 50 at half of it.',
   heavyslam: 'Slams its heavy body down. ' + HEAVY,
   moonlight: SUN_HEAL,
+  attract: 'Makes a target of the opposite gender fall in love. It is then unable to move half of the time, until either of them leaves the battle.',
+  hiddenpower: 'Attacks with a hidden power. Its type comes from the user\'s IVs, so it differs from Pokémon to Pokémon. It can be any type except Normal and Fairy.',
+  morningsun: SUN_HEAL,
+  present: 'Gives the target a trapped present. It has 40 power (40% of the time), 80 (30%) or 120 (10%), or it restores 1/4 of the target\'s max HP instead (20%).',
+  sketch: 'Sketch turns into the last move the target used, for good. It fails if the user already knows that move, and can\'t copy Struggle.',
+  wish: 'Makes a wish. At the end of the next turn, the Pokémon in the user\'s place recovers half of the user\'s max HP, even if the user has switched out.',
+  eruption: 'Erupts with explosive fury. The power is 150 at full HP and falls with the user\'s HP: 75 at half of it.',
+  defog: 'Lowers the target\'s evasion by 1 stage, so moves hit it ×1.33 as often. Clears Spikes, Toxic Spikes, Stealth Rock and Sticky Web from both sides, any terrain, and the target\'s Reflect, Light Screen, Aurora Veil, Safeguard and Mist.',
+  fellstinger: 'Stings the target. If this knocks it out, the user\'s Attack rises by 3 stages (×2.5).',
+  stickyweb: 'Spreads a sticky net around the opposing team. Pokémon on the ground that switch in there lose 1 stage of Speed (×0.67).',
+  beatup: 'The whole team joins in: one hit for each Pokémon that hasn\'t fainted and has no status condition. The user always takes part. The power of each hit is 5 plus 1/10 of that Pokémon\'s base Attack.',
+  autotomize: 'Sheds part of its body, which also makes it 100 kg lighter.',
 };
 for (const [id, text] of Object.entries(MOVE_FULL)) MOVES[id].full = text;
 
@@ -613,12 +665,12 @@ function conditionSentences(m) {
 // (the rules are in js/engine). Keys: WEATHER, TERRAIN, and the field and side effects of Battle.
 function fieldInfo(key) {
   const ball = (type) => T`Weather Ball becomes a ${typeName(type)} move with 100 power.`;
-  const dim = T('Solar Beam and Solar Blade have half power, and Synthesis and Moonlight restore only 1/4 of max HP.');
+  const dim = T('Solar Beam and Solar Blade have half power, and Synthesis, Moonlight and Morning Sun restore only 1/4 of max HP.');
   const air = T("Pokémon in the air, like Flying types and those with Levitate, aren't affected.");
   const wall = T('Critical hits go through it, and Brick Break, Psychic Fangs and Raging Bull break it.');
-  const spin = T('Rapid Spin clears it away.');
+  const spin = T('Rapid Spin and Defog clear it away.');
   return {
-    sun: [T('Fire moves do 50% more damage and Water moves 50% less.'), T('Solar Beam and Solar Blade strike at once, and Synthesis and Moonlight restore 2/3 of max HP.'),
+    sun: [T('Fire moves do 50% more damage and Water moves 50% less.'), T('Solar Beam and Solar Blade strike at once, and Synthesis, Moonlight and Morning Sun restore 2/3 of max HP.'),
       T("Thunder and Hurricane are only 50% accurate, and Pokémon can't be frozen."), ball('Fire')],
     rain: [T('Water moves do 50% more damage and Fire moves 50% less.'), T('Thunder and Hurricane never miss.'), dim, ball('Water')],
     sand: [T('Each turn, all Pokémon except Rock, Ground and Steel types lose 1/16 of their max HP.'), T('Rock types have 50% more Sp. Def.'), dim, ball('Rock')],
@@ -633,7 +685,7 @@ function fieldInfo(key) {
       T('Their Misty Explosion is 1.5 times as strong.'), air],
     trickroom: [T('Slower Pokémon move first. Moves with a higher priority, like Quick Attack, still go before others.'), T('Using Trick Room again ends it.')],
     wonderroom: [T("Every Pokémon's Defense and Sp. Def are swapped."), T('Using Wonder Room again ends it.')],
-    gravity: [T('Accuracy is ×1.67. Ground moves hit Flying types and Pokémon with Levitate.'), T('Nobody can use Fly, High Jump Kick, Magnet Rise or Splash.')],
+    gravity: [T('Accuracy is ×1.67. Ground moves hit Flying types and Pokémon with Levitate.'), T('Nobody can use Fly, Bounce, High Jump Kick, Magnet Rise or Splash.')],
     reflect: [T('Halves the damage of physical moves against this side.'), wall],
     lightscreen: [T('Halves the damage of special moves against this side.'), wall],
     auroraveil: [T('Halves the damage of physical and special moves against this side.'), wall],
@@ -642,6 +694,7 @@ function fieldInfo(key) {
     mist: [T("The foe can't lower this side's stats.")],
     spikes: [T('Hurts Pokémon on the ground that switch in here: 1/8 of max HP with 1 layer, 1/6 with 2 and 1/4 with 3.'), spin],
     toxicspikes: [T('Poisons Pokémon on the ground that switch in here, or badly poisons them with 2 layers. A Poison type on the ground removes it.'), spin],
+    stickyweb: [T('Pokémon on the ground that switch in here lose 1 stage of Speed (×0.67).'), spin],
     stealthrock: [T('Hurts Pokémon that switch in here: 1/8 of max HP, 1/4 or 1/2 if they are weak to Rock, 1/16 or 1/32 if they resist it.'), spin],
   }[key];
 }
@@ -670,7 +723,7 @@ function effectSentences(m, full = false) {
   if (m.stat) out.push(...statSentences(m.stat.ch, m.stat.who, m.stat.chance, full));
   if (m.drain) out.push(m.drain > 0.5 ? T('The user recovers 3/4 of the damage it deals.') : T('The user recovers half of the damage it deals.'));
   if (m.heal) out.push(m.heal < 0.5 ? T("Restores 1/4 of the user's max HP.") : T("Restores half of the user's max HP."));
-  if (m.recoil) out.push(m.recoil > 0.3 ? T('The user takes 1/3 of the damage it deals.') : T('The user takes 1/4 of the damage it deals.'));
+  if (m.recoil) out.push(m.recoil >= 0.5 ? T('The user takes half of the damage it deals.') : m.recoil > 0.3 ? T('The user takes 1/3 of the damage it deals.') : T('The user takes 1/4 of the damage it deals.'));
   if (m.crash) out.push(T('If it misses, the user loses half of its max HP.'));
   if (m.recharge) out.push(T('The user must rest on the next turn.'));
   if (m.pivot === true && hurts) out.push(T('The user then switches out.'));

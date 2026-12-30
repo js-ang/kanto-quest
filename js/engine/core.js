@@ -100,7 +100,7 @@ function defaultMoves(id, level) {
   const evoLv = evoMoveLevel(id);
   const list = learnsetOf(id).map(([lv, m]) => [lv === 0 ? Math.min(evoLv, level) : lv, m]).sort((x, y) => x[0] - y[0]);
   const known = list.filter(([lv]) => lv <= level).map(([, m]) => m);
-  return known.slice(-4).map((m) => ({ id: m, pp: MOVES[m].pp }));
+  return [...new Set(known)].slice(-4).map((m) => ({ id: m, pp: MOVES[m].pp }));
 }
 
 function createPokemon(id, level, opts = {}) {
@@ -108,6 +108,8 @@ function createPokemon(id, level, opts = {}) {
   for (const k of STAT_KEYS) ivs[k] = opts.strong ? RNG.int(20, 31) : RNG.int(0, 31);
   const mon = { uid: ++_uid, id, level, xp: xpForLevel(level), ivs, evs: noEvs(), nature: rollNature(), moves: defaultMoves(id, level), status: null, slp: 0, item: null,
     ability: opts.ability != null ? opts.ability : opts.noHidden ? rollAbilitySlot(id, 0) : rollAbilitySlot(id), gender: rollGender(id) };
+  const shape = id === UNOWN && RNG.int(0, UNOWN_SHAPES.length); // each of the 28 is equally likely
+  if (shape) mon.shape = UNOWN_SHAPES[shape - 1];
   mon.stats = calcStats(mon);
   mon.hp = mon.stats.hp;
   return mon;
@@ -156,15 +158,21 @@ function gainXp(mon, amount, cap = 100) {
   return events;
 }
 
+// The newest generation the player has: that of their latest region (enterGame in common.js). An evolution from a later
+// region doesn't work yet.
+let openGen = 1;
+const evolutionsOf = (id, gen = openGen) => evolutionsUpTo(POKEMON[id], gen);
+// Tyrogue's evolution depends on which of its Attack and Defense is higher: '>', '<' or '='.
+const atkDefSign = (mon) => (mon.stats.atk > mon.stats.def ? '>' : mon.stats.atk < mon.stats.def ? '<' : '=');
 // Level-based evolution target (or null).
 function levelEvolution(mon) {
-  const e = POKEMON[mon.id].evolutions.find((x) => x.level && mon.level >= x.level);
+  const e = evolutionsOf(mon.id).find((x) => x.level && mon.level >= x.level && (!x.atkDef || x.atkDef === atkDefSign(mon)));
   return e ? e.to : null;
 }
-// Evolutions name their stone in English ('Fire Stone'); its item id is firestone.
-const stoneId = (name) => name.toLowerCase().replace(' ', '');
+// Evolutions name their item in English ('Fire Stone', "King's Rock"); its id is firestone, kingsrock.
+const stoneId = (name) => name.toLowerCase().replace(/[^a-z]/g, '');
 function stoneEvolution(mon, itemId) {
-  const e = POKEMON[mon.id].evolutions.find((x) => x.item && stoneId(x.item) === itemId);
+  const e = evolutionsOf(mon.id).find((x) => x.item && stoneId(x.item) === itemId);
   return e ? e.to : null;
 }
 function evolve(mon, toId) {
@@ -184,7 +192,7 @@ function evolutionMove(mon) {
 // All moves a Pokémon could relearn at its level.
 function relearnableMoves(mon) {
   const known = new Set(mon.moves.map((m) => m.id));
-  return learnsetOf(mon.id).filter(([lv, m]) => lv <= mon.level && !known.has(m)).map(([, m]) => m);
+  return [...new Set(learnsetOf(mon.id).filter(([lv, m]) => lv <= mon.level && !known.has(m)).map(([, m]) => m))];
 }
 
 // ---------- Encounters ----------
@@ -200,41 +208,48 @@ function trainerWeight(p) {
   return w;
 }
 
+// The families of the Pokémon in loc.wild, without those that only exist above the place's levels or are weaker than minBst.
+function familyPool(loc) {
+  const { id, gen } = regionOf(loc), root = (p) => { const pre = preEvoOf(p, gen); return pre ? root(POKEMON[pre.id]) : p; };
+  const roots = new Set(loc.wild.map((x) => root(POKEMON[x])));
+  return regionSpecies(id).filter((p) => roots.has(root(p)) && p.bst >= (loc.minBst || 0) && (loc.wild.includes(p.id) || fitLevel(p, 1, gen) <= loc.levels[1]));
+}
+// Who a place's trainers have.
 const _poolCache = {};
 function locationPool(loc) {
   if (_poolCache[loc.id]) return _poolCache[loc.id];
-  const pool = loc.species ? loc.species.map((id) => POKEMON[id])
-    : POKEMON.filter((p) => p && !p.legendary && p.bst <= loc.cap && p.bst >= (loc.minBst || 0) &&
+  const pool = loc.species ? loc.species.map((id) => POKEMON[id]) : loc.wild ? familyPool(loc)
+    : regionSpecies(regionOf(loc).id).filter((p) => !p.legendary && p.bst <= loc.cap && p.bst >= (loc.minBst || 0) &&
       (!loc.types || p.types.some((t) => loc.types.includes(t))));
   for (const id of loc.extra || []) if (!pool.includes(POKEMON[id])) pool.push(POKEMON[id]);
   return (_poolCache[loc.id] = pool);
 }
 
 // The Pokémon you can meet in the wild there: locationPool without the evolved ones. Places with `evolved` keep them,
-// but never those of a Very Rare family, Omastar, Kabutops or Eevee's.
-const wildPool = (loc) => locationPool(loc).filter((p) => !p.preEvo || (loc.evolved && p.tier < 3));
+// but never those of a Very Rare family, Omastar, Kabutops or Eevee's. A place with `wild` lists them itself.
+const wildPool = (loc) => { if (loc.wild) return loc.wild.map((id) => POKEMON[id]); const { gen } = regionOf(loc); return locationPool(loc).filter((p) => !preEvoOf(p, gen) || (loc.evolved && rarityTier(p, gen) < 3)); };
 const _chanceCache = {};
 // Each one's chance in %, as a Map. A place without one of the first three rarities gives its share to its most common one.
 function wildChances(loc) {
   if (_chanceCache[loc.id]) return _chanceCache[loc.id];
-  const pool = wildPool(loc), count = RARITY_SHARE.map((_, t) => pool.filter((p) => p.tier === t).length);
+  const tier = (p) => rarityTier(p, regionOf(loc).gen);
+  const pool = wildPool(loc), count = RARITY_SHARE.map((_, t) => pool.filter((p) => tier(p) === t).length);
   const share = [...RARITY_SHARE];
   if (loc.rares) for (const t of [0, 1]) share[t] -= ((loc.rares - share[2]) * RARITY_SHARE[t]) / (RARITY_SHARE[0] + RARITY_SHARE[1]);
   if (loc.rares) share[2] = loc.rares;
   const all = share.reduce((s, x) => s + x), have = share.map((x, t) => (count[t] ? x : 0)), first = count.findIndex((n) => n);
   have[first] += all - have.reduce((s, x) => s + x);
-  const rest = 100 - VERY_RARE_CHANCE * pool.filter((p) => p.tier >= 3).length;
-  return (_chanceCache[loc.id] = new Map(pool.map((p) => [p, p.tier >= 3 ? VERY_RARE_CHANCE : ((have[p.tier] / all) * rest) / count[p.tier]])));
+  const rest = 100 - VERY_RARE_CHANCE * pool.filter((p) => tier(p) >= 3).length;
+  return (_chanceCache[loc.id] = new Map(pool.map((p) => [p, tier(p) >= 3 ? VERY_RARE_CHANCE : ((have[tier(p)] / all) * rest) / count[tier(p)]])));
 }
 
 // Raise the level of an evolved Pokémon so it isn't below the level its pre-evolution evolves at.
-function fitLevel(p, level) {
+// gen: that of the region it's met in, which decides whether it has a pre-evolution yet.
+function fitLevel(p, level, gen = p.gen) {
   let min = 1;
-  let cur = p;
-  while (cur.preEvo) {
-    if (cur.preEvo.level) { min = Math.max(min, cur.preEvo.level); break; }
+  for (let pre = preEvoOf(p, gen); pre; pre = preEvoOf(POKEMON[pre.id], gen)) {
+    if (pre.level) { min = Math.max(min, pre.level); break; }
     min = Math.max(min, 20);
-    cur = POKEMON[cur.preEvo.id];
   }
   return Math.max(level, min);
 }
@@ -253,7 +268,7 @@ function rollEncounter(loc, leadAbility = null) {
   }
   const p = RNG.weighted(pool, (x) => chances.get(x));
   const top = ['hustle', 'pressure', 'vitalspirit'].includes(leadAbility) && RNG.chance(50);
-  const level = Math.min(100, fitLevel(p, top ? loc.levels[1] : RNG.int(loc.levels[0], loc.levels[1])));
+  const level = Math.min(100, fitLevel(p, top ? loc.levels[1] : RNG.int(loc.levels[0], loc.levels[1]), regionOf(loc).gen));
   return createPokemon(p.id, level);
 }
 
@@ -266,7 +281,7 @@ function locationTrainers(loc) {
       const team = [];
       for (let k = 0; k < size; k++) {
         const p = RNG.weighted(pool, trainerWeight);
-        const lv = Math.min(100, fitLevel(p, loc.levels[1] - 1 + RNG.int(0, 2) + k));
+        const lv = Math.min(100, fitLevel(p, loc.levels[1] - 1 + RNG.int(0, 2) + k, regionOf(loc).gen));
         team.push([p.id, lv]);
       }
       return { key: loc.id + '-' + i, cls, name: TRAINER_NAMES[(RNG.int(0, TRAINER_NAMES.length - 1) + i * 7) % TRAINER_NAMES.length], team };
@@ -276,29 +291,31 @@ function locationTrainers(loc) {
 
 // Training Grounds: Pokémon from every area you've unlocked, at your team's average level.
 // Team size follows the route trainers (1 + floor((badges + 1) / 3)).
-function trainingTeam(badges, champion, level) {
+function trainingTeam(badges, champion, level, region = 'kanto') {
+  const { places, gen } = REGIONS[region];
   const byId = new Map();
-  for (const l of LOCATIONS) if (badges >= l.badges && (!l.champion || champion)) for (const p of locationPool(l)) byId.set(p.id, p);
+  for (const l of places) if (badges >= l.badges && (!l.champion || champion)) for (const p of locationPool(l)) byId.set(p.id, p);
   const all = [...byId.values()];
   const lv = Math.max(2, Math.min(100, Math.round(level)));
-  const fits = all.filter((p) => fitLevel(p, lv) === lv); // species that can be at this level
+  const fits = all.filter((p) => fitLevel(p, lv, gen) === lv); // species that can be at this level
   const pool = fits.length ? fits : all;
   const size = Math.min(6, 1 + Math.floor((badges + 1) / 3));
   const team = [];
-  for (let k = 0; k < size; k++) { const p = RNG.weighted(pool, trainerWeight); team.push([p.id, Math.min(100, fitLevel(p, lv))]); }
+  for (let k = 0; k < size; k++) { const p = RNG.weighted(pool, trainerWeight); team.push([p.id, Math.min(100, fitLevel(p, lv, gen))]); }
   return team;
 }
 
 // A gym leader's team for a rematch. It follows your level cap: the ace is at the cap and the others 1-3 levels below, each
 // as evolved as its level allows, and your badges add Pokémon (3 with one badge, 6 from the seventh). Once you're the
-// Champion there's no cap, and it's their team from GYM_CHAMPION. The ace is last.
-function gymRematchTeam(i, badges, champion, starterId) {
-  if (champion) return GYM_CHAMPION[i].map((id) => [id, REMATCH_LEVEL]);
-  const cap = levelCap(badges, false, starterId), size = Math.max(GYMS[i].team.length, Math.min(6, 2 + Math.ceil(badges / 2)));
-  return GYM_REMATCH[i].slice(0, size).map((id, k) => {
+// Champion there's no cap, and it's their team from GYM_CHAMPION (`champions` in regions.js). The ace is last.
+function gymRematchTeam(i, badges, champion, starterId, region = 'kanto') {
+  const { gyms, rematch, champions, gen } = REGIONS[region];
+  if (champion) return champions[i].map((id) => [id, REMATCH_LEVEL]);
+  const cap = levelCap(badges, false, starterId, region), size = Math.max(gyms[i].team.length, Math.min(6, 2 + Math.ceil(badges / 2)));
+  return rematch[i].slice(0, size).map((id, k) => {
     const lv = cap - Math.ceil(k / 2);
     let p = POKEMON[id];
-    while (p.preEvo && fitLevel(p, lv) > lv) p = POKEMON[p.preEvo.id];
+    while (preEvoOf(p, gen) && fitLevel(p, lv, gen) > lv) p = POKEMON[p.preEvo.id];
     return [p.id, lv];
   }).reverse();
 }
@@ -307,10 +324,10 @@ function gymRematchTeam(i, badges, champion, starterId) {
 const rematchSmart = (badges, champion) => (champion || badges >= 7 ? true : badges >= 4 ? 0.5 : false);
 
 // boss: gym leaders, the League, Ace Trainers and Professor Oak use the abilities in BOSS_ABILITY and trained Pokémon (trainBoss).
-// badges: how many you need to get to this trainer. evs: in each of the two stats a boss trains.
-function buildTeam(spec, strong, boss = false, badges = 0, evs = bossEvs(badges)) {
+// badges: how many you need to get to this trainer. evs: in each of the two stats a boss trains. gen: the boss's region.
+function buildTeam(spec, strong, boss = false, badges = 0, evs = bossEvs(badges), gen = 1) {
   return spec.map(([id, lv]) => {
-    const slot = boss && BOSS_ABILITY[id] ? abilitySlotFor(id, BOSS_ABILITY[id]) : null;
+    const slot = boss && bossAbility(id, gen) ? abilitySlotFor(id, bossAbility(id, gen)) : null;
     const mon = createPokemon(id, lv, { strong, ability: slot });
     if (boss) trainBoss(mon, evs);
     mon.ball = trainerBall(badges);

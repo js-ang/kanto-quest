@@ -125,6 +125,25 @@ const ABILITIES = {
   waterveil: { name: "Water Veil", desc: "Can't be burned." },
   weakarmor: { name: "Weak Armor", desc: "Physical hits lower its Defense and sharply raise its Speed." },
   wonderskin: { name: "Wonder Skin", desc: "Status moves aimed at it are more likely to miss." },
+  // Johto
+  superluck: { name: "Super Luck", desc: "Critical hits are more likely." },
+  plus: { name: "Plus", desc: "Works with an ally that has Plus or Minus. It has no effect in single battles." },
+  sapsipper: { name: "Sap Sipper", desc: "Grass moves raise its Attack instead of hurting it." },
+  drizzle: { name: "Drizzle", desc: "Makes it rain for 5 turns on entry." },
+  speedboost: { name: "Speed Boost", desc: "Raises its Speed at the end of every turn." },
+  prankster: { name: "Prankster", desc: "Its status moves strike earlier (priority +1), but don't work on Dark types." },
+  telepathy: { name: "Telepathy", desc: "Dodges its allies' attacks. It has no effect in single battles." },
+  lightmetal: { name: "Light Metal", desc: "Halves its weight." },
+  contrary: { name: "Contrary", desc: "Stat changes work the other way round: raises lower its stats, and drops raise them." },
+  pickpocket: { name: "Pickpocket", desc: "Steals the item of an attacker that makes contact, if it holds nothing." },
+  honeygather: { name: "Honey Gather", desc: "Out of battle: may gather Honey after a battle if it holds nothing, and sells it. More often at higher levels." },
+  magmaarmor: { name: "Magma Armor", desc: "Can't be frozen." },
+  moody: { name: "Moody", desc: "At the end of every turn, one stat rises sharply and another one falls." },
+  suctioncups: { name: "Suction Cups", desc: "Can't be dragged out of the battle by moves like Roar." },
+  sandstream: { name: "Sand Stream", desc: "Whips up a sandstorm for 5 turns on entry." },
+  megasol: { name: "Mega Sol", desc: "Its moves work as if the sunlight were harsh, whatever the weather is." },
+  dragonize: { name: "Dragonize", desc: "Normal-type moves become Dragon-type and get 20% stronger." },
+  stalwart: { name: "Stalwart", desc: "Its moves go past Substitute, and nothing can draw them to another target." },
 };
 
 // Species id → [regular abilities, hidden ability or null, female ratio in eighths (-1 = genderless)].
@@ -167,12 +186,40 @@ const SPECIES_ABILITIES = {
   141: [['swiftswim', 'battlearmor'], 'weakarmor', 1], 142: [['rockhead', 'pressure'], 'unnerve', 1], 143: [['immunity', 'thickfat'], 'gluttony', 1], 144: [['pressure'], 'snowcloak', -1],
   145: [['pressure'], 'static', -1], 146: [['pressure'], 'flamebody', -1], 147: [['shedskin'], 'marvelscale', 4], 148: [['shedskin'], 'marvelscale', 4],
   149: [['innerfocus'], 'multiscale', 4], 150: [['pressure'], 'unnerve', -1], 151: [['synchronize'], null, -1],
+  // Johto
+  152: [['overgrow'], 'leafguard', 1], 153: [['overgrow'], 'leafguard', 1], 154: [['overgrow'], 'leafguard', 1], 155: [['blaze'], 'flashfire', 1],
+  156: [['blaze'], 'flashfire', 1], 157: [['blaze'], 'flashfire', 1], 158: [['torrent'], 'sheerforce', 1], 159: [['torrent'], 'sheerforce', 1],
+  160: [['torrent'], 'sheerforce', 1], 161: [['runaway', 'keeneye'], 'frisk', 4], 162: [['runaway', 'keeneye'], 'frisk', 4], 163: [['insomnia', 'keeneye'], 'tintedlens', 4],
+  164: [['insomnia', 'keeneye'], 'tintedlens', 4], 165: [['swarm', 'earlybird'], 'rattled', 4], 166: [['swarm', 'earlybird'], 'ironfist', 4], 167: [['swarm', 'insomnia'], 'sniper', 4],
+  168: [['swarm', 'insomnia'], 'sniper', 4], 169: [['innerfocus'], 'infiltrator', 4], 170: [['voltabsorb', 'illuminate'], 'waterabsorb', 4], 171: [['voltabsorb', 'illuminate'], 'waterabsorb', 4],
+  172: [['static'], 'lightningrod', 4], 173: [['cutecharm', 'magicguard'], 'friendguard', 6], 174: [['cutecharm', 'competitive'], 'friendguard', 6], 175: [['hustle', 'serenegrace'], 'superluck', 1],
+  176: [['hustle', 'serenegrace'], 'superluck', 1], 177: [['synchronize', 'earlybird'], 'magicbounce', 4], 178: [['synchronize', 'earlybird'], 'magicbounce', 4], 179: [['static'], 'plus', 4],
+  180: [['static'], 'plus', 4], 181: [['static'], 'plus', 4], 182: [['chlorophyll'], 'healer', 4], 183: [['thickfat', 'hugepower'], 'sapsipper', 4],
+  184: [['thickfat', 'hugepower'], 'sapsipper', 4], 185: [['sturdy', 'rockhead'], 'rattled', 4], 186: [['waterabsorb', 'damp'], 'drizzle', 4], 187: [['chlorophyll', 'leafguard'], 'infiltrator', 4],
+  188: [['chlorophyll', 'leafguard'], 'infiltrator', 4], 189: [['chlorophyll', 'leafguard'], 'infiltrator', 4], 190: [['runaway', 'pickup'], 'skilllink', 4], 191: [['chlorophyll', 'solarpower'], 'earlybird', 4],
+  192: [['chlorophyll', 'solarpower'], 'earlybird', 4], 193: [['speedboost', 'compoundeyes'], 'frisk', 4], 194: [['damp', 'waterabsorb'], 'unaware', 4], 195: [['damp', 'waterabsorb'], 'unaware', 4],
+  196: [['synchronize'], 'magicbounce', 1], 197: [['synchronize'], 'innerfocus', 1], 198: [['insomnia', 'superluck'], 'prankster', 4], 199: [['oblivious', 'owntempo'], 'regenerator', 4],
+  200: [['levitate'], null, 4], 201: [['levitate'], null, -1], 202: [['shadowtag'], 'telepathy', 4], 203: [['innerfocus', 'earlybird'], 'sapsipper', 4],
+  204: [['sturdy'], 'overcoat', 4], 205: [['sturdy'], 'overcoat', 4], 206: [['serenegrace', 'runaway'], 'rattled', 4], 207: [['hypercutter', 'sandveil'], 'immunity', 4],
+  208: [['rockhead', 'sturdy'], 'sheerforce', 4], 209: [['intimidate', 'runaway'], 'rattled', 6], 210: [['intimidate', 'quickfeet'], 'rattled', 6], 211: [['poisonpoint', 'swiftswim'], 'intimidate', 4],
+  212: [['swarm', 'technician'], 'lightmetal', 4], 213: [['sturdy', 'gluttony'], 'contrary', 4], 214: [['swarm', 'guts'], 'moxie', 4], 215: [['innerfocus', 'keeneye'], 'pickpocket', 4],
+  216: [['pickup', 'quickfeet'], 'honeygather', 4], 217: [['guts', 'quickfeet'], 'unnerve', 4], 218: [['magmaarmor', 'flamebody'], 'weakarmor', 4], 219: [['magmaarmor', 'flamebody'], 'weakarmor', 4],
+  220: [['oblivious', 'snowcloak'], 'thickfat', 4], 221: [['oblivious', 'snowcloak'], 'thickfat', 4], 222: [['hustle', 'naturalcure'], 'regenerator', 6], 223: [['hustle', 'sniper'], 'moody', 4],
+  224: [['suctioncups', 'sniper'], 'moody', 4], 225: [['vitalspirit', 'hustle'], 'insomnia', 4], 226: [['swiftswim', 'waterabsorb'], 'waterveil', 4], 227: [['keeneye', 'sturdy'], 'weakarmor', 4],
+  228: [['earlybird', 'flashfire'], 'unnerve', 4], 229: [['earlybird', 'flashfire'], 'unnerve', 4], 230: [['swiftswim', 'sniper'], 'damp', 4], 231: [['pickup'], 'sandveil', 4],
+  232: [['sturdy'], 'sandveil', 4], 233: [['trace', 'download'], 'analytic', -1], 234: [['intimidate', 'frisk'], 'sapsipper', 4], 235: [['owntempo', 'technician'], 'moody', 4],
+  236: [['guts', 'steadfast'], 'vitalspirit', 0], 237: [['intimidate', 'technician'], 'steadfast', 0], 238: [['oblivious', 'forewarn'], 'hydration', 8], 239: [['static'], 'vitalspirit', 2],
+  240: [['flamebody'], 'vitalspirit', 2], 241: [['thickfat', 'scrappy'], 'sapsipper', 8], 242: [['naturalcure', 'serenegrace'], 'healer', 8], 243: [['pressure'], 'innerfocus', -1],
+  244: [['pressure'], 'innerfocus', -1], 245: [['pressure'], 'innerfocus', -1], 246: [['guts'], 'sandveil', 4], 247: [['shedskin'], null, 4],
+  248: [['sandstream'], 'unnerve', 4], 249: [['pressure'], 'multiscale', -1], 250: [['pressure'], 'regenerator', -1], 251: [['naturalcure'], null, -1],
 };
 
 // A Mega form's ability, by PokeAPI form id (see MEGA_FORMS).
 const MEGA_ABILITY = {
   10033: 'thickfat', 10034: 'toughclaws', 10035: 'drought', 10036: 'megalauncher', 10037: 'trace', 10038: 'shadowtag', 10039: 'parentalbond', 10040: 'aerilate', 10041: 'moldbreaker', 10042: 'toughclaws', 10043: 'steadfast', 10044: 'insomnia', 10071: 'shellarmor', 10073: 'noguard', 10090: 'adaptability',
   10278: 'magicbounce', 10279: 'innardsout', 10280: 'hugepower', 10281: 'multiscale', 10304: 'electricsurge', 10305: 'noguard',
+  // Johto
+  10282: 'megasol', 10283: 'dragonize', 10045: 'moldbreaker', 10072: 'sandforce', 10046: 'technician', 10047: 'skilllink', 10284: 'stalwart', 10048: 'solarpower', 10049: 'sandstream',
 };
 
 // Abilities that Mold Breaker ignores (the target's defensive abilities).
@@ -180,7 +227,7 @@ const BREAKABLE = new Set(['battlearmor', 'bigpecks', 'clearbody', 'damp', 'drys
   'hypercutter', 'illuminate', 'immunity', 'innerfocus', 'insomnia', 'keeneye', 'leafguard', 'levitate', 'lightningrod', 'limber',
   'magicbounce', 'marvelscale', 'multiscale', 'oblivious', 'overcoat', 'owntempo', 'sandveil', 'shellarmor', 'shielddust', 'snowcloak',
   'soundproof', 'stickyhold', 'sturdy', 'tangledfeet', 'thickfat', 'unaware', 'vitalspirit', 'voltabsorb', 'waterabsorb',
-  'waterveil', 'wonderskin']);
+  'waterveil', 'wonderskin', 'contrary', 'lightmetal', 'magmaarmor', 'sapsipper', 'suctioncups', 'telepathy']);
 // Abilities Trace can't copy.
 const UNTRACEABLE = new Set(['trace', 'imposter', 'neutralizinggas']);
 // Hidden abilities show up in 1 of 50 wild Pokémon.
@@ -205,7 +252,7 @@ function rollGender(id) {
 }
 const GENDER_SIGN = { M: '♂', F: '♀' };
 
-// Gym leaders, the Elite Four and the Champion use these abilities (by species).
+// Gym leaders, the Elite Four and the Champion use these abilities (by species), see bossAbility.
 const BOSS_ABILITY = {
   3: 'chlorophyll', 6: 'blaze', 9: 'torrent', 18: 'keeneye', 24: 'intimidate', 25: 'lightningrod', 26: 'static',
   31: 'sheerforce', 34: 'sheerforce', 42: 'innerfocus', 45: 'effectspore', 49: 'tintedlens', 51: 'arenatrap',
@@ -215,11 +262,25 @@ const BOSS_ABILITY = {
   110: 'levitate', 111: 'rockhead', 112: 'rockhead', 114: 'regenerator', 120: 'naturalcure', 121: 'analytic',
   122: 'filter', 124: 'dryskin', 130: 'intimidate', 131: 'waterabsorb', 142: 'rockhead', 143: 'thickfat',
   148: 'marvelscale', 149: 'multiscale',
-  // Ace Trainers and Professor Oak
+  // Ace Trainers, Professor Oak and Red
   36: 'magicguard', 55: 'cloudnine', 62: 'waterabsorb', 73: 'clearbody', 76: 'sturdy', 97: 'insomnia', 101: 'static', 115: 'scrappy',
   123: 'technician', 125: 'static', 126: 'flamebody', 127: 'moxie', 128: 'intimidate', 134: 'waterabsorb', 135: 'voltabsorb',
   136: 'flashfire', 141: 'battlearmor',
+  // Johto
+  154: 'overgrow', 157: 'blaze', 162: 'frisk', 164: 'tintedlens', 168: 'swarm', 169: 'infiltrator', 171: 'voltabsorb', 176: 'serenegrace',
+  178: 'magicbounce', 181: 'static', 182: 'chlorophyll', 184: 'hugepower', 185: 'rockhead', 186: 'waterabsorb', 189: 'chlorophyll', 193: 'speedboost',
+  195: 'waterabsorb', 196: 'magicbounce', 197: 'innerfocus', 198: 'superluck', 199: 'regenerator', 200: 'levitate', 203: 'sapsipper', 205: 'sturdy',
+  207: 'hypercutter', 208: 'sturdy', 210: 'intimidate', 211: 'intimidate', 212: 'technician', 213: 'sturdy', 214: 'moxie', 215: 'innerfocus',
+  217: 'guts', 219: 'flamebody', 221: 'thickfat', 226: 'waterabsorb', 227: 'sturdy', 229: 'flashfire', 230: 'sniper', 232: 'sturdy',
+  233: 'download', 234: 'intimidate', 237: 'intimidate', 241: 'thickfat', 242: 'naturalcure', 248: 'sandstream',
 };
+// Kanto's Pokémon that only have a fixed ability from Johto on. In the list above they would change Kanto's bosses and its Tower.
+const LATER_BOSS_ABILITY = {
+  11: 'shedskin', 12: 'tintedlens', 14: 'shedskin', 15: 'swarm', 16: 'keeneye', 17: 'keeneye', 22: 'keeneye', 35: 'magicguard', 40: 'competitive',
+  57: 'defiant', 81: 'sturdy', 82: 'sturdy', 86: 'thickfat', 92: 'levitate', 108: 'cloudnine',
+};
+// gen: the region's number (regions.js). null: the ability is rolled like a wild Pokémon's.
+const bossAbility = (id, gen = 1) => BOSS_ABILITY[id] || (gen > 1 && LATER_BOSS_ABILITY[id]) || null;
 // The slot that gives a species a given ability (or null).
 function abilitySlotFor(id, ability) {
   const [reg, hidden] = SPECIES_ABILITIES[id];

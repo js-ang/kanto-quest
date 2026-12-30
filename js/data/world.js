@@ -1,6 +1,8 @@
 // Locations: which types live there, the max base-stat total that can appear, level range,
 // and how many badges you need to go there. `extra` adds specific species. Legendaries are in LEGENDS below.
 // Evolved Pokémon only live in the wild where `evolved` is set (wildPool in core.js); trainers have them anywhere.
+// Every place belongs to a region: `region`, or Kanto without it (regions.js).
+// `wild`: exactly who lives there, instead of a pool (johto.js).
 // `rares`: the share of Rare Pokémon in %, if it isn't the normal one (RARITY_SHARE).
 const LOCATIONS = [
   { id: 'route1', name: 'Route 1', badges: 0, levels: [2, 5], species: [16, 19, 21, 52, 39, 133], cap: 330,
@@ -95,9 +97,9 @@ function championTeam(starterId) {
 // Level cap: no Pokémon can level more than 2 past the next gym leader's ace. With 8 badges it's the Champion's ace + 2;
 // after becoming Champion there's no cap.
 const CAP_ROOM = 2; // levels allowed past the ace
-function levelCap(badges, champion, starterId) {
+function levelCap(badges, champion, starterId, region = 'kanto') {
   if (champion) return 100;
-  const team = badges < GYMS.length ? GYMS[badges].team : championTeam(starterId);
+  const { gyms, champion: last } = REGIONS[region], team = badges < gyms.length ? gyms[badges].team : last.team(starterId);
   return Math.min(100, Math.max(...team.map((x) => x[1])) + CAP_ROOM);
 }
 // Fast XP doubles all XP and the Training Grounds give 2×. Boosts multiply.
@@ -121,6 +123,12 @@ const ITEMS = {
   thunderstone:{ name: 'Thunder Stone', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
   leafstone:   { name: 'Leaf Stone', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
   moonstone:   { name: 'Moon Stone', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
+  // Evolution items that came with Johto. Kanto's Mart doesn't sell them (SHOP_ORDER).
+  sunstone:    { name: 'Sun Stone', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
+  kingsrock:   { name: "King's Rock", price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
+  metalcoat:   { name: 'Metal Coat', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
+  dragonscale: { name: 'Dragon Scale', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
+  upgrade:     { name: 'Up-Grade', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
   // Key items that unlock the battle gimmicks.
   megabracelet: { name: 'Mega Bracelet', kind: 'key', gimmick: 'mega', desc: 'Lets a Pokémon holding its Mega Stone Mega Evolve in battle.' },
   zring:        { name: 'Z-Ring', kind: 'key', gimmick: 'z', desc: 'Lets a Pokémon holding a Z-Crystal use a Z-Move.' },
@@ -139,7 +147,9 @@ for (const [id, m] of Object.entries(MEGA_FORMS)) {
     venusaurite: 'Venusaurite', blastoisinite: 'Blastoisinite', beedrillite: 'Beedrillite', pidgeotite: 'Pidgeotite', alakazite: 'Alakazite',
     slowbronite: 'Slowbronite', gengarite: 'Gengarite', kangaskhanite: 'Kangaskhanite', pinsirite: 'Pinsirite', gyaradosite: 'Gyaradosite',
     aerodactylite: 'Aerodactylite', raichunitex: 'Raichunite X', raichunitey: 'Raichunite Y', clefablite: 'Clefablite',
-    victreebelite: 'Victreebelite', starminite: 'Starminite', dragoninite: 'Dragoninite' }[id], kind: 'mega', unique: true, desc: `Held by ${pName}, it lets ${pName} Mega Evolve into ${m.name}.` };
+    victreebelite: 'Victreebelite', starminite: 'Starminite', dragoninite: 'Dragoninite',
+    meganiumite: 'Meganiumite', feraligite: 'Feraligite', ampharosite: 'Ampharosite', steelixite: 'Steelixite', scizorite: 'Scizorite', heracronite: 'Heracronite',
+    skarmorite: 'Skarmorite', houndoominite: 'Houndoominite', tyranitarite: 'Tyranitarite' }[id], kind: 'mega', unique: true, desc: `Held by ${pName}, it lets ${pName} Mega Evolve into ${m.name}.` };
 }
 for (const [type, id] of Object.entries(Z_CRYSTAL_OF_TYPE)) {
   const name = { Fire: 'Firium Z', Water: 'Waterium Z', Electric: 'Electrium Z', Fighting: 'Fightinium Z', Dark: 'Darkinium Z', Psychic: 'Psychium Z',
@@ -152,7 +162,7 @@ for (const [id, z] of Object.entries(Z_EXCLUSIVE)) {
     unique: true, desc: `Held by ${pName}, it upgrades ${MOVES[z.from].name} into ${z.move.name}.` };
 }
 ITEMS.normaliumz.price = 10000; ITEMS.normaliumz.badges = 4;
-for (const id of ['venusaurite', 'charizarditex', 'charizarditey', 'blastoisinite']) { ITEMS[id].price = 30000; ITEMS[id].badges = 8; }
+for (const id of Object.values(STARTER_STONES).flat()) { ITEMS[id].price = 30000; ITEMS[id].badges = 8; }
 
 // ---------- Berries (held; eaten once in battle) ----------
 // heal: HP restored at half HP or less (healFrac = fraction of max HP). cure: status cured ('conf' = confusion, 'any' = all).
@@ -244,17 +254,19 @@ for (const [n, id] of TM_LIST) {
     desc: `Teaches ${mv.name}, a ${mv.type}-type ${CAT_NAME[mv.cat]} move.${stats}` };
 }
 
+// What Kanto's Mart sells: of the TMs, only those that came with Kanto (up to KANTO_TMS).
+const KANTO_TMS = 462;
 const SHOP_ORDER = ['pokeball', 'greatball', 'ultraball', 'potion', 'superpotion', 'hyperpotion', 'fullheal', 'revive',
   'expshare', 'luckyegg',
   'firestone', 'waterstone', 'thunderstone', 'leafstone', 'moonstone', 'normaliumz', 'maxsoup', 'terashard',
   'venusaurite', 'charizarditex', 'charizarditey', 'blastoisinite', 'abilitycapsule', 'abilitypatch',
   ...TRAINING_ITEMS,
   ...BERRY_LIST.map((b) => b[0]),
-  ...TM_LIST.map(([n]) => tmId(n)).filter((k) => !GYM_TMS.includes(k))];
-// Your own starter's Mega Stones come from Misty, so the Mart only sells the other starters' stones.
-function shopOrder(starterId) {
+  ...TM_LIST.filter(([n]) => n <= KANTO_TMS).map(([n]) => tmId(n)).filter((k) => !GYM_TMS.includes(k))];
+// Your own starter's Mega Stones come from the second gym, so the Mart only sells the other starters' stones.
+function shopOrder(starterId, region = 'kanto') {
   const own = STARTER_STONES[starterId] || [];
-  return SHOP_ORDER.filter((k) => !own.includes(k));
+  return REGIONS[region].shop.filter((k) => !own.includes(k));
 }
 // What a gym or League reward list gives this player ('starterstone' = the starter's own Mega Stone(s)).
 function rewardItems(list, starterId) {
@@ -297,6 +309,7 @@ const CHALLENGES = [
 // Legendaries never appear in the grass. Once you're the Champion, you meet each one by beating its trainers in a row,
 // with no healing in between (legendBattle in screens.js). They all use the smarter AI.
 // needs: the species you must have caught first. foes: { name, sprite, team, gimmick, evs? }; no two types repeat within a team.
+// The mythical ones have a single last trainer instead (oak here, Red in johto.js); their texts are in LAST_TRAINER in screens.js.
 const ACE = (name, sprite, team, gimmick) => ({ name, sprite, team, gimmick });
 const LEGENDS = [
   { key: 'lg-zapdos', loc: 'powerplant', id: 145, level: 70, needs: [], foes: [
@@ -329,7 +342,8 @@ function oakFoe(starterId) {
 }
 const legendFoes = (l, starterId) => (l.oak ? [oakFoe(starterId)] : l.foes);
 
-// Gen 3 trainer sprites (Pokémon Showdown's sprite set, copied to img/trainers), by trainer class or leader name.
+// Trainer sprites (Pokémon Showdown's sprite set, copied to img/trainers), by trainer class or leader name: Gen 3 for Kanto,
+// HeartGold and SoulSilver for Johto. Who is in both regions has a second one ('Johto Koga', a leader's `sprite` in johto.js).
 const TRAINER_SPRITES = {
   'Youngster': 'youngster-gen3', 'Lass': 'lass-gen3', 'Bug Catcher': 'bugcatcher-gen3', 'Hiker': 'hiker-gen3',
   'Super Nerd': 'supernerd-gen3', 'Camper': 'camper-gen3', 'Picnicker': 'picnicker-gen3', 'Black Belt': 'blackbelt-gen3',
@@ -340,6 +354,8 @@ const TRAINER_SPRITES = {
   'Brock': 'brock-gen3', 'Misty': 'misty-gen3', 'Lt. Surge': 'ltsurge-gen3', 'Erika': 'erika-gen3', 'Koga': 'koga-gen3',
   'Sabrina': 'sabrina-gen3', 'Blaine': 'blaine-gen3', 'Giovanni': 'giovanni-gen3', 'Lorelei': 'lorelei-gen3',
   'Bruno': 'bruno-gen3', 'Agatha': 'agatha-gen3', 'Lance': 'lance-gen3', 'Blue': 'blue-gen3',
+  'Falkner': 'falkner', 'Bugsy': 'bugsy', 'Whitney': 'whitney', 'Morty': 'morty', 'Chuck': 'chuck', 'Jasmine': 'jasmine', 'Pryce': 'pryce',
+  'Clair': 'clair', 'Will': 'will', 'Johto Koga': 'koga', 'Johto Bruno': 'bruno', 'Karen': 'karen', 'Johto Lance': 'lance', 'Red': 'red',
 };
 function trainerSpriteUrl(key) {
   const f = TRAINER_SPRITES[key];

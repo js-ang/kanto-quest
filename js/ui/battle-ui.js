@@ -80,7 +80,7 @@ function renderBattle() {
     img.onerror = () => img.classList.add('broken');
     img.addEventListener('load', () => { img.classList.remove('waiting', 'broken'); fitSprite(img); });
   }
-  if (wildMon) setSprite($id('spr-e'), wildMon.id, false);
+  if (wildMon) setSprite($id('spr-e'), lookOf(wildMon), false);
 }
 
 // The button that turns the sounds of the moves on and off.
@@ -158,13 +158,17 @@ window.addEventListener('resize', () => {
 const FLOATING_IDS = new Set([
   12, 15, 41, 42, 49, 81, 82, 92, 93, 109, 110, 151, // hoverers
   16, 17, 18, 21, 22, 83, 142, 144, 145, 146, 149,    // flyers
+  // Johto
+  166, 176, 187, 188, 189, 200, 201, 226, 233, 251, // hoverers
+  169, 193, 249, 250,                               // flyers
+  10284, // Mega Skarmory, though Skarmory stands
 ]);
-// form: a Mega form's PokeAPI id.
-function setSprite(img, id, back, form = null) {
+// look: its id, or an Unown's look (lookOf). form: a Mega form's PokeAPI id.
+function setSprite(img, look, back, form = null) {
   const pad = img.closest('.pad');
-  if (pad) pad.classList.toggle('floating', FLOATING_IDS.has(id));
-  const url = battleSpriteUrl(id, back, form);
-  img._sprite = { id: form || id, url, head: (back ? HEAD_BACK : HEAD_FRONT)[form || id], scale: battleScale(form || id, back) };
+  if (pad) pad.classList.toggle('floating', FLOATING_IDS.has(parseInt(look)) || FLOATING_IDS.has(form));
+  const url = battleSpriteUrl(look, back, form);
+  img._sprite = { id: form || look, url, head: (back ? HEAD_BACK : HEAD_FRONT)[form || look], scale: battleScale(form || look, back) };
   img.dataset.top = 0; // rows a Tera jewel adds above the Pokémon
   img.classList.add('waiting'); // never shows the last Pokémon's picture while this one loads
   img.src = url;
@@ -190,10 +194,10 @@ async function breakCrystal(side) {
   await sleep(500);
 }
 // Changes a Pokémon to another form (null = its normal one) and waits until it shows.
-function showForm(img, { mon, tfId }, back, form) {
+function showForm(img, { mon, tfLook }, back, form) {
   return new Promise((done) => {
     img.addEventListener('load', done, { once: true });
-    setSprite(img, form ? mon.id : tfId || mon.id, back, form);
+    setSprite(img, form ? mon.id : tfLook || lookOf(mon), back, form);
     setTimeout(done, 1500);
   });
 }
@@ -468,13 +472,13 @@ async function catchAnim(caught, shakes, kind = 'pokeball', critical = false) {
   await sleep(450);
   img.classList.add('gone');
   ball.innerHTML = ballPic(kind);
-  if (critical) { restartClass(ball, 'wobble', 600); await sleep(620); } // a critical capture rattles in the air first
+  if (critical) { ball.classList.add('rattle'); restartClass(ball, 'wobble', 600); await sleep(620); ball.classList.remove('rattle'); } // a critical capture rattles in the air first
   const rest = spot.y - (ball.offsetHeight / 2 / $id('arena').offsetHeight) * 100;
   ball.style.left = spot.x + '%';
   ball.style.setProperty('--ry', rest + '%');
   ball.classList.add('drop');
   await sleep(420);
-  for (let i = 0; i < shakes; i++) { restartClass(ball, 'wobble'); await sleep(650); }
+  for (let i = 0; i < shakes; i++) { restartClass(ball, 'wobble'); await sleep(1100); } // a swing (.8s), then a still moment to hold your breath
   if (caught) {
     ball.classList.add('caught');
     const stars = document.createElement('div');
@@ -498,15 +502,15 @@ async function catchAnim(caught, shakes, kind = 'pokeball', critical = false) {
 
 async function sendOut(e) {
   const view = ui.battle.view;
-  view[e.side] = { mon: e.mon, hp: e.hp, max: e.max, dmax: e.tfId ? view[e.side].dmax : false, tfId: e.tfId || null, stages: view[e.side].stages };
+  view[e.side] = { mon: e.mon, hp: e.hp, max: e.max, dmax: e.tfId ? view[e.side].dmax : false, tfId: e.tfId || null, tfLook: e.tfLook || null, stages: view[e.side].stages };
   if (e.side === 'e') markSeen(e.mon.id);
   const img = $id('spr-' + e.side);
   if (e.tfId) { // Transform: flash and swap
-    const ready = picture(battleSpriteUrl(e.tfId, e.side === 'p'));
+    const ready = picture(battleSpriteUrl(e.tfLook, e.side === 'p'));
     restartClass(img, 'flash', 500);
     await sleep(220);
     await ready;
-    setSprite(img, e.tfId, e.side === 'p');
+    setSprite(img, e.tfLook, e.side === 'p');
     updateInfo(e.side);
     if (view[e.side].mon._tera) await crystallize(e.side, view[e.side].mon._tera);
     await sleep(300);
@@ -515,8 +519,8 @@ async function sendOut(e) {
   img.classList.remove('faint', 'broken', 'appear', 'recall', 'shadowed', 'offscreen', 'subbed');
   img.classList.add('gone');
   const form = e.mon._mega ? MEGA_FORMS[e.mon._mega].form : null;
-  await picture(battleSpriteUrl(e.mon.id, e.side === 'p', form));
-  setSprite(img, e.mon.id, e.side === 'p', form);
+  await picture(battleSpriteUrl(lookOf(e.mon), e.side === 'p', form));
+  setSprite(img, lookOf(e.mon), e.side === 'p', form);
   syncPad(e.side, e.mon);
   const crystal = e.mon._tera && crystallize(e.side, e.mon._tera);
   await throwBall(e.side, ballOf(e.mon));
@@ -576,7 +580,7 @@ function showField(weather, terrain) {
 }
 // Everything active in the battle: weather, terrain and the rooms (no side), then each side's effects.
 // turns: how many are left, the one about to be played included; layers: for spikes, which stay.
-const SIDE_EFFECTS = ['reflect', 'lightscreen', 'auroraveil', 'tailwind', 'safeguard', 'mist', 'spikes', 'toxicspikes', 'stealthrock'];
+const SIDE_EFFECTS = ['reflect', 'lightscreen', 'auroraveil', 'tailwind', 'safeguard', 'mist', 'spikes', 'toxicspikes', 'stealthrock', 'stickyweb'];
 function activeEffects(b) {
   const f = b.field, out = [];
   if (f.weather) out.push({ key: f.weather, turns: f.weatherTurns });
@@ -587,7 +591,7 @@ function activeEffects(b) {
     for (const key of SIDE_EFFECTS) {
       if (!c[key]) continue;
       if (key === 'spikes' || key === 'toxicspikes') out.push({ key, side, layers: c[key] });
-      else out.push(key === 'stealthrock' ? { key, side } : { key, side, turns: c[key] });
+      else out.push(key === 'stealthrock' || key === 'stickyweb' ? { key, side } : { key, side, turns: c[key] });
     }
   }
   return out;
@@ -636,7 +640,7 @@ function hitsAfter(events, e) {
 async function moveFx(e, o = {}, script = Fx.scriptOf(e)) {
   const B = ui.battle, now = $id('spr-p')._sprite;
   if (!script) return;
-  await Fx.perform(script, { user: e.side, target: e.side === 'p' ? 'e' : 'p', e, ...o, weather: B.view.weather,
+  await Fx.perform(script, { user: e.side, target: e.side === 'p' ? 'e' : 'p', e, ...o, weather: e.weather || B.view.weather,
     front: now && spriteUrl(now.id), onShow: (show) => { B.skip = () => show.skip(); } });
   B.skip = null;
 }
@@ -982,7 +986,7 @@ document.addEventListener('click', async (e) => {
   if (act === 'fight' || act === 'bag' || act === 'party') { ui.battle.moveSel = null; ui.search.battle = ''; ui.battle.menu = act; renderControls(); return; }
   if (act === 'run') return doAction({ type: 'run' });
   if (act === 'forfeit') {
-    const league = ui.battle.opts.bg.startsWith('league'), tower = ui.battle.opts.tower;
+    const league = ui.battle.opts.bg.includes('league'), tower = ui.battle.opts.tower;
     const ok = await confirmModal(T('Forfeit the battle?'), `<p>${tower ? T('It counts as a loss, so your streak ends.') : T`It counts as a loss: you lose ${money(lossMoney())} and your team is healed.`}</p>
       ${league ? T('<p>This also ends your League run.</p>') : ui.battle.opts.run ? T('<p>This also ends your run against the Ace Trainers.</p>') : ''}`, T('Forfeit'), T('Keep battling'));
     if (!ok || !ui.battle || ui.battle.menu === 'busy') return;
@@ -1052,6 +1056,11 @@ async function finishBattle() {
       if (abilityOf(mon) === 'pickup' && !mon.item && RNG.chance(10)) {
         mon.item = RNG.pick(pickupPool());
         lines.push(T`${monName(mon)} picked up a ${ITEMS[mon.item].name}!`);
+      }
+      // Honey Gather: 5% for every ten levels. The Honey is sold at once.
+      if (abilityOf(mon) === 'honeygather' && !mon.item && RNG.chance(5 * Math.ceil(mon.level / 10))) {
+        S.money += HONEY_PRICE;
+        lines.push(T`${monName(mon)} gathered some Honey. You sold it for ${money(HONEY_PRICE)}!`);
       }
     }
   }
