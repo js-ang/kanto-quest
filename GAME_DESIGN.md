@@ -1,6 +1,6 @@
 # Kanto Quest: Game Design Reference
 
-This file describes the whole game: the flow, every system, and the exact rules and numbers the code uses. Read it before adding a new region so the new content matches Kanto's rules and balance. Update it whenever a rule or number changes.
+This file describes the whole game: the flow, every system, and the exact rules and numbers the code uses. Read it before adding a new region so the new content matches Kanto's rules and balance. **When the user says "build (region name)", start with §22.** Update it whenever a rule or number changes.
 
 Contents:
 1. Game flow
@@ -24,6 +24,7 @@ Contents:
 19. Tests and balance targets
 20. New-region checklist
 21. Decisions already made
+22. Building a region
 
 ---
 
@@ -861,7 +862,8 @@ The Poké Mart sells every item below with a price. An item with a badge count s
     - Leaf Guard: no status in sun.
   - **Magic Guard:** no indirect damage (weather, status, recoil, Aftermath, Liquid Ooze, Solar Power).
   - **Rock Head:** no recoil.
-  - **Damp:** blocks Aftermath.
+  - **Damp** (on either side): nobody can use Explosion, Self-Destruct or Misty Explosion, and the foe's Aftermath doesn't work.
+  - **Sticky Hold:** its item can't be taken or knocked off, and Knock Off gets no extra power.
 - **Reactions:**
 
   | Ability | Trigger and effect |
@@ -906,7 +908,8 @@ The Poké Mart sells every item below with a price. An item with a badge count s
     - 2+ badges add Super Potion, Great Ball, Sitrus, Chesto, Aspear and Persim.
     - 4+ badges add Hyper Potion, Ultra Ball, Revive and Lum.
     - 6+ badges add the five pinch berries.
-- **No effect in this game:** Friend Guard, Healer and Infiltrator (they only matter in doubles or against moves the game doesn't have), and Sticky Hold (nothing takes items).
+- **Infiltrator:** its moves go past Substitute, Reflect, Light Screen, Aurora Veil, Safeguard and Mist.
+- **No effect in this game:** Friend Guard and Healer (they only matter in double battles).
 
 ---
 
@@ -1131,13 +1134,13 @@ Players can sign up with an email and a password to continue on other devices. I
   - **Head positions:** `HEAD_BACK` for back sprites, `HEAD_FRONT` for fronts, as x and y in the first frame. A species that isn't listed gets a guess (`guessHead`). All 151 are checked, from both sides.
 - **Move animations** (`js/fx`): every one of the 475 moves has its own, and so have the 18 Max Moves, the 12 G-Max Moves, Max Guard, the 22 Z-Moves and the first turn of two-turn moves. They have their own part below. So has every change of form. Stat changes, status and catching have simpler effects in `battle-ui.js`.
 - **Ability banners** slide out on the side of the Pokémon whose ability triggered.
-- **Field chip:** shows the current weather and terrain.
+- **Active effects:** a label at the top of the scene (`#field-chip`, `showEffects`) shows the first two active effects with the turns left, the one about to be played included, and how many more there are. Tapping it opens the whole list (`effectsModal`): what each one does (`fieldInfo`) and its turns or layers left, for the whole field, your side and the foe's side.
+  - It covers weather, terrain, Trick Room, Wonder Room, Gravity, Reflect, Light Screen, Aurora Veil, Tailwind, Safeguard, Mist, Spikes, Toxic Spikes and Stealth Rock (`activeEffects`). The damage of G-Max Vine Lash, Wildfire and Cannonade isn't in it.
 - **Fight menu:**
   - Moves the Pokémon can't use are greyed out; disabled moves show ✕.
   - Struggle appears when no move can be used.
   - Gimmick buttons appear when a gimmick can be used.
-  - **Two taps:** the first tap (or click) picks a move and shows its type, PP, power and short description in the panel, with a Details button (`movemore`) when the full text says more.
-  - **Active effects:** a label at the top of the scene (`#field-chip`, `showEffects`) shows the first two active effects with the turns left, the one about to be played included, and how many more there are. Tapping it opens the whole list (`effectsModal`): what each one does and its turns or layers left, for the whole field, your side and the foe's side. It covers weather, terrain, Trick Room, Wonder Room, Gravity, Reflect, Light Screen, Aurora Veil, Tailwind, Safeguard, Mist, Spikes, Toxic Spikes and Stealth Rock. A second tap on the same move uses it. It's the same on computers and phones (`ui.battle.moveSel`, `showMove`).
+  - **Two taps:** the first tap (or click) picks a move and shows its type, PP, power and short description in the panel, with a Details button (`movemore`) when the full text says more. A second tap on the same move uses it. It's the same on computers and phones (`ui.battle.moveSel`, `showMove`).
   - A move that can't be used can still be picked to read it, but the second tap does nothing.
   - Turning a gimmick on keeps the picked move, and the panel shows its Z-Move or Max Move.
 - **Party menu:** all six Pokémon are in view without scrolling, on every screen: 3 rows of 2, from left to right (`.list-box.party`).
@@ -1283,7 +1286,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/fx/form-powers.js` | `Fx.POWERS`: what is special about each Mega, Tera type and Gigantamax form in its scene |
 | `js/fx/play.js` | `Fx.perform`: finds the script for a move and runs it |
 | `js/fx/forms.js` | `Fx.FORMS`: the scenes for Mega Evolution, Terastallization, Dynamax and Gigantamax. Loads after `play.js` |
-| `js/ui/battle-ui.js` | `startBattle`, battle sprites (`battleSpriteUrl`, `fitSprite`, `FLOATING_IDS`), the balls (`ballPic`), loading pictures (`preload`) and catch animation, event playback (`play`), animations, the controls, `finishBattle` (catching, money, Pickup, evolution) |
+| `js/ui/battle-ui.js` | `startBattle`, battle sprites (`battleSpriteUrl`, `fitSprite`, `FLOATING_IDS`), the balls (`ballPic`), loading pictures (`preload`) and catch animation, event playback (`play`), animations, the list of active effects (`activeEffects`, `effectsModal`), the controls, `finishBattle` (catching, money, Pickup, evolution) |
 | `js/ui/tower.js` | the Battle Tower's page, shop, battles and prizes |
 | `js/ui/screens.js` | title, starter and hub tabs, `ACT` (every hub action: explore, trainer, gym, league, challenge, give, use item, teach a TM, buy…), `bossTeam`, `leagueBattle` |
 | `css/style.css` | all styling, including the battle scene, banners and gimmick effects; the night city look for the title and menus is the last block |
@@ -1346,7 +1349,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   | Giovanni | 44.9–50.9 (45.0–46.9) | 1.4–10.2 (2.0–3.6) |
   | League | 64.0–64.6 (63.1–63.7) | 16.1–23.0 (16.6–18.0) |
 
-  - None of the 144 runs got stuck. The middle gyms take the simulated player more attempts than before, because it can't catch evolved Pokémon anymore and never uses evolution stones.
+  - None of the 144 runs got stuck. The middle gyms take the simulated player more attempts than before, because it can't catch evolved Pokémon anymore and never uses evolution stones. The user chose to keep those gyms as they are.
   - The bosses' 18 EVs per badge were picked with the sim. With 36 (252 for Giovanni and the League), Giovanni took up to 9 attempts and the League 20–24; with 24 the League took 18–21; with 12 it was a little easier than before.
   - The simulated player gains EVs from its battles but never uses the training items.
   - The simulated player picks the move with the best expected damage (`aiHit`), never uses status moves or TMs, and handles U-turn switches and forced turns.
@@ -1384,18 +1387,25 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 
 ## 20. New-region checklist
 
-Go through this list every time a region is added. **Ask the user about every open design question before building** (see the questions at the end).
+Go through this list every time a region is added. The user already decided how regions work: the rules and the order of the work are in §22. This list has the details for the code.
 
 ### Data
 
 - [ ] **Pokémon:**
   - add the new species to `POKEMON_RAW` with real base stats, types and evolution strings
-  - cross-generation evolutions too (e.g. Golbat → Crobat if that's wanted)
+  - evolutions of older Pokémon too (Golbat → Crobat), working only where §22 allows it
   - update `LEGENDARY_IDS`, `RARE_IDS`, `RARE_LINES` and `VERY_RARE_LINES`
+  - ids must follow each other without gaps, because these lists go by position: `POKEMON_RAW`, `CATCH_RATES`, `EV_YIELDS` and `WEIGHTS`
+- [ ] **Keep Kanto and every finished region as they are** (§22). New species change them in three ways, without any error:
+  - **They move in.** Every Kanto place except Route 1 picks its Pokémon by type from *all* species (`locationPool`). That changes the wild Pokémon, their chances, the route trainers' teams (their seed stays, but the pool is different), the Training Grounds and the Pokédex's Habitat pages. Limit the pool to the region's species first.
+  - **Baby Pokémon and other new pre-evolutions** (Pichu, Cleffa...) make the Kanto Pokémon count as evolved. It disappears from the wild (`wildPool`), except in the places with `evolved`, and gets one tier rarer (`rarityTier`).
+  - **New evolutions** of Kanto Pokémon (Crobat, Scizor...) let players evolve them in Kanto too, and Eviolite then works on Scyther and the like. Gym rematches only evolve backwards from `GYM_REMATCH`, so they stay the same.
+  - The Battle Tower's opponents also come from all species, so limit them to the finished regions.
+  - To check, compare `wildPool`, `wildChances` and `locationTrainers` of every Kanto place before and after.
 - [ ] **Catch rate and rarity:** check them with the formulas in §2 (and whether a crowded place needs `rares`, or a place with few unevolved Pokémon needs `evolved`), and add their official catch rates to `CATCH_RATES` and the EVs they give to `EV_YIELDS`.
 - [ ] **Abilities:** add `SPECIES_ABILITIES` rows with the real regular and hidden abilities and the gender ratio (latest games).
   - Add any new ability to `ABILITIES` with a `desc`.
-  - Implement it in `battle.js`, or list it under "No effect".
+  - Implement it in `battle.js`, or list it under "No effect". When the engine later gains something that makes an ability matter, check its `desc` again.
   - Add it to `BREAKABLE` if Mold Breaker should ignore it, and to `UNTRACEABLE` if needed.
 - [ ] **Moves:**
   - Add new moves to `MOVES` with every field and flag from the `moves.js` header (target, sec, contact, sound, bounce, noMetronome...), using the official data.
@@ -1403,17 +1413,19 @@ Go through this list every time a region is added. **Ask the user about every op
   - Give multi-hit moves `hits`, `zpow` and `maxpow`.
   - Add new status moves to `Z_STATUS_EFFECTS`.
   - Write a description for each in `MOVE_DESC` (English) and `ZH_MOVE_DESC` (Chinese), with only what its fields don't already say (§4). If it leaves out a number or a rule, add the full text to `MOVE_FULL` and `ZH_MOVE_FULL`.
+  - An effect that stays in play (a new weather, terrain, room, wall or hazard) needs its text in `fieldInfo` and a place in `activeEffects` (§17).
+  - Check that the short texts still fit in the battle panel (§17).
 - [ ] **Learnsets:** add a `LEARNSETS` string for each new species with its real level-up moves from its latest game (and note the game), level 0 for evolution moves.
   - Check that every Pokémon still learns a damaging move early.
-- [ ] **TMs:** add the species' TM numbers to `TM_COMPAT` from the same game. If the region has its own TM list, decide with the user how it fits with the Scarlet/Violet list and the gym TMs.
-  - Moves without a TM: add them to `EXTRA_TMS`, or to `SIGNATURE_MOVES`. New gym leaders need a `GYM_REMATCH` row, and `LOSS_PAYOUT` one number for each new badge.
+- [ ] **TMs:** add the species' TM numbers to `TM_COMPAT` from the same game. Keep the numbers of the TMs there are; moves without a TM get new numbers after the last one. Each gym gives the TM its leader gives in the real games, or one that fits its type.
+  - Moves without a TM: add them to `EXTRA_TMS`, or to `SIGNATURE_MOVES`. New gym leaders need a `GYM_REMATCH` and a `GYM_CHAMPION` row, and `LOSS_PAYOUT` one number for each new badge.
 - [ ] **Weights:** add each species' weight to `WEIGHTS` (and `weight` to new Mega forms).
 - [ ] **Mega forms:** if the region adds any, add a `MEGA_FORMS` entry (base stats, types, PokeAPI form id), a `MEGA_ABILITY` entry, the stone's name in the `ITEMS` name map, and a source for the stone.
 - [ ] **Animations:** write a script in `js/fx` for every new move, Max or G-Max Move and exclusive Z-Move (§17). `fx-test.js` lists what is missing. Then watch it in the game, from both sides and on a phone size.
 - [ ] **Gigantamax forms:** add a `GMAX_FORMS` entry (PokeAPI form id, type, G-Max Move and effect) and its Chinese name in `ZH_NAMES.gmaxMoves`. A new effect needs code in `gmaxEffect` (`battle-moves.js`) and a sentence in `gmaxSentences` (`move-desc.js`).
 - [ ] **Z-Crystals:** add any new exclusive Z-Crystals to `Z_EXCLUSIVE` and make sure their base move is in the species' learnset.
 - [ ] **Sprites:**
-  - Check that the animated Black/White path has the new ids, front and back, including any new Mega forms. If any are missing, ask the user which sprites to use.
+  - Check that the animated Black/White path has the new ids, front and back, including any new Mega forms. §22 says what was already checked. If any are missing, ask the user which sprites to use.
   - Copy the new sprites, held items, badges and trainers into `img` (§18).
   - Run `node tools/sprite-sizes.js` after adding species or Mega forms, so they get their size (§2).
   - Watch each new sprite for strobing colors or very fast wing beats, and add a calmer copy to `img/sprites` and `CALM_SPRITES` if it's over the limit in §2.
@@ -1435,24 +1447,30 @@ Go through this list every time a region is added. **Ask the user about every op
 - [ ] **Elite Four and Champion:** teams, rewards and gimmicks, and the Champion's counter-starter logic if the region has new starters.
 - [ ] **Challenges** for the region's Mega Stones and Z-Crystals.
 - [ ] **Legendaries:** a `LEGENDS` entry for each, with its trainers (§6). The test fails if one has none.
-- [ ] **Battle Tower:** `TOWER_POOLS` picks from all Pokémon by BST, so new ones join by themselves. Decide whether the new region's leaders become bosses (`TOWER_BOSSES`, `towerBossName`).
+- [ ] **Battle Tower:** `TOWER_POOLS` picks from all Pokémon by BST, so limit it to the finished regions. The new region's leaders become bosses there too (`TOWER_BOSSES`, `towerBossName`; `towerBossName` goes by names, and some people are in two regions, like Koga, Bruno and Lance).
 - [ ] **Trainer classes:** add any new ones to `TRAINER_SPRITES`, and extend `TRAINER_NAMES` if needed.
 - [ ] **Items and Mart:** new items go in `ITEMS` and `SHOP_ORDER` with prices and badge gates. Decide which TM each new gym gives (`GYM_TMS`). Update the explore item finds and `pickupPool` if they're gated by badges.
 - [ ] **Starters:** if the region has its own starters, update `STARTER_BLURB`, the starter screen, `STARTER_STONES` and `championTeam`.
 
-### Code that assumes one region (each needs a decision)
+### Code that assumes one region (§22 says how each should work)
 
 - [ ] **The save format** has one region: `badges` is a number 0–8 and `champion` is true or false. `beaten` keys use location ids, so new location ids must be unique.
-  - A second region needs region-scoped progress: bump the save version and add a migration.
+  - A second region needs progress for each region (§22): bump the save version and add a migration.
 - [ ] **"151" is hard-coded** in these places:
   - the title tagline
   - the hub's "Pokédex x/151"
   - the Pokédex page text
-  - `POKEMON.length !== 152` in `engine-test.js`
+  - `POKEMON.length !== 152` in `engine-test.js`, and two loops there up to 151
   - Cerulean Cave's "every Pokémon in Kanto" text
-- [ ] **Locations:** the hub's Explore list shows every `LOCATIONS` entry, and the Gyms tab shows every `GYMS` entry and the badge icons. Both need region filtering or a region switcher.
-- [ ] **Gimmick unlocks** come from Kanto gyms. Decide how a player starting a new region gets them, or whether they carry over.
-- [ ] **`locUnlocked`** and the gym order use `S.badges`.
+- [ ] **Locations:** the hub's Explore list shows every `LOCATIONS` entry, and the Gyms tab shows every `GYMS` entry and the badge icons. Both should show only the region the player is in.
+- [ ] **Gimmick unlocks** come from Kanto gyms. Each region gives them again.
+- [ ] **`locUnlocked`** and the gym order use `S.badges`. So do these, which all expect 0–8 badges of one region:
+  - the level cap (`levelCap`; it's gone for good once `S.champion` is true), the money for losing (`LOSS_PAYOUT`), and catching (`catchLevel`)
+  - Mart locks, found items, `pickupPool`, trainers' items (`trainerHealItem`) and balls (`trainerBall`), the bosses' EVs (`bossEvs`), and the size of the Training Grounds team
+  - the strength of gym rematches, and "Badges x/8" when a player picks between two saves (`account.js`)
+- [ ] **`S.champion`** opens Cerulean Cave, the Ace Trainers, the Battle Tower and the Lv 90 rematches.
+- [ ] **Starters:** the numbers 1, 4 and 7 are written into the starter screen. `S.starter` also decides Blue's and Oak's teams and which Mega Stones the Mart sells.
+- [ ] **Texts about Kanto:** the game's name (title, top bar, page title), "Catch the three legendary birds first" and "Catch the other 150 Pokémon first" (`legendLock`; Mew's list itself is fixed to 1–150), and Misty's name in `stoneSource`.
 
 ### Testing
 
@@ -1468,20 +1486,6 @@ Go through this list every time a region is added. **Ask the user about every op
   - an old save loading correctly
   - Use a test address with storage of its own, such as `http://127.0.0.1:8766/` (`node tests/fake-firebase.js 8766`). Never clear or overwrite the save at `localhost:8765`; it may be the user's own.
 - [ ] Update `README.md` and **this file**.
-
-### Questions to ask the user before building a region
-
-- Which region, and which Pokémon: only the new region's dex, or national-dex additions too?
-- Is it a separate adventure, or a continuation?
-  - Does the save carry over, or does a new save start?
-  - Does the team carry over?
-  - Do the key items carry over?
-  - What happens to the levels?
-- New starters? Which rival or Champion?
-- What level range (a fresh start at Lv 5, or post-Kanto levels)?
-- Which gimmicks, and where are they unlocked in the new region?
-- Any new mechanics needed by that generation's abilities or moves (e.g. new weather, new statuses, double battles)?
-- Sprite style for Pokémon that don't have animated Black/White sprites.
 
 ---
 
@@ -1510,18 +1514,30 @@ The user chose these. Keep to them, and ask before changing one. The numbers are
 - Megas have a tab on their Pokémon's page, and the Pokédex count stays at 151.
 - Catching follows Scarlet and Violet, with critical captures, the low-level bonus and the badge penalty.
 
+**New regions** (all rules in §22)
+- Typing "build (region name)" starts or continues a build. There is one stop, the start page. Commits go to the region's own branch, and nothing is pushed until the user says so.
+- The level cap works in every region as in Kanto: each gym badge raises it.
+- Every region is an entirely new journey. After a confirmation, all Pokémon, items, money, TMs and key items are locked, and the player can't switch regions until they are the new Champion. Then everything joins. Gimmicks are earned again, and TMs bought again.
+- A region has its new Pokémon and their families. Finished regions never change. Bosses keep their official teams.
+- Only official Megas, Primal forms, Gigantamax forms and Z-Crystals, each with its own animation.
+- No friendship or day and night: special evolutions go by level or item.
+- One shared Battle Tower, a Pokédex page for each region, and the same things to do after the Champion as in Kanto.
+
 **The look**
 - Animated Black/White sprites everywhere, in sizes that follow the official heights. Poké Balls look like those of Platinum (Gen 4), roll in the air and are small. Menus have the night city look, and HP boxes are glass panels.
 - Battle stages are pixel art like in Black/White (Gen 5), one for every place, gym and League room, with gentle movement only. Route 1, Mt. Moon, Vermilion Harbor and the Champion's hall are the samples the user approved. New ones should match them.
 - The old pixel font was hard to read. Letters must be clear at small sizes.
 - Phones have their own layout for battles and menus. Computers keep the normal one.
 - In battle, the first tap on a move shows what it does and the second uses it.
+- Move texts are short in the battle panel, with a Details button for the full text. What weather, terrain, rooms, walls and hazards do is only in the list of active effects, which opens from the label in the scene and shows the turns left. What a status condition does stays in the move's full text.
+- The Bag, the battle Bag and the Mart have categories that open with a tap, and a search.
 - The details of a Pokémon in the PC are only for looking.
 
 **Animations**
 - Like the 3D games: detailed and glowing, never plain shapes. Items (Z-Crystals, Mega Stones, balls, jewels) must look like the official ones, so look up the official art first.
 - A normal move takes about 1.5 seconds. Z-Moves and changes of form are full scenes, and a tap always skips them. They show the item but no trainer.
 - Nothing may hurt the eyes: no strobing or hard flashes.
+- The text box is empty during the big animations, so players can watch. Normal moves keep their "used" message.
 - When a Pokémon with a Tera jewel faints, the crystal breaks first and then it faints.
 - Dynamax starts from the Pokémon's own ball, which then becomes the Premier Ball.
 
@@ -1529,3 +1545,119 @@ The user chose these. Keep to them, and ask before changing one. The numbers are
 - Recalling a Pokémon with its ball when it switches, showing the ball in its details, and showing the real balls in a trainer's party row.
 - Making an account necessary to play. A guest can always play.
 - Traditional Chinese.
+
+---
+
+## 22. Building a region: "build (region name)"
+
+The user planned this once for every region. When they type "build johto" (or any region), follow this section without asking the questions below again. Kanto is the only region so far. **Until the second one is built, the rest of this file describes the game as it is now**; "What changes in the older rules" lists what the first new region changes.
+
+### What to do when the user says it
+
+1. **Find where the build stands.** If the branch `region-<name>` exists (`git branch --list "region-*"`), switch to it, read its progress list below, and go on with the first part that isn't done. The list on `main` doesn't show unfinished work.
+2. **If it's new,** check that the region before it is finished (the table below gives the order). If not, tell the user and ask which one to build. Then create the branch from `main`.
+3. **Show the start page and wait for an OK.** This is the only stop. It's one page with:
+   - the places in order, with badges, levels and which Pokémon live there
+   - the 8 gyms, the Elite Four and the Champion, with teams, levels, rewards, gym TMs and gimmicks
+   - the starters, and what gym 2 gives for a starter without a Mega
+   - every Mega, Primal, Gigantamax form and Z-Crystal, and where each comes from
+   - the legendaries, their Ace Trainers, and the trainer before the mythical one
+   - the evolution levels and items chosen for special evolutions, and any new mechanic
+   - the region's own questions, if it has any (end of this section)
+4. **Build all parts below in order,** without more questions. Decide details by this file and the real games.
+5. **Commit each part on the branch** once it's done and the three tests pass, and tick it in the progress list in the same commit. The user allowed these commits. Never push or merge into `main` until the user says so.
+6. **A region doesn't fit in one chat.** Stop at the end of a part, and tell the user what is done, what is next, and that "build (region name)" in a new chat goes on from there.
+7. **At the end,** show pictures (PNG) of the new places, gyms and Mega forms, on a computer and a phone, then ask to merge and push.
+
+### Regions
+
+| Order | Region | New Pokémon | Official forms (Mega and Primal / Gigantamax) |
+|---|---|---|---|
+| 1 | Kanto (built) | 1–151 | 21 / 12 |
+| 2 | Johto | 152–251 | 9 / 0: Meganium, Feraligatr, Ampharos, Steelix, Scizor, Heracross, Skarmory, Houndoom, Tyranitar |
+| 3 | Hoenn | 252–386 | 24 / 0 |
+| 4 | Sinnoh | 387–493 | 11 / 0 |
+| 5 | Unova | 494–649 | 8 / 1 |
+| 6 | Kalos | 650–721 | 13 / 0 |
+| 7 | Alola | 722–809 | 6 / 1 |
+| 8 | Galar | 810–905 | 1 / 20 |
+| 9 | Paldea | 906–1025 | 6 / 0 |
+
+- The forms come from PokeAPI's list (December 2026); check it again before building. PokeAPI has animated Black/White sprites, front and back, for all of these forms. A sample of every fifth species in each region had them too.
+
+### The rules of every region
+
+**A new journey**
+- **Opening:** a region opens when the player is the Champion of the region before it.
+- **Starting it** needs a confirmation. The window says what gets locked (Pokémon, items, money, TMs and key items), and that they can't go back to another region until they are the new Champion. Only a clear yes starts it.
+- **During the journey** the player can't switch regions, and everything from before is put away safely. They start like in Kanto: one of the region's three official starters at Lv 5, 5 Poké Balls, 3 Potions and ₽3,000, and no badges.
+- **Level cap:** works exactly as in Kanto (§3), with the new region's badges. It starts at the first gym leader's ace + 2, each badge raises it to the next leader's ace + 2, and with 8 badges it's the Champion's ace + 2. It's gone once the player is the region's Champion.
+- **As the Champion of the new region** everything joins: Pokémon in one PC, items in one Bag, the money added up, and all TMs and key items back. From then on they can switch freely between the regions they have finished, and use every Pokémon in all of them.
+- **Gimmicks** are earned again in each journey, at the same gyms as in Kanto: Mega Bracelet (gym 2, with the starter's Mega Stone), Z-Ring (4), Dynamax Band (6), Tera Orb (8). Bosses use a gimmick only once the player has it in this journey. Mega Stones and Z-Crystals are earned again too, so each one that fits the region's Pokémon needs a source there, and so do all 18 type crystals.
+- **TMs** are bought again at the normal price. Each gym gives its own TM. The old ones come back when the player becomes the Champion.
+- **Difficulty:** the same curve as Kanto, from Lv 5 to a Champion in the low 60s, with the targets of §19.
+
+**Pokémon**
+- **Who belongs to a region:** its new Pokémon, plus the older members of their families. Johto has 131: 152–251 and 31 from Kanto (such as Pikachu with Pichu, Zubat with Crobat, Onix with Steelix). A member from a later region isn't there yet (Yanma has no Yanmega in Johto).
+- **Finished regions don't change.** Kanto gets no Pichu and no Crobat, and its wild Pokémon, chances, trainers and rarities stay exactly the same. A new evolution works only in its own region or once that region is finished.
+- **Route trainers** use only the region's own Pokémon. **Gym leaders, the Elite Four and the Champion** keep their official teams, also with Pokémon from other regions, with levels fitted to our curve.
+- **Special evolutions:**
+  - Friendship becomes a level that suits the Pokémon.
+  - Traded with an item becomes using that item, like a stone (Metal Coat on Onix). A plain trade becomes a level from 36 to 40 (§2).
+  - By time of day: also a level. Where two forms need telling apart, use items: Espeon a Sun Stone, Umbreon a Moon Stone.
+  - The Mart sells these items.
+- **Forms and gimmicks:** only official ones, and all of them: Megas, Primal forms, Gigantamax forms and exclusive Z-Crystals. Each has its own animation and finish (`Fx.POWERS`, §17). Nothing is invented.
+
+**The world**
+- **New for each region:** places with their own battle stage, 8 gyms, the Elite Four and the Champion, each with a stage of its own (§17).
+- **After the Champion,** the same as Kanto: a champion-only place, legendaries behind three Ace Trainers each, a last trainer before the mythical one (like Oak before Mew), Lv 90 gym rematches, and challenge trainers for Mega Stones and Z-Crystals.
+- **Battle Tower:** one for all regions, with one record and one count of points. It's closed during a journey. After it, the player can use Pokémon from every finished region, and opponents and bosses come from those regions too.
+
+**The screen**
+- **Switching regions** is at the top of the list of places in Explore (the sidebar on computers, the same list on phones). Locked regions show why.
+- **Pokédex:** one page per region with its own count, starting from zero (Kanto x/151, Johto x/131). The top bar shows the region the player is in, with its badges.
+
+### Parts of a build
+
+Copy this list under "Progress" for each new region. Texts, descriptions and Chinese belong to the part that adds them. The details are in the checklist (§20).
+
+1. **Start page** shown and approved.
+2. **Foundation** (only with the first new region, later ones check that it fits): regions in the data, the save, the journey (confirm, put away, join), the switch, a Pokédex page per region, and pools and evolutions limited by region. Test it with old saves and prove that Kanto hasn't changed.
+3. **Species:** data, abilities, learnsets, TMs, weights, evolutions and evolution items.
+4. **Moves and abilities** the game doesn't have yet: rules, AI, descriptions.
+5. **Animations** of the new moves.
+6. **Sprites:** files, sizes, floating Pokémon, jewel positions, flashing.
+7. **Megas and other forms,** with their animations.
+8. **Places:** pools, route trainers, challenges, items and the Mart.
+9. **Stages** for every place, gym and League room.
+10. **Gyms and League:** teams, rewards, badges, rematches, Tower bosses.
+11. **After the Champion:** legendaries, their trainers, the champion-only place.
+12. **Balance:** adapt and run `balance-sim.js`, and tune the new region to the targets in §19. Never change a finished region for it.
+13. **Last check:** the whole region in the browser on a computer and a phone, in both languages, an old save, a full journey from the confirmation to the joining, `README.md` and this file.
+
+### What changes in the older rules
+
+The first new region changes these. Update the sections in the same commit as the code.
+
+- §1 and §3: the level cap goes away for good after the Champion → it comes back in every new journey.
+- §2 and §5: places pick from all species → only from the region's own.
+- §6: badges, `S.champion`, starters, rematches and legendaries belong to one region → to the region the player is in.
+- §8: key items, TMs and unique items are kept for good → put away during a journey. When the Bags join, each unique item is kept once.
+- §12: one source for each key item → one in each region.
+- §16: the save has one region → a new `SAVE_VERSION`. Badges, Champion, starter, Pokédex, beaten trainers and rematches are kept for each region. Party, PC, Bag and money are shared by the finished regions, with a separate set during a journey. The switches and the Tower's record stay shared. Old saves become a Kanto save with nothing lost.
+- TM numbers already given never change, because saves use them. New moves get TM463 and up.
+
+### Questions only some regions have
+
+Put these on the start page, with a suggestion:
+
+- **Regional forms** (Alola, Galar, Paldea, and those of Hisui): are they in, and where?
+- **Alola** has no gyms but trials and kahunas: who are the 8 leaders?
+- **Galar's ids** include the Pokémon of Hisui (899–905): do they belong there?
+- Anything else in the region that these rules don't cover.
+
+### Progress
+
+| Region | Branch | Done | Next |
+|---|---|---|---|
+| Kanto | `main` | everything | |

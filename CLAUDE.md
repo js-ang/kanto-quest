@@ -2,10 +2,18 @@
 
 A Pokémon game in the browser: plain HTML, CSS and JavaScript, no build step. English and Simplified Chinese, for computers and phones. Live at https://js-ang.github.io/kanto-quest/ (GitHub Pages, branch `main`).
 
+## "build (region name)"
+
+When the user types this, for example "build johto", read `GAME_DESIGN.md` §22 and follow it. It starts a new region or goes on with an unfinished one.
+
+- The user already answered the general questions, so don't ask them again. This replaces "ask before you start" for a region: show the start page once, wait for the OK, then build without more questions.
+- Look for the branch `region-<name>` first: the progress list there says what comes next.
+- Commits of finished, tested parts on that branch are allowed without asking. Merging into `main` and pushing still need the user's word.
+
 ## The design document
 
-- Before adding a new region (or any new Pokémon, location, gym or mechanic), read `GAME_DESIGN.md` first. Follow its rules and numbers, and go through its new-region checklist.
-- Ask the user the open design questions listed at the end of that checklist before planning or building.
+- Before adding any new Pokémon, location, gym or mechanic, read `GAME_DESIGN.md` first. Follow its rules and numbers, and use the checklist in §20.
+- Outside a region build, ask the user about open design questions before planning or building.
 - When a rule, number or system changes, update `GAME_DESIGN.md` in the same change. Update `README.md` too when players would notice.
 - §21 lists what the user already decided or turned down. Don't ask those again, and don't change them without asking.
 - §17 has the rules for animations, how to check them, and mistakes to avoid. §18 says what each file holds.
@@ -21,4 +29,4 @@ A Pokémon game in the browser: plain HTML, CSS and JavaScript, no build step. E
   - `node tests/account-test.js`
 - `node tests/balance-sim.js` takes minutes. Run it only when balance changes.
 - Look at visual changes in the browser too, on a computer and at phone size.
-- Ask before committing. Push only when the user says so.
+- Ask before committing (except on a region's branch, see above). Push only when the user says so.
