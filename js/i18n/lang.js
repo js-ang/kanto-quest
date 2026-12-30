@@ -16,7 +16,7 @@ try { if (LANGS.includes(localStorage.getItem(LANG_KEY))) LANG = localStorage.ge
 function applyLang() {
   if (typeof document === 'undefined') return;
   document.documentElement.lang = LANG === 'zh' ? 'zh-Hans' : 'en';
-  document.title = T('Kanto Quest');
+  document.title = T("Champion's Journey");
 }
 function setLang(lang) {
   LANG = lang;

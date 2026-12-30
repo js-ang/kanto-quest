@@ -1,4 +1,4 @@
-# Kanto Quest
+# Champion's Journey
 
 A turn-based Pokémon game in the browser with all 151 Kanto Pokémon.
 

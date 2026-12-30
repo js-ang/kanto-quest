@@ -1,4 +1,4 @@
-# Kanto Quest: Game Design Reference
+# Champion's Journey: Game Design Reference
 
 This file describes the whole game: the flow, every system, and the exact rules and numbers the code uses. Read it before adding a new region so the new content matches Kanto's rules and balance. **When the user says "build (region name)", start with §22.** Update it whenever a rule or number changes.
 
@@ -1494,6 +1494,7 @@ Go through this list every time a region is added. The user already decided how 
 The user chose these. Keep to them, and ask before changing one. The numbers are in the sections above.
 
 **The game**
+- The game is called **Champion's Journey** (冠军之旅), because each region is a new journey to become its Champion. It was "Kanto Quest" until December 2026. The web address and the storage names (`kanto-quest-...`, §16) keep the old name, so links and saves still work.
 - It runs in the browser with plain HTML, CSS and JavaScript, and has menus instead of a map to walk on.
 - Rules follow the real games, from the latest one that has the Pokémon or the move. Exceptions the user wanted: Metal Claw for the Charmander line, Volt Tackle at 30 for Pikachu, Psychic at 50 for Mew, and shorter ways to evolve trade evolutions.
 - One gimmick per battle, once. Bosses use them only after the player has unlocked them. Only Lorelei and Bruno use Gigantamax.
@@ -1661,3 +1662,107 @@ Put these on the start page, with a suggestion:
 | Region | Branch | Done | Next |
 |---|---|---|---|
 | Kanto | `main` | everything | |
+| Johto | `region-johto` | part 1 | part 2, the foundation |
+
+#### Johto: progress
+
+Branch `region-johto`. Tick a part in the same commit that finishes it.
+
+- [x] 1. Start page
+- [ ] 2. Foundation
+- [ ] 3. Species
+- [ ] 4. Moves and abilities
+- [ ] 5. Animations
+- [ ] 6. Sprites
+- [ ] 7. Megas and other forms
+- [ ] 8. Places
+- [ ] 9. Stages
+- [ ] 10. Gyms and League
+- [ ] 11. After the Champion
+- [ ] 12. Balance
+- [ ] 13. Last check
+
+#### Johto: the approved start page
+
+The user approved this on 2026-12-30. The teams are those of HeartGold and SoulSilver (their first battles), with levels raised to Kanto's curve. Levels may still move a little in part 12.
+
+**Places.** The lists are the wild Pokémon. Route trainers use their whole families. Evolved Pokémon are wild only in the last three places.
+
+| Place | Badges | Levels | Wild Pokémon | Legendary |
+|---|---|---|---|---|
+| Route 29 | 0 | 2–5 | Sentret, Hoothoot, Hoppip, Ledyba, Spinarak | |
+| Dark Cave | 0 | 3–8 | Zubat, Poliwag, Pineco, Dunsparce, Teddiursa, Shuckle | |
+| Ruins of Alph | 1 | 8–13 | Unown, Natu, Wooper, Poliwag, Smeargle | |
+| Route 32 | 1 | 10–16 | Mareep, Hoppip, Wooper, Slowpoke, Onix, Togepi | |
+| Ilex Forest | 2 | 15–21 | Oddish, Hoothoot, Pineco, Zubat, Aipom, Heracross, Chikorita | Celebi |
+| Goldenrod Outskirts | 2 | 18–25 | Snubbull, Pichu, Cleffa, Igglybuff, Yanma, Eevee, Porygon, Miltank | |
+| National Park | 3 | 20–28 | Sunkern, Ledyba, Spinarak, Yanma, Stantler, Scyther, Sudowoodo, Chansey, Chikorita | |
+| Burned Tower | 4 | 24–32 | Slugma, Zubat, Houndour, Murkrow, Misdreavus, Magby, Cyndaquil | Entei |
+| Whirl Islands | 5 | 25–35 | Horsea, Remoraid, Chinchou, Corsola, Qwilfish, Mantine, Totodile | Lugia |
+| Lake of Rage | 6 | 30–40 | Poliwag, Marill, Mareep, Girafarig, Elekid, Totodile | Raikou |
+| Mt. Mortar | 6 | 30–40 | Zubat, Marill, Phanpy, Teddiursa, Wobbuffet, Tyrogue | Suicune |
+| Ice Path | 7 | 32–42 | Swinub, Zubat, Sneasel, Delibird, Smoochum | |
+| Bell Tower | 8 | 44–54 | Natu, Xatu, Hoothoot, Noctowl, Golbat, Murkrow, Misdreavus | Ho-Oh |
+| Route 45 | 8 | 44–54 | Phanpy, Donphan, Teddiursa, Ursaring, Wooper, Quagsire, Gligar, Skarmory, Larvitar | |
+| Mt. Silver | Champion | 50–65 | every Johto species with a base total of 420 or more | |
+
+- **Very Rare (1%):** the three starters and Larvitar.
+- **Rare:** Togepi, Tyrogue, Smoochum, Elekid, Magby, Miltank, Heracross, Skarmory, Mantine, Shuckle, Sudowoodo, Wobbuffet, Chansey, Eevee, Porygon, Scyther, Smeargle.
+- Magikarp and Gyarados aren't among the 131, so Lake of Rage has no red Gyarados.
+
+**Gyms**
+
+| # | Leader | Team | Gives | Gimmick |
+|---|---|---|---|---|
+| 1 | Falkner, Violet City (Flying) | Pidgey 11, Pidgeotto 13 | Roost | |
+| 2 | Bugsy, Azalea Town (Bug) | Metapod 17, Kakuna 17, Scyther 20 | U-turn, Mega Bracelet, starter's stone | |
+| 3 | Whitney, Goldenrod City (Normal) | Clefairy 22, Miltank 24 | Attract (new, TM463) | |
+| 4 | Morty, Ecruteak City (Ghost) | Gastly 25, Haunter 26, Haunter 27, Gengar 29 | Shadow Ball, Z-Ring, Flyinium Z, Buginium Z, Ghostium Z | Mega Gengar |
+| 5 | Chuck, Cianwood City (Fighting) | Primeape 36, Poliwrath 38 | Focus Punch, Fightinium Z | Z-Move (Poliwrath) |
+| 6 | Jasmine, Olivine City (Steel) | Magnemite 36, Magnemite 36, Steelix 40 | Iron Tail, Dynamax Band, Steelium Z | Mega Steelix |
+| 7 | Pryce, Mahogany Town (Ice) | Seel 43, Dewgong 45, Piloswine 47 | Icy Wind, Icium Z | Z-Move (Piloswine) |
+| 8 | Clair, Blackthorn City (Dragon) | Gyarados 46, Dragonair 46, Dragonair 46, Kingdra 50 | Dragon Pulse, Tera Orb, Dragonium Z | Dynamax (Kingdra) |
+
+**League**
+
+| Battle | Team | Gives | Gimmick |
+|---|---|---|---|
+| Will (Psychic) | Xatu 52, Jynx 52, Exeggutor 52, Slowbro 53, Xatu 54 | Psychium Z | Dynamax (last Xatu) |
+| Koga (Poison) | Ariados 52, Venomoth 53, Muk 54, Forretress 55, Crobat 56 | Poisonium Z | Z-Move (Crobat) |
+| Bruno (Fighting) | Hitmontop 54, Hitmonlee 54, Hitmonchan 54, Onix 55, Machamp 58 | Rockium Z | Gigantamax (Machamp) |
+| Karen (Dark) | Umbreon 56, Vileplume 56, Murkrow 58, Gengar 58, Houndoom 60 | Darkinium Z | Mega Houndoom |
+| Champion Lance | Gyarados 59, Dragonite 60, Dragonite 60, Aerodactyl 60, Charizard 60, Dragonite 63 | Master Ball | Tera Dragon (last Dragonite) |
+
+**Starters and Mega Stones**
+- Chikorita, Cyndaquil or Totodile. Bugsy gives Meganiumite, Ampharosite (for Cyndaquil, as Typhlosion has no Mega) or Feraligite. The Mart sells the other two of these at 8 badges.
+- Challenges: Steelixite (Route 32), Heracronite (Ilex Forest), Clefablite (Goldenrod Outskirts), Scizorite (National Park), Houndoominite (Burned Tower), Slowbronite (Whirl Islands), Raichunite X and Y (Lake of Rage), Skarmorite (Route 45), Tyranitarite (Mt. Silver).
+- Z-Crystals from challenges: Grassium Z (Ilex Forest), Fairium Z and Eevium Z (Goldenrod Outskirts), Pikanium Z (National Park), Firium Z (Burned Tower), Waterium Z (Whirl Islands), Electrium Z (Lake of Rage), Groundium Z (Mt. Mortar). Normalium Z is in the Mart.
+
+**Legendaries.** Aces at Lv 88–90 (two each of 88, 89 and 90, in this order); the last Pokémon uses the gimmick.
+
+| Legendary | Ace | Team | Gimmick |
+|---|---|---|---|
+| Raikou 70 | Felix | Kingdra, Crobat, Umbreon, Donphan, Blissey, Scizor | Mega |
+| | Ingrid | Typhlosion, Quagsire, Jumpluff, Jynx, Granbull, Hitmontop | Z-Move |
+| | Conrad | Steelix, Politoed, Espeon, Houndoom, Togetic, Ursaring | Dynamax |
+| Entei 70 | Selma | Mantine, Magmar, Misdreavus, Hitmonlee, Piloswine, Ampharos | Mega |
+| | Tobias | Skarmory, Slowking, Vileplume, Jolteon, Donphan, Miltank | Tera |
+| | Naomi | Ariados, Lanturn, Girafarig, Magcargo, Clefable, Sneasel | Z-Move |
+| Suicune 70 | Linnea | Raichu, Xatu, Shuckle, Umbreon, Azumarill, Meganium | Mega |
+| | Anton | Noctowl, Electabuzz, Tyranitar, Flareon, Vileplume, Poliwrath | Z-Move |
+| | Bertram | Forretress, Hitmonchan, Jynx, Gligar, Wigglytuff, Typhlosion | Dynamax |
+| Lugia 80 | Caspar | Bellossom, Heracross, Murkrow, Magcargo, Jolteon, Steelix | Dynamax |
+| | Marina | Stantler, Crobat, Donphan, Espeon, Lanturn, Houndoom | Mega |
+| | Odette | Porygon2, Skarmory, Piloswine, Ampharos, Granbull, Kingdra | Tera |
+| Ho-Oh 80 | Amara | Umbreon, Hitmontop, Vaporeon, Togetic, Scizor, Espeon | Z-Move |
+| | Leopold | Misdreavus, Ursaring, Electabuzz, Jumpluff, Slowking, Tyranitar | Mega |
+| | Julian | Blissey, Qwilfish, Raichu, Meganium, Gligar, Typhlosion | Tera |
+
+- Ho-Oh needs the three beasts caught (as in Crystal). Lugia only needs the Champion.
+- Celebi (Lv 80) needs the other 130 and a win against Red: Pikachu 93, Lapras 94, Snorlax 95, Venusaur 96, Blastoise 97, Charizard 98 (Mega X).
+
+**Special evolutions.** Pichu, Cleffa and Igglybuff Lv 15; Togepi 25; Golbat 35; Chansey 42. Sun Stone: Espeon, Bellossom, Sunflora. Moon Stone: Umbreon. King's Rock: Politoed, Slowking. Metal Coat: Steelix, Scizor. Dragon Scale: Kingdra. Up-Grade: Porygon2. The new items cost ₽2,100 from 3 badges. Tyrogue at 20: Hitmonlee if Attack is higher than Defense, Hitmonchan if lower, Hitmontop if equal; its card shows which. Everything else at its official level.
+
+**New mechanics.** Sketch copies the foe's last move for good. Hidden Power takes its type from the IVs. 18 new abilities: Super Luck, Plus, Sap Sipper, Drizzle, Speed Boost, Prankster, Telepathy, Light Metal, Contrary, Pickpocket, Honey Gather, Magma Armor, Moody, Suction Cups, Sand Stream, Mega Sol (Mega Meganium), Dragonize (Mega Feraligatr), Stalwart (Mega Skarmory).
+
+**Decided for Johto.** Unown has all 28 shapes, only as looks, with one Pokédex entry. Red guards Celebi.

@@ -31,7 +31,7 @@ function titleScreen() {
   const can = hasSave();
   return `<div class="title-screen">
     <div class="title-sprites">${[25, 6, 9, 3].map((id) => spriteImg(id, { cls: 'big', full: true })).join('')}</div>
-    <h1 class="logo">${T('Kanto Quest')}</h1>
+    <h1 class="logo">${T("Champion's Journey")}</h1>
     <p class="tagline">${T('Catch all 151. Earn 8 badges. Become Champion.')}</p>
     <div class="title-buttons">
       ${can ? `<button class="btn primary big" data-act="continue">${T('Continue')}</button>` : ''}
@@ -81,7 +81,7 @@ function hubScreen() {
   const body = { explore: exploreTab, gyms: gymsTab, party: partyTab, bag: bagTab, pc: pcTab, dex: dexTab, mart: martTab }[ui.tab]();
   return `<div class="hub">
     <header class="topbar">
-      <div class="brand">${T('Kanto Quest')}${towerMaster() ? T(' <span class="champ">★ Tower Master</span>') : S.champion ? T(' <span class="champ">★ Champion</span>') : ''}</div>
+      <div class="brand">${T("Champion's Journey")}${towerMaster() ? T(' <span class="champ">★ Tower Master</span>') : S.champion ? T(' <span class="champ">★ Champion</span>') : ''}</div>
       <div class="top-stats">
         <span class="stat-pill">${money(S.money)}</span>
         <span class="stat-pill">${T`Pokédex ${caughtN}/151`}</span>

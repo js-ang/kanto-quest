@@ -175,7 +175,7 @@ const ZH_TEXT = {
   'Mega Evolution': '超级进化', 'Z-Move': 'Ｚ招式', Dynamax: '极巨化', Terastallize: '太晶化', 'Tera type': '太晶属性',
 
   // ---------- Title and starter ----------
-  'Kanto Quest': '关都大冒险', 'Catch all 151. Earn 8 badges. Become Champion.': '捕捉全部151种宝可梦，赢得8枚徽章，成为冠军！', 'New Game': '新的冒险',
+  "Champion's Journey": '冠军之旅', 'Catch all 151. Earn 8 badges. Become Champion.': '捕捉全部151种宝可梦，赢得8枚徽章，成为冠军！', 'New Game': '新的冒险',
   'Choose your partner': '选择你的伙伴', 'Professor Oak holds out three Poké Balls…': '大木博士拿出了三个精灵球……',
   'A strange seed was planted on its back at birth. Steady and sturdy.': '从出生起，背上就种着一颗神奇的种子。沉稳而坚韧。',
   'The flame on its tail shows its life force. Fast and fierce.': '尾巴上的火焰代表着它的生命力。迅速而勇猛。',

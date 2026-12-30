@@ -1,4 +1,4 @@
-# Kanto Quest
+# Champion's Journey
 
 A Pokémon game in the browser: plain HTML, CSS and JavaScript, no build step. English and Simplified Chinese, for computers and phones. Live at https://js-ang.github.io/kanto-quest/ (GitHub Pages, branch `main`).
 
