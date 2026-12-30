@@ -73,7 +73,7 @@ Contents:
 - **Trade evolutions are level evolutions:** Kadabra at 36, Machoke, Graveler and Haunter at 40, and Slowpoke→Slowbro at 37.
 - **Legendaries:** 144, 145, 146, 150 and 151 in Kanto; 243, 244, 245, 249, 250 and 251 in Johto. Each can be caught once, after its trainers are beaten (§6). The birds and Mewtwo have catch rate 3, Mew has 45 (the official rates).
 - **`RARE_IDS`** marks hard-to-find species: the starter lines, Farfetch'd, the Hitmons, Lickitung, Chansey, Kangaskhan, Mr. Mime, Scyther, Jynx, Electabuzz, Magmar, Pinsir, Tauros, Lapras, Ditto, the Eeveelutions, Porygon, the fossils, Snorlax and the Dratini line.
-  - It only matters for the teams of route trainers and the Training Grounds (`trainerWeight`: `(300/BST)⁴`, ×0.3 if rare). Wild Pokémon use the tiers below.
+  - It only matters for the teams of route trainers (`trainerWeight`: `(300/BST)⁴`, ×0.3 if rare). Wild Pokémon use the tiers below.
 - **Catch rate:** the official one of each species (`CATCH_RATES`, from PokeAPI), from 255 (easiest) to 3 (hardest).
 - **Rarity** (`rarityTier`, `POKEMON[id].tier`, `rarityOf`): shown in the Pokédex and on every place's page. It sets how often a species is met.
 
@@ -220,7 +220,9 @@ Contents:
 ### Training Grounds (`trainingTeam`, `ACT.training`)
 
 - Listed first in Explore and always open. One trainer, **Cool Trainer Coach Rowan**, who can be battled any number of times.
-- **Team:** new every battle. Species come from every area you've unlocked (by `trainerWeight`, §2), at your party's average level (rounded, at least 2), using only species that can be at that level. Team size is `min(6, 1 + floor((badges + 1)/3))`, like route trainers.
+- **Team:** new every battle, at your party's average level (rounded, at least 2). Team size is `min(6, 1 + floor((badges + 1)/3))`, like route trainers.
+- **The Pokémon grow with the level** (`grownPool`, December 2026; the Nugget Bridge uses the same rule). They come from the areas you've unlocked, all different, and each is **as evolved as it can be** at that level (as far as those areas have its evolution). Their base stat total is at least `200 + 3.2 × level`, up to 480 (`teamFloor`): 232 at Lv 10, 328 at Lv 40, 408 at Lv 65 and 480 from Lv 88. Each one that passes is as likely as the others. Before, weak species were preferred at every level, so a Champion met Metapod at Lv 90.
+- **What that changed**, measured over 200 battles for each stage with a fitting team: the coach is still beaten in 97–100% of them, and a win gives more Exp. Points, because stronger Pokémon do: about 25% more up to 2 badges, 40% with 4, and 60–75% from 6 badges on.
 - Normal IVs, rolled abilities, and no items: unlike other trainers, the coach carries no healing item, and the Pokémon hold nothing.
 - **Wins give ×2 XP and no prize money.**
 
@@ -229,8 +231,7 @@ Contents:
 - A place to earn money, second in Explore. It has the name of the bridge, but it isn't Kanto's place "Nugget Bridge" (`cerulean`), where wild Pokémon live. It has a stage of its own, by day. Open from the start, as often as you like.
 - **It is Kanto's signature place** (below). Explore's slot shows the signature place of the region the player is in, so the bridge is Kanto's and Johto has its own.
 - **Five trainers in a row,** the ones of the real bridge: Bug Catcher Cale, Lass Ali, Youngster Timmy, Lass Reli and Camper Ethan.
-- **Teams** (`bridgeTeam`) are as big as those of the Training Grounds, and the last two trainers bring one Pokémon more, once the teams have more than one. No healing items, no gimmicks.
-- **The Pokémon grow with the level too** (`bridgePool`, December 2026). They come from the areas you've unlocked, all different, and each is **as evolved as it can be** at its trainer's level (as far as those areas have its evolution). Their base stat total is at least `200 + 3.2 × level`, up to 480 (`bridgeFloor`): 232 at Lv 10, 328 at Lv 40, 408 at Lv 65 and 480 from Lv 88. Each one that passes is as likely as the others. Before, the bridge picked like the Training Grounds, which prefer weak species at every level, so a Champion met Metapod at Lv 100.
+- **Teams** (`bridgeTeam`) are like those of the Training Grounds, and their Pokémon grow with each trainer's level in the same way. The last two trainers bring one Pokémon more, once the teams have more than one. No healing items, no gimmicks.
 - **Every trainer is stronger than the one before** (`bridgeLevels`): the first fights at your party's average level when the run began, the fifth at your **level cap**, and the three between them climb evenly. Each one is at least a level above the last, so the ladder rises even at the cap and as the Champion (where the cap is 100).
 - **Healing:** the whole team is healed after every win, also with Auto heal off. In battle you can use the Bag. No XP or EVs (`noXp`).
 - **The prize grows with every win in a row** (`BRIDGE_STEPS`, `bridgePrize`): the first win adds the level × 20, then × 40, × 60, × 80 and × 100. A whole run still pays the level × 300, as before, but stopping early pays much less, so going on is the real dare. The money follows the level of the run, not the rising levels of the trainers.
@@ -1566,7 +1567,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   - 1,500 random battles with no `undefined`/`NaN` text, and every battle finishes
   - gimmick battles
   - abilities and berries: unit checks, plus 600 random battles that must show at least 25 different ability banners
-  - XP rules: Fast XP, the Exp. Share, the Lucky Egg, the level cap and its values, the Training Grounds team, and that XP Candies are gone
+  - XP rules: Fast XP, the Exp. Share, the Lucky Egg, the level cap and its values, the Training Grounds team (that it is evolved and gets stronger with the level is checked together with the Nugget Bridge), and that XP Candies are gone
   - the Nugget Bridge Challenge: that its Pokémon are evolved and get stronger with the level, its trainers, the prize that grows with every win in a row, the levels that climb to the cap, the Nugget for crossing, and its teams in every region
   - selling: every item's price, what can't be sold, and that no item sells for more than half (except treasure)
   - whole contests with a stand-in for the screens: no Park Ball is left or reaches the Bag, and only the best catch is kept
@@ -1762,7 +1763,7 @@ The user chose these. Keep to them, and ask before changing one. The numbers are
 - Legendaries are earned, never met at random: three Ace Trainers in a row without healing, only for the Champion, then one chance to catch it. After a failed catch only the last one has to be beaten again. Mewtwo needs the three birds, and Mew needs the other 150 and a win against Professor Oak. Ace teams are mixed, each Ace uses a gimmick, they give XP, EVs and money but no items, and they can be battled again for practice.
 - The Battle Tower is for the Champion: sets of 7 with a boss, everyone at Lv 50, no Bag, no legendaries, no money lost. The team can change between sets, a closed game restarts the battle, and only bosses use gimmicks in the first three sets. It climbs gently: smarter opponents from set 4, full training in set 7, higher levels from set 8. The battle items are sold there and, from 8 badges on, for a high price in the Mart (the user asked for that in December 2026).
 - Natures, IVs and EVs work as in the real games. EVs come from battles and from items (vitamins, EV-lowering berries, Power items), and Mints and Bottle Caps change natures and IVs. All gym leaders and the League are trained too, adjusted so the game stays about as hard as before. IVs show as numbers. In battle you see your own stats, never the foe's.
-- Leveling faster is optional. The gyms stay a challenge through the level cap. XP Candies were removed on purpose, and so were the wild Chansey swarms and the items of the Training Grounds trainer.
+- Leveling faster is optional. The gyms stay a challenge through the level cap. XP Candies were removed on purpose, and so were the wild Chansey swarms and the items of the Training Grounds trainer. Coach Rowan's Pokémon at the Training Grounds are evolved and get stronger with the level, like those on the Nugget Bridge (December 2026).
 - Easy mode starts off, works in all trainer battles, and doesn't tell which Pokémon comes next.
 - Losing costs what it does in the real games, by highest level and badges, instead of half your money. Rematches with gym leaders and the League cost nothing, and no screen says so: the user had those messages removed.
 - The Nugget Bridge Challenge is the place to earn money: five trainers in a row, open from the start, with the team healed after every win. After each win you take the money or risk all of it for more. No XP there. **December 2026:** the prize grows with every win in a row (level × 20, 40, 60, 80, 100, still level × 300 in all), each trainer is stronger than the last up to the level cap, their Pokémon are evolved and stronger the higher the level (the user asked for that again in December 2026, because only the levels had grown), and crossing the whole bridge gives a Nugget, or a Big Nugget with 8 badges or as the Champion.

@@ -201,7 +201,7 @@ function relearnableMoves(mon) {
 // every Very Rare one has VERY_RARE_CHANCE of its own (wildChances).
 const RARITY_SHARE = [60, 30, 9];
 const VERY_RARE_CHANCE = 1;
-// How often route trainers and the Training Grounds pick a species: drops steeply as base stat total rises.
+// How often route trainers pick a species: drops steeply as base stat total rises.
 function trainerWeight(p) {
   let w = Math.pow(300 / p.bst, 4);
   if (p.rare) w *= 0.3;
@@ -289,40 +289,30 @@ function locationTrainers(loc) {
   });
 }
 
-// The Pokémon of every area you've unlocked that can be at this level.
-function openSpecies(badges, champion, lv, region) {
-  const { places, gen } = REGIONS[region];
-  const byId = new Map();
-  for (const l of places) if (badges >= l.badges && (!l.champion || champion)) for (const p of locationPool(l)) byId.set(p.id, p);
-  const all = [...byId.values()], fits = all.filter((p) => fitLevel(p, lv, gen) === lv);
-  return fits.length ? fits : all;
-}
+// Who the trainers at the Training Grounds and on the Nugget Bridge can have at a level: Pokémon of every area you've unlocked,
+// as evolved as they can be at that level, and with a base stat total of at least teamFloor.
+const teamFloor = (level) => Math.min(480, 200 + 3.2 * level);
 const teamLevel = (level) => Math.max(2, Math.min(100, Math.round(level)));
-const trainingSize = (badges) => Math.min(6, 1 + Math.floor((badges + 1) / 3)); // as the route trainers
-
-// Training Grounds: Pokémon from every area you've unlocked, at your team's average level.
-function trainingTeam(badges, champion, level, region = 'kanto') {
-  const { gen } = REGIONS[region], lv = teamLevel(level), pool = openSpecies(badges, champion, lv, region), size = trainingSize(badges);
-  const team = [];
-  for (let k = 0; k < size; k++) { const p = RNG.weighted(pool, trainerWeight); team.push([p.id, Math.min(100, fitLevel(p, lv, gen))]); }
-  return team;
-}
-
-// Nugget Bridge: the team of trainer i (0 to 4), as big as at the Training Grounds. The last two bring one Pokémon more, once
-// you have two badges. `level` is that trainer's own level, from the team's average up to the player's level cap
-// (bridgeLevels in world.js), and it decides how strong their Pokémon are: all different, from the areas you've unlocked,
-// as evolved as they can be at that level, and with a base stat total of at least bridgeFloor.
-const bridgeFloor = (level) => Math.min(480, 200 + 3.2 * level);
-function bridgePool(badges, champion, level, region = 'kanto') {
-  const { gen } = REGIONS[region], open = openSpecies(badges, champion, teamLevel(level), region), ids = new Set(open.map((p) => p.id));
-  const grown = open.filter((p) => !evolutionsUpTo(p, gen).some((e) => ids.has(e.to))).sort((a, b) => b.bst - a.bst);
-  const strong = grown.filter((p) => p.bst >= bridgeFloor(level));
+function grownPool(badges, champion, level, region = 'kanto') {
+  const { places, gen } = REGIONS[region], lv = teamLevel(level), byId = new Map();
+  for (const l of places) if (badges >= l.badges && (!l.champion || champion)) for (const p of locationPool(l)) if (fitLevel(p, lv, gen) === lv) byId.set(p.id, p);
+  const grown = [...byId.values()].filter((p) => !evolutionsUpTo(p, gen).some((e) => byId.has(e.to))).sort((a, b) => b.bst - a.bst);
+  const strong = grown.filter((p) => p.bst >= teamFloor(lv));
   return strong.length >= 6 ? strong : grown.slice(0, 6);
 }
-function bridgeTeam(i, badges, champion, level, region = 'kanto') {
-  const size = trainingSize(badges), more = i >= BRIDGE_TRAINERS.length - 2 && size > 1 ? 1 : 0;
-  return shuffled(bridgePool(badges, champion, level, region)).slice(0, size + more).map((p) => [p.id, teamLevel(level)]);
+
+// Training Grounds: a team at your team's average level, all different and as big as those of the route trainers.
+// more: how many Pokémon to add to that.
+function trainingTeam(badges, champion, level, region = 'kanto', more = 0) {
+  const size = Math.min(6, 1 + Math.floor((badges + 1) / 3) + more);
+  return shuffled(grownPool(badges, champion, level, region)).slice(0, size).map((p) => [p.id, teamLevel(level)]);
 }
+
+// Nugget Bridge: the team of trainer i (0 to 4), like those of the Training Grounds. The last two bring one Pokémon more, once
+// you have two badges. Every trainer is stronger than the one before: `level` is that trainer's own level, from the team's
+// average up to the player's level cap (bridgeLevels in world.js).
+const bridgeTeam = (i, badges, champion, level, region = 'kanto') =>
+  trainingTeam(badges, champion, level, region, i >= BRIDGE_TRAINERS.length - 2 && badges >= 2 ? 1 : 0);
 
 // A gym leader's team for a rematch. It follows your level cap: the ace is at the cap and the others 1-3 levels below, each
 // as evolved as its level allows, and your badges add Pokémon (3 with one badge, 6 from the seventh). Once you're the
