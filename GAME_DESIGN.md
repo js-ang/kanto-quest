@@ -213,7 +213,7 @@ Contents:
 
 - **Johto's places** and their wild Pokémon are in §22. They use `wild`: exactly who lives there, evolved or not. Their route trainers have the whole families of those Pokémon (`familyPool`), without the ones that only exist above the place's highest level, and without those under `minBst`: 300 in the Ice Path, 380 in the Bell Tower and on Route 45, so late trainers don't bring a Lv 59 Zubat. Mt. Silver works like Cerulean Cave (every Johto Pokémon from 420).
 - **Pool:** `wild` (above), `species` (a fixed list) or every non-legendary of the region that has one of `types`, with `minBst ≤ BST ≤ cap`. `extra` adds species on top.
-- **Battle stage:** every location has a stage of its own, under its id in `STAGES` (§17). So do the Training Grounds (`training`) and the Battle Tower (`battletower`), each gym (`gym0` to `gym7`, in gym order), each of the Elite Four (`league0` to `league3`) and the Champion (`league`).
+- **Battle stage:** every location has a stage of its own, under its id in `STAGES` (§17). So do the Training Grounds (`training`) and the Battle Tower (`battletower`), each gym (`gym0` to `gym7`, in gym order), each of the Elite Four (`league0` to `league3`) and the Champion (`league`). Later regions put their name before those of gyms and League rooms (`johto-gym0`, `stageKey`).
 
 ### Training Grounds (`trainingTeam`, `ACT.training`)
 
@@ -1377,6 +1377,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/ui/stage-art.js` | the tools that paint pixel art: colors, noise, `Pix`, and skies, trees, rocks, caves, columns, boxes, floors and platforms |
 | `js/ui/stages.js` | `STAGES`: what moves on a stage (`flames`, `misting`, `falling`…), the first four stages, and `mountStage` |
 | `js/ui/stages-wild.js`, `stages-gyms.js`, `stages-league.js` | the other stages: places, gyms, Elite Four |
+| `js/ui/stages-johto-wild.js`, `stages-johto-gyms.js`, `stages-johto-league.js` | Johto's stages |
 | `js/ui/tera-sprite.js` | the crystal sprites with a jewel for Terastallized Pokémon (§17): `TERA_JEWEL_ART`, `HEAD_BACK`, `HEAD_FRONT`, reading and writing GIFs, `teraSpriteUrl` |
 | `js/fx/stage.js` | `Fx`: the canvases, `Fx.anchor` (where a Pokémon stands), `Fx.Show` (plays one animation). The files in `js/fx` load in this order |
 | `js/fx/sound.js` | `Snd`: the sounds of the moves and the mute setting |
@@ -1753,7 +1754,7 @@ Put these on the start page, with a suggestion:
 | Region | Branch | Done | Next |
 |---|---|---|---|
 | Kanto | `main` | everything | |
-| Johto | `region-johto` | parts 1 to 8 | part 9, Stages |
+| Johto | `region-johto` | parts 1 to 9 | part 10, Gyms and League |
 
 #### Johto: progress
 
@@ -1767,7 +1768,7 @@ Branch `region-johto`. Tick a part in the same commit that finishes it.
 - [x] 6. Sprites
 - [x] 7. Megas and other forms (the challenges that give their stones come in part 8)
 - [x] 8. Places. The gyms' and League's first teams, rewards and gimmicks are in `johto.js` too, because the level cap and the Mart need them. Left for part 10: `rematch` and `champions` (the Gyms tab breaks after the first badge without them), `BOSS_ABILITY`, badge and trainer pictures, the Tower, the tests of the gyms, and a check of the Chinese badge names
-- [ ] 9. Stages (until then every place shows Route 1's)
+- [x] 9. Stages, after the maps of HeartGold and SoulSilver. The five League rooms share ribs, a gate and a Poké Ball on the floor (`paintRibs`, `paintGate`, `paintFloorBall`)
 - [ ] 10. Gyms and League
 - [ ] 11. After the Champion (then empty the list `coming` in `engine-test.js`)
 - [ ] 12. Balance
