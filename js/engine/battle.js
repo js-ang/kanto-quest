@@ -19,7 +19,7 @@
 //   { t: 'hide', side, on }       the Pokémon vanishes (Fly, Dig, Dive, Phantom Force) or comes back
 //   { t: 'sub', side, on }        a substitute appears or fades
 //   { t: 'ability', side, who, name }   an ability activates (the UI shows a banner)
-//   { t: 'refresh' }              re-read level/status/xp from the live Pokémon
+//   { t: 'refresh' }              re-read level/status/xp from the live Pokémon. confused: who is
 // Actions: {type:'move', idx, gimmick} (idx -1 = Struggle; gimmick 'mega'|'z'|'dmax'|'tera'), {type:'switch', idx},
 //          {type:'item', item, target}, {type:'ball', item}, {type:'run'}, {type:'forfeit'} (trainer battles: counts as a loss)
 // States: 'choose' (pick an action), 'forceSwitch' (your Pokémon fainted: pick a replacement), 'pivot' (U-turn,
@@ -147,7 +147,8 @@ class Battle {
   foe(side) { return side === 'p' ? 'e' : 'p'; }
   push(e) {
     if (e.t === 'hp' || e.t === 'send' || e.t === 'dmax') { const m = this.active(e.side); e.hp = m.hp; e.max = m.stats.hp; }
-    if (e.t === 'refresh') { const p = this.active('p'), f = this.active('e'); e.hp = { p: p.hp, e: f.hp }; e.max = { p: p.stats.hp, e: f.stats.hp }; }
+    if (e.t === 'send') e.confused = !!this.sides[e.side].vol.confused; // Baton Pass hands it on
+    if (e.t === 'refresh') { e.confused = { p: !!this.sides.p.vol.confused, e: !!this.sides.e.vol.confused }; const p = this.active('p'), f = this.active('e'); e.hp = { p: p.hp, e: f.hp }; e.max = { p: p.stats.hp, e: f.stats.hp }; }
     const st = { p: this.sides.p.vol.stages, e: this.sides.e.vol.stages }, now = Object.values(st.p).join() + '/' + Object.values(st.e).join();
     if (now !== (this.stagesTold || '0,0,0,0,0,0,0/0,0,0,0,0,0,0')) this.events.push({ t: 'stages', p: { ...st.p }, e: { ...st.e } });
     this.stagesTold = now;
@@ -1479,7 +1480,7 @@ class Battle {
     if (!it || it.kind !== 'berry' || mon.hp <= 0) return;
     if (it.heal || it.healFrac) this.heal(side, it.heal || mon.stats.hp * it.healFrac, T`${this.label(side)} restored its health!`);
     else if (it.cure) {
-      if ((it.cure === 'conf' || it.cure === 'any') && v.confused) { v.confused = 0; this.msg(T`${this.label(side)} snapped out of its confusion!`); }
+      if ((it.cure === 'conf' || it.cure === 'any') && v.confused) { v.confused = 0; this.msg(T`${this.label(side)} snapped out of its confusion!`); this.push({ t: 'refresh' }); }
       if (it.cure !== 'conf' && mon.status && (it.cure === 'any' || it.cure === mon.status || (it.cure === 'psn' && mon.status === 'tox'))) this.cureStatus(side);
     } else if (it.pinch) this.changeStats(side, { [it.pinch]: 1 });
   }
@@ -1550,6 +1551,7 @@ class Battle {
     if (this.grounded(side) && this.field.terrain === 'misty') { if (announceFail) this.msg(T`${this.label(side)} surrounds itself with a protective mist!`); return false; }
     vol.confused = RNG.int(2, 5);
     this.msg(T`${this.label(side)} became confused!`);
+    this.push({ t: 'refresh' });
     this.berryCheck(side);
     return true;
   }

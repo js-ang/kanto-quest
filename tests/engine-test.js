@@ -1080,8 +1080,8 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
       mid(() => b.turn({ type: 'switch', idx: 1 })); mid(() => b.turn({ type: 'switch', idx: 0 })); eq(b.usableMoves('p').length, 3, 'free again after switching');
       mid(() => b.turn({ type: 'move', idx: 0 })); b.loseItem('p', 'taken'); eq(b.usableMoves('p').length, 3, 'free again without the item'); }
     { const p = mk(143, 'assaultvest', ['tackle', 'growl']), b = duel(p, mk(143, null, ['splash'])); eq([b.usableMoves('p'), b.moveBlock('p', 1)], [[0], 'vest'], 'Assault Vest and status moves'); }
-    // They aren't in the Mart yet, and can be held.
-    ok(BATTLE_ITEMS.length === 10 && BATTLE_ITEMS.every((k) => !SHOP_ORDER.includes(k) && ITEMS[k].kind === 'hold' && !isTraining(ITEMS[k])), 'battle items: ' + BATTLE_ITEMS);
+    // Every region's Mart sells them from 8 badges on, and they can be held.
+    ok(BATTLE_ITEMS.length === 10 && BATTLE_ITEMS.every((k) => Object.keys(REGIONS).every((r) => shopOrder(r).includes(k)) && ITEMS[k].price >= 20000 && ITEMS[k].badges === 8 && ITEMS[k].kind === 'hold' && !isTraining(ITEMS[k])), 'battle items: ' + BATTLE_ITEMS);
     return bad;
   })()`);
   for (const p of bad) check(false, 'battle items: ' + p);
@@ -1294,7 +1294,7 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
 // 15. Chinese: every text in the code and every name in the data has a translation, and battles show no English.
 {
   const { textKeys } = require('./text-keys');
-  const keys = textKeys(['data/move-desc.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'engine/battle-smart.js', 'engine/tower.js', 'ui/tower.js', 'ui/common.js', 'ui/journey.js', 'ui/account.js', 'ui/screens.js', 'ui/battle-ui.js']);
+  const keys = textKeys(['data/move-desc.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'engine/battle-smart.js', 'engine/tower.js', 'ui/tower.js', 'ui/bridge.js', 'ui/common.js', 'ui/journey.js', 'ui/account.js', 'ui/screens.js', 'ui/battle-ui.js']);
   check(keys.length > 500, 'text-keys.js found only ' + keys.length + ' texts');
   const zhText = run('ZH_TEXT');
   for (const { key, file } of keys) check(key in zhText, `no Chinese text in zh-text.js for "${key}" (${file})`);
@@ -1390,7 +1390,7 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
   const dir = path.join(__dirname, '..', 'img', 'sprites');
   const urls = JSON.parse(vm.runInContext(`JSON.stringify([
     ...[...POKEMON.slice(1).map((p) => p.id), ...Object.values(MEGA_FORMS).map((f) => f.form), ...Object.values(GMAX_FORMS).map((f) => f.form), ...UNOWN_SHAPES.map((s) => UNOWN + '-' + s)].flatMap((id) => [spriteUrl(id), spriteUrl(id, true)]),
-    ...Object.keys(ITEMS).filter((k) => ['mega', 'zcrystal', 'berry', 'hold'].includes(ITEMS[k].kind)).map(itemPicUrl),
+    ...Object.keys(ITEMS).map(itemPicUrl), 'img/items/nugget.png',
     ...Object.values(REGIONS).flatMap((r) => r.gyms.map((g, i) => badgeUrl(i, r.id))), ...Object.keys(TRAINER_SPRITES).map(trainerSpriteUrl)])`, ctx));
   for (const kind of ['pokeball', 'greatball', 'ultraball', 'masterball']) urls.push(`img/balls/${kind}.png`, `img/balls/${kind}-open.png`);
   for (const url of urls) check(fs.existsSync(path.join(__dirname, '..', url)), 'no picture ' + url);
@@ -1422,6 +1422,57 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
     return bad;
   })()`, ctx);
   for (const p of bad) check(false, p);
+}
+// Nugget Bridge: five trainers with pictures and Chinese names, a prize that grows with every win and with the level, and teams at the level.
+{
+  const bad = JSON.parse(run(`JSON.stringify((() => {
+    const bad = [], ok = (v, what) => { if (!v) bad.push(what); };
+    ok(BRIDGE_TRAINERS.length === 5 && BRIDGE_PRIZE.length === 5, 'five trainers and five prizes');
+    for (const t of BRIDGE_TRAINERS) ok(TRAINER_SPRITES[t.cls] && ZH_NAMES.people[t.name], 'picture or Chinese name of ' + t.name);
+    ok([0, 1, 2, 3, 4, 5].map((n) => bridgePrize(n, 20)).join() === '0,1000,2500,4500,7000,10000', 'prizes at Lv 20');
+    ok(bridgePrize(5, 50) === 25000 && bridgePrize(5, 90) === 45000, 'prizes at Lv 50 and 90');
+    for (const region of Object.keys(REGIONS)) for (const [badges, champ, lv] of [[0, false, 5], [1, false, 15], [4, false, 33], [8, false, 60], [8, true, 90]]) {
+      const size = trainingTeam(badges, champ, lv, region).length;
+      for (let i = 0; i < 5; i++) for (let n = 0; n < 20; n++) {
+        const t = bridgeTeam(i, badges, champ, lv, region), want = i > 2 && size > 1 ? size + 1 : size;
+        ok(t.length === want && t.length <= 6 && t.every(([id, l]) => l === lv && belongsTo(id, region)), region + ' trainer ' + i + ' with ' + badges + ' badges: ' + JSON.stringify(t));
+      }
+    }
+    return [...new Set(bad)].slice(0, 10);
+  })())`));
+  for (const x of bad) check(false, 'Nugget Bridge: ' + x);
+}
+// What the foe is weak to, and who the events say is confused.
+{
+  const bad = JSON.parse(run(`JSON.stringify((() => {
+    const bad = [], is = (what, got, want) => { got = JSON.stringify(got); want = JSON.stringify(want); if (got !== want) bad.push(what + ': ' + got + ', not ' + want); };
+    const mk = (id, moves, o = {}) => { const m = createPokemon(id, 50, { ability: o.ab ? abilitySlotFor(id, o.ab) : 0 }); m.moves = moves.map((x) => ({ id: x, pp: 20 })); m.item = o.item || null; if (o.tera) m._tera = o.tera; return m; };
+    const fight = (me, foe) => new Battle({ kind: 'trainer', playerParty: [me], enemyParty: [foe], trainer: { title: 'T' }, bag: {}, keys: {} });
+    const weak = (foe, me = mk(143, ['splash'])) => fight(me, foe).foeWeaknesses();
+    is('Gyarados', weak(mk(130, ['splash'])), [['Electric', 4], ['Rock', 2]]);
+    is('Pikachu', weak(mk(25, ['splash'])), [['Ground', 2]]);
+    is('Pikachu as a Water Tera type', weak(mk(25, ['splash'], { tera: 'Water' })), [['Electric', 2], ['Grass', 2]]);
+    for (let id = 1; id < POKEMON.length; id++) is(POKEMON[id].name, weak(mk(id, ['splash'])).map(([t, n]) => t + n).sort(), TYPES.map((t) => [t, typeEffectiveness(t, POKEMON[id].types)]).filter((x) => x[1] > 1).map(([t, n]) => t + n).sort());
+    const b = fight(mk(143, ['splash']), mk(93, ['splash'], { ab: 'levitate' })), ground = () => b.foeWeaknesses().some(([t]) => t === 'Ground'), vols = JSON.stringify([b.sides.p.vol, b.sides.e.vol]);
+    is('Ground before Levitate is seen', ground(), true);
+    is('the sides stay as they were', JSON.stringify([b.sides.p.vol, b.sides.e.vol]), vols);
+    b.showAbility('e'); is('Ground once Levitate is seen', ground(), false);
+    // Confusion: the last event of every turn that tells it agrees with the battle.
+    let seen = 0, over = 0;
+    for (let n = 0; n < 40; n++) {
+      const c = fight(mk(143, n % 2 ? ['confuseray'] : ['splash', 'outrage']), mk(143, n % 2 ? ['splash'] : ['confuseray']));
+      c.start(); const shown = { p: false, e: false };
+      for (let t = 0; t < 12 && c.state !== 'over'; t++) {
+        c.events.length = 0; // turn() may give its own list
+        const evs = c.turn(c.forcedAction('p') || { type: 'move', idx: 0 }) || c.events;
+        for (const e of evs) { if (e.t === 'refresh') for (const s of ['p', 'e']) { if (shown[s] && !e.confused[s]) over++; shown[s] = e.confused[s]; } if (e.t === 'send') shown[e.side] = e.confused; }
+        for (const s of ['p', 'e']) { if (shown[s]) seen++; if (c.active(s).hp > 0 && shown[s] !== !!c.sides[s].vol.confused) bad.push('confusion of ' + s + ' in turn ' + t + ' of battle ' + n); }
+      }
+    }
+    if (!seen || !over) bad.push('confusion seen ' + seen + ' times, over ' + over + ' times');
+    return bad.slice(0, 10);
+  })())`));
+  for (const x of bad) check(false, 'foe window: ' + x);
 }
 // The effectiveness on the move buttons: types, special rules, the gimmick you picked, and the foe's ability only once it has shown.
 {

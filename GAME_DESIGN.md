@@ -44,8 +44,8 @@ Contents:
      - **Habitat** (`dexHabitat`): what it evolves from and how, back to the first of its family (`dexFrom`; tap one to open its page, unseen ones are "???"), or that it can only be had by evolving. Then each location where it appears, with its normal encounter chance (no lead-ability effects) and its level range there (after `fitLevel`). Locked places show what opens them. For a legendary it says which trainers to beat, where, and its level.
      - **Evolution** (`dexEvolution`): the whole family as a tree with sprites, arrows and how each step happens (level or stone). Caught members show in full, seen ones as a silhouette with their name, unseen ones as a silhouette with "???". Tapping a seen member opens its page.
      - **Mega** (`dexMega`): each Mega form's picture, types, ability, stats with ▲ and ▼ against the normal form, and where its Mega Stone comes from (`stoneSource`). Megas don't count toward the region's total.
-   - **Explore's side bar** has, from top to bottom: the regions' tabs (journeys, below), the Training Grounds and the Battle Tower, which stay the same in every region, and the list with only the places of the region you're in. The list keeps its scroll position. On computers and tablets the side bar stays in view next to the page of the place, and only the list scrolls. Tapping a place only redraws that page (`ACT.loc`), and `render()` puts the list back where it was (`keepLocScroll`). The page groups the Pokémon by rarity, with each group's share of the encounters.
-   - **Explore** also lists the **Training Grounds** (§5) and the **Battle Tower** (§6) first.
+   - **Explore's side bar** has, from top to bottom: the regions' tabs (journeys, below), the Training Grounds, the Nugget Bridge Challenge and the Battle Tower, which stay the same in every region, and the list with only the places of the region you're in. The list keeps its scroll position. On computers and tablets the side bar stays in view next to the page of the place, and only the list scrolls. Tapping a place only redraws that page (`ACT.loc`), and `render()` puts the list back where it was (`keepLocScroll`). The page groups the Pokémon by rarity, with each group's share of the encounters.
+   - **Explore** also lists the **Training Grounds**, the **Nugget Bridge Challenge** (both §5) and the **Battle Tower** (§6) first.
    - The top bar has **Fast XP** (an on/off switch, §3), **Easy mode** (an on/off switch, §9), **Auto heal** (an on/off switch, see below), **Save**, the account button (§16) and the **English / 中文** button. It also shows the current **level cap**.
    - **Auto heal** (`S.autoHeal`, `ACT.autoheal`) replaced the Pokémon Center. It starts on, also for older saves.
      - **On:** the team is fully healed (HP, PP and status) after every battle, and so is a Pokémon you catch. The exception is a run against the Ace Trainers: no healing between those battles. `teamReady` also heals before a battle, for hurt Pokémon taken from the PC.
@@ -61,7 +61,7 @@ Contents:
    - **Travelling** (`goTo`) between finished regions takes the party, PC, Bag and money along. The badges, Pokédex, beaten trainers, rematches and starter are the region's own.
    - **Pokédex:** one page for each region with its own count (`openRegions`, `dexTab`). A Pokémon counts on the page of every open region it belongs to; during a journey only the new page is open. Places, rarity and evolutions on a page are those of its region. A relative from a later region shows in the Evolution tab once the player has been there.
    - The top bar shows the region's name once the game has more than one.
-8. **Losing any battle.** You lose your highest level × 8, 16, 24, 36, 48, 64, 80, 100 or 120, for 0 to 8 badges (`LOSS_PAYOUT`, `lossMoney`), as in the real games, but never more than you have. The whole party is healed. The Battle Tower costs nothing. There is no other penalty.
+8. **Losing any battle.** You lose your highest level × 8, 16, 24, 36, 48, 64, 80, 100 or 120, for 0 to 8 badges (`LOSS_PAYOUT`, `lossMoney`), as in the real games, but never more than you have. The whole party is healed. There is no other penalty. The Battle Tower, the Nugget Bridge Challenge, gym rematches and the League once you're the Champion cost nothing (`noLoss` in `startBattle`): losing or forfeiting there leaves your money alone. A lost League run still starts over.
 
 ---
 
@@ -214,7 +214,7 @@ Contents:
 
 - **Johto's places** and their wild Pokémon are in §22. They use `wild`: exactly who lives there, evolved or not. Their route trainers have the whole families of those Pokémon (`familyPool`), without the ones that only exist above the place's highest level, and without those under `minBst`: 300 in the Ice Path, 380 in the Bell Tower and on Route 45, so late trainers don't bring a Lv 59 Zubat. Mt. Silver works like Cerulean Cave (every Johto Pokémon from 420).
 - **Pool:** `wild` (above), `species` (a fixed list) or every non-legendary of the region that has one of `types`, with `minBst ≤ BST ≤ cap`. `extra` adds species on top.
-- **Battle stage:** every location has a stage of its own, under its id in `STAGES` (§17). So do the Training Grounds (`training`) and the Battle Tower (`battletower`), each gym (`gym0` to `gym7`, in gym order), each of the Elite Four (`league0` to `league3`) and the Champion (`league`). Later regions put their name before those of gyms and League rooms (`johto-gym0`, `stageKey`).
+- **Battle stage:** every location has a stage of its own, under its id in `STAGES` (§17). So do the Training Grounds (`training`), the Nugget Bridge Challenge (`nuggetbridge`) and the Battle Tower (`battletower`), each gym (`gym0` to `gym7`, in gym order), each of the Elite Four (`league0` to `league3`) and the Champion (`league`). Later regions put their name before those of gyms and League rooms (`johto-gym0`, `stageKey`).
 
 ### Training Grounds (`trainingTeam`, `ACT.training`)
 
@@ -222,6 +222,24 @@ Contents:
 - **Team:** new every battle. Species come from every area you've unlocked (by `trainerWeight`, §2), at your party's average level (rounded, at least 2), using only species that can be at that level. Team size is `min(6, 1 + floor((badges + 1)/3))`, like route trainers.
 - Normal IVs, rolled abilities, and no items: unlike other trainers, the coach carries no healing item, and the Pokémon hold nothing.
 - **Wins give ×2 XP and no prize money.**
+
+### Nugget Bridge Challenge (`BRIDGE_TRAINERS`, `bridgePrize`, `bridgeTeam`, `js/ui/bridge.js`)
+
+- A place to earn money, second in Explore. It has the name of the bridge, but it isn't Kanto's place "Nugget Bridge" (`cerulean`), where wild Pokémon live. It has a stage of its own, by day. Open from the start, in every region, as often as you like.
+- **Five trainers in a row,** the ones of the real bridge: Bug Catcher Cale, Lass Ali, Youngster Timmy, Lass Reli and Camper Ethan.
+- **Teams** are like those of the Training Grounds, at your party's average level when the run began. The last two trainers bring one Pokémon more, once the teams have more than one. No healing items, no gimmicks.
+- **No healing** between the battles, also with Auto heal on (`run: true`). In battle you can use the Bag. No XP or EVs (`noXp`).
+- **The prize so far** is the level × 50, 125, 225, 350 or 500 after 1 to 5 wins (`BRIDGE_PRIZE`):
+
+  | Level | 1 win | 2 | 3 | 4 | All five |
+  |---|---|---|---|---|---|
+  | 20 | ₽1,000 | ₽2,500 | ₽4,500 | ₽7,000 | ₽10,000 |
+  | 50 | ₽2,500 | ₽6,250 | ₽11,250 | ₽17,500 | ₽25,000 |
+  | 90 | ₽4,500 | ₽11,250 | ₽20,250 | ₽31,500 | ₽45,000 |
+
+- **After every win** you take the money, which ends the run, or go on to the next trainer. If you lose or forfeit, the prize is gone, but your own money is safe. If your last Pokémon fainted together with the foe's, you get the prize and the run ends.
+- **Saving:** the prize is added to your money right after a win, and taken off again when you go on. So closing the game at the choice means taking it, closing it during a battle means losing it, and the save needs no field of its own.
+- **How hard it is:** a simulated player with a plain team, few Potions and no gimmicks beats all five in about 25% of the runs at the start, about half with 1 to 5 badges, and 5–20% from 8 badges on. It gets three wins or more in roughly half to nine out of ten runs.
 
 ### Walking through the grass (`ACT.explore`)
 
@@ -281,7 +299,7 @@ Contents:
 
 ### Gym rematches (`gymRematch`, `gymRematchTeam`, `GYM_REMATCH`)
 
-- Any leader you've beaten can be battled again, any time and as often as you like.
+- Any leader you've beaten can be battled again, any time and as often as you like. Losing costs no money (§1).
 - **Before you're the Champion** their strength follows your **level cap** and badges. Winning again changes nothing.
   - **Levels:** the ace is at your level cap (§3), the others 1–3 levels below.
   - **Team:** 3 Pokémon with 1–2 badges, 4 with 3–4, 5 with 5–6 and 6 from the seventh, but never fewer than in the first battle. `GYM_REMATCH` lists six species for each leader, the ace first, then in the order they join. Each is as evolved as its level allows.
@@ -515,7 +533,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 - **In the hub:** all of the above (except balls), plus the stones, Max Soup, Tera Shard, Capsule, Patch, vitamins, EV-lowering berries, Mints and Bottle Caps.
 - **The Mart lists** everything about natures, IVs and EVs under "Stat training" (`TRAINING_ITEMS`).
 - **Held items:** Mega Stones, Z-Crystals, berries, the Lucky Egg, the Power items and the battle items below. You give one from the Bag; if the Pokémon already holds something, it goes back to the Bag. Take it back from the Party card.
-- **Battle items** (`BATTLE_ITEMS`, rules from the real games). Only the Battle Tower's shop sells them, and Leftovers are also its first prize (§6). The Mart doesn't have them.
+- **Battle items** (`BATTLE_ITEMS`, rules from the real games). The Mart sells them from 8 badges on, and the Battle Tower for BP, with Leftovers as its first prize (§6). Prices in the Mart: Leftovers ₽20,000, Expert Belt ₽30,000, Life Orb, Focus Sash, Assault Vest, Rocky Helmet and Eviolite ₽50,000, the three Choice items ₽100,000.
 
   | Item | Effect | Fling |
   |---|---|---|
@@ -549,7 +567,8 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   | Champion | Lv × 200 |
   | Found in the grass | see §5 |
   | Pay Day (your own) | 5 × user's level per use, picked up after the battle unless you lose |
-  | Losing a battle | − highest level × 8–120, by badges (§1) |
+  | Nugget Bridge Challenge | Lv × 50–500, by wins in a row (§5) |
+  | Losing a battle | − highest level × 8–120, by badges; nothing in the Battle Tower, in the Nugget Bridge Challenge and in rematches with gym leaders and the League (§1) |
 
 ---
 
@@ -578,7 +597,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   - An enemy that faints gives XP right away. A wild battle ends; a trainer sends in the teammate with the best matchup (§15).
   - If the player's Pokémon faints, the state becomes `forceSwitch`. If none are left, you lose.
   - If both sides run out at once (Explosion, Destiny Bond, recoil), the side whose move caused it loses.
-- **Forfeit** (trainer battles only, `{type:'forfeit'}`): the RUN button reads FORFEIT in trainer battles. After a confirm pop-up the battle ends at once as a loss (`battle.forfeited`): you lose the usual money (§1) (not in the Battle Tower) and the team is healed, the same as blacking out. In the League it ends the run. It works in every trainer battle (route, challenge, Training Grounds, gym, League).
+- **Forfeit** (trainer battles only, `{type:'forfeit'}`): the RUN button reads FORFEIT in trainer battles. After a confirm pop-up the battle ends at once as a loss (`battle.forfeited`): you lose the usual money, where losing costs any (§1), and the team is healed, the same as blacking out. In the League it ends the run. It works in every trainer battle (route, challenge, Training Grounds, gym, League).
 - **Running** (wild battles only):
   - Run Away always escapes.
   - A trapped Pokémon can't run.
@@ -1231,7 +1250,8 @@ Players can sign up with an email and a password to continue on other devices. I
   - Birds and beetles whose sprite stands on its feet (Hoothoot, Ledyba, Murkrow, Skarmory, Gligar) don't float. Mega Skarmory does: a form that flies when its species stands is listed by its form id (10284).
   - A floating foe rises up to 15% of its height, with a gentle bob and a shadow. It rises less if its head would leave the top of the screen.
   - Your floating Pokémon bobs gently in place with no shadow, so the cut edge never shows. On phones it hovers over its platform with a shadow, like the foe.
-- **Stat changes:** each raised (blue ▲) or lowered (red ▼) stat has a tag with its stage in the HP box, on both sides (`showStages`). Tapping an HP box while you choose what to do opens a list of all 7 stats (`stagesModal`). For your own Pokémon it also shows HP and the five stats as the numbers it fights with now, and what they normally are if they changed. Speed counts everything `Battle.speed` does (paralysis, weather abilities, Tailwind, Power items). The foe's numbers are never shown. The engine sends a `stages` event whenever a stage has changed, whatever changed it, so new moves need nothing extra.
+- **Stat changes:** each raised (blue ▲) or lowered (red ▼) stat has a tag with its stage in the HP box, on both sides (`showStages`). Tapping an HP box while you choose what to do opens a list of all 7 stats (`stagesModal`). The foe's window begins with the types it is **weak to**, with ×2 or ×4 (`Battle.foeWeaknesses`): its types at this moment, Tera included, and its ability only once it has shown itself, as on the move buttons. For your own Pokémon it also shows HP and the five stats as the numbers it fights with now, and what they normally are if they changed. Speed counts everything `Battle.speed` does (paralysis, weather abilities, Tailwind, Power items). The foe's numbers are never shown. The engine sends a `stages` event whenever a stage has changed, whatever changed it, so new moves need nothing extra.
+- **Status in the HP box:** the status condition (BRN, PSN, PAR, SLP, FRZ) and, next to it, CNF (混乱) while the Pokémon is confused (`confusedChip`). `refresh` and `send` events say who is confused, so anything that starts or ends confusion has to push a `refresh`.
 - **HP boxes:** slanted glass panels with a soft glow in the Pokémon's type color (`--ty`, its first type or its Tera type). The level sits in a type-colored tag. The HP bar is glossy and pulses when HP is low. The boxes slide in from the screen edge when a Pokémon comes out.
   - **HP in events:** the engine works out the whole turn before the screen plays it, so `hp`, `send`, `dmax` and `refresh` events carry the HP and max HP of their moment. The boxes show those, never the live `mon.hp` or `mon.stats.hp`. That keeps the total right when Dynamax starts or ends mid-turn.
 - **Fainted Pokémon** in every list of your party (Party tab, PC, the strip under the tabs, picking a Pokémon, the battle switch list) are gray and still, with a red border and a red "Fainted" label (`partySprite`, `koLabel`, the `.fainted` class). The small strip has no label.
@@ -1255,6 +1275,8 @@ Players can sign up with an email and a password to continue on other devices. I
 - **Ability banners** slide out on the side of the Pokémon whose ability triggered.
 - **Active effects:** a label at the top of the scene (`#field-chip`, `showEffects`) shows the first two active effects with the turns left, the one about to be played included, and how many more there are. Tapping it opens the whole list (`effectsModal`): what each one does (`fieldInfo`) and its turns or layers left, for the whole field, your side and the foe's side.
   - It covers weather, terrain, Trick Room, Wonder Room, Gravity, Reflect, Light Screen, Aurora Veil, Tailwind, Safeguard, Mist, Spikes, Toxic Spikes and Stealth Rock (`activeEffects`). The damage of G-Max Vine Lash, Wildfire and Cannonade isn't in it.
+- **Move icons** (`catIcon`): Physical (an orange burst), Special (blue rings) or Status (grey), after the official ones. They are on the move buttons and in the panel next to them, and with every other move: Party, Pokédex, Move Reminder, learning a move, and the TMs in the Bag and the Mart. On phones the Pokédex's tables show only the icon, without the word, to save room.
+- **Item pictures** (`itemPic`, `itemPicUrl`): every item has one, 30×30 pixels in `img/items`, from the PokeAPI sprite repository. A TM is a disc in the color of its move's type (`tm-fire.png`), and Max Soup has the picture of the Max Mushrooms. They show in the Bag, also in battle, the Mart, the Tower's shop and rewards. A new item needs one too; the engine test checks it.
 - **Fight menu:**
   - Moves the Pokémon can't use are greyed out; disabled moves show ✕.
   - Struggle appears when no move can be used.
@@ -1269,7 +1291,8 @@ Players can sign up with an email and a password to continue on other devices. I
 - **Party menu:** all six Pokémon are in view without scrolling, on every screen: 3 rows of 2, from left to right (`.list-box.party`).
   - Each slot shows the picture, name, level, state and HP. On phones the HP is below the picture, over the whole width of the slot.
   - It must fit from 320×568 upright and 568×320 sideways, in both languages. Check it with a Mega with a status, which has the longest text.
-  - When the active Pokémon is trapped, the slots are greyed out and a note next to Back says why.
+  - **A tap on a slot** opens a menu as in the games: Send out, Check info or Back (`menu === 'mon'`). Check info shows the same card as in the PC, only for looking. It works for every slot, also the Pokémon in battle and fainted ones, and when you have to pick a replacement. Send out is off when it can't come out, and the text says why.
+  - When the active Pokémon is trapped, the slots are grey and a note next to Back says why.
 - **Order after the battle:**
   1. result text
   2. revert battle forms
@@ -1378,7 +1401,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/data/learnsets.js` | `LEARNSETS`, `learnsetOf`, `evolutionMoves`, `evoMoveLevel`, `TM_LIST`, `TM_COMPAT`, `tmNumbersOf`, `tmId`, `TM_MOVE`, `canLearnTm` |
 | `js/data/gimmicks.js` | `MEGA_FORMS`, `STARTER_STONES`, the Z-Move tables (`Z_MOVE_NAMES`, `Z_CRYSTAL_OF_TYPE`, `Z_EXCLUSIVE`, `zPower`, `Z_STATUS_EFFECTS`), `MAX_MOVES`, `maxPower`, `DYNAMAX_TURNS`, `GMAX_FORMS`, `gmaxOf`, `WEATHER`, `TERRAIN`, `FIELD_TURNS`, `GIMMICK_KEY`, `teraTypeOf` |
 | `js/data/abilities.js` | `ABILITIES`, `SPECIES_ABILITIES`, `MEGA_ABILITY`, `BREAKABLE`, `UNTRACEABLE`, `HIDDEN_ABILITY_PCT`, `abilityOf`, `rollAbilitySlot`, `rollGender`, `BOSS_ABILITY`, `LATER_BOSS_ABILITY`, `bossAbility`, `abilitySlotFor` |
-| `js/data/world.js` | `LOCATIONS`, `TRAINER_NAMES`, `GYMS`, `ELITE_FOUR`, `championTeam`, `CHAMPION_GIMMICK`, `ITEMS`, `BERRY_LIST`, `BATTLE_ITEMS`, `TRAINING_ITEMS`, `isTraining`, `GYM_TMS`, `tmPrice`, `SHOP_ORDER`, `shopOrder`, `rewardItems`, `CHALLENGES`, `LEGENDS`, `oakFoe`, `legendFoes`, `TRAINER_SPRITES` |
+| `js/data/world.js` | `LOCATIONS`, `TRAINER_NAMES`, `GYMS`, `ELITE_FOUR`, `championTeam`, `CHAMPION_GIMMICK`, `ITEMS`, `BERRY_LIST`, `BATTLE_ITEMS`, `BRIDGE_TRAINERS`, `bridgePrize`, `TRAINING_ITEMS`, `isTraining`, `GYM_TMS`, `tmPrice`, `SHOP_ORDER`, `shopOrder`, `rewardItems`, `CHALLENGES`, `LEGENDS`, `oakFoe`, `legendFoes`, `TRAINER_SPRITES` |
 | `js/data/regions.js` | `REGIONS`, `addRegion`, `regionOf`, `regionSpecies`, `belongsTo`, `stageKey` |
 | `js/data/johto.js` | Johto: its places, challenges, gyms, Elite Four, Champion and Mart |
 | `js/data/cloud-config.js` | `FIREBASE`: which project keeps the accounts (§16) |
@@ -1414,11 +1437,12 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/fx/play.js` | `Fx.perform`: finds the script for a move and runs it |
 | `js/fx/forms.js` | `Fx.FORMS`: the scenes for Mega Evolution, Terastallization, Dynamax and Gigantamax. Loads after `play.js` |
 | `js/ui/battle-ui.js` | `startBattle`, battle sprites (`battleSpriteUrl`, `fitSprite`, `FLOATING_IDS`), the balls (`ballPic`), loading pictures (`preload`) and catch animation, event playback (`play`), animations, the list of active effects (`activeEffects`, `effectsModal`), the controls, `finishBattle` (catching, money, Pickup, evolution) |
+| `js/ui/bridge.js` | the Nugget Bridge Challenge's page, battles and prize |
 | `js/ui/tower.js` | the Battle Tower's page, shop, battles and prizes |
 | `js/ui/screens.js` | title, starter and hub tabs, `ACT` (every hub action: explore, trainer, gym, league, challenge, give, use item, teach a TM, buy…), `bossTeam`, `leagueBattle` |
 | `css/style.css` | all styling, including the battle scene, banners and gimmick effects; the night city look for the title and menus is the last block |
 | `img/sprites` | every Pokémon sprite, front and `back/`, named like the PokeAPI files. The calm ones (§2) are changed copies: don't overwrite them |
-| `img/balls`, `img/items`, `img/badges`, `img/trainers` | the balls (§17), held items by item id, gym badges, trainer sprites |
+| `img/balls`, `img/items`, `img/badges`, `img/trainers` | the balls (§17), every item by item id (TMs by type), gym badges, trainer sprites |
 | `tools/stamp-assets.js`, `.githooks/pre-commit` | stamps each CSS/JS link in `index.html` with `?v=` and a short hash of the file, so browsers fetch a changed file instead of an old cached copy. The hook runs it before every commit; a new clone needs `git config core.hooksPath .githooks` once |
 | `tests/engine-test.js` | the data and engine test |
 | `firestore.rules` | who can read and write the saves in Firestore. Paste it into the Firebase console after a change |
@@ -1447,6 +1471,8 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   - gimmick battles
   - abilities and berries: unit checks, plus 600 random battles that must show at least 25 different ability banners
   - XP rules: Fast XP, the Exp. Share, the Lucky Egg, the level cap and its values, the Training Grounds team, and that XP Candies are gone
+  - the Nugget Bridge Challenge: its trainers, prizes and teams, in every region
+  - the foe's weaknesses, and that the events always tell who is confused
   - natures, IVs and EVs: the stat formula against a known example from the real games, the limits, who gains EVs, every item, old saves and the trained bosses
   - Dynamax HP: events carry the right HP and max HP when it starts, ends or the Pokémon faints
   - Gigantamax: all 12 forms, their G-Max Moves and effects, only after Max Soup and only for moves of the form's type
@@ -1633,11 +1659,12 @@ The user chose these. Keep to them, and ask before changing one. The numbers are
 - One gimmick per battle, once. Bosses use them only after the player has unlocked them. Only Lorelei and Bruno use Gigantamax.
 - Trainers up to the League all play equally smart and carry one healing item. Ace Trainers, Professor Oak and the later Battle Tower sets use the smarter AI, and gym leaders in rematches grow into it with the player's badges. All of them know only what they've seen.
 - Legendaries are earned, never met at random: three Ace Trainers in a row without healing, only for the Champion, then one chance to catch it. After a failed catch only the last one has to be beaten again. Mewtwo needs the three birds, and Mew needs the other 150 and a win against Professor Oak. Ace teams are mixed, each Ace uses a gimmick, they give XP, EVs and money but no items, and they can be battled again for practice.
-- The Battle Tower is for the Champion: sets of 7 with a boss, everyone at Lv 50, no Bag, no legendaries, no money lost. The team can change between sets, a closed game restarts the battle, and only bosses use gimmicks in the first three sets. It climbs gently: smarter opponents from set 4, full training in set 7, higher levels from set 8. The battle items are sold only there.
+- The Battle Tower is for the Champion: sets of 7 with a boss, everyone at Lv 50, no Bag, no legendaries, no money lost. The team can change between sets, a closed game restarts the battle, and only bosses use gimmicks in the first three sets. It climbs gently: smarter opponents from set 4, full training in set 7, higher levels from set 8. The battle items are sold there and, from 8 badges on, for a high price in the Mart (the user asked for that in December 2026).
 - Natures, IVs and EVs work as in the real games. EVs come from battles and from items (vitamins, EV-lowering berries, Power items), and Mints and Bottle Caps change natures and IVs. All gym leaders and the League are trained too, adjusted so the game stays about as hard as before. IVs show as numbers. In battle you see your own stats, never the foe's.
 - Leveling faster is optional. The gyms stay a challenge through the level cap. XP Candies were removed on purpose, and so were the wild Chansey swarms and the items of the Training Grounds trainer.
 - Easy mode starts off, works in all trainer battles, and doesn't tell which Pokémon comes next.
-- Losing costs what it does in the real games, by highest level and badges, instead of half your money.
+- Losing costs what it does in the real games, by highest level and badges, instead of half your money. Rematches with gym leaders and the League cost nothing.
+- The Nugget Bridge Challenge is the place to earn money: five trainers in a row, open from the start, and after each win you take the prize or risk it for more. No XP there.
 - Gym leaders can be battled again: a way to earn money. Their strength follows the level cap, not the number of wins. For the Champion they're all at Lv 90, fully evolved, with four Pokémon of their type and two against its weaknesses.
 - Ace Trainers are around Lv 90 and Oak at Lv 93–98. The legendaries they guard stay at Lv 70 and 80.
 - There's no Pokémon Center button. Auto heal is a switch that starts on; switching it on heals right away.
@@ -1655,7 +1682,7 @@ The user chose these. Keep to them, and ask before changing one. The numbers are
 - A region has its new Pokémon and their families. Finished regions never change. Bosses keep their official teams.
 - Only official Megas, Primal forms, Gigantamax forms and Z-Crystals, each with its own animation.
 - No friendship or day and night: special evolutions go by level or item.
-- Regions are tabs above the list of places, and the list only has the places of the region you're in. The Training Grounds and the Battle Tower stay above it in every region. A tap on a finished region travels there at once; a locked one only says why.
+- Regions are tabs above the list of places, and the list only has the places of the region you're in. The Training Grounds, the Nugget Bridge Challenge and the Battle Tower stay above it in every region. A tap on a finished region travels there at once; a locked one only says why.
 - One shared Battle Tower, a Pokédex page for each region, and the same things to do after the Champion as in Kanto.
 
 **The look**
@@ -1664,7 +1691,9 @@ The user chose these. Keep to them, and ask before changing one. The numbers are
 - The old pixel font was hard to read. Letters must be clear at small sizes.
 - Phones have their own layout for battles and menus. Computers keep the normal one.
 - In battle, the first tap on a move shows what it does and the second uses it.
-- Every move button tells how effective the move is, against every foe. The foe's ability only counts once it has shown itself in the battle.
+- Every move button tells how effective the move is, against every foe. The foe's ability only counts once it has shown itself in the battle. Tapping the foe's HP box shows what it's weak to, but not what it resists.
+- Every move shows an icon for Physical, Special or Status, everywhere. Every item has its official picture.
+- In battle, a tap on a Pokémon of the party opens a menu (send out or check info), like the real games.
 - Move texts are short in the battle panel, with a Details button for the full text. What weather, terrain, rooms, walls and hazards do is only in the list of active effects, which opens from the label in the scene and shows the turns left. What a status condition does stays in the move's full text.
 - The Bag, the battle Bag and the Mart have categories that open with a tap, and a search.
 - The details of a Pokémon in the PC are only for looking.
@@ -1750,7 +1779,7 @@ The user planned this once for every region. When they type "build johto" (or an
 - **Battle Tower:** one for all regions, with one record and one count of points. It's closed during a journey. After it, the player can use Pokémon from every finished region, and opponents and bosses come from those regions too.
 
 **The screen**
-- **Switching regions** is done with tabs at the top of Explore, above the Training Grounds, the Battle Tower and the region's own places (§1). Locked regions say why when tapped.
+- **Switching regions** is done with tabs at the top of Explore, above the Training Grounds, the Nugget Bridge Challenge, the Battle Tower and the region's own places (§1). Locked regions say why when tapped.
 - **Pokédex:** one page per region with its own count, starting from zero (Kanto x/151, Johto x/131). The top bar shows the region the player is in, with its badges.
 
 ### Parts of a build

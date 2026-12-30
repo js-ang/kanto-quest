@@ -305,6 +305,14 @@ function trainingTeam(badges, champion, level, region = 'kanto') {
   return team;
 }
 
+// Nugget Bridge: the team of trainer i (0 to 4), like those of the Training Grounds. The last two bring one Pokémon more, once
+// you have two badges.
+function bridgeTeam(i, badges, champion, level, region = 'kanto') {
+  const team = trainingTeam(badges, champion, level, region);
+  if (i >= BRIDGE_TRAINERS.length - 2 && team.length > 1) team.push(trainingTeam(badges, champion, level, region)[0]);
+  return team;
+}
+
 // A gym leader's team for a rematch. It follows your level cap: the ace is at the cap and the others 1-3 levels below, each
 // as evolved as its level allows, and your badges add Pokémon (3 with one badge, 6 from the seventh). Once you're the
 // Champion there's no cap, and it's their team from GYM_CHAMPION (`champions` in regions.js). The ace is last.

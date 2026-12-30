@@ -391,7 +391,7 @@ const battleScale = (id, back) => (SPRITE_SIZES[id] ? BATTLE_BODY * drawnSize(id
 // The official art of a gym's badge (i = its place in the region's gyms), from the same repository.
 const badgeUrl = (i, region = 'kanto') => `img/badges/${region === 'kanto' ? '' : region + '-'}${i + 1}.png`;
 // The official picture of a held item.
-const itemPicUrl = (id) => `img/items/${id}.png`;
+const itemPicUrl = (id) => `img/items/${ITEMS[id] && ITEMS[id].kind === 'tm' ? 'tm-' + MOVES[ITEMS[id].move].type.toLowerCase() : id}.png`; // TMs: a disc in the color of the move's type
 
 // Weight in kg for each species (index = id), for Low Kick, Grass Knot, Heavy Slam and Heat Crash.
 const WEIGHTS = [null,

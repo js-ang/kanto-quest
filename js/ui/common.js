@@ -58,7 +58,7 @@ function locUnlocked(loc, me = S) { return me.badges >= loc.badges && (!loc.cham
 function currentCap() { return levelCap(S.badges, S.champion, S.starter, S.region); }
 // XP rules for a battle: Fast XP and the battle's own bonus multiply; the Exp. Share only counts while it's on.
 function battleXp(opts) {
-  if (opts.tower) return { none: true };
+  if (opts.tower || opts.noXp) return { none: true };
   return { mult: (S.fastXp ? FAST_XP : 1) * (opts.xpMult || 1), share: !!S.expShare && ownsItem('expshare'), cap: currentCap() };
 }
 
@@ -99,7 +99,7 @@ function pickupPool() {
 }
 // One line on what a reward item does, for reward pop-ups.
 function rewardHtml(ids) {
-  return ids.map((id) => `<li><b>${ITEMS[id].name}</b> — <small>${ITEMS[id].desc}</small></li>`).join('');
+  return ids.map((id) => `<li>${itemPic(id)}<b>${ITEMS[id].name}</b> — <small>${ITEMS[id].desc}</small></li>`).join('');
 }
 
 // What losing a battle costs now.
@@ -112,6 +112,9 @@ const searchBox = (key, label) => `<input class="search" type="search" data-sear
 // The items that match a search: by name, and TMs also by their type.
 const findItems = (list, query) => { const q = plain(query); return list.filter((k) => [ITEMS[k].name, k, ITEMS[k].kind === 'tm' ? typeName(MOVES[ITEMS[k].move].type) + ' ' + MOVES[ITEMS[k].move].type : ''].some((x) => plain(x).includes(q))); };
 const heldPic = (m) => (m.item ? `<img class="held-pic" src="${itemPicUrl(m.item)}" alt="${esc(ITEMS[m.item].name)}" title="${esc(ITEMS[m.item].name)}">` : '');
+const itemPic = (id) => `<img class="item-pic" src="${itemPicUrl(id)}" alt="" loading="lazy">`;
+// The kind of a move (P, S or X), as the official icons show it: a burst, rings, or a white swirl on grey.
+const catIcon = (cat) => `<i class="cat cat-${cat}" role="img" aria-label="${T(CAT_NAME[cat])}" title="${T(CAT_NAME[cat])}"></i>`;
 const listText = (names) => names.join(T(', '));
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const typeBadge = (t) => `<span class="type" style="--c:${TYPE_COLORS[t]}">${typeName(t)}</span>`;
@@ -120,6 +123,7 @@ const teraBadge = (t) => `<span class="type tera-type" style="--c:${TYPE_COLORS[
 const money = (n) => `₽${n.toLocaleString()}`;
 const STATUS_LABEL = { brn: 'BRN', psn: 'PSN', tox: 'PSN', par: 'PAR', slp: 'SLP', frz: 'FRZ' }; // tox = badly poisoned
 const statusChip = (s) => (s ? `<span class="status st-${s}">${T(STATUS_LABEL[s])}</span>` : '');
+const confusedChip = () => `<span class="status st-cnf" title="${T('Confused')}">${T('CNF')}</span>`;
 
 // Sized by the Pokémon's height (menuScale); `full` fills the box instead.
 // id: a species, or a Pokémon's look (lookOf).
@@ -158,7 +162,7 @@ function xpFrac(mon) {
 function moveChip(slot, how = 'open') {
   const mv = MOVES[slot.id];
   const pow = mv.cat === 'X' ? T('Status') : mv.fixed ? T('Lv dmg') : mv.pow ? T`Pow ${mv.pow}` : T('Pow varies');
-  const inside = `<b>${mv.name}</b><small>${typeName(mv.type)} · ${pow} · PP ${slot.pp}/${mv.pp}</small><span class="move-desc" ${how === 'tap' ? 'hidden' : ''}>${moveDesc(mv, true)}</span>`;
+  const inside = `<b>${mv.name}</b><small>${catIcon(mv.cat)} ${typeName(mv.type)} · ${pow} · PP ${slot.pp}/${mv.pp}</small><span class="move-desc" ${how === 'tap' ? 'hidden' : ''}>${moveDesc(mv, true)}</span>`;
   return how === 'tap' ? `<button class="movechip" style="--c:${TYPE_COLORS[mv.type]}" data-movedesc aria-expanded="false">${inside}</button>`
     : `<div class="movechip" style="--c:${TYPE_COLORS[mv.type]}">${inside}</div>`;
 }

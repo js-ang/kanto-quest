@@ -218,18 +218,18 @@ ITEMS.goldbottlecap = { name: 'Gold Bottle Cap', price: 100000, badges: 8, kind:
 // ---------- Battle items (held) ----------
 // Their rules are the real games'. mul: stats it multiplies. choice: only the first move used can be picked until the holder
 // switches. noStatus: status moves can't be picked. unevolved: only works on a Pokémon that can still evolve. fling: Fling's power.
-// The Mart doesn't sell them (§8 of GAME_DESIGN.md).
+// The Mart sells them once you have 8 badges, and the Battle Tower for Battle Points.
 Object.assign(ITEMS, {
-  leftovers:   { name: 'Leftovers', kind: 'hold', battle: true, fling: 10, desc: 'Held by a Pokémon, it restores 1/16 of its max HP at the end of every turn.' },
-  lifeorb:     { name: 'Life Orb', kind: 'hold', battle: true, fling: 30, desc: "Held by a Pokémon, it makes its attacks 1.3× as strong, but each one costs 1/10 of its max HP." },
-  focussash:   { name: 'Focus Sash', kind: 'hold', battle: true, fling: 10, desc: 'Held by a Pokémon with full HP, it lets it survive a hit that would knock it out, with 1 HP left. It works once and is used up.' },
-  choiceband:  { name: 'Choice Band', kind: 'hold', battle: true, fling: 10, choice: true, mul: { atk: 1.5 }, desc: 'Held by a Pokémon, it makes Attack 1.5× as high, but only the first move it uses can be picked until it switches out.' },
-  choicespecs: { name: 'Choice Specs', kind: 'hold', battle: true, fling: 10, choice: true, mul: { spa: 1.5 }, desc: 'Held by a Pokémon, it makes Sp. Atk 1.5× as high, but only the first move it uses can be picked until it switches out.' },
-  choicescarf: { name: 'Choice Scarf', kind: 'hold', battle: true, fling: 10, choice: true, mul: { spe: 1.5 }, desc: 'Held by a Pokémon, it makes Speed 1.5× as high, but only the first move it uses can be picked until it switches out.' },
-  assaultvest: { name: 'Assault Vest', kind: 'hold', battle: true, fling: 80, noStatus: true, mul: { spd: 1.5 }, desc: "Held by a Pokémon, it makes Sp. Def 1.5× as high, but status moves can't be picked." },
-  expertbelt:  { name: 'Expert Belt', kind: 'hold', battle: true, fling: 10, desc: 'Held by a Pokémon, it makes its super-effective attacks 1.2× as strong.' },
-  rockyhelmet: { name: 'Rocky Helmet', kind: 'hold', battle: true, fling: 60, desc: 'Held by a Pokémon, it takes 1/6 of the max HP of any Pokémon that hits it with a contact move.' },
-  eviolite:    { name: 'Eviolite', kind: 'hold', battle: true, fling: 40, unevolved: true, mul: { def: 1.5, spd: 1.5 }, desc: 'Held by a Pokémon that can still evolve, it makes Defense and Sp. Def 1.5× as high.' },
+  leftovers:   { name: 'Leftovers', price: 20000, badges: 8, kind: 'hold', battle: true, fling: 10, desc: 'Held by a Pokémon, it restores 1/16 of its max HP at the end of every turn.' },
+  lifeorb:     { name: 'Life Orb', price: 50000, badges: 8, kind: 'hold', battle: true, fling: 30, desc: "Held by a Pokémon, it makes its attacks 1.3× as strong, but each one costs 1/10 of its max HP." },
+  focussash:   { name: 'Focus Sash', price: 50000, badges: 8, kind: 'hold', battle: true, fling: 10, desc: 'Held by a Pokémon with full HP, it lets it survive a hit that would knock it out, with 1 HP left. It works once and is used up.' },
+  choiceband:  { name: 'Choice Band', price: 100000, badges: 8, kind: 'hold', battle: true, fling: 10, choice: true, mul: { atk: 1.5 }, desc: 'Held by a Pokémon, it makes Attack 1.5× as high, but only the first move it uses can be picked until it switches out.' },
+  choicespecs: { name: 'Choice Specs', price: 100000, badges: 8, kind: 'hold', battle: true, fling: 10, choice: true, mul: { spa: 1.5 }, desc: 'Held by a Pokémon, it makes Sp. Atk 1.5× as high, but only the first move it uses can be picked until it switches out.' },
+  choicescarf: { name: 'Choice Scarf', price: 100000, badges: 8, kind: 'hold', battle: true, fling: 10, choice: true, mul: { spe: 1.5 }, desc: 'Held by a Pokémon, it makes Speed 1.5× as high, but only the first move it uses can be picked until it switches out.' },
+  assaultvest: { name: 'Assault Vest', price: 50000, badges: 8, kind: 'hold', battle: true, fling: 80, noStatus: true, mul: { spd: 1.5 }, desc: "Held by a Pokémon, it makes Sp. Def 1.5× as high, but status moves can't be picked." },
+  expertbelt:  { name: 'Expert Belt', price: 30000, badges: 8, kind: 'hold', battle: true, fling: 10, desc: 'Held by a Pokémon, it makes its super-effective attacks 1.2× as strong.' },
+  rockyhelmet: { name: 'Rocky Helmet', price: 50000, badges: 8, kind: 'hold', battle: true, fling: 60, desc: 'Held by a Pokémon, it takes 1/6 of the max HP of any Pokémon that hits it with a contact move.' },
+  eviolite:    { name: 'Eviolite', price: 50000, badges: 8, kind: 'hold', battle: true, fling: 40, unevolved: true, mul: { def: 1.5, spd: 1.5 }, desc: 'Held by a Pokémon that can still evolve, it makes Defense and Sp. Def 1.5× as high.' },
 });
 const BATTLE_ITEMS = Object.keys(ITEMS).filter((k) => ITEMS[k].battle);
 
@@ -260,7 +260,7 @@ const SHOP_ORDER = ['pokeball', 'greatball', 'ultraball', 'potion', 'superpotion
   'expshare', 'luckyegg',
   'firestone', 'waterstone', 'thunderstone', 'leafstone', 'moonstone', 'normaliumz', 'maxsoup', 'terashard',
   'venusaurite', 'charizarditex', 'charizarditey', 'blastoisinite', 'abilitycapsule', 'abilitypatch',
-  ...TRAINING_ITEMS,
+  ...TRAINING_ITEMS, ...BATTLE_ITEMS,
   ...BERRY_LIST.map((b) => b[0]),
   ...TM_LIST.filter(([n]) => n <= KANTO_TMS).map(([n]) => tmId(n)).filter((k) => !GYM_TMS.includes(k))];
 // Your own starter's Mega Stones come from the second gym, so the Mart only sells the other starters' stones.
@@ -272,6 +272,15 @@ function shopOrder(starterId, region = 'kanto') {
 function rewardItems(list, starterId) {
   return (list || []).flatMap((k) => (k === 'starterstone' ? STARTER_STONES[starterId] || [] : [k]));
 }
+
+// ---------- Nugget Bridge ----------
+// Five trainers in a row, as on the bridge north of Cerulean City (Route 24), at your team's level and with no healing in
+// between. The prize so far is the level times the number of the last win, and you can stop and take it after every win.
+const BRIDGE_TRAINERS = [
+  { cls: 'Bug Catcher', name: 'Cale' }, { cls: 'Lass', name: 'Ali' }, { cls: 'Youngster', name: 'Timmy' }, { cls: 'Lass', name: 'Reli' }, { cls: 'Camper', name: 'Ethan' },
+];
+const BRIDGE_PRIZE = [50, 125, 225, 350, 500];
+const bridgePrize = (wins, level) => (wins ? BRIDGE_PRIZE[wins - 1] * level : 0);
 
 // Special challenges: one-time battles that award a Mega Stone or Z-Crystal.
 // needs: the key item you must own first. Their teams have strong IVs.

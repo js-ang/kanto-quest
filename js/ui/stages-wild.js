@@ -770,6 +770,75 @@ Object.assign(STAGES, {
   },
 
   // ---------- Battle Tower: the arena above the clouds ----------
+  // Nugget Bridge, north of Cerulean City: golden planks and a railing over the river. Across the water is the cliff with the mouth
+  // of Cerulean Cave.
+  nuggetbridge: {
+    paint({ W, H, hy, K }) {
+      const sky = new Pix(W, H), roll = dice(2401), bank = Math.round(hy - 13 * K), dock = Math.round(hy + 7 * K), f = 165 * K;
+      paintSky(sky, bank + 3, inks('#3a8fe2', '#55a3ec', '#78baf2', '#9ecff6', '#c6e6fb', '#eaf6f4'));
+      const far = new Pix(W * 1.5, bank), near = new Pix(W * 1.6, bank);
+      for (let i = 0; i < 6; i++) paintCloud(far, (i + 0.4) * (far.w / 6), bank * (0.74 + roll(0, 0.12)), 38 * K * roll(0.8, 1.3), CLOUDS.slice(1), 2410 + i);
+      for (let i = 0; i < 3; i++) paintCloud(near, (i + 0.5) * (near.w / 3), bank * (0.36 + roll(0, 0.2)), 66 * K * roll(0.8, 1.2), CLOUDS, 2420 + i);
+      const p = new Pix(W, H), green = inks('#1f5f46', '#2f7f48', '#4a9c4c', '#74bd58', '#a8da72'), rock = inks('#4a4458', '#6a6274', '#8f8690', '#b5aca8', '#d8d0c0', '#f2ecdc');
+      paintPeaks(p, bank, [[W * 0.1, 26 * K, 46 * K], [W * 0.62, 30 * K, 58 * K], [W * 0.93, 24 * K, 44 * K]], inks('#6f93b8', '#82a6c6', '#9abbd4', '#b6d1e2'), null, 2430);
+      paintForest(p, bank - 2 * K, 5.5 * K, 2, inks('#357a5a', '#4a9460', '#68ae68', '#90c87c', '#badf96'), 2431, (x) => 5 * K * noise(x * 0.025, 5) + 3 * K);
+      // The cliff and the cave.
+      const cx = Math.round(W * 0.36), cw = 44 * K, top = (x) => bank - (25 + noise(x * 0.09, 2, 7) * 5) * K * clamp01((1 - Math.abs(x - cx) / cw) * 3.2);
+      paintRockWall(p, bank - 32 * K, bank + 1, 8 * K, rock, 2432, (x, y) => (Math.abs(x - cx) > cw || y < top(x) ? -1 : 0.62 - (x - cx) / cw * 0.16 - ((y - top(x)) / (26 * K)) * 0.18));
+      for (let x = Math.floor(cx - cw); x < cx + cw; x++) { const y = Math.round(top(x)), h = (2.4 + noise(x * 0.3, 4, 3) * 3) * K; if (bank - y > 3 * K) for (let k = -1; k < h; k++) p.put(x, y + k, tone(green, clamp01(0.9 - (k / h) * 0.6 + (hash(x, k, 5) - 0.5) * 0.3))); }
+      paintTunnel(p, cx - 3 * K, bank + 1, 9 * K, 14 * K, inks('#0c0b16', '#171526', '#2a2638'), rock[0]);
+      for (const [x, h, s] of [[0.03, 25, 1], [0.12, 21, 2], [0.19, 26, 3], [0.55, 24, 4], [0.61, 20, 5], [0.7, 27, 6], [0.78, 22, 7], [0.87, 26, 8], [0.96, 23, 9]]) paintTree(p, W * x, bank + 1, h * K, green, inks('#4a3428', '#6f4f38', '#98724e'), 2440 + s);
+      // The river, with the far bank mirrored in it.
+      const blue = inks('#1f69b4', '#2a80cc', '#3f9ade', '#5fb4ea', '#8cd0f4', '#c2eafb');
+      for (let y = bank; y < H; y++) for (let x = 0; x < W; x++) {
+        const t = clamp01((y - bank) / (dock - bank));
+        p.put(x, y, tone(blue, clamp01(0.66 - t * 0.42 + (noise(x * 0.06, y * 0.9, 4) - 0.5) * 0.42), x, y, 0.6));
+      }
+      paintMirror(p, bank, 0.34, 14 * K, 1.4);
+      for (let x = 0; x < W; x++) { const h = Math.round((1.6 + noise(x * 0.12, 3, 9) * 1.6) * K); for (let k = 0; k < h; k++) p.put(x, bank - 1 + k, k > h - 2 ? ink('#c9a870') : k < 1 ? green[3] : ink('#e8cf98')); }
+
+      // The bridge: boards laid away from us, and a railing with golden balls.
+      const land = new Pix(W, H), gold = inks('#7a4a16', '#a3691f', '#c98a2c', '#e6ac42', '#f8cd68', '#fff0ae'), wood = inks('#6e4420', '#93602c', '#b57e3c', '#d09c54', '#e6bb74', '#f6d99c'), dark = ink('#4a2c18');
+      paintGround(land, dock, W * 0.5, f, (x, y, X, Z, d) => {
+        const w = 0.34, n = Math.floor(X / w), big = d > 9;
+        if (joint(X, w, 1 / d)) return d > 22 ? dark : big ? wood[0] : wood[1];
+        const pz = Z / d, clear = clamp01((d - 6) / 34), len = 2.6, off = hash(n, 1, 24) * len;
+        if (d > 16 && ((Z + off) % len) < pz) return d > 22 ? dark : wood[0];
+        const along = (((X / w) % 1) + 1) % 1;
+        let v = 0.6 + (hash(n, Math.floor((Z + off) / len), 26) - 0.5) * 0.36 * clear + (noise(X * 34, Z * 1.8, 25) - 0.5) * 0.36 * clear;
+        if (big && along * w * d < 2.2) v += 0.16;
+        return tone(wood, clamp01(v), x, y, 0.35);
+      });
+      for (let x = 0; x < W; x++) { land.put(x, dock, gold[5]); land.put(x, dock + 1, gold[4]); for (let k = 2; k < 3.4 * K + 1; k++) land.put(x, dock + Math.floor(k), gold[k < 3 * K ? 2 : 0]); }
+      const rail = (y, h) => { for (let x = 0; x < W; x++) for (let k = 0; k < h; k++) land.put(x, y + k, k < 1 ? gold[5] : k >= h - 1 ? gold[1] : gold[3]); };
+      const up = Math.round(14 * K), step = 27 * K;
+      rail(dock - up + Math.round(2 * K), Math.max(3, Math.round(2.6 * K))); rail(dock - Math.round(6 * K), Math.max(2, Math.round(1.8 * K)));
+      for (let x = W * 0.5 - step * Math.ceil(W / step); x < W + step; x += step) {
+        for (let q = 1; q < 4; q++) paintColumn(land, x + (q * step) / 4, dock - up + 4 * K, dock, 0.9 * K, gold, { base: 0.45 });
+        paintShade(land, x + 2 * K, dock + 3 * K, 5 * K, 1.4 * K, dark, 0.4);
+        paintColumn(land, x, dock - up, dock + 3 * K, 2.4 * K, gold, { base: 0.5 });
+        paintBand(land, x, dock - up, 3.2 * K, 1.8 * K, gold, -1, 0.75); paintBand(land, x, dock + 1.4 * K, 3.2 * K, 2 * K, gold, -1, 0.6);
+        paintBall(land, x, dock - up - 2.8 * K, 3.4 * K, inks('#a8671a', '#dc9a28', '#f8c848', '#ffe88a', '#fffbe0'));
+      }
+      const glints = (ctx, t) => {
+        for (let i = 0; i < 54; i++) {
+          const y = Math.round(bank + 3 * K + hash(i, 1, 8) * (dock - bank - 4 * K)), w = 2 + ((y - bank) / (dock - bank)) * 7 * K * (0.6 + 0.4 * Math.sin(t * 1.3 + i));
+          const x = ((hash(i, 2, 8) * (W + 30) + t * (2 + hash(i, 3, 8) * 2)) % (W + 30)) - 15;
+          ctx.globalAlpha = 0.25 + 0.4 * (0.5 + 0.5 * Math.sin(t * 1.3 + i * 2.1)); ctx.fillStyle = i % 3 ? '#b8e6fb' : '#ffffff'; ctx.fillRect(Math.round(x), y, Math.round(w), 1);
+        }
+        ctx.globalAlpha = 1;
+      };
+      return [sky.canvas(), drifting(far, 0.7), drifting(near, 1.6), p.canvas(), glints, land.canvas(), floating(12, 0, hy, W, H * 0.5, ['#fff3c0', '#ffe08a'], 0.04, 24)];
+    },
+    pad(px) {
+      const gold = inks('#7a4a16', '#a3691f', '#c98a2c', '#e6ac42', '#f8cd68', '#fff0ae'), wood = inks('#7c4e24', '#a06c32', '#c48c46', '#dcac62', '#f0cb88', '#fce6b4'), dark = ink('#5a3618');
+      rimPad(px, gold, (u, v, r, x, y) => {
+        const b = (u / (1 + v * 0.08)) * 7.5, n = Math.floor(b), m = (b - n) * ((px.w * 0.475) / 7.5);
+        if (m < 1) return dark;
+        return tone(wood, clamp01(0.62 + (hash(n, 2, 4) - 0.5) * 0.3 + (noise(x * 0.9, y * 0.22, 4) - 0.5) * 0.32 + (m < 2 ? 0.16 : 0) + (1 - r) * 0.1), x, y, 0.35);
+      }, (u, k, x) => (Math.round(x) % 14 < 1 ? gold[0] : tone(gold, clamp01(0.52 - u * 0.25 - k * 0.3))));
+    },
+  },
   battletower: {
     paint({ W, H, hy, K }) {
       const sky = new Pix(W, H), roll = dice(1401), cx = Math.round(W * 0.49), f = 165 * K;

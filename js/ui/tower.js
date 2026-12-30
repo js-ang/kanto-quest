@@ -43,7 +43,7 @@ function towerDetail() {
 function towerShop() {
   const kinds = [[T('Battle items'), BATTLE_ITEMS], [T('Stat training'), Object.keys(TOWER_SHOP).filter((k) => isTraining(ITEMS[k]))], [T('Abilities'), ['abilitycapsule', 'abilitypatch']]];
   const row = (k) => { const it = ITEMS[k], price = TOWER_SHOP[k];
-    return `<div class="bag-row"><div><b>${it.name}</b> <span class="muted">${points(price)}</span> <small class="muted">${T`(own ${S.bag[k] || 0})`}</small><br><small class="muted">${itemDesc(k)}</small></div>
+    return `<div class="bag-row">${itemPic(k)}<div><b>${it.name}</b> <span class="muted">${points(price)}</span> <small class="muted">${T`(own ${S.bag[k] || 0})`}</small><br><small class="muted">${itemDesc(k)}</small></div>
       <div class="buy">${(it.kind === 'vitamin' ? [1, 5, 10] : [1]).map((q) => `<button class="btn small" data-act="towerbuy" data-item="${k}" data-q="${q}" ${towerState().points < price * q ? 'disabled' : ''}>${it.kind === 'vitamin' ? `×${q}` : T('Buy')}</button>`).join('')}</div></div>`; };
   return kinds.map(([title, list], i) => foldPart('tower-shop' + i, `${T('Tower shop')} · ${title}`, `<div class="bag-list">${list.map(row).join('')}</div>`)).join('');
 }

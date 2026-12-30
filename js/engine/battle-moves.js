@@ -68,7 +68,7 @@ Object.assign(Battle.prototype, {
       if (text) { this.msg(text); return true; }
     }
     if (vol.confused) {
-      if (--vol.confused <= 0) { vol.confused = 0; this.msg(T`${this.label(side)} snapped out of its confusion!`); }
+      if (--vol.confused <= 0) { vol.confused = 0; this.msg(T`${this.label(side)} snapped out of its confusion!`); this.push({ t: 'refresh' }); }
       else {
         this.msg(T`${this.label(side)} is confused!`);
         if (RNG.chance(33.3)) {
@@ -231,7 +231,7 @@ Object.assign(Battle.prototype, {
             vol.lock = null;
             if (lk.kind === 'rampage' && mon.hp > 0 && !vol.confused) {
               if (this.ab(side) === 'owntempo') { /* stays clear-headed */ }
-              else { vol.confused = RNG.int(2, 5); this.msg(T`${this.label(side)} became confused due to fatigue!`); }
+              else { vol.confused = RNG.int(2, 5); this.msg(T`${this.label(side)} became confused due to fatigue!`); this.push({ t: 'refresh' }); }
             }
             if (lk.kind === 'uproar') this.msg(T`${this.label(side)} calmed down.`);
           }
@@ -484,6 +484,17 @@ Object.assign(Battle.prototype, {
       sp.vol = saved.p; se.vol = saved.e; this.moldBreaking = saved.mold;
       if (gimmick === 'tera') me._tera = saved.tera;
     }
+  },
+  // The types the foe that's out is weak to: [type, how much more damage], the strongest first. As in moveHint, its ability only
+  // counts once you've seen it, and yours counts too (Scrappy, Mold Breaker).
+  foeWeaknesses() {
+    const foe = this.active('e'), se = this.sides.e, saved = se.vol, mold = this.moldBreaking;
+    if (!saved.ability && !this.foeShown.has(`${foe.uid}:${this.rawAbility('e')}`)) se.vol = { ...saved, ability: 'unknown' };
+    this.moldBreaking = this.ab('p') === 'moldbreaker' ? 'p' : null;
+    try {
+      return TYPES.map((type) => { const mv = { type, cat: 'P' }; return [type, this.abilityBlocks('e', mv) ? 0 : this.effectiveness('p', 'e', mv)]; })
+        .filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]);
+    } finally { se.vol = saved; this.moldBreaking = mold; }
   },
   absorb(tSide, a) {
     this.showAbility(tSide, a);

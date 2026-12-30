@@ -180,7 +180,7 @@ const ZH_NAMES = {
     Agatha: '菊子', Lance: '阿渡', Blue: '青绿',
     Falkner: '阿速', Bugsy: '阿笔', Whitney: '小茜', Morty: '松叶', Chuck: '阿四', Jasmine: '阿蜜', Pryce: '柳伯', Clair: '小椿', Will: '一树', Karen: '梨花', Red: '赤红',
     // own
-    'Coach Rowan': '罗文教练', Joey: '乔伊', Ben: '小本', Iris: '爱丽丝', Rick: '瑞克', Dana: '黛娜', Kent: '肯特', Robin: '罗宾', Sam: '山姆', Tina: '蒂娜', Max: '麦克斯',
+    Cale: '凯尔', Ali: '阿莉', Timmy: '蒂米', Reli: '蕾莉', Ethan: '伊森', 'Coach Rowan': '罗文教练', Joey: '乔伊', Ben: '小本', Iris: '爱丽丝', Rick: '瑞克', Dana: '黛娜', Kent: '肯特', Robin: '罗宾', Sam: '山姆', Tina: '蒂娜', Max: '麦克斯',
     Leah: '莉亚', Owen: '欧文', Nina: '妮娜', Gary: '加里', Ruth: '露丝', Hugo: '雨果', Mia: '米娅', Paul: '保罗', Zoe: '佐伊', Dale: '戴尔', Ivy: '艾薇', Cole: '科尔',
     Ada: '艾达', Ray: '雷伊', Wren: '蕾恩', Hal: '哈尔', Rudy: '鲁迪', Yuri: '尤里', Agnes: '艾格尼丝', Mara: '玛拉', Theo: '西奥', Pearl: '珀尔', Ito: '伊藤', Daisy: '黛西',
     Rosa: '罗莎', Ohm: '欧姆', Amp: '安培', Coral: '珊瑚', Wyatt: '怀亚特', Rex: '雷克斯', Luna: '露娜', Celia: '西莉亚', Vince: '文斯', Dozer: '多泽', Sylvia: '西尔维娅',

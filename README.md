@@ -17,13 +17,16 @@ Or open `index.html` in a browser. Opened as a file, it needs an internet connec
 - Catching with Poké, Great, Ultra and Master Balls. Strong Pokémon have lower catch rates.
 - In each region: route trainers, 8 gym leaders, the Elite Four, and the Champion. Trainers read the battle: they switch to a better matchup, heal with the one item they carry, finish you off with priority moves, and only react to moves you have shown them
 - Gym rematches as often as you like: leaders grow with your level cap and get smarter with your badges. Once you're the Champion, each has six fully evolved Lv 90 Pokémon with moves for every matchup
+- The Nugget Bridge Challenge, a place to earn money: five trainers in a row without healing. After each win you take the prize or risk it for a bigger one
 - An Auto heal switch: on, your team is healed after every battle; off, you get by with items
 - Legendaries you have to earn: once you're the Champion, beat three Ace Trainers in a row, without healing in between, for one chance to catch each. They plan ahead and are stronger than the Champion. Professor Oak himself stands before Mew, once you have caught Kanto's other 150, and Red before Celebi, once you have caught Johto's other 130
-- A Battle Tower for the Champion: an endless streak at Lv 50 against ever stronger trainers, with a boss every 7th battle. Battle Points buy items you can't get anywhere else, such as Leftovers and the Life Orb, and long streaks earn prizes and a title
+- A Battle Tower for the Champion: an endless streak at Lv 50 against ever stronger trainers, with a boss every 7th battle. Battle Points buy items such as Leftovers and the Life Orb, which the Poké Mart also sells for a lot of money once you have 8 badges, and long streaks earn prizes and a title
 - Every Pokémon's real level-up moves from its latest game (Scarlet/Violet, else Sword/Shield, else Let's Go), including evolution moves
 - 515 moves that work as in the games: two-turn moves, recharging, Outrage, U-turn and Baton Pass, entry hazards, screens, Substitute, Protect, Taunt, Encore, Leech Seed, Toxic, weight and speed based power, and many more
 - 495 reusable TMs, colored by type: all 229 from Scarlet/Violet, and one for every other move except signature moves. Each Gym Leader gives one and the Poké Mart sells the rest. The Mart and your Bag, also in battle, have categories that open with a tap, and a search
-- Every move button in battle shows how effective the move is against the Pokémon you're facing
+- Every move button in battle shows how effective the move is against the Pokémon you're facing. Tap the foe's HP box to see which types it's weak to
+- An icon on every move tells whether it's Physical, Special or Status, and every item has its official picture
+- Check a Pokémon's stats, moves and ability before you send it out, right from the party in battle
 - A description for every move, with the exact numbers: how much a stat goes up, how power depends on weight or Speed, what a burn does. In battle, tap a move to read a short one and Details for the rest (tap the move again to use it). The full text is also in the party, when learning moves, in the Pokédex and on TMs
 - Natures, IVs and EVs as in the real games, shown on every Pokémon's card. Defeated Pokémon give EVs, and the Poké Mart sells vitamins, EV-lowering berries, Power items, Mints and Bottle Caps to change them. Gym leaders and the League train their Pokémon too
 - XP and leveling, move learning, a move reminder and a Poké Mart
@@ -34,7 +37,7 @@ Or open `index.html` in a browser. Opened as a file, it needs an internet connec
 - A Pokédex with a page for each region that tells where to get every Pokémon or what it evolves from, even before you've seen it. For each Pokémon you catch it also shows its moves (level-up and TMs), its whole evolution family, and its Mega forms with their stats and where to get the stone
 - A level cap 2 levels above each gym leader's ace, plus optional ways to level faster: a Fast XP switch, the Exp. Share, Lucky Eggs and the Training Grounds
 - Battle gimmicks, one per battle: Mega Evolution (30 forms, including the new Megas for Raichu, Clefable, Victreebel, Starmie, Dragonite, Meganium, Feraligatr and Skarmory), Z-Moves, Dynamax (with all 12 Kanto Gigantamax forms and their G-Max Moves, after Max Soup from the Poké Mart) and Terastallization (a crystal body with the type's jewel on its head). Gym leaders hand out the key items (the 2nd, 4th, 6th and 8th of each region), Mega Stones and Z-Crystals come from gyms, the Elite Four, the Poké Mart and special challenge trainers in each area, and bosses use gimmicks against you once you've unlocked them
-- Forfeit any trainer battle from the battle menu (it counts as a loss)
+- Forfeit any trainer battle from the battle menu (it counts as a loss). Losing costs some money, but not in rematches with gym leaders and the League
 - Abilities: all 141 abilities of these Pokémon and their Mega forms, from the latest games, with hidden abilities in 1 of 50 wild Pokémon. Some abilities also work outside battle (Pickup, Static, Intimidate and more). The Ability Capsule and Ability Patch change them
 - Genders, 32 held berries, confusion, infatuation and other battle effects
 - Weather (sun, rain, sandstorm, hail, snow) and terrains (Electric, Grassy, Psychic, Misty), set by moves, abilities, Max Moves and Z-Moves. Tap the label in the battle scene to see everything active (also Trick Room, Reflect, Spikes and more), what it does and how many turns are left
@@ -53,7 +56,7 @@ Or open `index.html` in a browser. Opened as a file, it needs an internet connec
 - `js/engine/`: core helpers (stats, XP, encounters, catching) and the battle engine (`battle.js`, with move effects in `battle-moves.js` and the trainer AI in `battle-ai.js` and `battle-smart.js`), and the Battle Tower's rules and opponents (`tower.js`)
 - `js/i18n/`: the language switch, and the Chinese texts, names and descriptions
 - `js/fx/`: the animations of moves and changes of form, and their sounds
-- `js/ui/`: shared UI and modals, accounts, battle screen, hub screens, journeys between regions, the Battle Tower
+- `js/ui/`: shared UI and modals, accounts, battle screen, hub screens, journeys between regions, the Nugget Bridge Challenge, the Battle Tower
 
 ## Test
 `node tests/engine-test.js` checks the data, move descriptions, encounter rarity, 1,500 random battles, the Battle Tower and the Chinese translation.
