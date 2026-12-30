@@ -653,11 +653,16 @@ async function formFx(e, next, change, spot) {
   return true;
 }
 
+// Big animations: a change of form, Z-Power, Z-Moves and Max Moves. The text box is empty while they play.
+const bigShow = (e) => e.t === 'mega' || e.t === 'tera' || e.t === 'zpower' || (e.t === 'dmax' && e.on)
+  || (e.t === 'attack' && e.big && e.result !== 'fail') || (e.t === 'protect' && e.kind === 'maxguard');
+
 async function play(events) {
   const view = ui.battle.view;
   let multi = null; // a move that hits several times, while it does
   for (const e of events) {
     if (!ui.battle) return;
+    if (bigShow(e)) setText('');
     switch (e.t) {
       case 'pause': await sleep(e.ms); break;
       case 'msg': await typeText(e.text); await wait(e.hold != null ? e.hold : 650); break;
