@@ -986,7 +986,7 @@ document.addEventListener('click', async (e) => {
   if (act === 'fight' || act === 'bag' || act === 'party') { ui.battle.moveSel = null; ui.search.battle = ''; ui.battle.menu = act; renderControls(); return; }
   if (act === 'run') return doAction({ type: 'run' });
   if (act === 'forfeit') {
-    const league = ui.battle.opts.bg.startsWith('league'), tower = ui.battle.opts.tower;
+    const league = ui.battle.opts.bg.includes('league'), tower = ui.battle.opts.tower;
     const ok = await confirmModal(T('Forfeit the battle?'), `<p>${tower ? T('It counts as a loss, so your streak ends.') : T`It counts as a loss: you lose ${money(lossMoney())} and your team is healed.`}</p>
       ${league ? T('<p>This also ends your League run.</p>') : ui.battle.opts.run ? T('<p>This also ends your run against the Ace Trainers.</p>') : ''}`, T('Forfeit'), T('Keep battling'));
     if (!ok || !ui.battle || ui.battle.menu === 'busy') return;

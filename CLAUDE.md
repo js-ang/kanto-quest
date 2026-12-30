@@ -27,7 +27,7 @@ When the user types this, for example "build johto", read `GAME_DESIGN.md` §22 
   - `node tests/engine-test.js`
   - `node tests/fx-test.js`
   - `node tests/account-test.js`
-  - `node tests/region-test.js` (proves that Kanto stays the same)
+  - `node tests/region-test.js` (proves that Kanto and Johto stay the same)
 - `node tests/balance-sim.js` takes minutes. Run it only when balance changes.
 - Look at visual changes in the browser too, on a computer and at phone size.
 - Ask before committing (except on a region's branch, see above). Push only when the user says so.

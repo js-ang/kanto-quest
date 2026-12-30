@@ -1422,7 +1422,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `tools/stamp-assets.js`, `.githooks/pre-commit` | stamps each CSS/JS link in `index.html` with `?v=` and a short hash of the file, so browsers fetch a changed file instead of an old cached copy. The hook runs it before every commit; a new clone needs `git config core.hooksPath .githooks` once |
 | `tests/engine-test.js` | the data and engine test |
 | `firestore.rules` | who can read and write the saves in Firestore. Paste it into the Firebase console after a change |
-| `tests/region-test.js`, `kanto-snapshot.json` | proves that Kanto stays the same, and plays a journey to a made-up region (§19) |
+| `tests/region-test.js`, `kanto-snapshot.json`, `johto-snapshot.json` | proves that the finished regions stay the same, and plays a journey to a made-up region (§19) |
 | `tests/account-test.js` | tests accounts and syncing with several devices |
 | `tests/fx-test.js` | tests the move animations without a browser |
 | `tools/fx-review.html` | plays every animation for a look at it |
@@ -1437,7 +1437,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 
 - **`node tests/engine-test.js`** must print "All checks passed". It covers:
   - the data: 251 Pokémon, every move referenced exists, every species of a region that is in the game can be obtained, and challenge locations exist
-  - Johto: every one of its 131 can be had there trainers and challenges use Pokémon from there at levels they can have, and every key item, TM, evolution item, Z-Crystal and Mega Stone has a source in Johto itself
+  - Johto: every one of its 131 can be had there, trainers and challenges use Pokémon from there at levels they can have, and every key item, TM, evolution item, Z-Crystal and Mega Stone has a source in Johto itself
   - encounter rarity: the tiers, that evolutions are rarer, that no legendary lives in the grass, where evolved Pokémon may live, and the chances in every place, also over 20,000 encounters each
   - every region's leaders: pictures, Chinese names, boss abilities and gimmicks that work
   - gym rematches: every leader of every region with every number of badges, the Lv 90 teams (types, coverage, moves, items), and how often each AI is used
@@ -1464,7 +1464,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   - learnsets and TMs: every TM exists and can be got, every move but the signature ones has one, whoever learns a move by level-up can use its new TM, gym TMs aren't sold, sample compatibility and prices, the Z-Crystal and Metal Claw extras, and default moves for every species
   - descriptions: every move, and every Max Move, G-Max Move and Z-Move made from it, has a short and a full one in English and Chinese, and the numbers in the full ones are what the battle really does
   - Chinese: every text, name and description has a translation, and 1,500 random battles in Chinese show no English
-- **`node tests/region-test.js`** must print "All region checks passed". It compares everything in Kanto (places, chances, trainers, gyms, League, Tower, Mart, species) with `kanto-snapshot.json`, once as it is and once with a made-up region that adds a baby and a new evolution. Then it plays a journey to that region: an old save, who can start, what is put away, the locks, the Pokédex pages, what joins at the end, and travelling. Run it with `--write` only after a change to Kanto the user asked for.
+- **`node tests/region-test.js`** must print "All region checks passed". It compares everything in Kanto and Johto (places, chances, trainers, gyms, League, Tower, Mart, species) with `kanto-snapshot.json` and `johto-snapshot.json`, once as they are and once with a made-up region that adds a baby and a new evolution to them. Then it plays a journey to that region: an old save, who can start, what is put away, the locks, the Pokédex pages, what joins at the end, and travelling. Run it with `--write johto` (or `kanto`) only for a newly finished region, or after a change to that region the user asked for.
 - **`node tests/fx-test.js`** must print "All animation checks passed". It covers: every move, Z-Move, Max and G-Max Move and first turn has an animation of its own; each can be built and drawn from both sides, for a hit, a miss, a block and no effect; how long they take; how often they light up the scene; the `Fx.RICH` ones too, and that each has a simple one to fall back on; that every Mega, Tera type and Gigantamax form has a scene of the right length; and that every sound exists.
 - **`node tests/balance-sim.js [runs] [region or starter]`** simulates greedy playthroughs for each starter of a region (Kanto if none is given, or only for one starter by its id) and prints wild battles, attempts and levels for each stage. The runs are shared out over several workers: 48 for each starter take about 45 seconds. The sim plays without the optional boosts, but with the level cap (ace + 2). The latest numbers (48 runs for each starter, lowest to highest of the three):
 
@@ -1547,7 +1547,7 @@ Go through this list every time a region is added. The user already decided how 
   - **Baby Pokémon and other new pre-evolutions** (Pichu, Cleffa...) make the Kanto Pokémon count as evolved. It disappears from the wild (`wildPool`), except in the places with `evolved`, and gets one tier rarer (`rarityTier`).
   - **New evolutions** of Kanto Pokémon (Crobat, Scizor...) let players evolve them in Kanto too, and Eviolite then works on Scyther and the like. Gym rematches only evolve backwards from `GYM_REMATCH`, so they stay the same.
   - The Battle Tower's opponents also come from all species, so limit them to the finished regions.
-  - The code handles all of this through generations (§2). `node tests/region-test.js` compares everything in Kanto with `kanto-snapshot.json`. When a new region is finished, give it a snapshot too.
+  - The code handles all of this through generations (§2). `node tests/region-test.js` compares everything in the finished regions with their snapshots (`kanto-snapshot.json`, `johto-snapshot.json`). When a new region is finished, give it one too: add it to `LAST_TM` and to the list of comparisons in the test, then run it once with `--write` and its name.
 - [ ] **Catch rate and rarity:** check them with the formulas in §2 (and whether a crowded place needs `rares`, or a place with few unevolved Pokémon needs `evolved`), and add their official catch rates to `CATCH_RATES` and the EVs they give to `EV_YIELDS`.
 - [ ] **Abilities:** add `SPECIES_ABILITIES` rows with the real regular and hidden abilities and the gender ratio (latest games).
   - Add any new ability to `ABILITIES` with a `desc`.
@@ -1686,7 +1686,7 @@ The user chose these. Keep to them, and ask before changing one. The numbers are
 
 ## 22. Building a region: "build (region name)"
 
-The user planned this once for every region. When they type "build johto" (or any region), follow this section without asking the questions below again. Kanto is the only region players can visit so far. The game itself is ready for more ("What the foundation changed").
+The user planned this once for every region. When they type "build johto" (or any region), follow this section without asking the questions below again. Kanto and Johto are built. The game itself is ready for more ("What the foundation changed").
 
 ### What to do when the user says it
 
@@ -1710,7 +1710,7 @@ The user planned this once for every region. When they type "build johto" (or an
 | Order | Region | New Pokémon | Official forms (Mega and Primal / Gigantamax) |
 |---|---|---|---|
 | 1 | Kanto (built) | 1–151 | 21 / 12 |
-| 2 | Johto | 152–251 | 9 / 0: Meganium, Feraligatr, Ampharos, Steelix, Scizor, Heracross, Skarmory, Houndoom, Tyranitar |
+| 2 | Johto (built) | 152–251 | 9 / 0: Meganium, Feraligatr, Ampharos, Steelix, Scizor, Heracross, Skarmory, Houndoom, Tyranitar |
 | 3 | Hoenn | 252–386 | 24 / 0 |
 | 4 | Sinnoh | 387–493 | 11 / 0 |
 | 5 | Unova | 494–649 | 8 / 1 |
@@ -1789,7 +1789,7 @@ Put these on the start page, with a suggestion:
 | Region | Branch | Done | Next |
 |---|---|---|---|
 | Kanto | `main` | everything | |
-| Johto | `region-johto` | parts 1 to 12 | part 13, Last check |
+| Johto | `region-johto` | everything | merging into `main`, when the user says so |
 
 #### Johto: progress
 
@@ -1807,7 +1807,7 @@ Branch `region-johto`. Tick a part in the same commit that finishes it.
 - [x] 10. Gyms and League: rematches, Lv 90 teams, boss abilities (also those of part 11's Ace Trainers), pictures and Tower bosses.
 - [x] 11. After the Champion: the six legendaries, their 15 Ace Trainers and Red.
 - [x] 12. Balance: `balance-sim.js` plays any region, and Clair's, Will's, Karen's and Lance's teams have lower levels (§19). The new bosses of the Battle Tower weren't measured
-- [ ] 13. Last check
+- [x] 13. Last check: three full journeys through the real screens (one with each starter, one of them in Chinese), an old save from the live version, everything after the Champion, all nine Megas, and the screens at computer and phone sizes. Forfeiting in Johto's League now also warns that it ends the League run. Johto has a snapshot of its own (`johto-snapshot.json`)
 
 #### Johto: the approved start page
 
