@@ -141,3 +141,22 @@ LEGENDS.push(...[
     { name: 'Red', sprite: 'Red', team: [[25, 93], [131, 94], [143, 95], [3, 96], [9, 97], [6, 98]], gimmick: { type: 'mega', slot: 5, item: 'charizarditex' }, evs: 252 }, // MAX_EV, which core.js only sets later
   ] },
 ]);
+
+// ---------- Bug-Catching Contest: Johto's signature place (GAME_DESIGN.md section 5) ----------
+// Catching instead of fighting, in the National Park. A run gives Park Balls and a few Pokemon to find, your lead alone
+// fights, and every catch is scored on how rare it is, its level and the HP it has left. Three rivals catch at the same
+// time; beat them and you take the real contest's prizes. The run lives in js/ui/contest.js.
+const CONTEST = {
+  id: 'johto-contest', region: 'johto', balls: 5, rounds: 6,
+  wild: [165, 167, 204, 193, 123, 213, 214], // Johto's own bugs: Ledyba, Spinarak, Pineco, Yanma, Scyther, Shuckle, Heracross
+  rivals: [{ cls: 'Bug Catcher', name: 'Don' }, { cls: 'Bug Catcher', name: 'Ed' }, { cls: 'Lass', name: 'Abby' }],
+  prizes: ['sunstone', 'everstone', 'sitrusberry'], // 1st, 2nd and 3rd place, as in HeartGold and SoulSilver
+  money: [300, 200, 100], // times the level of the run, by place: 300 is a whole Nugget Bridge run (section 5)
+};
+SIGNATURE_PLACES.johto = { id: CONTEST.id, name: 'Bug-Catching Contest', blurb: 'Catch the best bug' };
+// A catch is worth its rarity, its level and the share of HP it still has: 60 to 138 points.
+const CONTEST_TIER = [20, 45, 80, 80]; // Common, Uncommon, Rare, Very Rare
+const contestScore = (mon) => CONTEST_TIER[Math.min(3, rarityTier(POKEMON[mon.id], REGIONS.johto.gen))] + mon.level + Math.round((30 * mon.hp) / mon.stats.hp);
+// A rival's score is built the same way, so the contest is as fair at Lv 10 as at Lv 70: a Common catch usually loses,
+// an Uncommon one often wins, and a Rare one nearly always does.
+const contestRivalScore = (level) => RNG.int(15, 70) + level + RNG.int(5, 30);

@@ -485,16 +485,18 @@ Object.assign(Battle.prototype, {
       if (gimmick === 'tera') me._tera = saved.tera;
     }
   },
-  // What each type does to the foe that's out: { weak, resist, none }, lists of [type, damage factor], the furthest from
-  // 1 first. As in moveHint, its ability only counts once you've seen it, and yours counts too (Scrappy, Mold Breaker).
-  foeMatchups() {
-    const foe = this.active('e'), se = this.sides.e, saved = se.vol, mold = this.moldBreaking;
-    if (!saved.ability && !this.foeShown.has(`${foe.uid}:${this.rawAbility('e')}`)) se.vol = { ...saved, ability: 'unknown' };
-    this.moldBreaking = this.ab('p') === 'moldbreaker' ? 'p' : null;
+  // What each type does to the Pokémon of that side: { weak, resist, none }, lists of [type, damage factor], the furthest
+  // from 1 first. idx: one of its party, also a benched one, which counts as if it had just come in.
+  // As in moveHint, the foe's ability only counts once you've seen it, also when it attacks (Scrappy, Mold Breaker).
+  matchups(side, idx = this.sides[side].active) {
+    const s = this.sides[side], se = this.sides.e, atk = this.foe(side), out = s.active, vol = s.vol, seVol = se.vol, mold = this.moldBreaking;
     try {
-      const all = TYPES.map((type) => { const mv = { type, cat: 'P' }; return [type, this.abilityBlocks('e', mv) ? 0 : this.effectiveness('p', 'e', mv)]; });
+      if (idx !== out) { s.active = idx; s.vol = this.freshVol(); }
+      if (!se.vol.ability && !this.foeShown.has(`${this.active('e').uid}:${this.rawAbility('e')}`)) se.vol = { ...se.vol, ability: 'unknown' };
+      this.moldBreaking = this.ab(atk) === 'moldbreaker' ? atk : null;
+      const all = TYPES.map((type) => { const mv = { type, cat: 'P' }; return [type, this.abilityBlocks(side, mv) ? 0 : this.effectiveness(atk, side, mv)]; });
       return { weak: all.filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]), resist: all.filter(([, n]) => n > 0 && n < 1).sort((a, b) => a[1] - b[1]), none: all.filter(([, n]) => !n) };
-    } finally { se.vol = saved; this.moldBreaking = mold; }
+    } finally { s.active = out; s.vol = vol; se.vol = seVol; this.moldBreaking = mold; }
   },
   absorb(tSide, a) {
     this.showAbility(tSide, a);

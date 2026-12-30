@@ -113,15 +113,19 @@ function hubScreen() {
 
 // ----- Explore
 const placeNow = () => here().places.find((l) => l.id === ui.loc) || here().places[0];
-const placeDetail = () => (ui.loc === 'training' ? trainingDetail() : ui.loc === 'battletower' ? towerDetail() : ui.loc === 'nuggetbridge' ? bridgeDetail() : locationDetail(placeNow()));
+// The page of each region's signature place, by its id (SIGNATURE_PLACES).
+const SIGNATURE_PAGES = { nuggetbridge: () => bridgeDetail(), 'johto-contest': () => contestDetail() };
+const placeDetail = () => (ui.loc === 'training' ? trainingDetail() : ui.loc === 'battletower' ? towerDetail()
+  : SIGNATURE_PAGES[ui.loc] ? SIGNATURE_PAGES[ui.loc]() : locationDetail(placeNow()));
 function exploreTab() {
-  const training = ui.loc === 'training', tower = ui.loc === 'battletower', bridge = ui.loc === 'nuggetbridge';
+  const sig = signatureOf(S.region);
+  const training = ui.loc === 'training', tower = ui.loc === 'battletower', bridge = isSignature(ui.loc);
   const loc = placeNow();
   // What is the same in every region stays above the list, which only has the places of the region the player is in.
   const fixed = `<button class="loc ${training ? 'active' : ''}" data-act="loc" data-id="training">
       ${T('<b>Training Grounds</b>')}<small>${T('2× Exp. Points')}</small></button>
-    <button class="loc ${bridge ? 'active' : ''}" data-act="loc" data-id="nuggetbridge">
-      <b>${T('Nugget Bridge Challenge')}</b><small>${T('Earn money')}</small></button>
+    <button class="loc ${bridge ? 'active' : ''}" data-act="loc" data-id="${sig.id}">
+      <b>${T(sig.name)}</b><small>${T(sig.blurb)}</small></button>
     <button class="loc ${tower ? 'active' : ''} ${S.champion ? '' : 'locked'}" data-act="loc" data-id="battletower">
       <b>${S.champion ? '' : '🔒 '}${T('Battle Tower')}</b><small>${!S.champion ? T('Champion only') : S.tower && S.tower.run ? T`Streak: ${S.tower.run.won}` : T('Win battles in a row')}</small></button>`;
   const list = here().places.map((l) => {
@@ -292,7 +296,7 @@ function partyTab() {
 }
 
 // i: its place in the party. look: only the details, for the PC's window.
-function monCard(m, i, look = false) {
+function monCard(m, i, look = false, extra = '') {
   const p = POKEMON[m.id];
   const next = m.level >= 100 ? '—' : T`${xpForLevel(m.level + 1) - m.xp} to next level`;
   const key = 'party-' + m.uid;
@@ -304,6 +308,7 @@ function monCard(m, i, look = false) {
         <div class="hprow">${hpBar(m.hp, m.stats.hp)}<small>${m.hp}/${m.stats.hp}</small></div>
         <div class="bar xp"><div class="fill" style="width:${(xpFrac(m) * 100).toFixed(1)}%"></div></div><small class="muted">${next}</small>
       </div></div>
+    ${extra}
     ${abilityLine(m)}
     ${statsHtml(m)}
     <div class="movegrid">${m.moves.map((slot) => moveChip(slot, 'tap')).join('')}</div>
@@ -342,7 +347,7 @@ function bagBody() {
     if (!list.length) return '';
     return finding ? `<h3>${title}</h3>${rows}` : foldPart('bag-' + key, title, (note ? `<p class="muted">${note}</p>` : '') + rows, true); // results are never folded away
   };
-  return section('items', T('Items'), items, '', (k) => row(k, ITEMS[k].kind !== 'ball' ? `<button class="btn small" data-act="useitem" data-item="${k}">${T('Use')}</button>` : T('<small class="muted">Use in battle</small>')))
+  return section('items', T('Items'), items, '', (k) => row(k, ITEMS[k].kind !== 'ball' ? `<button class="btn small" data-act="${ITEMS[k].kind === 'treasure' ? 'sell' : 'useitem'}" data-item="${k}">${ITEMS[k].kind === 'treasure' ? T('Sell') : T('Use')}</button>` : T('<small class="muted">Use in battle</small>')))
     + section('held', T('Held items'), held, T('Give one to a Pokémon to hold. A Pokémon can hold one item. Berries are eaten in battle when needed.'), (k) => row(k, `<button class="btn small" data-act="give" data-item="${k}">${T('Give')}</button>`))
     + section('tms', T('TMs'), tms, T('Teach a move to a Pokémon that can learn it. TMs are never used up.'), (k) => row(k, `<button class="btn small" data-act="teach" data-item="${k}">${T('Teach')}</button>`))
     + section('key', T('Key items'), key, T('Only one gimmick can be used per battle.'), (k) => row(k, ITEMS[k].toggle
@@ -524,11 +529,25 @@ function dexEvolution(id, region) {
 
 // ----- Mart
 function martTab() {
-  return `<div class="find-row"><p class="muted">${T`You have ${money(S.money)}. More items unlock as you earn badges.`}</p>${searchBox('mart', T('Search items'))}</div>
+  const tab = (mode, label) => `<button class="tab ${ui.mart === mode ? 'active' : ''}" data-act="martmode" data-mode="${mode}" aria-pressed="${ui.mart === mode}">${label}</button>`;
+  const note = ui.mart === 'sell' ? T`You have ${money(S.money)}. Items sell for half their price, treasure for all of it.` : T`You have ${money(S.money)}. More items unlock as you earn badges.`;
+  return `<div class="tabs dex-tabs">${tab('buy', T('Buy'))}${tab('sell', T('Sell'))}</div>
+    <div class="find-row"><p class="muted">${note}</p>${searchBox('mart', T('Search items'))}</div>
     <div id="mart-body">${martBody()}</div>`;
+}
+// What the Bag holds that the Mart buys (sellPrice), in the Bag's own sections.
+function sellBody() {
+  const all = Object.keys(S.bag).filter((k) => S.bag[k] > 0 && sellPrice(k)), finding = !!plain(ui.search.mart), found = finding ? findItems(all, ui.search.mart) : all;
+  if (!found.length) return `<p class="muted">${finding ? T('Nothing found.') : T('You have nothing to sell.')}</p>`;
+  const list = (keys) => `<div class="bag-list">${keys.map((k) => `<div class="bag-row">${itemPic(k)}<div><b>${ITEMS[k].name}</b> <span class="muted">×${S.bag[k]}</span><br><small class="muted">${itemDesc(k)}</small></div>
+    <button class="btn small" data-act="sell" data-item="${k}">${T`Sell for ${money(sellPrice(k))}`}</button></div>`).join('')}</div>`;
+  if (finding) return list(found);
+  const part = (key, title, keys) => (keys.length ? foldPart('sell-' + key, title, list(keys), true) : '');
+  return part('items', T('Items'), found.filter((k) => !isHoldable(k))) + part('held', T('Held items'), found.filter(isHoldable));
 }
 // Everything by section, or only what matches the search: a name, or a TM's type.
 function martBody() {
+  if (ui.mart === 'sell') return sellBody();
   const all = shopOrder(S.starter, S.region);
   if (plain(ui.search.mart)) {
     const found = findItems(all, ui.search.mart);
@@ -647,6 +666,7 @@ const ACT = {
     });
   },
   bridge() { if (teamReady()) bridgeBattle(0, bridgeLevel()); },
+  contest() { contestEnter(); },
   tower() { towerNext(); },
   towerbuy(d) { towerBuy(d.item, +d.q); },
   lang() { setLang(LANG === 'zh' ? 'en' : 'zh'); render(); },
@@ -909,6 +929,20 @@ const ACT = {
     saveGame(); render();
   },
 
+  martmode(d) { ui.mart = d.mode; ui.search.mart = ''; render(); },
+  // One window picks how many and is the last chance to say no.
+  async sell(d) {
+    const id = d.item, it = ITEMS[id], price = sellPrice(id), have = S.bag[id] || 0;
+    if (!price || have < 1) return;
+    const counts = [1, 5, 10].filter((q) => q < have).concat(have);
+    const q = await modal({ title: T`Sell ${it.name}?`, dismissable: true, body: `<p class="bridge-prize">${itemPic(id)}<b>${money(price)}</b></p><p class="muted">${T`(own ${have})`}</p>`,
+      buttons: [...counts.map((n) => ({ label: `×${n} · ${money(price * n)}`, value: n, cls: 'primary' })), { label: T('Cancel'), value: null, cls: 'ghost' }] });
+    if (!q || (S.bag[id] || 0) < q) return;
+    S.bag[id] -= q;
+    S.money += price * q;
+    saveGame(); render();
+    toast(T`Sold ${q} × ${it.name} for ${money(price * q)}.`);
+  },
   buy(d) {
     const it = ITEMS[d.item], q = +d.q;
     if (S.money < it.price * q || (it.unique && ownsItem(d.item))) return;

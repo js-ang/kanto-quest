@@ -121,7 +121,8 @@ const ZH_NAMES = {
   items: {
     pokeball: '精灵球', greatball: '超级球', ultraball: '高级球', masterball: '大师球', potion: '伤药', superpotion: '好伤药', hyperpotion: '厉害伤药', fullheal: '万灵药',
     revive: '活力碎片', firestone: '火之石', waterstone: '水之石', thunderstone: '雷之石', leafstone: '叶之石', moonstone: '月之石', sunstone: '日之石', kingsrock: '王者之证', metalcoat: '金属膜', dragonscale: '龙之鳞片', upgrade: '升级数据', megabracelet: '超级手镯', zring: 'Ｚ手环',
-    dynamaxband: '极巨腕带', teraorb: '太晶珠', expshare: '学习装置', luckyegg: '幸运蛋', venusaurite: '妙蛙花进化石', charizarditex: '喷火龙进化石Ｘ', charizarditey: '喷火龙进化石Ｙ',
+    dynamaxband: '极巨腕带', teraorb: '太晶珠', expshare: '学习装置', luckyegg: '幸运蛋',
+    nugget: '金珠', bignugget: '大金珠', parkball: '公园球', everstone: '不变石', venusaurite: '妙蛙花进化石', charizarditex: '喷火龙进化石Ｘ', charizarditey: '喷火龙进化石Ｙ',
     blastoisinite: '水箭龟进化石', beedrillite: '大针蜂进化石', pidgeotite: '大比鸟进化石', alakazite: '胡地进化石', slowbronite: '呆壳兽进化石', gengarite: '耿鬼进化石',
     kangaskhanite: '袋兽进化石', pinsirite: '凯罗斯进化石', gyaradosite: '暴鲤龙进化石', aerodactylite: '化石翼龙进化石', mewtwonitex: '超梦进化石Ｘ', mewtwonitey: '超梦进化石Ｙ',
     raichunitex: '雷丘进化石Ｘ', raichunitey: '雷丘进化石Ｙ', clefablite: '皮可西进化石', victreebelite: '大食花进化石', starminite: '宝石海星进化石', dragoninite: '快龙进化石',
@@ -178,6 +179,7 @@ const ZH_NAMES = {
   people: {
     Brock: '小刚', Misty: '小霞', 'Lt. Surge': '马志士', Erika: '莉佳', Koga: '阿桔', Sabrina: '娜姿', Blaine: '夏伯', Giovanni: '坂木', Lorelei: '科拿', Bruno: '希巴',
     Agatha: '菊子', Lance: '阿渡', Blue: '青绿',
+    Don: '阿东', Ed: '艾德', Abby: '艾比',
     Falkner: '阿速', Bugsy: '阿笔', Whitney: '小茜', Morty: '松叶', Chuck: '阿四', Jasmine: '阿蜜', Pryce: '柳伯', Clair: '小椿', Will: '一树', Karen: '梨花', Red: '赤红',
     // own
     Cale: '凯尔', Ali: '阿莉', Timmy: '蒂米', Reli: '蕾莉', Ethan: '伊森', 'Coach Rowan': '罗文教练', Joey: '乔伊', Ben: '小本', Iris: '爱丽丝', Rick: '瑞克', Dana: '黛娜', Kent: '肯特', Robin: '罗宾', Sam: '山姆', Tina: '蒂娜', Max: '麦克斯',

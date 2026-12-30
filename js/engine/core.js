@@ -306,7 +306,8 @@ function trainingTeam(badges, champion, level, region = 'kanto') {
 }
 
 // Nugget Bridge: the team of trainer i (0 to 4), like those of the Training Grounds. The last two bring one Pokémon more, once
-// you have two badges.
+// you have two badges. Every trainer is stronger than the one before: `level` is that trainer's own level, from the team's
+// average up to the player's level cap (bridgeLevels in world.js).
 function bridgeTeam(i, badges, champion, level, region = 'kanto') {
   const team = trainingTeam(badges, champion, level, region);
   if (i >= BRIDGE_TRAINERS.length - 2 && team.length > 1) team.push(trainingTeam(badges, champion, level, region)[0]);

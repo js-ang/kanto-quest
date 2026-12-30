@@ -3,7 +3,7 @@
 const SAVE_KEY = 'kanto-quest-save-v1';
 const SAVE_VERSION = 6;
 let S = null; // the saved game state; enterGame (journey.js) sets it
-const ui = { screen: 'title', tab: 'explore', loc: 'route1', battle: null, folds: {}, search: { mart: '', pc: '', bag: '', battle: '' }, pcType: '', pcSort: 'box' };
+const ui = { screen: 'title', tab: 'explore', loc: 'route1', battle: null, folds: {}, search: { mart: '', pc: '', bag: '', battle: '' }, pcType: '', pcSort: 'box', mart: 'buy' };
 
 function newGameState(starterId) {
   return { version: SAVE_VERSION, region: 'kanto', regions: {}, away: null, ...newProgress(starterId), ...newCarried(starterId), autoHeal: true };

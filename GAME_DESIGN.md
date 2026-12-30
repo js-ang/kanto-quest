@@ -143,7 +143,8 @@ Contents:
   - A move learned at the new level is added automatically if there's room. If not, the game asks after the battle.
 - **Evolution:**
   - **Evolutions from a later region** work once the player has started its journey (`openGen`, `evolutionsOf`); Eviolite follows the same rule.
-  - **Level evolutions** are checked after a battle, only for Pokémon whose level changed. The player can stop an evolution before it starts.
+  - **Level evolutions** are checked after a battle, only for Pokémon that were in the battle's party and whose level changed. The player can stop an evolution before it starts.
+  - An **Everstone** (§8, from the Bug-Catching Contest) stops the Pokémon holding it from evolving, with nothing asked and nothing said, as in the real games.
   - The **evolution scene** (`evolutionScene`, 5.2 s, used for both kinds): the Pokémon glows white while light swirls in, a ball of light covers it, then it bursts open to show the new one.
   - **Stone evolutions** happen from the Bag. The stone is used up only if the Pokémon actually evolves.
   - After evolving, the Pokémon learns its new species' **evolution moves** (level 0 in the learnset; e.g. Charizard's Air Slash), asking which move to forget if it already knows 4. If the new species has no evolution move, it offers the strongest damaging move from its new learnset that it doesn't know (up to its level) instead.
@@ -214,7 +215,7 @@ Contents:
 
 - **Johto's places** and their wild Pokémon are in §22. They use `wild`: exactly who lives there, evolved or not. Their route trainers have the whole families of those Pokémon (`familyPool`), without the ones that only exist above the place's highest level, and without those under `minBst`: 300 in the Ice Path, 380 in the Bell Tower and on Route 45, so late trainers don't bring a Lv 59 Zubat. Mt. Silver works like Cerulean Cave (every Johto Pokémon from 420).
 - **Pool:** `wild` (above), `species` (a fixed list) or every non-legendary of the region that has one of `types`, with `minBst ≤ BST ≤ cap`. `extra` adds species on top.
-- **Battle stage:** every location has a stage of its own, under its id in `STAGES` (§17). So do the Training Grounds (`training`), the Nugget Bridge Challenge (`nuggetbridge`) and the Battle Tower (`battletower`), each gym (`gym0` to `gym7`, in gym order), each of the Elite Four (`league0` to `league3`) and the Champion (`league`). Later regions put their name before those of gyms and League rooms (`johto-gym0`, `stageKey`).
+- **Battle stage:** every location has a stage of its own, under its id in `STAGES` (§17). So do the Training Grounds (`training`), each region's signature place (`nuggetbridge`, `johto-contest`) and the Battle Tower (`battletower`), each gym (`gym0` to `gym7`, in gym order), each of the Elite Four (`league0` to `league3`) and the Champion (`league`). Later regions put their name before those of gyms and League rooms (`johto-gym0`, `stageKey`).
 
 ### Training Grounds (`trainingTeam`, `ACT.training`)
 
@@ -226,21 +227,26 @@ Contents:
 ### Nugget Bridge Challenge: Kanto's signature place (`BRIDGE_TRAINERS`, `bridgePrize`, `bridgeTeam`, `js/ui/bridge.js`)
 
 - A place to earn money, second in Explore. It has the name of the bridge, but it isn't Kanto's place "Nugget Bridge" (`cerulean`), where wild Pokémon live. It has a stage of its own, by day. Open from the start, as often as you like.
-- **It is Kanto's signature place** (below). Until every region has one, it still shows in all of them; the region whose build gives it a neighbour turns the slot into the per-region one.
+- **It is Kanto's signature place** (below). Explore's slot shows the signature place of the region the player is in, so the bridge is Kanto's and Johto has its own.
 - **Five trainers in a row,** the ones of the real bridge: Bug Catcher Cale, Lass Ali, Youngster Timmy, Lass Reli and Camper Ethan.
-- **Teams** are like those of the Training Grounds, at your party's average level when the run began. The last two trainers bring one Pokémon more, once the teams have more than one. No healing items, no gimmicks.
+- **Teams** are like those of the Training Grounds. The last two trainers bring one Pokémon more, once the teams have more than one. No healing items, no gimmicks.
+- **Every trainer is stronger than the one before** (`bridgeLevels`): the first fights at your party's average level when the run began, the fifth at your **level cap**, and the three between them climb evenly. Each one is at least a level above the last, so the ladder rises even at the cap and as the Champion (where the cap is 100).
 - **Healing:** the whole team is healed after every win, also with Auto heal off. In battle you can use the Bag. No XP or EVs (`noXp`).
-- **Every trainer pays the same:** the level × 60 (`BRIDGE_PRIZE`), as much as a special challenge:
+- **The prize grows with every win in a row** (`BRIDGE_STEPS`, `bridgePrize`): the first win adds the level × 20, then × 40, × 60, × 80 and × 100. A whole run still pays the level × 300, as before, but stopping early pays much less, so going on is the real dare. The money follows the level of the run, not the rising levels of the trainers.
 
-  | Level | Each trainer | All five |
-  |---|---|---|
-  | 20 | ₽1,200 | ₽6,000 |
-  | 50 | ₽3,000 | ₽15,000 |
-  | 90 | ₽5,400 | ₽27,000 |
+  | Level | After 1 | 2 | 3 | 4 | All five |
+  |---|---|---|---|---|---|
+  | 20 | ₽400 | ₽1,200 | ₽2,400 | ₽4,000 | ₽6,000 |
+  | 50 | ₽1,000 | ₽3,000 | ₽6,000 | ₽10,000 | ₽15,000 |
+  | 90 | ₽1,800 | ₽5,400 | ₽10,800 | ₽18,000 | ₽27,000 |
+
+- **Crossing the whole bridge** also gives a **Nugget**, or a **Big Nugget** with 8 badges or as the Champion (`bridgeNugget`). Both are treasure (§8): the Bag sells them for ₽5,000 and ₽20,000. This is Kanto's signature item, and the only thing the bridge gives besides money.
 
 - **After every win** you take the money so far, which ends the run, or go on to the next trainer. If you lose or forfeit once, all of the prize money is gone, but your own money is safe.
 - **Saving:** the money so far is added to yours right after a win, and taken off again when you go on. So closing the game at the choice means taking it, closing it during a battle means losing it, and the save needs no field of its own.
-- **How hard it is:** a simulated player with a plain team, few Potions and no gimmicks beats all five in about 45% of the runs at the start, 90–95% with 1 to 7 badges and 80% from 8 badges on, also as the Champion.
+- **How hard it is:** two measurements, with different players.
+  - A **played-in team** (the older measurement, before the ladder, with all five trainers at the player's level): all five beaten in about 45% of the runs at the start, 90–95% with 1 to 7 badges and 80% from 8 badges on, also as the Champion. It has not been measured again since.
+  - An **even team**, built by the same generator as the trainers' (so the first battle is a coin flip), with three Super Potions and no gimmicks: crossing the whole bridge went from 10–25% of the runs with the old flat levels to 4–11% with the ladder, and a run now ends after one or two trainers on average. The ladder roughly halves the chance of taking the whole pot, which is what the growing prize pays for.
 
 ### Signature places: one per region
 
@@ -254,13 +260,12 @@ Contents:
   - **No Exp. Points and no EVs** (`noXp`), and losing or forfeiting costs no money (`noLoss`). The reward is the point, not training.
   - **Reward:** money, at most `level × 300` a run (as much as all five bridge trainers), **plus one item only this place gives**, with its own 30×30 picture in `img/items` (§17). Nothing pays more, so no region out-earns another and §19's targets hold everywhere. The item must exist in the real games and have a picture in the PokeAPI sprite repository; if it doesn't, pick another official item of that region. What it does is decided in that region's build, and it must be worth about as much as the money.
   - **One twist no other region has.** That is the reason it exists. It comes out of the official games, never out of thin air.
-  - **Kanto is the exception to the item:** the bridge pays money only, and the Nugget is just the picture on its page, because a finished region's economy doesn't change (§22).
-- **The regions** (planned; only Kanto's is built):
+- **The regions** (Kanto's and Johto's are built; the rest are planned):
 
   | Region | Signature place | The twist | Its item |
   |---|---|---|---|
-  | Kanto | **Nugget Bridge Challenge** | Five trainers in a row: take the money after a win, or risk all of it on the next one | Nugget (its mark only) |
-  | Johto | **Bug-Catching Contest**, National Park | Catching instead of fighting: a few Park Balls and a few turns in the park, scored on rarity, level and HP left. The player keeps one of what they caught | Park Ball |
+  | Kanto | **Nugget Bridge Challenge** | Five trainers in a row: take the money after a win, or risk all of it on the next one | Nugget / Big Nugget |
+  | Johto | **Bug-Catching Contest**, National Park | Catching instead of fighting, scored and judged against three rivals. The player keeps their best catch | Everstone (2nd prize) |
   | Hoenn | **Battle Tent** | Three battles, and every visit rolls one of the three real houses' rules: moves locked before the run, rental Pokémon, or a random lead | Lava Cookie |
   | Sinnoh | **The Underground** | No battles at all: a dig with a limited number of hits for fossils, stones and Heart Scales | Rare Bone |
   | Unova | **Pokémon World Tournament** | A bracket of three rounds against real gym leaders of the regions the player has finished, with no healing in between | a Wing (EVs) |
@@ -269,7 +274,30 @@ Contents:
   | Galar | **Max Raid Battle** | One wild Dynamax Pokémon with a big HP pool and a shield, the gimmick free here even before the band, and a catch at the end | Max Mushrooms |
   | Paldea | **Titan Pokémon** | Two phases: at half HP it runs to its den and comes back Terastallized and stronger | Herba Mystica |
 
-- **Johto, Unova, Kalos and Alola** need almost nothing the engine doesn't already do. **Sinnoh's dig** (a dig screen) and **Galar's raid** (raid HP and a shield) need new code; they are built in part 8 of their own region's build, not before.
+- **Unova, Kalos and Alola** need almost nothing the engine doesn't already do. **Sinnoh's dig** (a dig screen) and **Galar's raid** (raid HP and a shield) need new code; they are built in part 8 of their own region's build, not before.
+
+### The Bug-Catching Contest: Johto's signature place (`CONTEST`, `js/ui/contest.js`)
+
+- The contest of the **National Park**, as in HeartGold and SoulSilver, but open from the start of the journey and as often as you like. It isn't the place “National Park” (`nationalpark`), where wild Pokémon live; it has a stage of its own (`johto-contest`), the park dressed with the contest's banner.
+- **A run:** **5 Park Balls** and up to **6 Pokémon** come out, one at a time, from the park's own Bug pool (Ledyba, Spinarak, Pineco, Yanma, Scyther, Shuckle, Heracross), around your party's average level when the run began.
+- **Only your lead takes part.** It fights alone, keeps the HP it loses for the whole run, and is healed when the run ends. If it faints, also together with the wild Pokémon (Self-Destruct), the hunting stops and the judge decides on what you have caught so far.
+- **In battle:** the Bag holds the run's Park Balls and nothing else (`opts.bag`, which the Battle Tower leaves empty in the same way). A Park Ball catches as well as a Great Ball. No Exp. Points, no EVs (`noXp`), no money lost (`noLoss`), and no Pickup.
+- **A catch is scored** (`contestScore`): how rare it is (Common 20, Uncommon 45, Rare and above 80), plus its level, plus up to 30 for the share of HP it has left. So a healthy rare catch is the one to go for, and knocking a Pokémon down to 1 HP before the ball costs about as much as being one step less rare. A catch doesn't join your party: it is scored and put aside.
+- **After every Pokémon** you can keep looking or let the judge decide. Running out of balls or Pokémon ends the run too.
+- **The judging:** your best catch against **Bug Catcher Don, Bug Catcher Ed and Lass Abby**, whose scores are built the same way (`contestRivalScore`), so the contest is as fair at Lv 10 as at Lv 70. A rare catch nearly always wins, an uncommon one often does, a common one usually doesn't.
+- **Prizes**, the real ones of HeartGold and SoulSilver, with money as a whole bridge run at the top:
+
+  | Place | Prize | Money |
+  |---|---|---|
+  | 1st | Sun Stone | level × 300 |
+  | 2nd | Everstone | level × 200 |
+  | 3rd | Sitrus Berry | level × 100 |
+  | 4th | — | — |
+
+- **You keep your best catch** whatever your place, in the party or the PC, healed, and it counts in the Pokédex. The others are let go.
+- **The Everstone** is Johto's signature item: the Mart doesn't sell it, and it stops the Pokémon holding it from evolving (§3), with no question asked.
+- **Park Balls never leave the park:** they live in the run (`contestRun.bag`), never in the player's Bag, and what is left is taken back when the judge decides.
+- **The run only lives in memory,** like the bridge's prize: closing the game during a run drops it, and the save needs no field of its own.
 
 ### Walking through the grass (`ACT.explore`)
 
@@ -529,7 +557,7 @@ An endless streak of battles for the Champion, in sets of 7. The 7th battle of e
 
 ## 8. Items, the Poké Mart and money
 
-The Poké Mart sells every item below with a price. An item with a badge count stays locked until you have that many badges. The Mart can sell 1, 5 or 10 of an item at a time; unique items sell one at a time.
+The Poké Mart sells every item below with a price. An item with a badge count stays locked until you have that many badges. The Mart can sell 1, 5 or 10 of an item at a time; unique items sell one at a time. What the player can sell is below the table.
 
 | Item | Price | Badges | Effect |
 |---|---|---|---|
@@ -553,10 +581,17 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 | Mints (20 natures and Serious) | 10,000 each | 8 | The stats grow as with that nature |
 | Bottle Cap / Gold Bottle Cap | 20,000 / 100,000 | 8 | One IV / all six IVs count as 31 (Lv 50 or higher) |
 | Berries | see §14 | | |
+| Nugget / Big Nugget | sells for 5,000 / 20,000 | | **Treasure:** the Mart doesn't sell them. Crossing the Nugget Bridge gives one (§5); the Bag and the Mart turn it into money |
+| Everstone | — | | Held: the Pokémon doesn't evolve (§3). Only the Bug-Catching Contest gives it (§5); the Mart doesn't sell it |
+| Park Ball | — | | Catching ×1.5, only inside the Bug-Catching Contest, which hands out five a run. Never in the Bag (§5) |
 | TMs (status moves, or power ≤ 70) | 3,000 | 0 | Teaches the move. Never used up |
 | TMs (power 75–95, or power that varies) | 6,000 | 3 | |
 | TMs (power 100+) | 12,000 | 6 | |
 
+- **Selling** (`sellPrice`, `ACT.sell`): the Mart has two pages, **Buy** and **Sell**. An item sells for **half its price**, as in the real games, and treasure for all of it. A window asks how many (1, 5, 10 or all) and shows the money for each choice. Items held by a Pokémon have to be taken back first.
+  - **Can't be sold:** key items, Mega Stones, Z-Crystals, TMs, and what has no price (the Master Ball, Park Balls).
+  - The Bag also has a Sell button on treasure, with the same window.
+  - A new kind of item that must never be lost goes in `UNSELLABLE`.
 - **Search** (`findItems`): the Poké Mart, the Bag tab and the Bag in battle each have a box that finds items by name, and TMs also by their type. Results are never folded away on phones. In battle the box is next to Back, and it starts empty each time you open the Bag.
 - **TMs show their type** in the Bag and the Mart: a badge and a row in the type's color (`tmClass`, `tmColor`, `tmBadge`).
 - **Using items in battle:** balls, healing items, Full Heal and Revive. Balls only in wild battles. Using an item takes your turn.
@@ -597,8 +632,10 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   | Champion | Lv × 200 |
   | Found in the grass | see §5 |
   | Pay Day (your own) | 5 × user's level per use, picked up after the battle unless you lose |
-  | Nugget Bridge Challenge | Lv × 60 for each trainer beaten in a row (§5) |
-  | Losing a battle | − highest level × 8–120, by badges; nothing in the Battle Tower, in the Nugget Bridge Challenge and in rematches with gym leaders and the League (§1) |
+  | Nugget Bridge Challenge | Lv × 20, 40, 60, 80 and 100 for the 1st to 5th win in a row: Lv × 300 for a whole run, plus a Nugget (§5) |
+  | Bug-Catching Contest | Lv × 300, 200 or 100 for 1st, 2nd or 3rd place, plus the prize item (§5) |
+  | Selling an item | half its price; treasure all of it |
+  | Losing a battle | − highest level × 8–120, by badges; nothing in the Battle Tower, in a signature place and in rematches with gym leaders and the League (§1) |
 
 ---
 
@@ -1285,7 +1322,7 @@ Players can sign up with an email and a password to continue on other devices. I
   - Birds and beetles whose sprite stands on its feet (Hoothoot, Ledyba, Murkrow, Skarmory, Gligar) don't float. Mega Skarmory does: a form that flies when its species stands is listed by its form id (10284).
   - A floating foe rises up to 15% of its height, with a gentle bob and a shadow. It rises less if its head would leave the top of the screen.
   - Your floating Pokémon bobs gently in place with no shadow, so the cut edge never shows. On phones it hovers over its platform with a shadow, like the foe.
-- **Stat changes:** each raised (blue ▲) or lowered (red ▼) stat has a tag with its stage in the HP box, on both sides (`showStages`). Tapping an HP box while you choose what to do opens a list of all 7 stats (`stagesModal`). The foe's window begins with the types it is **weak to** (×2, ×4), those it **resists** (×½, ×¼) and those with **no effect** on it (`Battle.foeMatchups`). The last two are left out when there are none. They follow its types at this moment, Tera included, and its ability only once it has shown itself, as on the move buttons. For your own Pokémon it also shows HP and the five stats as the numbers it fights with now, and what they normally are if they changed. Speed counts everything `Battle.speed` does (paralysis, weather abilities, Tailwind, Power items). The foe's numbers are never shown. The engine sends a `stages` event whenever a stage has changed, whatever changed it, so new moves need nothing extra.
+- **Stat changes:** each raised (blue ▲) or lowered (red ▼) stat has a tag with its stage in the HP box, on both sides (`showStages`). Tapping an HP box while you choose what to do opens a list of all 7 stats (`stagesModal`). Both windows begin with the types the Pokémon is **weak to** (×2, ×4), those it **resists** (×½, ×¼) and those with **no effect** on it (`Battle.matchups`). The last two are left out when there are none. They follow its types at this moment, Tera included, and its ability. The foe's ability only counts once it has shown itself, as on the move buttons, also when it would change what hits your Pokémon (Scrappy, Mold Breaker). For your own Pokémon it also shows HP and the five stats as the numbers it fights with now, and what they normally are if they changed. Speed counts everything `Battle.speed` does (paralysis, weather abilities, Tailwind, Power items). The foe's numbers are never shown. The engine sends a `stages` event whenever a stage has changed, whatever changed it, so new moves need nothing extra.
 - **Status in the HP box:** the status condition (BRN, PSN, PAR, SLP, FRZ) and, next to it, CNF (混乱) while the Pokémon is confused (`confusedChip`). `refresh` and `send` events say who is confused, so anything that starts or ends confusion has to push a `refresh`.
 - **HP boxes:** slanted glass panels with a soft glow in the Pokémon's type color (`--ty`, its first type or its Tera type). The level sits in a type-colored tag. The HP bar is glossy and pulses when HP is low. The boxes slide in from the screen edge when a Pokémon comes out.
   - **HP in events:** the engine works out the whole turn before the screen plays it, so `hp`, `send`, `dmax` and `refresh` events carry the HP and max HP of their moment. The boxes show those, never the live `mon.hp` or `mon.stats.hp`. That keeps the total right when Dynamax starts or ends mid-turn.
@@ -1326,7 +1363,7 @@ Players can sign up with an email and a password to continue on other devices. I
 - **Party menu:** all six Pokémon are in view without scrolling, on every screen: 3 rows of 2, from left to right (`.list-box.party`).
   - Each slot shows the picture, name, level, state and HP. On phones the HP is below the picture, over the whole width of the slot.
   - It must fit from 320×568 upright and 568×320 sideways, in both languages. Check it with a Mega with a status, which has the longest text.
-  - **A tap on a slot** opens its info straight away: the same card as in the PC, only for looking, with Send out and Cancel at the bottom. There is no menu in between, and on small screens only the card scrolls, so the buttons stay in sight (`pinned` in `modal`). It works for every slot, also the Pokémon in battle and fainted ones, and when you have to pick a replacement. Send out is off when it can't come out, and a line above the buttons says why.
+  - **A tap on a slot** opens its info straight away: the same card as in the PC, only for looking, with what the Pokémon is weak to, resists and isn't affected by (a benched one as if it had just come in), and Send out and Cancel at the bottom. There is no menu in between, and on small screens only the card scrolls, so the buttons stay in sight (`pinned` in `modal`). It works for every slot, also the Pokémon in battle and fainted ones, and when you have to pick a replacement. Send out is off when it can't come out, and a line above the buttons says why.
   - When the active Pokémon is trapped, the slots are grey and a note next to Back says why.
 - **Order after the battle:**
   1. result text
@@ -1473,6 +1510,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/fx/forms.js` | `Fx.FORMS`: the scenes for Mega Evolution, Terastallization, Dynamax and Gigantamax. Loads after `play.js` |
 | `js/ui/battle-ui.js` | `startBattle`, battle sprites (`battleSpriteUrl`, `fitSprite`, `FLOATING_IDS`), the balls (`ballPic`), loading pictures (`preload`) and catch animation, event playback (`play`), animations, the list of active effects (`activeEffects`, `effectsModal`), the controls, `finishBattle` (catching, money, Pickup, evolution) |
 | `js/ui/bridge.js` | the Nugget Bridge Challenge's page, battles and prize |
+| `js/ui/contest.js` | the Bug-Catching Contest's page, its run through the park and the judging |
 | `js/ui/tower.js` | the Battle Tower's page, shop, battles and prizes |
 | `js/ui/screens.js` | title, starter and hub tabs, `ACT` (every hub action: explore, trainer, gym, league, challenge, give, use item, teach a TM, buy…), `bossTeam`, `leagueBattle` |
 | `css/style.css` | all styling, including the battle scene, banners and gimmick effects; the night city look for the title and menus is the last block |
@@ -1506,8 +1544,11 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   - gimmick battles
   - abilities and berries: unit checks, plus 600 random battles that must show at least 25 different ability banners
   - XP rules: Fast XP, the Exp. Share, the Lucky Egg, the level cap and its values, the Training Grounds team, and that XP Candies are gone
-  - the Nugget Bridge Challenge: its trainers, prizes and teams, in every region
-  - the foe's weaknesses, resistances and immunities, and that the events always tell who is confused
+  - the Nugget Bridge Challenge: its trainers, the prize that grows with every win in a row, the levels that climb to the cap, the Nugget for crossing, and its teams in every region
+  - selling: every item's price, what can't be sold, and that no item sells for more than half (except treasure)
+  - whole contests with a stand-in for the screens: no Park Ball is left or reaches the Bag, and only the best catch is kept
+  - the Bug-Catching Contest: one signature place per region, Johto's own Bug Pokémon, its rivals and prizes, and that a rarer, higher or healthier catch always scores more
+  - the weaknesses, resistances and immunities of the foe, of your Pokémon and of a benched one, and that the events always tell who is confused
   - natures, IVs and EVs: the stat formula against a known example from the real games, the limits, who gains EVs, every item, old saves and the trained bosses
   - Dynamax HP: events carry the right HP and max HP when it starts, ends or the Pokémon faints
   - Gigantamax: all 12 forms, their G-Max Moves and effects, only after Max Soup and only for moves of the form's type
@@ -1652,7 +1693,7 @@ Go through this list every time a region is added. The user already decided how 
   - Paint a stage for each gym and each League room (§17). The keys `gym0`–`gym7` and `league0`–`league3` are Kanto's, so new ones need other names (`stageKey`).
 - [ ] **Elite Four and Champion:** teams, rewards and gimmicks, and the Champion's counter-starter logic if the region has new starters.
 - [ ] **Challenges** for the region's Mega Stones and Z-Crystals.
-- [ ] **The signature place** (§5): its rules, its page in Explore, its stage, its texts and Chinese, and the one item it gives (`ITEMS`, a picture in `img/items`). Check the money against `level × 300` a run, and that it gives no XP and costs nothing to lose. The first region to add one turns Explore's bridge slot into the per-region one, so Kanto still shows the Nugget Bridge and nothing else changes for it.
+- [ ] **The signature place** (§5): add its entry to `SIGNATURE_PLACES` in the region's own data file, and its page to `SIGNATURE_PAGES` in `screens.js`. Its rules, its page in Explore, its stage, its texts and Chinese, and the one item it gives (`ITEMS`, a picture in `img/items`). Check the money against `level × 300` a run, and that it gives no XP and costs nothing to lose. Kanto's bridge and Johto's contest are the two to copy.
 - [ ] **Legendaries:** a `LEGENDS` entry for each, with its trainers (§6). The test fails if one has none. A last trainer before a mythical one also needs its texts in `LAST_TRAINER`, and one that needs others first its text in `legendLock` (`screens.js`).
 - [ ] **Battle Tower:** the new region's leaders become bosses there too (`TOWER_BOSSES`, by region). They go by name, so somebody who was already in an older region is only there with the newest role and team.
 - [ ] **Trainer classes:** add any new ones to `TRAINER_SPRITES`, and extend `TRAINER_NAMES` if needed.
@@ -1700,7 +1741,7 @@ The user chose these. Keep to them, and ask before changing one. The numbers are
 - Leveling faster is optional. The gyms stay a challenge through the level cap. XP Candies were removed on purpose, and so were the wild Chansey swarms and the items of the Training Grounds trainer.
 - Easy mode starts off, works in all trainer battles, and doesn't tell which Pokémon comes next.
 - Losing costs what it does in the real games, by highest level and badges, instead of half your money. Rematches with gym leaders and the League cost nothing, and no screen says so: the user had those messages removed.
-- The Nugget Bridge Challenge is the place to earn money: five trainers in a row, open from the start, all paying the same (level × 60), with the team healed after every win. After each win you take the money or risk all of it for more. No XP there.
+- The Nugget Bridge Challenge is the place to earn money: five trainers in a row, open from the start, with the team healed after every win. After each win you take the money or risk all of it for more. No XP there. **December 2026:** the prize grows with every win in a row (level × 20, 40, 60, 80, 100, still level × 300 in all), each trainer is stronger than the last up to the level cap, and crossing the whole bridge gives a Nugget, or a Big Nugget with 8 badges or as the Champion.
 - Gym leaders can be battled again: a way to earn money. Their strength follows the level cap, not the number of wins. For the Champion they're all at Lv 90, fully evolved, with four Pokémon of their type and two against its weaknesses.
 - Ace Trainers are around Lv 90 and Oak at Lv 93–98. The legendaries they guard stay at Lv 70 and 80.
 - There's no Pokémon Center button. Auto heal is a switch that starts on; switching it on heals right away.
@@ -1719,7 +1760,10 @@ The user chose these. Keep to them, and ask before changing one. The numbers are
 - Only official Megas, Primal forms, Gigantamax forms and Z-Crystals, each with its own animation.
 - No friendship or day and night: special evolutions go by level or item.
 - Regions are tabs above the list of places, and the list only has the places of the region you're in. The Training Grounds, the region's signature place and the Battle Tower stay above it in every region. A tap on a finished region travels there at once; a locked one only says why.
-- **Every region has one signature place of its own** (December 2026, §5): repeatable, open from the start of the journey, at the party's level, built on what the region is famous for in the real games. It sits in one slot in Explore that shows only the current region's, it pays at most as much as a whole bridge run, and it gives one item only it gives. Kanto's is the Nugget Bridge, which keeps paying money only. The places and items are picked in §5's table, and Sinnoh's dig and Galar's raid are built with their own regions.
+- **Every region has one signature place of its own** (December 2026, §5): repeatable, open from the start of the journey, at the party's level, built on what the region is famous for in the real games. It sits in one slot in Explore that shows only the current region's, it pays at most as much as a whole bridge run, and it gives one item only it gives. Kanto's is the Nugget Bridge (with its Nugget), Johto's is the Bug-Catching Contest. The places and items of the regions to come are picked in §5's table, and Sinnoh's dig and Galar's raid are built with their own regions.
+- **Selling** (December 2026, §8): in the Mart, for half the price, treasure for all of it. Key items, Mega Stones, Z-Crystals and TMs can't be sold.
+- **Your own Pokémon's weaknesses and resistances** (December 2026, §17) show everywhere in battle: behind your HP box and on the card of every party Pokémon. Not on the Party page.
+- **Johto's Bug-Catching Contest** (December 2026, §5) is the real one: Park Balls, the park's Bug Pokémon, a score from rarity, level and HP left, three rivals to beat, the real prizes (Sun Stone, Everstone, a berry), and you keep your best catch.
 - One shared Battle Tower, a Pokédex page for each region, and the same things to do after the Champion as in Kanto.
 
 **The look**

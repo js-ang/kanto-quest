@@ -1390,7 +1390,7 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
   const dir = path.join(__dirname, '..', 'img', 'sprites');
   const urls = JSON.parse(vm.runInContext(`JSON.stringify([
     ...[...POKEMON.slice(1).map((p) => p.id), ...Object.values(MEGA_FORMS).map((f) => f.form), ...Object.values(GMAX_FORMS).map((f) => f.form), ...UNOWN_SHAPES.map((s) => UNOWN + '-' + s)].flatMap((id) => [spriteUrl(id), spriteUrl(id, true)]),
-    ...Object.keys(ITEMS).map(itemPicUrl), 'img/items/nugget.png',
+    ...Object.keys(ITEMS).map(itemPicUrl),
     ...Object.values(REGIONS).flatMap((r) => r.gyms.map((g, i) => badgeUrl(i, r.id))), ...Object.keys(TRAINER_SPRITES).map(trainerSpriteUrl)])`, ctx));
   for (const kind of ['pokeball', 'greatball', 'ultraball', 'masterball']) urls.push(`img/balls/${kind}.png`, `img/balls/${kind}-open.png`);
   for (const url of urls) check(fs.existsSync(path.join(__dirname, '..', url)), 'no picture ' + url);
@@ -1423,14 +1423,22 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
   })()`, ctx);
   for (const p of bad) check(false, p);
 }
-// Nugget Bridge: five trainers with pictures and Chinese names, who all pay the same, by level, and teams at the level.
+// Nugget Bridge: five trainers with pictures and Chinese names, a prize that grows with every win in a row, trainers
+// that grow with it up to the level cap, a Nugget for crossing, and teams at the trainer's own level.
 {
   const bad = JSON.parse(run(`JSON.stringify((() => {
     const bad = [], ok = (v, what) => { if (!v) bad.push(what); };
     ok(BRIDGE_TRAINERS.length === 5, 'five trainers');
     for (const t of BRIDGE_TRAINERS) ok(TRAINER_SPRITES[t.cls] && ZH_NAMES.people[t.name], 'picture or Chinese name of ' + t.name);
-    ok([0, 1, 2, 3, 4, 5].map((n) => bridgePrize(n, 20)).join() === '0,1200,2400,3600,4800,6000', 'prizes at Lv 20');
-    ok(bridgePrize(5, 50) === 15000 && bridgePrize(5, 90) === 27000, 'prizes at Lv 50 and 90');
+    ok([0, 1, 2, 3, 4, 5].map((n) => bridgePrize(n, 20)).join() === '0,400,1200,2400,4000,6000', 'prizes at Lv 20');
+    ok(bridgePrize(5, 50) === 15000 && bridgePrize(5, 90) === 27000, 'prizes at Lv 50 and 90'); // a whole run still pays level x 300
+    for (let n = 1; n < 5; n++) ok(bridgePrize(n + 1, 30) - bridgePrize(n, 30) > bridgePrize(n, 30) - bridgePrize(n - 1, 30), 'win ' + n + ' pays more than the one before');
+    ok(bridgeLevels(20, 40).join() === '20,25,30,35,40', 'levels climb to the cap');
+    ok(bridgeLevels(40, 40).join() === '40,41,42,43,44', 'levels climb even without room under the cap');
+    ok(bridgeLevels(99, 100).join() === '99,100,100,100,100' && bridgeLevels(2, 8).every((l) => l >= 2 && l <= 100), 'levels stay in 1-100');
+    ok(bridgeNugget(0, false) === 'nugget' && bridgeNugget(7, false) === 'nugget', 'a Nugget early');
+    ok(bridgeNugget(8, false) === 'bignugget' && bridgeNugget(0, true) === 'bignugget', 'a Big Nugget with 8 badges or as the Champion');
+    for (const id of ['nugget', 'bignugget']) ok(ITEMS[id].kind === 'treasure' && ITEMS[id].price > 0, id + ' can be sold');
     for (const region of Object.keys(REGIONS)) for (const [badges, champ, lv] of [[0, false, 5], [1, false, 15], [4, false, 33], [8, false, 60], [8, true, 90]]) {
       const size = trainingTeam(badges, champ, lv, region).length;
       for (let i = 0; i < 5; i++) for (let n = 0; n < 20; n++) {
@@ -1442,17 +1450,89 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
   })())`));
   for (const x of bad) check(false, 'Nugget Bridge: ' + x);
 }
+// Bug-Catching Contest: Johto's signature place. Its Pokemon are Johto's own bugs, its rivals have pictures and Chinese
+// names, its prizes are real items, and a catch is worth more when it is rarer, higher or healthier.
+{
+  const bad = JSON.parse(run(`JSON.stringify((() => {
+    const bad = [], ok = (v, what) => { if (!v) bad.push(what); };
+    ok(signatureOf('kanto').id === 'nuggetbridge' && signatureOf('johto').id === CONTEST.id, 'one signature place per region');
+    for (const region of Object.keys(REGIONS)) ok(signatureOf(region) && isSignature(signatureOf(region).id), region + ' has a signature place');
+    for (const id of CONTEST.wild) ok(POKEMON[id].types.includes('Bug') && belongsTo(id, 'johto') && !preEvoOf(POKEMON[id], REGIONS.johto.gen), 'contest Pokemon ' + id);
+    for (const t of CONTEST.rivals) ok(TRAINER_SPRITES[t.cls] && ZH_NAMES.people[t.name], 'picture or Chinese name of ' + t.name);
+    for (const id of CONTEST.prizes) ok(ITEMS[id], 'prize item ' + id);
+    ok(CONTEST.money[0] <= 300, 'first prize pays no more than a whole bridge run');
+    const mon = (id, level, hurt) => { const m = createPokemon(id, level); m.hp = Math.ceil(m.stats.hp * hurt); return m; };
+    const full = (id, level) => contestScore(mon(id, level, 1));
+    ok(full(214, 20) > full(165, 20), 'a rare catch beats a common one');
+    ok(full(165, 25) > full(165, 20), 'a higher catch beats a lower one');
+    ok(full(165, 20) > contestScore(mon(165, 20, 0.2)), 'a healthy catch beats a hurt one');
+    const levels = [10, 40, 80];
+    for (const lv of levels) { let wins = 0; for (let n = 0; n < 400; n++) if (full(214, lv) > contestRivalScore(lv)) wins++; ok(wins > 300, 'a rare catch usually wins at Lv ' + lv); }
+    for (const lv of levels) { let wins = 0; for (let n = 0; n < 400; n++) if (full(165, lv) > contestRivalScore(lv)) wins++; ok(wins < 220, 'a common catch does not usually win at Lv ' + lv); }
+    return [...new Set(bad)].slice(0, 10);
+  })())`));
+  for (const x of bad) check(false, 'Bug-Catching Contest: ' + x);
+}
+let contestCheck;
+// Whole contests with a stand-in for the screens: however a run ends, no Park Ball is left and none ever enters the Bag.
+{
+  const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'ui', 'contest.js'), 'utf8');
+  contestCheck = run(`(async () => {
+    const bad = [], ok = (v, what) => { if (!v) bad.push(what); };
+    for (let n = 0; n < 120; n++) {
+      const S = { party: [createPokemon(155, 20)], pc: [], bag: { pokeball: 5 }, money: 0 }, ui = {}, runs = [];
+      for (let i = 0; i < n % 7 && i < 5; i++) S.party.push(createPokemon(19, 20));
+      const T = (s, ...v) => (typeof s === 'string' ? s : String.raw(s, ...v)), size = S.party.length;
+      const money = String, trainerName = (t) => t.name, saveGame = () => {}, render = () => {}, markCaught = () => {}, itemPic = () => '', teamReady = () => true, teamAverage = () => 20, firstAlive = () => 0, alertModal = async () => {};
+      const modal = async () => RNG.chance(80);
+      const startBattle = (o) => {
+        runs.push(o); ok(o.bag !== S.bag && Object.keys(o.bag).join() === 'parkball', 'the battle uses balls that are not only those of the contest');
+        let result = RNG.pick(['caught', 'win', 'run', 'lose']);
+        ok(o.party.length === 1 && o.party[0] === S.party[0] && o.party[0].hp > 0, 'only the lead fights, and only while it can');
+        if (result === 'lose' || (result === 'win' && RNG.chance(30))) o.party[0].hp = 0; // Self-Destruct: both faint
+        if (result === 'caught') o.contest.catches.push(o.enemy[0]);
+        o.bag.parkball = Math.max(0, o.bag.parkball - RNG.int(1, 2));
+        done = o.onEnd(result);
+      };
+      let done = null;
+      ${source}
+      contestEnter();
+      for (let last = null; last !== done;) { last = done; await last; }
+      ok(contestRun === null && runs.length >= 1 && runs.length <= CONTEST.rounds, 'the run ends');
+      ok(!('parkball' in S.bag), 'a Park Ball is in the Bag');
+      ok(runs[0].bag.parkball === undefined, 'Park Balls are left after the contest');
+      ok(S.party.length + S.pc.length === size + (runs[0].contest.catches.length ? 1 : 0), 'only the best catch is kept');
+    }
+    return JSON.stringify([...new Set(bad)]);
+  })()`);
+}
+// Selling: half the price, all of it for treasure, and nothing the player can't get back.
+{
+  const bad = JSON.parse(run(`JSON.stringify((() => {
+    const bad = [], ok = (v, what) => { if (!v) bad.push(what); };
+    for (const [id, it] of Object.entries(ITEMS)) {
+      const p = sellPrice(id), never = ['key', 'mega', 'zcrystal', 'tm'].includes(it.kind) || !it.price;
+      ok(Number.isInteger(p) && p >= 0 && (never ? p === 0 : p > 0), id + ' sells for ' + p);
+      ok(it.kind === 'treasure' || p * 2 <= (it.price || 0), id + ' sells for more than half');
+    }
+    ok(sellPrice('potion') === 150 && sellPrice('nugget') === 5000 && sellPrice('bignugget') === 20000, 'prices');
+    ok(!sellPrice('parkball') && !sellPrice('masterball') && !sellPrice('expshare'), 'what stays');
+    for (const region of Object.keys(REGIONS)) for (const id of ['parkball', 'nugget', 'bignugget', 'everstone']) ok(!shopOrder(REGIONS[region].starters[0], region).includes(id), id + ' is in the Mart of ' + region);
+    return bad.slice(0, 10);
+  })())`));
+  for (const x of bad) check(false, 'Selling: ' + x);
+}
 // What the foe is weak to, resists and isn't affected by, and who the events say is confused.
 {
   const bad = JSON.parse(run(`JSON.stringify((() => {
     const bad = [], is = (what, got, want) => { got = JSON.stringify(got); want = JSON.stringify(want); if (got !== want) bad.push(what + ': ' + got + ', not ' + want); };
     const mk = (id, moves, o = {}) => { const m = createPokemon(id, 50, { ability: o.ab ? abilitySlotFor(id, o.ab) : 0 }); m.moves = moves.map((x) => ({ id: x, pp: 20 })); m.item = o.item || null; if (o.tera) m._tera = o.tera; return m; };
     const fight = (me, foe) => new Battle({ kind: 'trainer', playerParty: [me], enemyParty: [foe], trainer: { title: 'T' }, bag: {}, keys: {} });
-    const weak = (foe, me = mk(143, ['splash'])) => fight(me, foe).foeMatchups().weak;
+    const weak = (foe, me = mk(143, ['splash'])) => fight(me, foe).matchups('e').weak;
     is('Gyarados', weak(mk(130, ['splash'])), [['Electric', 4], ['Rock', 2]]);
     is('Pikachu', weak(mk(25, ['splash'])), [['Ground', 2]]);
     is('Pikachu as a Water Tera type', weak(mk(25, ['splash'], { tera: 'Water' })), [['Electric', 2], ['Grass', 2]]);
-    const all = (foe, me = mk(143, ['splash'])) => fight(me, foe).foeMatchups();
+    const all = (foe, me = mk(143, ['splash'])) => fight(me, foe).matchups('e');
     is('Magneton', all(mk(82, ['splash'])).resist.slice(0, 2).map((x) => x[1]), [0.25, 0.25]);
     is('Magneton and Poison', all(mk(82, ['splash'])).none, [['Poison', 0]]);
     is('Gengar', all(mk(94, ['splash'])).none.map((x) => x[0]).sort(), ['Fighting', 'Normal']);
@@ -1463,10 +1543,22 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
       is(POKEMON[id].name + ' resists', text(got.resist), text(want.filter((x) => x[1] > 0 && x[1] < 1)));
       is(POKEMON[id].name + ' no effect', text(got.none), text(want.filter((x) => x[1] === 0)));
     }
-    const b = fight(mk(143, ['splash']), mk(93, ['splash'], { ab: 'levitate' })), ground = () => b.foeMatchups().weak.some(([t]) => t === 'Ground'), vols = JSON.stringify([b.sides.p.vol, b.sides.e.vol]);
+    const b = fight(mk(143, ['splash']), mk(93, ['splash'], { ab: 'levitate' })), ground = () => b.matchups('e').weak.some(([t]) => t === 'Ground'), vols = JSON.stringify([b.sides.p.vol, b.sides.e.vol]);
     is('Ground before Levitate is seen', ground(), true);
     is('the sides stay as they were', JSON.stringify([b.sides.p.vol, b.sides.e.vol]), vols);
-    b.showAbility('e'); is('Ground once Levitate is seen', [ground(), b.foeMatchups().none.some(([t]) => t === 'Ground')], [false, true]);
+    b.showAbility('e'); is('Ground once Levitate is seen', [ground(), b.matchups('e').none.some(([t]) => t === 'Ground')], [false, true]);
+    // Your own side: the foe's Scrappy and Mold Breaker count once seen, your ability always does, and a benched one as it would come in.
+    const mine = (me, foe = mk(143, ['splash'])) => { const f = fight(me, foe); return { f, m: f.matchups('p') }; };
+    is('your Gyarados', mine(mk(130, ['splash'])).m.weak, [['Electric', 4], ['Rock', 2]]);
+    is('your Levitate', mine(mk(93, ['splash'], { ab: 'levitate' })).m.none.some(([t]) => t === 'Ground'), true);
+    is('your Pikachu as a Water Tera type', mine(mk(25, ['splash'], { tera: 'Water' })).m.weak, [['Electric', 2], ['Grass', 2]]);
+    const scr = mine(mk(94, ['splash']), mk(115, ['splash'], { ab: 'scrappy' })), fighting = () => scr.f.matchups('p').none.some(([t]) => t === 'Fighting');
+    is('Fighting before Scrappy is seen', fighting(), true); scr.f.showAbility('e'); is('Fighting once Scrappy is seen', fighting(), false);
+    const two = new Battle({ kind: 'trainer', playerParty: [mk(93, ['splash'], { ab: 'levitate' }), mk(130, ['splash'])], enemyParty: [mk(143, ['splash'])], trainer: { title: 'T' }, bag: {}, keys: {} });
+    two.sides.p.vol.magnetRise = 5; two.sides.p.vol.types = ['Fire'];
+    const before = JSON.stringify([two.sides.p.vol, two.sides.e.vol, two.sides.p.active]);
+    is('a benched Gyarados', two.matchups('p', 1).weak, [['Electric', 4], ['Rock', 2]]);
+    is('the battle stays as it was', JSON.stringify([two.sides.p.vol, two.sides.e.vol, two.sides.p.active]), before);
     // Confusion: the last event of every turn that tells it agrees with the battle.
     let seen = 0, over = 0;
     for (let n = 0; n < 40; n++) {
@@ -1531,5 +1623,7 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
 }
 check(result.missing.length === 0, 'not obtainable: ' + result.missing.join(', '));
 console.log(JSON.stringify(result, null, 1).slice(0, 4000));
-console.log(failures ? `\n${failures} problem(s)` : '\nAll checks passed');
-process.exit(failures ? 1 : 0);
+contestCheck.then((bad) => { for (const x of JSON.parse(bad)) check(false, 'Contest run: ' + x); }, (e) => check(false, 'Contest run: ' + e.stack)).then(() => {
+  console.log(failures ? `\n${failures} problem(s)` : '\nAll checks passed');
+  process.exit(failures ? 1 : 0);
+});

@@ -136,6 +136,12 @@ const ITEMS = {
   teraorb:      { name: 'Tera Orb', kind: 'key', gimmick: 'tera', desc: 'Lets a Pokémon Terastallize into its Tera type.' },
   maxsoup:      { name: 'Max Soup', price: 5000, kind: 'maxsoup', badges: 6, desc: 'Lets a Pokémon that has a Gigantamax form Gigantamax from now on.' },
   terashard:    { name: 'Tera Shard', price: 5000, kind: 'terashard', badges: 8, desc: "Changes a Pokémon's Tera type to the type you choose." },
+  // Treasure: sold straight from the Bag for its price. The Nugget Bridge pays one out for crossing (bridgeNugget).
+  nugget:       { name: 'Nugget', price: 5000, kind: 'treasure', desc: 'A nugget of pure gold. Sell it from the Bag for \u20bd5,000.' },
+  bignugget:    { name: 'Big Nugget', price: 20000, kind: 'treasure', desc: 'A big nugget of pure gold. Sell it from the Bag for \u20bd20,000.' },
+  // Johto's Bug-Catching Contest: the Park Ball is only used inside the contest, the Everstone is one of its prizes.
+  parkball:     { name: 'Park Ball', kind: 'ball', ball: 1.5, contestOnly: true, desc: 'A ball used only in the Bug-Catching Contest. It catches as well as a Great Ball.' },
+  everstone:    { name: 'Everstone', price: 3000, kind: 'hold', noEvolve: true, desc: 'Held by a Pok\u00e9mon, it stops that Pok\u00e9mon from evolving.' },
   // Optional XP boosts.
   expshare:     { name: 'Exp. Share', price: 3000, kind: 'key', toggle: 'expShare', unique: true, desc: 'While it is on, Pokémon that sit out a battle get full Exp. Points instead of half.' },
   luckyegg:     { name: 'Lucky Egg', price: 20000, badges: 2, kind: 'hold', xpBoost: 1.5, desc: 'Held by a Pokémon, it gives that Pokémon 1.5× Exp. Points.' },
@@ -274,13 +280,39 @@ function rewardItems(list, starterId) {
 }
 
 // ---------- Nugget Bridge ----------
-// Five trainers in a row, as on the bridge north of Cerulean City (Route 24), at your team's level and healed after
-// every win. Each one pays the level times BRIDGE_PRIZE. You can stop and take the money after every win; one loss and all of it is gone.
+// Five trainers in a row, as on the bridge north of Cerulean City (Route 24), healed after every win. You can stop and
+// take the money after every win; one loss and all of it is gone.
+// The prize grows with every win in a row (BRIDGE_STEPS, the level times each step), so all five still pay level x 300
+// while stopping early pays much less. The trainers grow too: the first fights at your team's level, the fifth at your
+// level cap (bridgeLevels).
 const BRIDGE_TRAINERS = [
   { cls: 'Bug Catcher', name: 'Cale' }, { cls: 'Lass', name: 'Ali' }, { cls: 'Youngster', name: 'Timmy' }, { cls: 'Lass', name: 'Reli' }, { cls: 'Camper', name: 'Ethan' },
 ];
-const BRIDGE_PRIZE = 60;
-const bridgePrize = (wins, level) => wins * BRIDGE_PRIZE * level;
+const BRIDGE_STEPS = [20, 40, 60, 80, 100]; // what the 1st to 5th win adds, times the level: 300 in all
+const bridgePrize = (wins, level) => level * BRIDGE_STEPS.slice(0, wins).reduce((a, b) => a + b, 0);
+// The levels of the five trainers: from the team's level up to the level cap, and always at least one level a step.
+function bridgeLevels(level, cap) {
+  const base = Math.max(2, Math.min(100, Math.round(level))), last = BRIDGE_TRAINERS.length - 1;
+  const top = Math.max(base + last, Math.min(100, cap));
+  return BRIDGE_TRAINERS.map((_, i) => Math.min(100, Math.max(base + i, base + Math.round(((top - base) * i) / last))));
+}
+// What the Mart pays for one of an item: half its price, or all of it for treasure. 0: it can't be sold (key items,
+// Mega Stones, Z-Crystals, TMs and what has no price).
+const UNSELLABLE = ['key', 'mega', 'zcrystal', 'tm'];
+const sellPrice = (id) => { const it = ITEMS[id]; return UNSELLABLE.includes(it.kind) || !it.price ? 0 : it.kind === 'treasure' ? it.price : Math.floor(it.price / 2); };
+// What crossing the whole bridge gives on top of the money: a Nugget, or a Big Nugget with 8 badges or as the Champion.
+const bridgeNugget = (badges, champion) => (champion || badges >= 8 ? 'bignugget' : 'nugget');
+
+// ---------- Signature places ----------
+// One per region (GAME_DESIGN.md section 5), built on what the region is famous for: repeatable, open from the start of
+// the journey, at the party's level, with a stage of its own and one item only it gives. Explore shows the signature
+// place of the region the player is in, between the Training Grounds and the Battle Tower. A region's own data file
+// adds its entry (johto.js). The screen looks its page up by id (placeDetail in screens.js).
+const SIGNATURE_PLACES = {
+  kanto: { id: 'nuggetbridge', name: 'Nugget Bridge Challenge', blurb: 'Earn money' },
+};
+const signatureOf = (region = 'kanto') => SIGNATURE_PLACES[region] || SIGNATURE_PLACES.kanto;
+const isSignature = (id) => Object.values(SIGNATURE_PLACES).some((s) => s.id === id);
 
 // Special challenges: one-time battles that award a Mega Stone or Z-Crystal.
 // needs: the key item you must own first. Their teams have strong IVs.

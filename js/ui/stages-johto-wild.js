@@ -796,4 +796,49 @@ Object.assign(STAGES, {
       });
     },
   },
+  // ---------- The Bug-Catching Contest ----------
+  // Johto's signature place (GAME_DESIGN.md section 5): the National Park dressed for the contest. The park itself is
+  // painted by its own stage, and the contest's banner and bunting are strung over the plaza on top of it.
+  'johto-contest': {
+    paint(s) {
+      const { W, H, hy, K } = s, base = STAGES.nationalpark.paint(s), p = new Pix(W, H);
+      const rope = inks('#4a3420', '#6b4a2a', '#8f6a3e'), cloth = inks('#c08030', '#e0b060', '#f4e0b0', '#fdf4d8', '#ffffff');
+      const red = inks('#a02820', '#d04030', '#f06850'), leaf = inks('#1f6c40', '#30884a', '#50a850', '#80c85e');
+      const x0 = Math.round(W * 0.06), x1 = Math.round(W * 0.94), top = Math.round(hy * 0.26), sag = Math.max(3, Math.round(6 * K));
+      const ropeY = (x) => Math.round(top + sag * Math.sin((Math.PI * (x - x0)) / (x1 - x0)));
+      for (let x = x0; x <= x1; x++) { const y = ropeY(x); p.put(x, y, rope[2]); p.put(x, y + 1, rope[0]); }
+      // Bunting on both sides of the banner.
+      const flag = [red[1], ink('#ffd83c'), ink('#4a98e0'), leaf[2]];
+      const fw = Math.max(4, Math.round(7 * K)), fh = Math.max(5, Math.round(8 * K));
+      const bx0 = Math.round(W * 0.37), bx1 = Math.round(W * 0.63);
+      for (let i = 0; x0 + i * fw * 1.6 < x1; i++) {
+        const fx = Math.round(x0 + i * fw * 1.6);
+        if (fx + fw > bx0 - fw && fx < bx1 + fw) continue; // the banner hangs here
+        const fy = ropeY(fx) + 2, c = flag[i % 4];
+        for (let k = 0; k < fh; k++) { const half = Math.round((fw / 2) * (1 - k / fh)); for (let j = -half; j <= half; j++) p.put(fx + j, fy + k, j < -half + 1 ? mixInk(c, ink('#000000'), 0.25) : c); }
+      }
+      // The banner: cloth under the rope, with red bands, a scalloped hem and the sign of the contest on it.
+      const by = ropeY(Math.round(W * 0.5)) + 2, bh = Math.max(12, Math.round(17 * K)), bw = bx1 - bx0;
+      const band = Math.max(2, Math.round(2.5 * K)), hem = Math.max(2, Math.round(3 * K)), wave = Math.max(5, Math.round(7 * K));
+      for (let x = bx0; x <= bx1; x++) {
+        const u = (x - bx0) / bw, hang = Math.round(Math.sin(Math.PI * u) * 1.5 * K);
+        const dip = Math.round(Math.sin(Math.PI * (((x - bx0) % wave) / wave)) * hem);
+        const end = bh + hang + dip;
+        for (let k = 0; k < end; k++) {
+          const top2 = k < band, low = k >= end - Math.max(1, Math.round(1.6 * K));
+          const side = x < bx0 + 1 || x > bx1 - 1;
+          p.put(x, by + k, top2 ? red[k < 1 ? 0 : 1] : low ? red[1] : side ? cloth[1] : tone(cloth, clamp01(0.8 - Math.abs(u - 0.5) * 0.26), x, k, 0.3));
+        }
+        if ((x - bx0) % Math.max(5, Math.round(8 * K)) === 0) { p.put(x, by - 1, rope[2]); p.put(x, by - 2, rope[1]); }
+      }
+      // A catching net on the cloth: a ring with a handle, with two leaves beside it.
+      const nx = Math.round((bx0 + bx1) / 2), ny = Math.round(by + bh * 0.5), r = Math.max(5, Math.round(7 * K));
+      for (const [q, c] of [[r, leaf[0]], [r - 1, leaf[2]]]) for (let a = 0; a < 64; a++) { const t = (a / 64) * Math.PI * 2; p.put(Math.round(nx + Math.cos(t) * q), Math.round(ny + Math.sin(t) * q * 0.9), c); }
+      for (let a = 0; a < 64; a++) { const t = (a / 64) * Math.PI * 2; p.put(Math.round(nx + Math.cos(t) * (r - 2)), Math.round(ny + Math.sin(t) * (r - 2) * 0.9), leaf[3]); }
+      for (let k = 0; k < r * 1.7; k++) { const hx = Math.round(nx + r * 0.72 + k * 0.7), hy2 = Math.round(ny + r * 0.62 + k * 0.6); p.put(hx, hy2, rope[1]); p.put(hx, hy2 + 1, rope[0]); }
+      for (const dir of [-1, 1]) for (let k = 0; k < r; k++) { const q = k / r; p.put(Math.round(nx + dir * (r + 2 + k * 0.9)), Math.round(ny - r * 0.5 + k * 0.5), tone(leaf, clamp01(0.7 - q * 0.4))); }
+      return [...base, p.canvas()];
+    },
+    pad(px, side) { STAGES.nationalpark.pad(px, side); },
+  },
 });
