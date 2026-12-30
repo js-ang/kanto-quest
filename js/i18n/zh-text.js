@@ -158,7 +158,7 @@ const ZH_TEXT = {
   '<button class="gba-btn" data-bact="run">RUN</button>': '<button class="gba-btn" data-bact="run">逃走</button>',
   '<span class="dmax-chip">DYNAMAX</span>': '<span class="dmax-chip">极巨化</span>', '<span class="dmax-chip">GIGANTAMAX</span>': '<span class="dmax-chip">超极巨化</span>',
   'MEGA EVOLVE': '超级进化', 'Z-MOVE': 'Ｚ招式', TERASTALLIZE: '太晶化', 'TYPE/': '属性/',
-  'No effect': '没有效果', 'Super effective': '效果绝佳', 'Not very effective': '效果不好',
+  'Effective': '有效果', 'No effect': '没有效果', 'Super effective': '效果绝佳', 'Not very effective': '效果不好',
   'No moves left to use!': '没有可以使用的招式了！', '<p class="muted">No usable items.</p>': '<p class="muted">没有可以使用的道具。</p>',
   ' <em>in battle</em>': ' <em>战斗中</em>', 'Caught before': '曾经捕捉过',
   "{0} has put down roots and can't switch out!": '{0}扎了根，无法替换！', "{0} is trapped and can't switch out!": '{0}被困住了，无法替换！', "{0} can't escape!": '{0}无法逃走！',

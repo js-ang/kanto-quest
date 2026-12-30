@@ -22,6 +22,7 @@ Or open `index.html` in a browser. Opened as a file, it needs an internet connec
 - Every Pokémon's real level-up moves from its latest game (Scarlet/Violet, else Sword/Shield, else Let's Go), including evolution moves
 - 475 moves that work as in the games: two-turn moves, recharging, Outrage, U-turn and Baton Pass, entry hazards, screens, Substitute, Protect, Taunt, Encore, Leech Seed, Toxic, weight and speed based power, and many more
 - 462 reusable TMs, colored by type: all 229 from Scarlet/Violet, and one for every other move except signature moves. Each Gym Leader gives one and the Poké Mart sells the rest. The Mart and your Bag, also in battle, have categories that open with a tap, and a search
+- Every move button in battle shows how effective the move is against the Pokémon you're facing
 - A description for every move, with the exact numbers: how much a stat goes up, how power depends on weight or Speed, what a burn does. In battle, tap a move to read a short one and Details for the rest (tap the move again to use it). The full text is also in the party, when learning moves, in the Pokédex and on TMs
 - Natures, IVs and EVs as in the real games, shown on every Pokémon's card. Defeated Pokémon give EVs, and the Poké Mart sells vitamins, EV-lowering berries, Power items, Mints and Bottle Caps to change them. Gym leaders and the League train their Pokémon too
 - XP and leveling, move learning, a move reminder and a Poké Mart

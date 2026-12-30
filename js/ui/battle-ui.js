@@ -846,6 +846,12 @@ function shownMove(i) {
   const { b, gimmick } = ui.battle;
   return b.moveFor('p', i, gimmick === 'z' || gimmick === 'dmax' ? gimmick : null);
 }
+// How well the move works on the foe, as in the official games: [class, symbol, words], or null when there's nothing to say.
+function moveEffect(i) {
+  const eff = ui.battle.b.moveHint(i, ui.battle.gimmick);
+  if (eff === null) return null;
+  return eff === 0 ? ['none', '✕', T('No effect')] : eff > 1 ? ['super', '◎', T('Super effective')] : eff < 1 ? ['weak', '△', T('Not very effective')] : ['normal', '○', T('Effective')];
+}
 // The panel next to the moves. i = null: nothing picked yet, -1: Struggle.
 function moveInfoHtml(i) {
   const { b } = ui.battle;
@@ -854,8 +860,7 @@ function moveInfoHtml(i) {
   const slot = b.movesOf('p')[i];
   const base = MOVES[slot.id];
   const mv = shownMove(i);
-  const eff = mv.cat === 'X' ? null : typeEffectiveness(mv.type, b.types('e'));
-  const hint = eff === null ? '' : eff === 0 ? T('No effect') : eff > 1 ? T('Super effective') : eff < 1 ? T('Not very effective') : '';
+  const eff = moveEffect(i), hint = eff && eff[0] !== 'normal' ? eff[2] : '';
   const block = b.moveBlock('p', i);
   const pow = mv.fixed ? T('Lv dmg') : mv.pow ? T`Pow ${mv.pow}` : T('Pow varies');
   const what = mv.cat === 'X' ? T('Status') : `${mv.cat === 'P' ? T('Physical') : T('Special')} · ${pow}`;
@@ -911,8 +916,9 @@ function renderControls() {
       const mv = shownMove(i);
       const noZ = sel === 'z' && !mv.z;
       const block = b.moveBlock('p', i), off = !!block && block !== 'pp';
+      const eff = off || noZ ? null : moveEffect(i);
       // A move that can't be used is only greyed out, so its description can still be read.
-      return `<button class="gba-btn move ${mv.z || mv.max ? 'power' : ''} ${picked === i ? 'picked' : ''}" style="--c:${TYPE_COLORS[mv.type]}" ${pickAttr(i)} ${slot.pp <= 0 || noZ || off ? 'aria-disabled="true"' : ''} ${off ? `title="${T(BLOCK_TEXT[block])}"` : ''}>${mv.name.toUpperCase()}${off ? ' ✕' : ''}</button>`;
+      return `<button class="gba-btn move ${mv.z || mv.max ? 'power' : ''} ${picked === i ? 'picked' : ''}" style="--c:${TYPE_COLORS[mv.type]}" ${pickAttr(i)} ${slot.pp <= 0 || noZ || off ? 'aria-disabled="true"' : ''} ${off ? `title="${T(BLOCK_TEXT[block])}"` : ''}>${mv.name.toUpperCase()}${off ? ' ✕' : ''}${eff ? `<small class="mv-eff ${eff[0]}"><i aria-hidden="true">${eff[1]}</i> ${eff[2]}</small>` : ''}</button>`;
     }).join('')
       : `<button class="gba-btn move ${picked === -1 ? 'picked' : ''}" style="--c:#888" ${pickAttr(-1)}>${T('STRUGGLE')}</button>`}<div class="gim-row">${back}${gimBtns}</div></div>
       <div class="move-info" id="move-info" aria-live="polite">${moveInfoHtml(picked)}</div>`;

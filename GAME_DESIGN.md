@@ -1216,6 +1216,10 @@ Players can sign up with an email and a password to continue on other devices. I
   - Struggle appears when no move can be used.
   - Gimmick buttons appear when a gimmick can be used.
   - **Two taps:** the first tap (or click) picks a move and shows its type, PP, power and short description in the panel, with a Details button (`movemore`) when the full text says more. A second tap on the same move uses it. It's the same on computers and phones (`ui.battle.moveSel`, `showMove`).
+  - **Effectiveness on each move button** (`Battle.moveHint`, `moveEffect`), as in the official games since Sun and Moon: ◎ Super effective, ○ Effective, △ Not very effective or ✕ No effect, against the foe that's out. It shows for every foe, also ones you've never met.
+    - It uses the battle's own rules: Freeze-Dry, Scrappy, Gravity, a foe's Tera type, Weather Ball in the current weather, and moves that always do fixed damage (○ unless the type is immune). It also counts the gimmick you've picked, like Aerilate for Mega Pinsir or the Tera type for Tera Blast.
+    - **The foe's ability only counts once it has shown itself in this battle** (`foeShown`). Until then a Ground move on a Haunter with Levitate says ◎.
+    - Status moves only get a label when they can't work on that Pokémon (✕), like Thunder Wave on a Ground type. Moves you can't use right now have none.
   - A move that can't be used can still be picked to read it, but the second tap does nothing.
   - Turning a gimmick on keeps the picked move, and the panel shows its Z-Move or Max Move.
 - **Party menu:** all six Pokémon are in view without scrolling, on every screen: 3 rows of 2, from left to right (`.list-box.party`).
@@ -1596,6 +1600,7 @@ The user chose these. Keep to them, and ask before changing one. The numbers are
 - The old pixel font was hard to read. Letters must be clear at small sizes.
 - Phones have their own layout for battles and menus. Computers keep the normal one.
 - In battle, the first tap on a move shows what it does and the second uses it.
+- Every move button tells how effective the move is, against every foe. The foe's ability only counts once it has shown itself in the battle.
 - Move texts are short in the battle panel, with a Details button for the full text. What weather, terrain, rooms, walls and hazards do is only in the list of active effects, which opens from the label in the scene and shows the turns left. What a status condition does stays in the move's full text.
 - The Bag, the battle Bag and the Mart have categories that open with a tap, and a search.
 - The details of a Pokémon in the PC are only for looking.
