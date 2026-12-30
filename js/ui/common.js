@@ -122,8 +122,9 @@ const STATUS_LABEL = { brn: 'BRN', psn: 'PSN', tox: 'PSN', par: 'PAR', slp: 'SLP
 const statusChip = (s) => (s ? `<span class="status st-${s}">${T(STATUS_LABEL[s])}</span>` : '');
 
 // Sized by the Pokémon's height (menuScale); `full` fills the box instead.
+// id: a species, or a Pokémon's look (lookOf).
 function spriteImg(id, { back = false, cls = '', silhouette = false, still = false, full = false } = {}) {
-  return `<img class="sprite ${cls}${silhouette ? ' silhouette' : ''}" src="${spriteUrl(id, back)}" alt="${esc(POKEMON[id].name)}" loading="lazy" onerror="this.classList.add('broken')"${full ? '' : ` style="--size:${menuScale(id).toFixed(3)}"`}${still ? ' onload="freezeSprite(this)"' : ''}>`;
+  return `<img class="sprite ${cls}${silhouette ? ' silhouette' : ''}" src="${spriteUrl(id, back)}" alt="${esc(POKEMON[parseInt(id)].name)}" loading="lazy" onerror="this.classList.add('broken')"${full ? '' : ` style="--size:${menuScale(id).toFixed(3)}"`}${still ? ' onload="freezeSprite(this)"' : ''}>`;
 }
 // Swaps an animated sprite for a still picture of it.
 function freezeSprite(img) {
@@ -136,7 +137,7 @@ function freezeSprite(img) {
   img.replaceWith(c);
 }
 // A party member's sprite and label: fainted ones are gray, still and marked "Fainted" (their card gets .fainted).
-const partySprite = (m, cls) => spriteImg(m.id, { cls: cls + (m.hp <= 0 ? ' ko' : ''), still: m.hp <= 0 });
+const partySprite = (m, cls) => spriteImg(lookOf(m), { cls: cls + (m.hp <= 0 ? ' ko' : ''), still: m.hp <= 0 });
 const koLabel = (m) => (m.hp <= 0 ? `<span class="status st-fnt">${T('Fainted')}</span>` : '');
 // A gym badge in full color, or as a dark silhouette until it's earned.
 function badgeImg(i, earned, cls = '') {

@@ -1311,7 +1311,7 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
 {
   const dir = path.join(__dirname, '..', 'img', 'sprites');
   const urls = JSON.parse(vm.runInContext(`JSON.stringify([
-    ...[...POKEMON.slice(1).map((p) => p.id), ...Object.values(MEGA_FORMS).map((f) => f.form), ...Object.values(GMAX_FORMS).map((f) => f.form)].flatMap((id) => [spriteUrl(id), spriteUrl(id, true)]),
+    ...[...POKEMON.slice(1).map((p) => p.id), ...Object.values(MEGA_FORMS).map((f) => f.form), ...Object.values(GMAX_FORMS).map((f) => f.form), ...UNOWN_SHAPES.map((s) => UNOWN + '-' + s)].flatMap((id) => [spriteUrl(id), spriteUrl(id, true)]),
     ...Object.keys(ITEMS).filter((k) => ['mega', 'zcrystal', 'berry', 'hold'].includes(ITEMS[k].kind)).map(itemPicUrl),
     ...GYMS.map((g, i) => badgeUrl(i)), ...Object.keys(TRAINER_SPRITES).map(trainerSpriteUrl)])`, ctx));
   for (const kind of ['pokeball', 'greatball', 'ultraball', 'masterball']) urls.push(`img/balls/${kind}.png`, `img/balls/${kind}-open.png`);
@@ -1325,6 +1325,25 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
       return sum / n / 255; })`, ctx);
     check(Math.max(...light) - Math.min(...light) < .06, f + ' flashes: brightness ' + light.map((x) => x.toFixed(2)));
   }
+}
+// Unown: all 28 shapes turn up, each has its size, a saved one keeps it, nobody else has one, and Transform copies it.
+{
+  const bad = vm.runInContext(`(() => {
+    const bad = [], looks = new Set(Array.from({ length: 1500 }, () => lookOf(createPokemon(UNOWN, 10))));
+    if (looks.size !== 28) bad.push(looks.size + ' shapes of Unown');
+    for (const look of looks) if (!(battleScale(look) > 0 && battleScale(look, true) > 0 && menuScale(look) > 0)) bad.push('no size for ' + look);
+    if (createPokemon(25, 10).shape) bad.push('Pikachu has a shape');
+    const ditto = createPokemon(132, 30), unown = { ...createPokemon(UNOWN, 5), shape: 'q' };
+    if (lookOf(JSON.parse(JSON.stringify(unown))) !== '201-q') bad.push('a saved Unown lost its shape');
+    const b = new Battle({ kind: 'wild', playerParty: [ditto], enemyParty: [unown], bag: {} });
+    b.start();
+    b.events = [];
+    b.transform('p', 'e');
+    const sent = b.events.find((e) => e.t === 'send');
+    if (!sent || sent.tfId !== UNOWN || sent.tfLook !== '201-q') bad.push('Ditto did not take the shape: ' + JSON.stringify(sent && [sent.tfId, sent.tfLook]));
+    return bad;
+  })()`, ctx);
+  for (const p of bad) check(false, p);
 }
 check(result.missing.length === 0, 'not obtainable: ' + result.missing.join(', '));
 console.log(JSON.stringify(result, null, 1).slice(0, 4000));

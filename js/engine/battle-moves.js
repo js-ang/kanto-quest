@@ -468,7 +468,7 @@ Object.assign(Battle.prototype, {
     const mon = this.active(side), target = this.active(tSide), vol = this.sides[side].vol;
     const src = this.sides[tSide].vol.tf;
     vol.tf = {
-      id: src ? src.id : target.id,
+      id: src ? src.id : target.id, look: src ? src.look : lookOf(target),
       types: [...this.types(tSide)],
       stats: { ...this.rawStats(tSide), hp: mon.stats.hp },
       moves: this.movesOf(tSide).map((m) => ({ id: m.id, pp: 5 })),
@@ -478,7 +478,7 @@ Object.assign(Battle.prototype, {
     vol.focusEnergy = this.sides[tSide].vol.focusEnergy;
     vol.ability = this.ab(tSide);
     this.msg(T`${this.label(side)} transformed into ${monName(target)}!`);
-    this.push({ t: 'send', side, mon, tfId: vol.tf.id });
+    this.push({ t: 'send', side, mon, tfId: vol.tf.id, tfLook: vol.tf.look });
   },
 
   // ----- Damage -----

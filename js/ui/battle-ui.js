@@ -80,7 +80,7 @@ function renderBattle() {
     img.onerror = () => img.classList.add('broken');
     img.addEventListener('load', () => { img.classList.remove('waiting', 'broken'); fitSprite(img); });
   }
-  if (wildMon) setSprite($id('spr-e'), wildMon.id, false);
+  if (wildMon) setSprite($id('spr-e'), lookOf(wildMon), false);
 }
 
 // The button that turns the sounds of the moves on and off.
@@ -158,13 +158,16 @@ window.addEventListener('resize', () => {
 const FLOATING_IDS = new Set([
   12, 15, 41, 42, 49, 81, 82, 92, 93, 109, 110, 151, // hoverers
   16, 17, 18, 21, 22, 83, 142, 144, 145, 146, 149,    // flyers
+  // Johto
+  166, 176, 187, 188, 189, 200, 201, 226, 233, 251, // hoverers
+  169, 193, 249, 250,                               // flyers
 ]);
-// form: a Mega form's PokeAPI id.
-function setSprite(img, id, back, form = null) {
+// look: its id, or an Unown's look (lookOf). form: a Mega form's PokeAPI id.
+function setSprite(img, look, back, form = null) {
   const pad = img.closest('.pad');
-  if (pad) pad.classList.toggle('floating', FLOATING_IDS.has(id));
-  const url = battleSpriteUrl(id, back, form);
-  img._sprite = { id: form || id, url, head: (back ? HEAD_BACK : HEAD_FRONT)[form || id], scale: battleScale(form || id, back) };
+  if (pad) pad.classList.toggle('floating', FLOATING_IDS.has(parseInt(look)));
+  const url = battleSpriteUrl(look, back, form);
+  img._sprite = { id: form || look, url, head: (back ? HEAD_BACK : HEAD_FRONT)[form || look], scale: battleScale(form || look, back) };
   img.dataset.top = 0; // rows a Tera jewel adds above the Pokémon
   img.classList.add('waiting'); // never shows the last Pokémon's picture while this one loads
   img.src = url;
@@ -190,10 +193,10 @@ async function breakCrystal(side) {
   await sleep(500);
 }
 // Changes a Pokémon to another form (null = its normal one) and waits until it shows.
-function showForm(img, { mon, tfId }, back, form) {
+function showForm(img, { mon, tfLook }, back, form) {
   return new Promise((done) => {
     img.addEventListener('load', done, { once: true });
-    setSprite(img, form ? mon.id : tfId || mon.id, back, form);
+    setSprite(img, form ? mon.id : tfLook || lookOf(mon), back, form);
     setTimeout(done, 1500);
   });
 }
@@ -498,15 +501,15 @@ async function catchAnim(caught, shakes, kind = 'pokeball', critical = false) {
 
 async function sendOut(e) {
   const view = ui.battle.view;
-  view[e.side] = { mon: e.mon, hp: e.hp, max: e.max, dmax: e.tfId ? view[e.side].dmax : false, tfId: e.tfId || null, stages: view[e.side].stages };
+  view[e.side] = { mon: e.mon, hp: e.hp, max: e.max, dmax: e.tfId ? view[e.side].dmax : false, tfId: e.tfId || null, tfLook: e.tfLook || null, stages: view[e.side].stages };
   if (e.side === 'e') markSeen(e.mon.id);
   const img = $id('spr-' + e.side);
   if (e.tfId) { // Transform: flash and swap
-    const ready = picture(battleSpriteUrl(e.tfId, e.side === 'p'));
+    const ready = picture(battleSpriteUrl(e.tfLook, e.side === 'p'));
     restartClass(img, 'flash', 500);
     await sleep(220);
     await ready;
-    setSprite(img, e.tfId, e.side === 'p');
+    setSprite(img, e.tfLook, e.side === 'p');
     updateInfo(e.side);
     if (view[e.side].mon._tera) await crystallize(e.side, view[e.side].mon._tera);
     await sleep(300);
@@ -515,8 +518,8 @@ async function sendOut(e) {
   img.classList.remove('faint', 'broken', 'appear', 'recall', 'shadowed', 'offscreen', 'subbed');
   img.classList.add('gone');
   const form = e.mon._mega ? MEGA_FORMS[e.mon._mega].form : null;
-  await picture(battleSpriteUrl(e.mon.id, e.side === 'p', form));
-  setSprite(img, e.mon.id, e.side === 'p', form);
+  await picture(battleSpriteUrl(lookOf(e.mon), e.side === 'p', form));
+  setSprite(img, lookOf(e.mon), e.side === 'p', form);
   syncPad(e.side, e.mon);
   const crystal = e.mon._tera && crystallize(e.side, e.mon._tera);
   await throwBall(e.side, ballOf(e.mon));

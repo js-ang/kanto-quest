@@ -108,6 +108,8 @@ function createPokemon(id, level, opts = {}) {
   for (const k of STAT_KEYS) ivs[k] = opts.strong ? RNG.int(20, 31) : RNG.int(0, 31);
   const mon = { uid: ++_uid, id, level, xp: xpForLevel(level), ivs, evs: noEvs(), nature: rollNature(), moves: defaultMoves(id, level), status: null, slp: 0, item: null,
     ability: opts.ability != null ? opts.ability : opts.noHidden ? rollAbilitySlot(id, 0) : rollAbilitySlot(id), gender: rollGender(id) };
+  const shape = id === UNOWN && RNG.int(0, UNOWN_SHAPES.length); // each of the 28 is equally likely
+  if (shape) mon.shape = UNOWN_SHAPES[shape - 1];
   mon.stats = calcStats(mon);
   mon.hp = mon.stats.hp;
   return mon;

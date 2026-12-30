@@ -361,14 +361,18 @@ function rarityOf(p, gen = p.gen) {
 }
 
 // Animated Black/White sprites from the PokeAPI sprite repository, used everywhere. id can be a
-// Mega form's PokeAPI id. The game has its own copy in img/sprites, with the same file names. Opened as a file, the
+// Mega form's PokeAPI id or a look (lookOf). The game has its own copy in img/sprites, with the same file names. Opened as a file, the
 // page can't read the pixels of its own pictures (needed for crystals and faint effects), so it uses the originals there.
 const REMOTE_SPRITES = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/';
 const SPRITE_BASE = typeof location !== 'undefined' && location.protocol === 'file:' ? REMOTE_SPRITES : 'img/sprites/';
 // Sprites that flashed too much are calmer in img/sprites than at PokeAPI:
 // Gigantamax Butterfree keeps one wing color, the others play at half speed.
 const CALM_SPRITE_BASE = 'img/sprites/';
-const CALM_SPRITES = new Set(['10198', 'back/10198', '49', 'back/49', 'back/15', 'back/117', 'back/121', 'back/142', 'back/10042', 'back/10280']);
+const CALM_SPRITES = new Set(['10198', 'back/10198', '49', 'back/49', 'back/15', 'back/117', 'back/121', 'back/142', 'back/10042', 'back/10280', 'back/250']);
+// Unown comes in 28 shapes. They are only looks: mon.shape is one of these, and A has none.
+const UNOWN = 201, UNOWN_SHAPES = [...'bcdefghijklmnopqrstuvwxyz', 'exclamation', 'question'];
+// The name of a Pokémon's sprite: its id, or '201-b' for an Unown shaped like a B.
+const lookOf = (mon) => (mon.shape ? `${mon.id}-${mon.shape}` : mon.id);
 function spriteUrl(id, back) {
   return `${CALM_SPRITES.has((back ? 'back/' : '') + id) ? CALM_SPRITE_BASE : SPRITE_BASE}${back ? 'back/' : ''}${id}.gif`;
 }

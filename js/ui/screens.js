@@ -1000,7 +1000,7 @@ function leagueBattle(stage) {
       saveGame();
       ui.screen = 'hub'; render();
       await alertModal(T('Hall of Fame!'), `<p>${T('You are the new Pokémon League Champion!')}</p>
-        <div class="hof">${team.map((m) => `<div>${spriteImg(m.id, { cls: 'med' })}<small>${T`${monName(m)} Lv${m.level}`}</small></div>`).join('')}</div>
+        <div class="hof">${team.map((m) => `<div>${spriteImg(lookOf(m), { cls: 'med' })}<small>${T`${monName(m)} Lv${m.level}`}</small></div>`).join('')}</div>
         ${first ? `<p>${here().afterwards}</p>` : ''}
         ${journey ? `<p>${T('Everything from before your journey is back: your Pokémon are in the PC, and your items and money in the Bag. You can now travel between your regions: they come first in the list of places in Explore.')}</p>` : ''}
         ${next ? `<p>${T`A new region is open to you: <b>${REGIONS[next].name}</b>. You can start your journey there: it comes first in the list of places in Explore.`}</p>` : ''}`);
