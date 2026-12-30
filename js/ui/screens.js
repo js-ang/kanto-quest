@@ -37,7 +37,7 @@ function titleScreen() {
       ${can ? `<button class="btn primary big" data-act="continue">${T('Continue')}</button>` : ''}
       <button class="btn ${can ? '' : 'primary'} big" data-act="newgame">${T('New Game')}</button>
     </div>
-    <div class="title-lang">${accountButton()} ${langButton()}</div>
+    <div class="title-lang">${accountButton()} ${guideButton()} ${langButton()}</div>
     ${account ? `<p class="muted title-sync">${T`Logged in as ${`<b>${esc(account.email)}</b>`}.`} <span id="sync-line" role="status">${syncText()}</span></p>` : ''}
   </div>`;
 }
@@ -101,6 +101,7 @@ function hubScreen() {
         <button class="btn ${S.autoHeal ? 'primary' : 'ghost'} autoheal" data-act="autoheal" title="${T("Heals your team after every battle while it's on.")}">${T`Auto heal: ${S.autoHeal ? T('On') : T('Off')}`}</button>
         <button class="btn ghost" data-act="save">${T('Save')}</button>
         ${accountButton()}
+        ${guideButton()}
         ${langButton()}
       </div>
     </header>
@@ -600,13 +601,15 @@ const ACT = {
     const ok = await confirmModal(T`Choose ${POKEMON[id].name}?`, `<div class="evo">${spriteImg(id, { cls: 'big', full: true })}</div><p>${T`So, you want the ${typeName(POKEMON[id].types[0])}-type Pokémon, ${POKEMON[id].name}?`}</p>`);
     if (!ok) return;
     if (ui.journey && !canStart(ui.journey)) { ui.journey = null; ui.screen = 'hub'; render(); return; } // another save came in from the account
+    const isNew = !ui.journey;
     if (ui.journey) startJourney(ui.journey, id); else enterGame(newGameState(id));
     ui.journey = null; visit(S.region); ui.screen = 'hub';
     saveGame(); render();
     const [first] = here().gyms;
     await alertModal(here().professor, `<p>${T`${POKEMON[id].name} is yours! I've also given you <b>5 Poké Balls</b>, <b>3 Potions</b> and <b>₽3,000</b>.`}</p>
       <p>${T('Weaken wild Pokémon, then throw a ball to catch them. Strong Pokémon are rarer and harder to catch.')}</p>
-      <p>${T`${first.city}'s gym leader, ${personName(first.leader)}, is waiting. Good luck!`}</p>`);
+      <p>${T`${first.city}'s gym leader, ${personName(first.leader)}, is waiting. Good luck!`}</p>
+      ${isNew ? `<p>${T('New here? <b>Guide</b>, at the top of the screen, explains how everything works.')}</p>` : ''}`);
   },
   nojourney() { ui.journey = null; ui.screen = 'hub'; render(); },
   // A region's tab: travel there, start its journey, or say why not.
@@ -675,6 +678,7 @@ const ACT = {
     toast(!loggedIn() ? T('Game saved.') : (await uploadSave()) ? T('Game saved to your account.') : syncText());
   },
   account() { openAccount(); },
+  guide() { openGuide(); },
   dexinfo(d) { dexInfo(+d.id, d.region); },
   dexregion(d) { ui.dexRegion = d.id; render(); },
   dexjump(d, el) { el.closest('.modal-wrap').remove(); dexInfo(+d.id, d.region); }, // from one Pokédex page to another

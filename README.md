@@ -52,6 +52,7 @@ Or open `index.html` in a browser. Opened as a file, it needs an internet connec
 - Phone-friendly menus: the tabs sit at the bottom of the screen, and the Party, Bag and Poké Mart pages fold
 - A night city look for the title screen and menus, with animated Black/White sprites everywhere
 - Optional accounts (email and password) that keep your progress in step between devices, and let you choose if two devices have different progress
+- A player guide with the essentials, in topics that open with a tap, on the title screen and in the top bar
 - English and Simplified Chinese (简体中文), with a button on the title screen and in the top bar. Pokémon, moves, abilities and items use their official Chinese names
 
 ## Code layout
@@ -59,7 +60,7 @@ Or open `index.html` in a browser. Opened as a file, it needs an internet connec
 - `js/engine/`: core helpers (stats, XP, encounters, catching) and the battle engine (`battle.js`, with move effects in `battle-moves.js` and the trainer AI in `battle-ai.js` and `battle-smart.js`), and the Battle Tower's rules and opponents (`tower.js`)
 - `js/i18n/`: the language switch, and the Chinese texts, names and descriptions
 - `js/fx/`: the animations of moves and changes of form, and their sounds
-- `js/ui/`: shared UI and modals, accounts, battle screen, hub screens, journeys between regions, the Nugget Bridge Challenge, the Bug-Catching Contest, the Battle Tower
+- `js/ui/`: shared UI and modals, accounts, battle screen, hub screens, journeys between regions, the Nugget Bridge Challenge, the Bug-Catching Contest, the Battle Tower, the player guide
 
 ## Test
 `node tests/engine-test.js` checks the data, move descriptions, encounter rarity, 1,500 random battles, the Battle Tower and the Chinese translation.

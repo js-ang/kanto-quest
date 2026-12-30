@@ -30,8 +30,8 @@ Contents:
 
 ## 1. Game flow
 
-1. **Title screen.** Continue (if a save exists) or New Game. New Game asks before erasing an existing save. An **English / 中文** button switches the language (§17). **Log in** opens the account window (§16); playing without an account always works.
-2. **Starter.** Bulbasaur, Charmander or Squirtle at Lv 5. The starter has strong IVs (20–31) and never gets its hidden ability. Professor Oak also gives **5 Poké Balls, 3 Potions and ₽3,000**.
+1. **Title screen.** Continue (if a save exists) or New Game. New Game asks before erasing an existing save. An **English / 中文** button switches the language (§17). **Log in** opens the account window (§16); playing without an account always works. **Guide** opens the player guide (§17).
+2. **Starter.** Bulbasaur, Charmander or Squirtle at Lv 5. The starter has strong IVs (20–31) and never gets its hidden ability. Professor Oak also gives **5 Poké Balls, 3 Potions and ₽3,000**. In a new game (not at the start of a journey) the same window points to the Guide button.
 3. **The hub.** Everything else happens from the hub, which has these tabs:
    - **Explore**: pick an unlocked location, then walk through the grass (a wild battle or a found item), fight the route trainers, or take on the special challenges.
    - **Gyms**: the next gym (gym *n*, 0-based, needs *n* badges), and rematches with every leader you've beaten (§6).
@@ -46,7 +46,7 @@ Contents:
      - **Mega** (`dexMega`): each Mega form's picture, types, ability, stats with ▲ and ▼ against the normal form, and where its Mega Stone comes from (`stoneSource`). Megas don't count toward the region's total.
    - **Explore's side bar** has, from top to bottom: the regions' tabs (journeys, below), the Training Grounds, the region's signature place (§5; the Nugget Bridge Challenge in Kanto) and the Battle Tower, and the list with only the places of the region you're in. The list keeps its scroll position. On computers and tablets the side bar stays in view next to the page of the place, and only the list scrolls. Tapping a place only redraws that page (`ACT.loc`), and `render()` puts the list back where it was (`keepLocScroll`). The page groups the Pokémon by rarity, with each group's share of the encounters.
    - **Explore** also lists the **Training Grounds** and the region's **signature place** (both §5) and the **Battle Tower** (§6) first.
-   - The top bar has **Fast XP** (an on/off switch, §3), **Easy mode** (an on/off switch, §9), **Auto heal** (an on/off switch, see below), **Save**, the account button (§16) and the **English / 中文** button. It also shows the current **level cap**.
+   - The top bar has **Fast XP** (an on/off switch, §3), **Easy mode** (an on/off switch, §9), **Auto heal** (an on/off switch, see below), **Save**, the account button (§16), **Guide** (§17) and the **English / 中文** button. It also shows the current **level cap**.
    - **Auto heal** (`S.autoHeal`, `ACT.autoheal`) replaced the Pokémon Center. It starts on, also for older saves.
      - **On:** the team is fully healed (HP, PP and status) after every battle, and so is a Pokémon you catch. The exception is a run against the Ace Trainers: no healing between those battles. `teamReady` also heals before a battle, for hurt Pokémon taken from the PC.
      - **Off:** only items heal, plus the heals that come with losing a battle, the League and the legendaries.
@@ -1381,6 +1381,14 @@ Players can sign up with an email and a password to continue on other devices. I
 
 ---
 
+### The player guide (`js/ui/guide.js`)
+
+- A window with what a player needs to know, opened with the **Guide** button on the title screen and in the top bar. It works without a save, so its texts can't use `S`.
+- **Seven topics** that open with a tap, like the Bag's categories (`foldPart`): first steps, battles, catching, growing stronger, money and items, the four gimmicks, and after the Champion. The first is open the first time.
+- **Short points only:** what to do, what each switch does and what is easy to miss. No formulas, and nothing on natures, IVs or EVs.
+- It explains the gimmicks with the texts of the gym rewards (`GIMMICK_HELP`).
+- When a rule or button it mentions changes, change the guide too. It must not say that some losses cost nothing (§21).
+
 ### Fonts
 
 - **Baloo 2** (`--display`) for titles, battle text, HP boxes and battle buttons; **Nunito** (`--body`) for the menus. Both come from Google Fonts.
@@ -1512,6 +1520,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/ui/bridge.js` | the Nugget Bridge Challenge's page, battles and prize |
 | `js/ui/contest.js` | the Bug-Catching Contest's page, its run through the park and the judging |
 | `js/ui/tower.js` | the Battle Tower's page, shop, battles and prizes |
+| `js/ui/guide.js` | the player guide (§17): its topics, window and button |
 | `js/ui/screens.js` | title, starter and hub tabs, `ACT` (every hub action: explore, trainer, gym, league, challenge, give, use item, teach a TM, buy…), `bossTeam`, `leagueBattle` |
 | `css/style.css` | all styling, including the battle scene, banners and gimmick effects; the night city look for the title and menus is the last block |
 | `img/sprites` | every Pokémon sprite, front and `back/`, named like the PokeAPI files. The calm ones (§2) are changed copies: don't overwrite them |
@@ -1694,6 +1703,7 @@ Go through this list every time a region is added. The user already decided how 
 - [ ] **Elite Four and Champion:** teams, rewards and gimmicks, and the Champion's counter-starter logic if the region has new starters.
 - [ ] **Challenges** for the region's Mega Stones and Z-Crystals.
 - [ ] **The signature place** (§5): add its entry to `SIGNATURE_PLACES` in the region's own data file, and its page to `SIGNATURE_PAGES` in `screens.js`. Its rules, its page in Explore, its stage, its texts and Chinese, and the one item it gives (`ITEMS`, a picture in `img/items`). Check the money against `level × 300` a run, and that it gives no XP and costs nothing to lose. Kanto's bridge and Johto's contest are the two to copy.
+- [ ] **The player guide** (`js/ui/guide.js`): add the region's signature place to the point that names them, and check that the other points are true there.
 - [ ] **Legendaries:** a `LEGENDS` entry for each, with its trainers (§6). The test fails if one has none. A last trainer before a mythical one also needs its texts in `LAST_TRAINER`, and one that needs others first its text in `legendLock` (`screens.js`).
 - [ ] **Battle Tower:** the new region's leaders become bosses there too (`TOWER_BOSSES`, by region). They go by name, so somebody who was already in an older region is only there with the newest role and team.
 - [ ] **Trainer classes:** add any new ones to `TRAINER_SPRITES`, and extend `TRAINER_NAMES` if needed.
@@ -1778,6 +1788,7 @@ The user chose these. Keep to them, and ask before changing one. The numbers are
 - Move texts are short in the battle panel, with a Details button for the full text. What weather, terrain, rooms, walls and hazards do is only in the list of active effects, which opens from the label in the scene and shows the turns left. What a status condition does stays in the move's full text.
 - The Bag, the battle Bag and the Mart have categories that open with a tap, and a search.
 - The details of a Pokémon in the PC are only for looking.
+- **The player guide** (December 2026, §17) opens from the title screen and the top bar, has topics that open with a tap, and keeps to short essentials. A new player gets one line about it after picking the starter; it never opens by itself.
 
 **Animations**
 - Like the 3D games: detailed and glowing, never plain shapes. Items (Z-Crystals, Mega Stones, balls, jewels) must look like the official ones, so look up the official art first.
