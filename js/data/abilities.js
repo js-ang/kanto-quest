@@ -141,6 +141,9 @@ const ABILITIES = {
   moody: { name: "Moody", desc: "At the end of every turn, one stat rises sharply and another one falls." },
   suctioncups: { name: "Suction Cups", desc: "Can't be dragged out of the battle by moves like Roar." },
   sandstream: { name: "Sand Stream", desc: "Whips up a sandstorm for 5 turns on entry." },
+  megasol: { name: "Mega Sol", desc: "Its moves work as if the sunlight were harsh, whatever the weather is." },
+  dragonize: { name: "Dragonize", desc: "Normal-type moves become Dragon-type and get 20% stronger." },
+  stalwart: { name: "Stalwart", desc: "Its moves go past Substitute, and nothing can draw them to another target." },
 };
 
 // Species id → [regular abilities, hidden ability or null, female ratio in eighths (-1 = genderless)].
@@ -215,6 +218,8 @@ const SPECIES_ABILITIES = {
 const MEGA_ABILITY = {
   10033: 'thickfat', 10034: 'toughclaws', 10035: 'drought', 10036: 'megalauncher', 10037: 'trace', 10038: 'shadowtag', 10039: 'parentalbond', 10040: 'aerilate', 10041: 'moldbreaker', 10042: 'toughclaws', 10043: 'steadfast', 10044: 'insomnia', 10071: 'shellarmor', 10073: 'noguard', 10090: 'adaptability',
   10278: 'magicbounce', 10279: 'innardsout', 10280: 'hugepower', 10281: 'multiscale', 10304: 'electricsurge', 10305: 'noguard',
+  // Johto
+  10282: 'megasol', 10283: 'dragonize', 10045: 'moldbreaker', 10072: 'sandforce', 10046: 'technician', 10047: 'skilllink', 10284: 'stalwart', 10048: 'solarpower', 10049: 'sandstream',
 };
 
 // Abilities that Mold Breaker ignores (the target's defensive abilities).

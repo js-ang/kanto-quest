@@ -43,10 +43,10 @@ Object.assign(Battle.prototype, {
       else if (mv.id === 'beatup') dmg *= this.beatUpTeam(atk).length;
       else if (mv.hits === 5) dmg *= this.ab(atk) === 'skilllink' ? 5 : 3;
       else if (mv.hits === 2 || mv.hits === 3) dmg *= mv.hits;
-      const sunny = (mv.id === 'solarbeam' || mv.id === 'solarblade') && this.weather() === 'sun';
+      const sunny = (mv.id === 'solarbeam' || mv.id === 'solarblade') && this.moveWeather(atk) === 'sun';
       if (mv.charge && !sunny) dmg *= 0.5;
     }
-    if (this.sides[def].vol.sub && !mv.sound && !mv.bypassSub && this.ab(atk) !== 'infiltrator') dmg = Math.min(dmg, this.sides[def].vol.sub);
+    if (this.sides[def].vol.sub && !mv.sound && !mv.bypassSub && !this.pastSub(atk)) dmg = Math.min(dmg, this.sides[def].vol.sub);
     const acc = this.accuracy(atk, mv, def);
     return { dmg, acc: (acc || 100) / 100 };
   },

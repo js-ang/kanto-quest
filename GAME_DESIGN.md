@@ -101,7 +101,7 @@ Contents:
     - **Menus** (`menuScale`, in `spriteImg`): the share of the box the Pokémon fills. Used in the evolution scene, Pokédex, Party, PC, Hall of Fame and all lists. The title screen and the starter choice show everyone at full size (`full: true`).
     - **Battles** (`battleScale`): a 2 m Pokémon's body is `BATTLE_BODY` (80) sprite pixels long. Mega forms use their own official height (Mega Alakazam, Mega Gengar and Mega Mewtwo Y are a little smaller than before they evolve). Gigantamax forms aren't scaled.
   - **Calm sprites** (`CALM_SPRITES`, files in `img/sprites`): sprites that flashed too much are replaced by calmer copies. Gigantamax Butterfree's wings strobed between white and black; the copy keeps one coloring and the same motion, at 90 ms per frame. Venomoth (front and back) and the back sprites of Beedrill, Seadra, Starmie, Aerodactyl, Ho-Oh, Mega Aerodactyl and Mega Starmie have the original pictures at half speed.
-  - **Limit:** no sprite may flash more than 3 times a second over more than 21,824 screen pixels, at the size the game draws it (the web accessibility rule, WCAG 2.3.1). All 251 species, Kanto's Megas and Gigantamax forms, and the crystal versions were measured.
+  - **Limit:** no sprite may flash more than 3 times a second over more than 21,824 screen pixels, at the size the game draws it (the web accessibility rule, WCAG 2.3.1). All 251 species, all 30 Megas, Kanto's Gigantamax forms, and the crystal versions were measured. Johto's Megas needed no calmer copies.
   - **Calm crystals** (`CALM_CRYSTALS` in `tera-sprite.js`): the facets of Venomoth (front and back) and of the back sprites of Gengar, Seaking, Typhlosion, Scizor, Hitmontop and Pupitar flickered over the limit, so their crystal versions play at half speed. Their normal sprites don't.
   - **Unown's shapes** (`UNOWN_SHAPES`, `mon.shape`): each of the 28 is equally likely when an Unown is made (`createPokemon`). A has no `shape`. They are only looks, with one Pokédex entry, which shows A. `lookOf(mon)` gives the name of a Pokémon's sprite (`201-b`), so use it wherever a Pokémon the player owns or meets is drawn. Transform copies the shape.
 
@@ -681,7 +681,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 
 - **How:** the Pokémon must hold its own Mega Stone.
 - **Effect:** it changes to the Mega form's types, base stats and Mega ability. Its entry ability triggers again.
-- **The 21 forms:**
+- **Kanto's 21 forms:**
   - Venusaur, Charizard X and Y, Blastoise
   - Beedrill, Pidgeot, Alakazam, Slowbro, Gengar
   - Kangaskhan, Pinsir, Gyarados, Aerodactyl
@@ -696,7 +696,20 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   | Victreebel | Grass/Poison | 80/125/85/135/95/70 | Innards Out | Celadon challenge |
   | Starmie | Water/Psychic | 60/100/105/130/105/120 | Huge Power | Seafoam challenge |
   | Dragonite | Dragon/Flying | 91/124/115/145/125/100 | Multiscale | Victory Road challenge |
-- **Starter stones:** your own starter's stone(s) come from Misty. The Mart sells the other two starters' stones.
+- **Johto's 9 forms** (stats, types, weights and form ids from PokeAPI). The stones that don't come from a gym come with the places in part 8 of the build (§22):
+
+  | Mega | Types | HP/Atk/Def/SpA/SpD/Spe | Ability | Stone source |
+  |---|---|---|---|---|
+  | Meganium | Grass/Fairy | 80/92/115/143/115/80 | Mega Sol | starter's stone |
+  | Feraligatr | Water/Dragon | 85/160/125/89/93/78 | Dragonize | starter's stone |
+  | Ampharos | Electric/Dragon | 90/95/105/165/110/45 | Mold Breaker | Cyndaquil's stone |
+  | Steelix | Steel/Ground | 75/125/230/55/95/30 | Sand Force | Route 32 challenge |
+  | Scizor | Bug/Steel | 70/150/140/65/100/75 | Technician | National Park challenge |
+  | Heracross | Bug/Fighting | 80/185/115/40/105/75 | Skill Link | Ilex Forest challenge |
+  | Skarmory | Steel/Flying | 65/140/110/40/100/110 | Stalwart | Route 45 challenge |
+  | Houndoom | Dark/Fire | 75/90/90/140/90/115 | Solar Power | Burned Tower challenge |
+  | Tyranitar | Rock/Dark | 100/164/150/95/120/71 | Sand Stream | Mt. Silver challenge |
+- **Starter stones** (`STARTER_STONES`): your own starter's stone(s) come from the second gym (Misty, Bugsy). The Mart sells the other two starters' stones at 8 badges. Typhlosion has no Mega, so Cyndaquil gets Ampharosite.
 
 ### Z-Moves
 
@@ -771,7 +784,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 
 ### Data
 
-- **Coverage:** 138 abilities, with real ability lists from the latest games for all 251 Pokémon and Kanto's Mega forms.
+- **Coverage:** 141 abilities, with real ability lists from the latest games for all 251 Pokémon and all 30 Mega forms.
 - **Slots:** `mon.ability` is a slot: 0, 1 or `'H'` (hidden). The actual ability comes from `abilityOf(mon)`, so evolving keeps the slot.
 - **Rolls:**
   - Wild Pokémon and route trainers: **2% (1 in 50)** for the hidden ability, otherwise slot 0 or 1 at random.
@@ -802,6 +815,15 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   | Victreebel | Innards Out |
   | Starmie | Huge Power |
   | Dragonite | Multiscale |
+  | Meganium | Mega Sol |
+  | Feraligatr | Dragonize |
+  | Ampharos | Mold Breaker |
+  | Steelix | Sand Force |
+  | Scizor | Technician |
+  | Heracross | Skill Link |
+  | Skarmory | Stalwart |
+  | Houndoom | Solar Power |
+  | Tyranitar | Sand Stream |
 
 - **Boss abilities** (`BOSS_ABILITY`, by species): gym leaders, the Elite Four and the Champion always use these, e.g. Gyarados has Intimidate, Alakazam Magic Guard, Gengar Cursed Body, Dragonite Multiscale and Cloyster Skill Link. The engine test checks that every entry is legal for its species.
 - **Gender:** the female share is stored in eighths, and genderless is −1. It is rolled when the Pokémon is created.
@@ -843,6 +865,8 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   | Analytic | ×1.3 if the target already moved |
   | Rivalry | ×1.25 against the same gender, ×0.75 against the opposite |
   | Aerilate | Normal moves become Flying, ×1.2 |
+  | Dragonize | Normal moves become Dragon, ×1.2 |
+  | Mega Sol | its own moves work as in sun, whatever the weather is (below) |
   | Parental Bond | a second hit at 25% power |
   | Adaptability | STAB ×2 |
   | Hustle | Atk ×1.5, physical accuracy ×0.8 |
@@ -952,6 +976,8 @@ The Poké Mart sells every item below with a price. An item with a badge count s
     - 6+ badges add the five pinch berries.
   - **Honey Gather** works for any party member that holds nothing: 5% for every ten levels (rounded up) after a battle you didn't lose. The Honey is sold at once for ₽450 (`HONEY_PRICE`).
 - **Infiltrator:** its moves go past Substitute, Reflect, Light Screen, Aurora Veil, Safeguard and Mist.
+- **Stalwart:** its moves go past Substitute (since Pokémon Champions' update of December 2026; `pastSub` covers it and Infiltrator). Its other effect, ignoring moves that draw attacks, only matters in double battles.
+- **Mega Sol** (`moveWeather(side)`): for its own moves the weather is always sun. Fire ×1.5 and Water ×0.5, Solar Beam without charging and at full power, Weather Ball is Fire, Synthesis and its kind heal ⅔, and Thunder and Hurricane have 50% accuracy. The real weather doesn't change, so the foe's moves and other abilities don't notice it. The banner shows for the moves in `SUN_MOVES` when it isn't really sunny.
 - **No effect in this game:** Friend Guard, Healer, Plus and Telepathy (they only matter in double battles).
 
 ---
@@ -1149,7 +1175,7 @@ Players can sign up with an email and a password to continue on other devices. I
   - Both Pokémon stand on their platforms, fully in view (`--stand: 1` on `.arena`, `standOnPlatform`). Your HP box sits below your platform on tall screens and beside it on short ones.
   - Sizes in the scene use `--u`, which follows the scene's smaller side, so everything fits on short screens too.
   - Moves are four big buttons in two columns. Every move name and short description, with its Details button, fits without scrolling from 320×568 upright and 667×320 sideways, in both languages. Check this again when you add longer names or descriptions.
-- **Battle sprites** are the animated Black/White GIFs (`img/sprites`, with `back/` for your side; §2). All 251 Pokémon and all 21 Mega forms have front and back GIFs; Megas use their PokeAPI form id.
+- **Battle sprites** are the animated Black/White GIFs (`img/sprites`, with `back/` for your side; §2). All 251 Pokémon and all 30 Mega forms have front and back GIFs; Megas use their PokeAPI form id.
   - **Size:** each GIF is cropped tight around the Pokémon, so it is drawn at a size per pixel (`--fpx` for the foe and `--bpx` for your back sprite, set on `.arena`) times its `battleScale` (its official height, §2). Desktop uses .23cqw and .36cqw; small windows (≤ 720px wide) use .27cqw and .46cqw. Full-screen phone battles use .42 and .5 of `--u` upright, and .36 and .4 of `--u` sideways.
   - **The foe** stands with the GIF's bottom on the middle of its platform. Its sprite is clipped at the platform when it faints. A foe too tall to fit under the top of the scene (Mega Dragonite, and Pidgeotto slightly) sinks into its platform just enough to keep its top in view (`floatLift`).
   - **Your Pokémon** is drawn about twice as big in the bottom-left. Its cut-off bottom hangs `BACK_SINK` (10% of its height) below the bottom edge of the scene, and your platform is mostly off-screen, like in Black 2. A sprite so tall it would reach the foe's HP box (like Fearow) sinks further instead of shrinking.
@@ -1158,7 +1184,7 @@ Players can sign up with an email and a password to continue on other devices. I
 - **Hovering and flying species** (`FLOATING_IDS`):
   - Hoverers: 12, 15, 41, 42, 49, 81, 82, 92, 93, 109, 110 and 151. In Johto 166, 176, 187, 188, 189, 200, 201, 226, 233 and 251.
   - Flyers: 16, 17, 18, 21, 22, 83, 142, 144, 145, 146 and 149. In Johto 169, 193, 249 and 250.
-  - Birds and beetles whose sprite stands on its feet (Hoothoot, Ledyba, Murkrow, Skarmory, Gligar) don't float.
+  - Birds and beetles whose sprite stands on its feet (Hoothoot, Ledyba, Murkrow, Skarmory, Gligar) don't float. Mega Skarmory does: a form that flies when its species stands is listed by its form id (10284).
   - A floating foe rises up to 15% of its height, with a gentle bob and a shadow. It rises less if its head would leave the top of the screen.
   - Your floating Pokémon bobs gently in place with no shadow, so the cut edge never shows. On phones it hovers over its platform with a shadow, like the foe.
 - **Stat changes:** each raised (blue ▲) or lowered (red ▼) stat has a tag with its stage in the HP box, on both sides (`showStages`). Tapping an HP box while you choose what to do opens a list of all 7 stats (`stagesModal`). For your own Pokémon it also shows HP and the five stats as the numbers it fights with now, and what they normally are if they changed. Speed counts everything `Battle.speed` does (paralysis, weather abilities, Tailwind, Power items). The foe's numbers are never shown. The engine sends a `stages` event whenever a stage has changed, whatever changed it, so new moves need nothing extra.
@@ -1258,7 +1284,7 @@ Players can sign up with an email and a password to continue on other devices. I
 - **Mega Evolution** (about 6 seconds): the Pokémon's own Mega Stone and the Key Stone light up and join, a shell closes around the Pokémon, and it bursts open with the Mega Evolution symbol above it.
 - **Terastallization** (about 5): the Tera Orb charges, crystals of the Tera type's color grow around the Pokémon and break, and it stands there with its jewel.
 - **Dynamax and Gigantamax** (about 7): the Pokémon goes back into its own ball (§7). The Dynamax Band's power turns that ball into a giant, glowing Premier Ball, as in Sword and Shield. It is thrown, and the Pokémon grows in three steps under red storm clouds.
-- **A finish for each form** (`Fx.POWERS` in `form-powers.js`): `mega` has the colors of each Mega Stone and what bursts out around that form, `tera` the color and the bits of each type, `gmax` what appears around each Gigantamax form. `fx-test.js` fails if a form has none.
+- **A finish for each form** (`Fx.POWERS` in `form-powers.js`): `mega` has the colors of each Mega Stone and what bursts out around that form, `tera` the color and the bits of each type, `gmax` what appears around each Gigantamax form. `fx-test.js` fails if a form has none. All nine Johto Mega scenes were measured from both sides: no flashes.
 - Without WebGL 2, `battle-ui.js` shows a simple effect instead.
 - `tools/fx-review.html` plays these too. There a Gigantamax scene is called `giga-<form id>`, because `gmax-…` is the G-Max Move. In `Fx.FORMS` it is `gmax-<form id>`.
 
@@ -1694,7 +1720,7 @@ Put these on the start page, with a suggestion:
 | Region | Branch | Done | Next |
 |---|---|---|---|
 | Kanto | `main` | everything | |
-| Johto | `region-johto` | parts 1 to 6 | part 7, Megas and other forms |
+| Johto | `region-johto` | parts 1 to 7 | part 8, Places |
 
 #### Johto: progress
 
@@ -1706,7 +1732,7 @@ Branch `region-johto`. Tick a part in the same commit that finishes it.
 - [x] 4. Moves and abilities (Mega Sol, Dragonize and Stalwart come with the Megas in part 7)
 - [x] 5. Animations
 - [x] 6. Sprites
-- [ ] 7. Megas and other forms
+- [x] 7. Megas and other forms (the challenges that give their stones come in part 8)
 - [ ] 8. Places
 - [ ] 9. Stages
 - [ ] 10. Gyms and League

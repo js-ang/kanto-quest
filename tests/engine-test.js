@@ -295,7 +295,8 @@ const result = run(`(() => {
     for (const [id] of c.team) if (!POKEMON[id]) out.problems.push('challenge bad id ' + id);
   }
   const rewarded = new Set([...CHALLENGES.map(c => c.reward), ...[...GYMS, ...ELITE_FOUR].flatMap(g => rewardItems(g.rewards, 4)), ...shopOrder(4), ...STARTER_STONES[1], ...STARTER_STONES[7]]);
-  for (const k of Object.keys(ITEMS)) if (['mega', 'zcrystal', 'key'].includes(ITEMS[k].kind) && !rewarded.has(k)) out.problems.push('no way to get ' + ITEMS[k].name);
+  const later = (k) => MEGA_FORMS[k] && genOf(MEGA_FORMS[k].species) > newest; // the stones of a region that isn't in the game yet
+  for (const k of Object.keys(ITEMS)) if (!later(k) && ['mega', 'zcrystal', 'key'].includes(ITEMS[k].kind) && !rewarded.has(k)) out.problems.push('no way to get ' + ITEMS[k].name);
   for (const z of Object.values(Z_EXCLUSIVE)) if (!learnsetOf(z.species).some(([, m]) => m === z.from)) out.problems.push(POKEMON[z.species].name + " can't learn " + z.from);
 
   // 4d. Abilities, genders, berries, confusion, infatuation, multi-hit moves, Disable
@@ -519,7 +520,7 @@ const result = run(`(() => {
   // The Pokédex tells where every Mega Stone comes from: a challenge, Misty (the starter's own) or the Mart.
   for (const [stone, f] of Object.entries(MEGA_FORMS)) {
     if (!ABILITIES[MEGA_ABILITY[f.form]] || STAT_KEYS.some((k) => !(f.base[k] > 0))) out.problems.push(f.name + ' lacks an ability or a stat');
-    if (!CHALLENGES.some((c) => c.reward === stone && LOCATIONS.some((l) => l.id === c.loc)) && !(SHOP_ORDER.includes(stone) && ITEMS[stone].badges)) out.problems.push('no source for ' + stone);
+    if (!CHALLENGES.some((c) => c.reward === stone && LOCATIONS.some((l) => l.id === c.loc)) && !(SHOP_ORDER.includes(stone) && ITEMS[stone].badges) && !later(stone)) out.problems.push('no source for ' + stone);
   }
   if (!GYMS[1].rewards.includes('starterstone')) out.problems.push('Misty should give the starter its Mega Stone');
   if (LOSS_PAYOUT.length !== GYMS.length + 1) out.problems.push('LOSS_PAYOUT needs one number for each count of badges');
@@ -685,6 +686,29 @@ const result = run(`(() => {
       out.innardsOut = hp0 - foe.hp;
       if (m.hp > 0) out.problems.push('Innards Out test: Victreebel did not faint');
       else if (hp0 - foe.hp !== 30) out.problems.push('Innards Out should deal 30, dealt ' + (hp0 - foe.hp)); }
+    // Johto's Mega forms, and the three abilities that came with them.
+    for (const [stone, id, ability] of [['meganiumite', 154, 'megasol'], ['feraligite', 160, 'dragonize'], ['ampharosite', 181, 'moldbreaker'], ['steelixite', 208, 'sandforce'], ['scizorite', 212, 'technician'],
+      ['heracronite', 214, 'skilllink'], ['skarmorite', 227, 'stalwart'], ['houndoominite', 229, 'solarpower'], ['tyranitarite', 248, 'sandstream']]) {
+      const { b, m } = megaBattle(stone, 50, quiet(129, 50), ['splash']), sum = (x) => STAT_KEYS.reduce((s, k) => s + x[k], 0);
+      b.turn({ type: 'move', idx: 0, gimmick: 'mega' });
+      if (m.id !== id || m._mega !== stone || b.ab('p') !== ability || b.types('p') !== MEGA_FORMS[stone].types) out.problems.push(MEGA_FORMS[stone].name + ' does not work');
+      eq(sum(MEGA_FORMS[stone].base) - POKEMON[id].bst, 100, MEGA_FORMS[stone].name + "'s base total rises by");
+      if (stone === 'tyranitarite') eq(b.field.weather, 'sand', 'Mega Tyranitar sets a sandstorm');
+    }
+    { const same = (a, b, what) => { if (Math.abs(a - b) > 2 + b * 0.02) out.problems.push(what + ': ' + a + ' instead of ' + b); };
+      const made = (stone, foe, moves) => { const x = megaBattle(stone, 50, foe, moves); x.m._mega = stone; x.m.stats = calcStats(x.m); return x; }, dmg = (b, id, side = 'p') => b.calcDamage(side, b.foe(side), b.abilityMove(side, b.resolveMove(side, MOVES[id])), { roll: 1 }).dmg;
+      const without = (b, id) => { b.sides.p.vol.ability = 'illuminate'; const d = dmg(b, id); b.sides.p.vol.ability = null; return d; }; // the same Pokémon with an ability that does nothing here
+      const sol = made('meganiumite', quiet(143, 50), ['solarbeam', 'synthesis', 'weatherball']).b;
+      same(dmg(sol, 'flamethrower'), without(sol, 'flamethrower') * 1.5, 'Mega Sol, Fire moves'); same(dmg(sol, 'surf'), without(sol, 'surf') * 0.5, 'Mega Sol, Water moves');
+      sol.field.weather = 'rain';
+      same(dmg(sol, 'solarbeam'), without(sol, 'solarbeam') * 2, 'Mega Sol, Solar Beam in rain'); eq(sol.resolveMove('p', MOVES.weatherball).type, 'Fire', 'Mega Sol, Weather Ball'); eq(sol.accuracy('p', MOVES.thunder), 50, 'Mega Sol, Thunder');
+      const foeSurf = dmg(sol, 'surf', 'e'); sol.field.weather = null; same(foeSurf, dmg(sol, 'surf', 'e') * 1.5, "Mega Sol leaves the foe's moves alone");
+      const hp = sol.active('e').hp; sol.events = []; sol.useMove('p', { idx: 0, uid: sol.active('p').uid }); if (sol.active('e').hp >= hp || sol.sides.p.vol.charging) out.problems.push('Mega Sol: Solar Beam should fire at once');
+      if (!sol.events.some((e) => e.t === 'ability')) out.problems.push('Mega Sol shows no banner');
+      const me = sol.active('p'); me.hp = 1; sol.useMove('p', { idx: 1, uid: me.uid }); same(me.hp - 1, me.stats.hp * 2 / 3, 'Mega Sol, Synthesis');
+      const croc = made('feraligite', quiet(143, 50), ['bodyslam']).b;
+      eq(croc.abilityMove('p', MOVES.bodyslam).type, 'Dragon', 'Dragonize'); eq(croc.abilityMove('p', MOVES.crunch).type, 'Dark', 'Dragonize on other moves'); same(dmg(croc, 'bodyslam'), without(croc, 'bodyslam') * 1.2 * 1.5, 'Dragonize, power');
+      for (const [ability, past] of [['stalwart', true], ['keeneye', false]]) { const foe = quiet(143, 80), { b } = made('skarmorite', foe, ['drillpeck']); b.sides.p.vol.ability = ability; b.sides.e.vol.sub = 60; const was = foe.hp; withRng(() => 0.5, () => b.useMove('p', { idx: 0, uid: b.active('p').uid })); eq(foe.hp < was, past, ability + ' against a substitute'); } }
     // Forfeit: ends a trainer battle as a loss; wild battles ignore it.
     { const b = new Battle({ kind: 'trainer', playerParty: [createPokemon(4, 10)], enemyParty: [createPokemon(19, 10)], trainer: { title: 'T' }, bag: {} });
       b.turn({ type: 'forfeit' });

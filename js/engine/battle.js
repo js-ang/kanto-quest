@@ -9,7 +9,7 @@
 //   { t: 'hp', side }             animate a side's HP bar to this value
 //   { t: 'send', side, mon }      a new Pokémon comes out
 //   { t: 'faint', side }          the active Pokémon faints
-//   { t: 'attack', side, move, scene, name, mtype, mcat, big, result } / { t: 'hit', side, eff, crit, move, mtype, big, sub }
+//   { t: 'attack', side, move, scene, name, mtype, mcat, big, weather, result } / { t: 'hit', side, eff, crit, move, mtype, big, sub }
 //                                 animation cues. result: 'hit', 'miss', 'blocked', 'none' (no effect) or 'fail'
 //   { t: 'chargeup', side, move } the first turn of a two-turn move
 //   { t: 'stages', p, e }          the stat stages of both sides, whenever they changed (before the event that shows it)
@@ -392,6 +392,10 @@ class Battle {
     if (['p', 'e'].some((s) => this.active(s).hp > 0 && this.ab(s) === 'cloudnine')) return null;
     return w;
   }
+  // The weather for the moves this side uses: always harsh sunlight with Mega Sol.
+  moveWeather(side) { return this.ab(side) === 'megasol' ? 'sun' : this.weather(); }
+  // Its moves go past a Substitute.
+  pastSub(side) { return ['infiltrator', 'stalwart'].includes(this.ab(side)); }
   weightOf(side) {
     const mon = this.active(side), v = this.sides[side].vol;
     const kg = (v.tf ? WEIGHTS[v.tf.id] : mon._mega ? MEGA_FORMS[mon._mega].weight : WEIGHTS[mon.id]) || 1;
@@ -432,7 +436,7 @@ class Battle {
   resolveMove(side, move) {
     if (move.max || move.z) return move;
     if (move.id === 'weatherball') {
-      const t = { sun: 'Fire', rain: 'Water', sand: 'Rock', hail: 'Ice', snow: 'Ice' }[this.weather()];
+      const t = { sun: 'Fire', rain: 'Water', sand: 'Rock', hail: 'Ice', snow: 'Ice' }[this.moveWeather(side)];
       if (t) return { ...move, type: t };
     }
     if (move.id === 'hiddenpower') return { ...move, type: hiddenPowerType(this.active(side).ivs) };
@@ -441,9 +445,10 @@ class Battle {
     }
     return move;
   }
-  // Aerilate turns Normal moves into Flying moves.
+  // Aerilate turns Normal moves into Flying moves, Dragonize into Dragon moves.
   abilityMove(side, move) {
-    if (this.ab(side) === 'aerilate' && move.type === 'Normal' && !move.typeless && !move.z && !move.max) return { ...move, type: 'Flying', aerilated: true };
+    const type = { aerilate: 'Flying', dragonize: 'Dragon' }[this.ab(side)];
+    if (type && move.type === 'Normal' && !move.typeless && !move.z && !move.max) return { ...move, type, newSkin: true };
     return move;
   }
   movePriority(side, move) {
@@ -637,7 +642,7 @@ class Battle {
     let p = move.pow;
     if (move.max || move.z) return p;
     const atk = this.active(atkSide), def = this.active(defSide);
-    const av = this.sides[atkSide].vol, dv = this.sides[defSide].vol, w = this.weather();
+    const av = this.sides[atkSide].vol, dv = this.sides[defSide].vol, w = this.moveWeather(atkSide);
     switch (move.id) {
       case 'acrobatics': if (!atk.item) p *= 2; break;
       case 'assurance': if (dv.hurtThisTurn) p *= 2; break;
@@ -715,7 +720,7 @@ class Battle {
     const fixed = this.fixedDamage(atkSide, defSide, move);
     if (fixed != null) return { dmg: fixed, eff: 1, fixed: true };
     const phys = move.cat === 'P';
-    const w = this.weather(), terr = this.field.terrain;
+    const w = this.weather(), mw = this.moveWeather(atkSide), terr = this.field.terrain;
     let pow = this.movePower(atkSide, defSide, move, hit);
     if (pow <= 0) return { dmg: 0, eff };
     // Terastallized: weak moves of the Tera type are raised to 60 power.
@@ -731,7 +736,7 @@ class Battle {
     if (aA === 'sandforce' && w === 'sand' && ['Rock', 'Ground', 'Steel'].includes(move.type)) pm *= 1.3;
     if (aA === 'analytic' && this.sides[defSide].vol.moved) pm *= 1.3;
     if (aA === 'rivalry' && atk.gender && def.gender) pm *= atk.gender === def.gender ? 1.25 : 0.75;
-    if (move.aerilated) pm *= 1.2;
+    if (move.newSkin) pm *= 1.2;
     if (dA === 'dryskin' && move.type === 'Fire') pm *= 1.25;
     if (move.parentalHit) pm *= 0.25;
     if (move.type === 'Electric' && this.sides[atkSide].vol.charge) pm *= 2;
@@ -754,8 +759,8 @@ class Battle {
     A *= this.itemMul(atkSide, atkKey); D *= this.itemMul(defSide, defKey);
     A = Math.max(1, Math.floor(A)); D = Math.max(1, Math.floor(D));
     let dmg = Math.floor(Math.floor((Math.floor((2 * atk.level) / 5 + 2) * pow * A) / D) / 50) + 2;
-    if (w === 'sun') dmg *= move.type === 'Fire' ? 1.5 : move.type === 'Water' ? 0.5 : 1;
-    if (w === 'rain') dmg *= move.type === 'Water' ? 1.5 : move.type === 'Fire' ? 0.5 : 1;
+    if (mw === 'sun') dmg *= move.type === 'Fire' ? 1.5 : move.type === 'Water' ? 0.5 : 1;
+    if (mw === 'rain') dmg *= move.type === 'Water' ? 1.5 : move.type === 'Fire' ? 0.5 : 1;
     if (terr && terr !== 'misty' && TERRAIN[terr].type === move.type && this.grounded(atkSide)) dmg *= 1.3;
     if (terr === 'misty' && move.type === 'Dragon' && this.grounded(defSide)) dmg *= 0.5;
     if (terr === 'grassy' && ['earthquake', 'bulldoze'].includes(move.from || move.id) && this.grounded(defSide)) dmg *= 0.5;

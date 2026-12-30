@@ -103,6 +103,9 @@ const ZH_ABILITY_DESC = {
   moody: '每回合结束时，一项能力会大幅提高，另一项能力会降低。',
   suctioncups: '不会被吼叫等招式强制替换下场。',
   sandstream: '出场时扬起沙暴，持续5回合。',
+  megasol: '无论天气如何，自己的招式都会像在大晴天下一样发挥效果。',
+  dragonize: '一般属性的招式变成龙属性，威力提高20%。',
+  stalwart: '招式可以穿过替身，也不会被引向其他目标。',
 };
 
 const ZH_WEATHER = {

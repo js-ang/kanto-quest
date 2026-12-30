@@ -4,7 +4,7 @@
 // form has to be gone 1950 ms after T, that of a Gigantamax form 1550 ms after it.
 
 Fx.POWERS = (() => {
-  const { clamp, lerp, smooth, swell, easeOut, rnd, TAU } = Fx, RAD = Math.PI / 180, bit = (e, k) => Fx.realBit(Fx.el(e), k);
+  const { clamp, lerp, smooth, swell, easeOut, rnd, TAU } = Fx, RAD = Math.PI / 180, bit = (e, k) => Fx.realBit(Array.isArray(e) ? { id: 'own', pal: e } : Fx.el(e), k);
   const pal = (e) => (Array.isArray(e) ? e : Fx.el(e).pal), at = (N) => ({ x: N.x, y: N.foot }), wide = (f, N) => N.w / f.u, high = (f, N) => N.h / f.u;
 
   // ---------- Pieces ----------
@@ -159,6 +159,61 @@ Fx.POWERS = (() => {
       const G = at(N), W = wide(f, N);
       f.puffs({ kind: 'smoke', gain: 0, e: ['#ffffff', '#f2f4fc', '#c4cce4', '#8a94b8'], t: T, n: 80, from: { x: G.x, y: G.y + 3 * f.u }, area: [48, 2], shape: 'line', spawn: 800, life: [700, 1100], dir: -90, spread: 86, v: [4, 16], size: [7, 13], alpha: 0.6, back: true }); swarm(f, T + 80, N, 'feather', 'feather', { n: 22, s: 4.8, r: 0.75 });
       hoops(f, T + 80, N, ['#ffffff', '#ffe0a0', '#ffae42', '#a85a10'], { n: 2, w: [1, 2.4] }); hoops(f, T + 200, N, ['#f0fffb', '#8af0dc', '#2ec4ac', '#0c5e58'], { n: 1, w: [0.8, 2], r: 0.74 }); motes(f, T, G, 'light', W * 0.8, { n: 130 }); halo(f, T, { x: N.x, y: N.y }, 'light', 42).snd('wind', { t: T, d: 1500 });
+    } },
+    // Johto
+    10282: { stone: ['#ccfc9c', '#e45454', '#fce4f0'], power(f, T, N) { // Meganium: its flower blooms in sunlight that it makes itself
+      const G = at(N), C = { x: N.x, y: N.y }, W = wide(f, N), S = f.pt(0.84, 0.15), GOLD = ['#fffce8', '#ffef9a', '#ffc83c', '#a06a10'];
+      f.pane('sky', pal('light'), T + 40, 1880, [S.x, S.y, 34 * f.u, 34 * f.u], (k) => ({ uKind: { i: 1 }, uAt: [S.x, S.y, 5.6 * f.u * (0.6 + 0.4 * swell(k, 0.3, 0.3))] }), { alpha: (k) => 0.9 * swell(k, 0.25, 0.25), back: true });
+      fling(f, T + 40, C, 'petal', 'petal', { n: 34, v: [30, 64], arc: 360, g: 14, d: [900, 1500], s: 5.4, area: [4, 4], drag: 1.6, spin: 3, back: true }); swarm(f, T + 160, N, 'petal', 'petal', { n: 28, s: 4.8, r: 0.78 }); swarm(f, T + 240, N, 'grass', 'leaf', { n: 10, s: 3.8, r: 0.6 });
+      motes(f, T, G, GOLD, W, { n: 170, size: [0.7, 0.3] }); halo(f, T, G, 'petal', 44, { flat: 0.4 }).snd('chime', { t: T + 120, p: 0.9 }).snd('chime', { t: T + 520, p: 1.2 }).snd('whoosh', { t: T + 60, d: 900, v: 0.6 });
+    } },
+    10283: { stone: ['#6cb4e4', '#e03c5c', '#fce8bc'], power(f, T, N) { // Feraligatr: a second pair of jaws snaps shut, and the water foams with rage
+      const G = at(N), W = wide(f, N), RED = ['#fff0ec', '#ff9aa0', '#e8364e', '#7a1024'];
+      for (const s of [-1, 1]) { geyser(f, T + 60 + (s + 1) * 50, { x: G.x + s * W * 0.78 * f.u, y: G.y }, { e: 'sea', h: 36, w: 3, lean: s * 7 }); geyser(f, T + 240 + (s + 1) * 50, { x: G.x + s * W * 1.1 * f.u, y: G.y }, { e: 'water', h: 22, w: 2.2, lean: s * 6, d: 1350 }); }
+      f.slash({ t: T + 420, at: { x: N.x + N.dir * N.w * 0.62, y: N.y + N.h * 0.08 }, a: -52, n: 2, gap: 260, turn: 104, claw: 3, len: high(f, N) * 0.72, w: 1.3, e: RED, d: 420 }); fount(f, T + 40, G, 'dragon', W * 0.6, { n: 110 }); rain(f, T + 200, 'water', 'drop', { n: 50, vy: 60, s: 1.9, sway: 0.3, spin: 0, d: 1650 });
+      motes(f, T, G, RED, W * 0.8, { n: 100 }); halo(f, T, G, 'sea', 42, { flat: 0.4 }).snd('water', { t: T, d: 1500, p: 0.5 });
+    } },
+    10045: { stone: ['#ccd0e8', '#f8cc18', '#e83c54'], power(f, T, N) { // Ampharos: a lighthouse in a storm, with a mane like clouds
+      const G = at(N), C = { x: N.x, y: N.y }, W = wide(f, N), H = { x: N.x + N.dir * N.w * 0.06, y: N.top + N.h * 0.16 };
+      f.light({ kind: 'rays', e: pal('light'), t: T + 60, d: 1820, at: H, s: 58, alpha: (k) => 0.6 * swell(k, 0.25, 0.3), back: true }).light({ kind: 'flare', e: pal('elec'), t: T + 60, d: 1800, at: H, s: 18, alpha: (k) => 0.5 * swell(k, 0.25, 0.3) });
+      f.puffs({ kind: 'smoke', gain: 0, e: ['#ffffff', '#f6f6fc', '#d4d6ea', '#9a9cc0'], t: T, n: 50, from: { x: G.x, y: G.y + f.u }, area: [W * 0.9, 1.5], shape: 'line', spawn: 1000, life: [500, 850], dir: -90, spread: 80, v: [6, 22], size: [4, 9], alpha: 0.5, back: true });
+      strike(f, T + 200, G, [-37, 35], { gap: 560, w: 1.2, d: 600 }); hoops(f, T + 80, N, 'elec', { n: 2, w: [0.5, 1.4], r: 0.74 }); hoops(f, T + 260, N, 'dragon', { n: 1, w: [0.8, 2.2], r: 0.68 }); f.sparks(C, 'elec', { t: T, n: 70, v: [20, 80], d: 900, spawn: 700 }); motes(f, T, G, 'elec', W * 0.8); f.snd('charge', { t: T + 60, d: 1000, p: 1.1 });
+    } },
+    10072: { stone: ['#a4a8bc', '#1c98dc', '#d4ecf8'], power(f, T, N) { // Steelix: the ground bursts, and splinters of its armor fly around it
+      const G = at(N), W = wide(f, N), IRON = ['#f4faff', '#c4d2e2', '#8494ac', '#3c4860'];
+      stomp(f, T + 40, G, W * 0.7, { n: 50 }); f.crater('ground', { t: T + 40, d: 1860, at: G, r: 0.9, w: 2 }).shake(T + 40, 620, 1.8);
+      for (const s of [-1, 1]) f.spikes('ice', { t: T + 140 + (s + 1) * 70, at: { x: G.x + s * W * 0.6 * f.u, y: G.y + f.u }, n: 5, h: 20, w: 6, d: 1600, spread: 9, lean: 0.4 * s, pal: ['#ffffff', '#d8f0fc', '#7cc0e8', '#2c5c8c'], snd: null }); swarm(f, T + 120, N, IRON, 'shard', { n: 30, s: 4.2, r: 0.72, turns: 1 }); rain(f, T + 260, 'steel', 'shard', { n: 22, vy: -18, s: 2.8, sway: 0.5, d: 1600 });
+      motes(f, T, G, ['#ffffff', '#c8f0ff', '#48b8f0', '#1c5c98'], W * 0.8); halo(f, T, G, IRON, 42, { flat: 0.4 }).snd('metal', { t: T + 160, d: 900, p: 0.5 }).snd('rock', { t: T + 60, d: 900 });
+    } },
+    10046: { stone: ['#b4dce0', '#a01414', '#3c3a3c'], power(f, T, N) { // Scizor: hot steam, and its pincers cut the air
+      const G = at(N), W = wide(f, N), RED = ['#fff4f0', '#ff8a78', '#d8242c', '#5c0a12'], P = { x: N.x, y: N.y };
+      for (const s of [-1, 1]) f.puffs({ kind: 'smoke', gain: 0, e: pal('steam'), t: T + 40, n: 46, from: { x: N.x + s * N.w * 0.26, y: N.y - N.h * 0.06 }, area: [2, 3], spawn: 1050, life: [450, 800], dir: s > 0 ? -28 : -152, spread: 16, v: [26, 58], drag: 2, g: [0, -14], size: [2.6, 8.5], alpha: 0.5, back: true });
+      f.slash({ t: T + 260, at: P, a: -48, n: 2, gap: 230, turn: 96, len: high(f, N) * 1.15, w: 2.1, e: RED, d: 440, snd: 'metal' }); f.sparks(P, 'fire', { t: T + 380, n: 90, v: [30, 110], d: 800, spawn: 420, area: [6, 6] }); swarm(f, T + 100, N, 'steel', 'shard', { n: 16, s: 3, r: 0.74, turns: 1.6 });
+      hoops(f, T + 80, N, RED, { n: 2, w: [0.6, 1.8], r: 0.72 }); motes(f, T, G, RED, W * 0.8, { n: 130 }); halo(f, T, P, RED, 42).snd('wind', { t: T + 40, d: 1300, p: 1.4, v: 0.6 });
+    } },
+    10047: { stone: ['#fce040', '#3462c8', '#fc5424'], power(f, T, N) { // Heracross: its armor opens and lets off steam, then five blows in a row
+      const G = at(N), W = wide(f, N), GOLD = ['#fffbe4', '#ffe458', '#f0a014', '#7c4400'];
+      for (const s of [-1, 1]) f.puffs({ kind: 'smoke', gain: 0, e: pal('steam'), t: T, n: 44, from: { x: N.x + s * N.w * 0.34, y: N.y + N.h * 0.16 }, area: [2, 2], spawn: 1000, life: [450, 800], dir: s > 0 ? -50 : -130, spread: 18, v: [24, 56], drag: 2, g: [0, -16], size: [2.6, 8.5], alpha: 0.5, back: true });
+      [[-0.62, 0.24], [0.6, 0.4], [-0.5, 0.72], [0.52, 0.1], [0, -0.02]].forEach(([x, y], i) => { const P = { x: N.x + x * N.w, y: N.top + y * N.h }; f.shock({ e: i % 2 ? pal('fight') : GOLD, t: T + 200 + i * 190, d: 560, at: P, r: 19, w: 1.6, trail: 1, back: true }).sparks(P, 'gold', { t: T + 200 + i * 190, n: 18, v: [24, 80], d: 480 }).snd('hit', { t: T + 200 + i * 190, p: 0.8 + i * 0.09, v: 0.6 }); });
+      stomp(f, T + 40, G, W * 0.55, { n: 26 }); motes(f, T, G, GOLD, W * 0.8, { n: 130 }); halo(f, T, { x: N.x, y: N.y }, 'bluefire', 42);
+    } },
+    10284: { stone: ['#e4c83c', '#4a68b0', '#ec4434'], power(f, T, N) { // Skarmory: feathers of sharp steel in the wind
+      const G = at(N), C = { x: N.x, y: N.y }, GOLD = ['#fffbe0', '#ffe470', '#d8a420', '#6c4a0c'], NAVY = ['#e8ecff', '#98a4e0', '#4a4c90', '#1c1c44'];
+      swarm(f, T + 60, N, GOLD, 'feather', { n: 22, s: 5, r: 0.74, turns: 1.8 }); swarm(f, T + 180, N, NAVY, 'feather', { n: 14, s: 4.6, r: 0.62, turns: 1.6 }); rain(f, T + 200, GOLD, 'feather', { n: 16, s: 3.8, vy: 18, d: 1650 });
+      f.slash({ t: T + 300, at: C, a: -24, n: 3, gap: 220, turn: 58, len: Math.min(wide(f, N) * 1.2, 52), w: 1.2, e: GOLD, d: 400, snd: 'metal', p: 1.3 }).streaks({ t: T + 60, d: 1700, n: 20, a: -12, e: 'fly', len: 20 }); hoops(f, T + 100, N, 'fly', { n: 2, w: [0.4, 1.2], r: 0.78 });
+      motes(f, T, G, GOLD, wide(f, N) * 0.8); halo(f, T, C, GOLD, 40, { a: 0.4 }).snd('wind', { t: T, d: 1700, p: 1.1 });
+    } },
+    10048: { stone: ['#8c7474', '#3c3a42', '#fc2424'], power(f, T, N) { // Houndoom: the fire of the underworld, through cracks in the ground
+      const G = at(N), W = wide(f, N);
+      f.light({ kind: 'shadow', t: T, d: 1900, at: G, s: 38, flat: 0.3, alpha: (k) => 0.8 * swell(k, 0.15, 0.2), back: true }).crater('lava', { t: T + 40, d: 1860, at: G, r: 0.85, w: 1.7 }); fount(f, T + 40, G, 'fire', W * 0.8, { n: 160, size: [6, 1.6], v: [16, 46] });
+      f.puffs({ kind: 'smoke', gain: 0, e: ['#6a5058', '#3c2a34', '#1c1218', '#080408'], t: T, n: 60, from: G, area: [W * 1.1, 2], shape: 'line', spawn: 1000, life: [500, 900], dir: -90, spread: 50, v: [14, 40], size: [5, 11], curl: 5, alpha: 0.6, back: true }); hoops(f, T + 160, N, 'red', { n: 2, w: [1, 2.4], r: 0.74 });
+      motes(f, T, G, 'fire', W, { n: 170, v: [20, 66] }); halo(f, T, { x: N.x, y: N.y }, 'red', 42).snd('fire', { t: T + 60, d: 1500, p: 0.5 });
+    } },
+    10049: { stone: ['#849c6c', '#444644', '#fc2424'], power(f, T, N) { // Tyranitar: a sandstorm, and the mountain breaks under its feet
+      const G = at(N), W = wide(f, N);
+      f.twister('sand', { t: T, at: G, w: W * 0.6, h: high(f, N) * 0.95, d: 1750, n: 70, k: 'puff', snd: null, veil: 0.25 }); stomp(f, T + 60, G, W * 0.65, { n: 46 }); f.crater('rock', { t: T + 60, d: 1850, at: G, r: 1, w: 2.2 }).shake(T + 60, 760, 2); f.streaks({ t: T + 60, d: 1750, n: 26, a: 4, e: 'sand', len: 18 });
+      for (const s of [-1, 1]) f.spikes('rock', { t: T + 220 + (s + 1) * 60, at: { x: G.x + s * W * 0.68 * f.u, y: G.y + f.u }, n: 6, h: 22, w: 8, d: 1560, spread: 11, lean: 0.4 * s, snd: null }); rain(f, T + 200, 'rock', 'rock', { n: 24, vy: -18, s: 3, sway: 0.4, d: 1700 });
+      f.puffs({ kind: 'smoke', gain: 0, e: pal('dark'), t: T, n: 40, from: G, area: [W * 0.8, 2], shape: 'line', spawn: 900, life: [500, 850], dir: -90, spread: 50, v: [10, 30], size: [4, 9], alpha: 0.45, back: true }); motes(f, T, G, 'red', W * 0.7, { n: 100 }); halo(f, T, G, 'ground', 44, { flat: 0.4 }).snd('rock', { t: T + 80, d: 900, p: 0.7 }).snd('wind', { t: T, d: 1600, p: 0.6 });
     } },
   };
 

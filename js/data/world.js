@@ -146,7 +146,9 @@ for (const [id, m] of Object.entries(MEGA_FORMS)) {
     venusaurite: 'Venusaurite', blastoisinite: 'Blastoisinite', beedrillite: 'Beedrillite', pidgeotite: 'Pidgeotite', alakazite: 'Alakazite',
     slowbronite: 'Slowbronite', gengarite: 'Gengarite', kangaskhanite: 'Kangaskhanite', pinsirite: 'Pinsirite', gyaradosite: 'Gyaradosite',
     aerodactylite: 'Aerodactylite', raichunitex: 'Raichunite X', raichunitey: 'Raichunite Y', clefablite: 'Clefablite',
-    victreebelite: 'Victreebelite', starminite: 'Starminite', dragoninite: 'Dragoninite' }[id], kind: 'mega', unique: true, desc: `Held by ${pName}, it lets ${pName} Mega Evolve into ${m.name}.` };
+    victreebelite: 'Victreebelite', starminite: 'Starminite', dragoninite: 'Dragoninite',
+    meganiumite: 'Meganiumite', feraligite: 'Feraligite', ampharosite: 'Ampharosite', steelixite: 'Steelixite', scizorite: 'Scizorite', heracronite: 'Heracronite',
+    skarmorite: 'Skarmorite', houndoominite: 'Houndoominite', tyranitarite: 'Tyranitarite' }[id], kind: 'mega', unique: true, desc: `Held by ${pName}, it lets ${pName} Mega Evolve into ${m.name}.` };
 }
 for (const [type, id] of Object.entries(Z_CRYSTAL_OF_TYPE)) {
   const name = { Fire: 'Firium Z', Water: 'Waterium Z', Electric: 'Electrium Z', Fighting: 'Fightinium Z', Dark: 'Darkinium Z', Psychic: 'Psychium Z',
@@ -159,7 +161,7 @@ for (const [id, z] of Object.entries(Z_EXCLUSIVE)) {
     unique: true, desc: `Held by ${pName}, it upgrades ${MOVES[z.from].name} into ${z.move.name}.` };
 }
 ITEMS.normaliumz.price = 10000; ITEMS.normaliumz.badges = 4;
-for (const id of ['venusaurite', 'charizarditex', 'charizarditey', 'blastoisinite']) { ITEMS[id].price = 30000; ITEMS[id].badges = 8; }
+for (const id of Object.values(STARTER_STONES).flat()) { ITEMS[id].price = 30000; ITEMS[id].badges = 8; }
 
 // ---------- Berries (held; eaten once in battle) ----------
 // heal: HP restored at half HP or less (healFrac = fraction of max HP). cure: status cured ('conf' = confusion, 'any' = all).

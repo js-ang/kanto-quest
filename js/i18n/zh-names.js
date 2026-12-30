@@ -115,7 +115,7 @@ const ZH_NAMES = {
     unburden: '轻装', unnerve: '紧张感', vitalspirit: '干劲', voltabsorb: '蓄电', waterabsorb: '储水', waterveil: '水幕', weakarmor: '碎裂铠甲', wonderskin: '奇迹皮肤',
     // Johto
     superluck: '超幸运', plus: '正电', sapsipper: '食草', drizzle: '降雨', speedboost: '加速', prankster: '恶作剧之心', telepathy: '心灵感应', lightmetal: '轻金属', contrary: '唱反调',
-    pickpocket: '顺手牵羊', honeygather: '采蜜', magmaarmor: '熔岩铠甲', moody: '心情不定', suctioncups: '吸盘', sandstream: '扬沙',
+    pickpocket: '顺手牵羊', honeygather: '采蜜', magmaarmor: '熔岩铠甲', moody: '心情不定', suctioncups: '吸盘', sandstream: '扬沙', megasol: '超级日光', dragonize: '龙皮肤', stalwart: '坚毅',
   },
   // The TMs are named after their move (zh-data.js).
   items: {
@@ -125,6 +125,8 @@ const ZH_NAMES = {
     blastoisinite: '水箭龟进化石', beedrillite: '大针蜂进化石', pidgeotite: '大比鸟进化石', alakazite: '胡地进化石', slowbronite: '呆壳兽进化石', gengarite: '耿鬼进化石',
     kangaskhanite: '袋兽进化石', pinsirite: '凯罗斯进化石', gyaradosite: '暴鲤龙进化石', aerodactylite: '化石翼龙进化石', mewtwonitex: '超梦进化石Ｘ', mewtwonitey: '超梦进化石Ｙ',
     raichunitex: '雷丘进化石Ｘ', raichunitey: '雷丘进化石Ｙ', clefablite: '皮可西进化石', victreebelite: '大食花进化石', starminite: '宝石海星进化石', dragoninite: '快龙进化石',
+    meganiumite: '大竺葵进化石', feraligite: '大力鳄进化石', ampharosite: '电龙进化石', steelixite: '大钢蛇进化石', scizorite: '巨钳螳螂进化石', heracronite: '赫拉克罗斯进化石',
+    skarmorite: '盔甲鸟进化石', houndoominite: '黑鲁加进化石', tyranitarite: '班基拉斯进化石',
     normaliumz: '一般Ｚ', firiumz: '火Ｚ', wateriumz: '水Ｚ', electriumz: '电Ｚ', grassiumz: '草Ｚ', iciumz: '冰Ｚ', fightiniumz: '格斗Ｚ', poisoniumz: '毒Ｚ',
     groundiumz: '地面Ｚ', flyiniumz: '飞行Ｚ', psychiumz: '超能力Ｚ', buginiumz: '虫Ｚ', rockiumz: '岩石Ｚ', ghostiumz: '幽灵Ｚ', dragoniumz: '龙Ｚ', darkiniumz: '恶Ｚ',
     steeliumz: '钢Ｚ', fairiumz: '妖精Ｚ', pikaniumz: '皮卡丘Ｚ', snorliumz: '卡比兽Ｚ', eeviumz: '伊布Ｚ', mewniumz: '梦幻Ｚ', oranberry: '橙橙果', sitrusberry: '文柚果',
@@ -150,6 +152,8 @@ const ZH_NAMES = {
     alakazite: '超级胡地', slowbronite: '超级呆壳兽', gengarite: '超级耿鬼', kangaskhanite: '超级袋兽', pinsirite: '超级凯罗斯', gyaradosite: '超级暴鲤龙',
     aerodactylite: '超级化石翼龙', mewtwonitex: '超级超梦Ｘ', mewtwonitey: '超级超梦Ｙ', raichunitex: '超级雷丘Ｘ', raichunitey: '超级雷丘Ｙ', clefablite: '超级皮可西',
     victreebelite: '超级大食花', starminite: '超级宝石海星', dragoninite: '超级快龙',
+    meganiumite: '超级大竺葵', feraligite: '超级大力鳄', ampharosite: '超级电龙', steelixite: '超级大钢蛇', scizorite: '超级巨钳螳螂', heracronite: '超级赫拉克罗斯',
+    skarmorite: '超级盔甲鸟', houndoominite: '超级黑鲁加', tyranitarite: '超级班基拉斯',
   },
   zMoves: {
     Normal: '究极无敌大冲撞', Fighting: '全力无双激烈拳', Flying: '极速俯冲轰烈撞', Poison: '强酸剧毒灭绝雨', Ground: '地隆啸天大终结', Rock: '毁天灭地巨岩坠', Bug: '绝对捕食回旋斩',

@@ -161,11 +161,12 @@ const FLOATING_IDS = new Set([
   // Johto
   166, 176, 187, 188, 189, 200, 201, 226, 233, 251, // hoverers
   169, 193, 249, 250,                               // flyers
+  10284, // Mega Skarmory, though Skarmory stands
 ]);
 // look: its id, or an Unown's look (lookOf). form: a Mega form's PokeAPI id.
 function setSprite(img, look, back, form = null) {
   const pad = img.closest('.pad');
-  if (pad) pad.classList.toggle('floating', FLOATING_IDS.has(parseInt(look)));
+  if (pad) pad.classList.toggle('floating', FLOATING_IDS.has(parseInt(look)) || FLOATING_IDS.has(form));
   const url = battleSpriteUrl(look, back, form);
   img._sprite = { id: form || look, url, head: (back ? HEAD_BACK : HEAD_FRONT)[form || look], scale: battleScale(form || look, back) };
   img.dataset.top = 0; // rows a Tera jewel adds above the Pokémon
@@ -639,7 +640,7 @@ function hitsAfter(events, e) {
 async function moveFx(e, o = {}, script = Fx.scriptOf(e)) {
   const B = ui.battle, now = $id('spr-p')._sprite;
   if (!script) return;
-  await Fx.perform(script, { user: e.side, target: e.side === 'p' ? 'e' : 'p', e, ...o, weather: B.view.weather,
+  await Fx.perform(script, { user: e.side, target: e.side === 'p' ? 'e' : 'p', e, ...o, weather: e.weather || B.view.weather,
     front: now && spriteUrl(now.id), onShow: (show) => { B.skip = () => show.skip(); } });
   B.skip = null;
 }

@@ -18,6 +18,7 @@ const BIND_TEXT = {
   firespin: (t) => T`${t} became trapped in the fiery vortex!`, whirlpool: (t) => T`${t} became trapped in the vortex!`,
   sandtomb: (t) => T`${t} became trapped by the quicksand!`, infestation: (t, u) => T`${t} has been afflicted with an infestation by ${u}!`,
 };
+const SUN_MOVES = new Set(['solarbeam', 'solarblade', 'weatherball', 'synthesis', 'moonlight', 'morningsun']); // Mega Sol shows itself with these
 let METRONOME_POOL = null;
 
 Object.assign(Battle.prototype, {
@@ -156,7 +157,7 @@ Object.assign(Battle.prototype, {
 
     // Two-turn moves: the first turn charges up (Solar Beam and Solar Blade fire at once in sunshine).
     if (base.charge && !special && !ctx.cont) {
-      const sunny = (base.id === 'solarbeam' || base.id === 'solarblade') && this.weather() === 'sun';
+      const sunny = (base.id === 'solarbeam' || base.id === 'solarblade') && this.moveWeather(side) === 'sun';
       if (!sunny) {
         vol.charging = { id: base.id, idx: ctx.idx };
         const inv = INVULN_MOVES[base.id];
@@ -173,6 +174,7 @@ Object.assign(Battle.prototype, {
     }
 
     if (ctx.called !== 'metronome') this.msg(T`${this.label(side)} used ${move.name}!`);
+    if (SUN_MOVES.has(move.id) && this.ab(side) === 'megasol' && this.weather() !== 'sun') this.showAbility(side);
     vol.prevMove = vol.lastUsed; vol.prevFailed = vol.lastFailed;
     vol.lastUsed = base.id;
     this.field.lastMove = base.id;
@@ -182,7 +184,7 @@ Object.assign(Battle.prototype, {
       if (vol.lastFailed) this.fail();
       return;
     }
-    const cue = { t: 'attack', side, ...this.fxInfo(move), result: 'fail' }; // the result is filled in below
+    const cue = { t: 'attack', side, ...this.fxInfo(move), weather: this.moveWeather(side), result: 'fail' }; // the result is filled in below
     this.push(cue);
 
     // Explosion and Self-Destruct: the user faints whatever happens (Damp stops them).
@@ -317,7 +319,7 @@ Object.assign(Battle.prototype, {
       // Accuracy.
       if (!this.hits(side, tSide, move)) { this.fxWhy = 'miss'; this.msg(T`${this.label(side)}'s attack missed!`); return false; }
       // A substitute blocks status moves (sound moves and some others get through).
-      if (move.cat === 'X' && tvol.sub && !move.bypassSub && !move.sound && this.ab(side) !== 'infiltrator') { this.fail(); return false; }
+      if (move.cat === 'X' && tvol.sub && !move.bypassSub && !move.sound && !this.pastSub(side)) { this.fail(); return false; }
     }
 
     if (move.cat === 'X') {
@@ -414,14 +416,14 @@ Object.assign(Battle.prototype, {
     if (move.max || (move.z && move.cat !== 'X') || !move.acc) return 0; // Z status moves keep their accuracy
     const sv = this.sides[side].vol, tv = this.sides[tSide].vol;
     if (this.ab(side) === 'noguard' || this.ab(tSide) === 'noguard' || sv.lockOn) return 0;
-    const id = move.id, w = this.weather(), ta = this.tab(tSide), aa = this.ab(side);
+    const id = move.id, w = this.weather(), mw = this.moveWeather(side), ta = this.tab(tSide), aa = this.ab(side);
     if (move.ohko) return (move.ohko === 'Ice' && !this.types(side).includes('Ice') ? 20 : 30) + this.active(side).level - this.active(tSide).level;
     if (MINIMIZE_MOVES.has(id) && tv.minimize) return 0;
     if (id === 'toxic' && this.types(side).includes('Poison')) return 0;
-    if ((id === 'thunder' || id === 'hurricane') && w === 'rain') return 0;
-    if (id === 'blizzard' && (w === 'hail' || w === 'snow')) return 0;
+    if ((id === 'thunder' || id === 'hurricane') && mw === 'rain') return 0;
+    if (id === 'blizzard' && (mw === 'hail' || mw === 'snow')) return 0;
     let acc = move.acc;
-    if ((id === 'thunder' || id === 'hurricane') && w === 'sun') acc = 50;
+    if ((id === 'thunder' || id === 'hurricane') && mw === 'sun') acc = 50;
     if (move.cat === 'X' && ta === 'wonderskin' && acc > 50) acc = 50;
     // Accuracy and evasion stages combine.
     const accSt = ta === 'unaware' ? 0 : sv.stages.acc;
@@ -510,8 +512,8 @@ Object.assign(Battle.prototype, {
       let { dmg } = this.calcDamage(side, tSide, hitMove, { crit, resist, hit: i + 1 });
       if (fixed == null) this.noteHit(side, tSide, hitMove, dmg, { crit, resist, hit: i + 1 });
       if (throughProtect) dmg = Math.max(1, Math.floor(dmg / 4));
-      // A substitute takes the hit instead (sound moves and Infiltrator go around it).
-      if (tvol.sub > 0 && !move.sound && !move.bypassSub && aA !== 'infiltrator') {
+      // A substitute takes the hit instead (sound moves, Infiltrator and Stalwart go around it).
+      if (tvol.sub > 0 && !move.sound && !move.bypassSub && !this.pastSub(side)) {
         const d = Math.min(tvol.sub, dmg);
         tvol.sub -= d; dealtTotal += d; landed++; subHit = true;
         this.push({ t: 'hit', side: tSide, eff, crit, sub: true, ...this.fxInfo(move) });
@@ -1154,7 +1156,7 @@ const STATUS_MOVES = {
     return true;
   },
   synthesis(side) {
-    const mon = this.active(side), w = this.weather();
+    const mon = this.active(side), w = this.moveWeather(side);
     if (mon.hp >= mon.stats.hp) { this.msg(T`${this.label(side)}'s HP is full!`); return 'quiet'; }
     const frac = w === 'sun' ? 2 / 3 : w ? 1 / 4 : 1 / 2;
     return this.heal(side, mon.stats.hp * frac, T`${this.label(side)} restored HP.`) > 0;
@@ -1196,7 +1198,7 @@ const STATUS_MOVES = {
     return snow || out;
   },
   defog(side, tSide) {
-    const c = this.sides[tSide].cond, blocked = this.sides[tSide].vol.sub && this.ab(side) !== 'infiltrator';
+    const c = this.sides[tSide].cond, blocked = this.sides[tSide].vol.sub && !this.pastSub(side);
     let did = blocked ? false : this.changeStats(tSide, { eva: -1 }, { by: side });
     const walls = ['reflect', 'lightscreen', 'auroraveil', 'safeguard', 'mist'].filter((k) => c[k]);
     if (walls.length) { for (const k of walls) c[k] = 0; this.msg(T`${this.SideName(tSide)} lost its protection!`); did = true; }
