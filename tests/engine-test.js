@@ -1444,7 +1444,15 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
       for (let i = 0; i < 5; i++) for (let n = 0; n < 20; n++) {
         const t = bridgeTeam(i, badges, champ, lv, region), want = i > 2 && size > 1 ? size + 1 : size;
         ok(t.length === want && t.length <= 6 && t.every(([id, l]) => l === lv && belongsTo(id, region)), region + ' trainer ' + i + ' with ' + badges + ' badges: ' + JSON.stringify(t));
+        ok(new Set(t.map(([id]) => id)).size === t.length && t.every(([id]) => !POKEMON[id].legendary && fitLevel(POKEMON[id], lv, REGIONS[region].gen) === lv), region + ': a Pokemon twice, a legendary, or one too evolved for Lv ' + lv + ': ' + JSON.stringify(t));
       }
+    }
+    // The Pokemon grow with the level too, not only their numbers: evolved, and never the weak ones later on.
+    for (const region of Object.keys(REGIONS)) {
+      const mean = (badges, champ, lv) => { const p = bridgePool(badges, champ, lv, region); return p.reduce((s, x) => s + x.bst, 0) / p.length; };
+      const steps = [[0, false, 10], [2, false, 26], [4, false, 40], [6, false, 49], [8, false, 65], [8, true, 90]].map((x) => mean(...x));
+      ok(steps.every((x, k) => !k || x > steps[k - 1]), region + ': stronger Pokemon at every stage: ' + steps.map(Math.round));
+      for (const lv of [70, 85, 100]) for (const p of bridgePool(8, true, lv, region)) ok(p.bst >= bridgeFloor(lv) && !evolutionsUpTo(p, REGIONS[region].gen).some((e) => fitLevel(POKEMON[e.to], lv, REGIONS[region].gen) <= lv && !POKEMON[e.to].legendary), region + ': ' + p.name + ' is too weak for Lv ' + lv);
     }
     return [...new Set(bad)].slice(0, 10);
   })())`));

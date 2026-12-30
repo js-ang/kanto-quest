@@ -229,7 +229,8 @@ Contents:
 - A place to earn money, second in Explore. It has the name of the bridge, but it isn't Kanto's place "Nugget Bridge" (`cerulean`), where wild Pokémon live. It has a stage of its own, by day. Open from the start, as often as you like.
 - **It is Kanto's signature place** (below). Explore's slot shows the signature place of the region the player is in, so the bridge is Kanto's and Johto has its own.
 - **Five trainers in a row,** the ones of the real bridge: Bug Catcher Cale, Lass Ali, Youngster Timmy, Lass Reli and Camper Ethan.
-- **Teams** are like those of the Training Grounds. The last two trainers bring one Pokémon more, once the teams have more than one. No healing items, no gimmicks.
+- **Teams** (`bridgeTeam`) are as big as those of the Training Grounds, and the last two trainers bring one Pokémon more, once the teams have more than one. No healing items, no gimmicks.
+- **The Pokémon grow with the level too** (`bridgePool`, December 2026). They come from the areas you've unlocked, all different, and each is **as evolved as it can be** at its trainer's level (as far as those areas have its evolution). Their base stat total is at least `200 + 3.2 × level`, up to 480 (`bridgeFloor`): 232 at Lv 10, 328 at Lv 40, 408 at Lv 65 and 480 from Lv 88. Each one that passes is as likely as the others. Before, the bridge picked like the Training Grounds, which prefer weak species at every level, so a Champion met Metapod at Lv 100.
 - **Every trainer is stronger than the one before** (`bridgeLevels`): the first fights at your party's average level when the run began, the fifth at your **level cap**, and the three between them climb evenly. Each one is at least a level above the last, so the ladder rises even at the cap and as the Champion (where the cap is 100).
 - **Healing:** the whole team is healed after every win, also with Auto heal off. In battle you can use the Bag. No XP or EVs (`noXp`).
 - **The prize grows with every win in a row** (`BRIDGE_STEPS`, `bridgePrize`): the first win adds the level × 20, then × 40, × 60, × 80 and × 100. A whole run still pays the level × 300, as before, but stopping early pays much less, so going on is the real dare. The money follows the level of the run, not the rising levels of the trainers.
@@ -244,7 +245,20 @@ Contents:
 
 - **After every win** you take the money so far, which ends the run, or go on to the next trainer. If you lose or forfeit once, all of the prize money is gone, but your own money is safe.
 - **Saving:** the money so far is added to yours right after a win, and taken off again when you go on. So closing the game at the choice means taking it, closing it during a battle means losing it, and the save needs no field of its own.
-- **How hard it is:** two measurements, with different players.
+- **How hard it is** (December 2026, with the evolved teams; 60 runs each, so ± 6–13 points). The simulated player has 3 to 6 fully grown Pokémon of a fitting strength, three healing items a battle, and always uses its best attack. Chance to win at least that many battles in a row:
+
+  | Badges, level | Old teams: 1 / 3 / 5 | New teams: 1 / 3 / 5 |
+  |---|---|---|
+  | 0, Lv 11 | 98 / 87 / 73% | 98 / 78 / 65% |
+  | 2, Lv 23 | 100 / 97 / 88% | 97 / 92 / 65% |
+  | 4, Lv 35 | 100 / 100 / 100% | 100 / 97 / 95% |
+  | 6, Lv 44 | 100 / 100 / 100% | 100 / 100 / 97% |
+  | 8, Lv 58 | 100 / 100 / 100% | 100 / 97 / 83% |
+  | Champion, Lv 70 | 100 / 100 / 83% | 100 / 68 / 0% |
+  | Champion, Lv 90 | 100 / 100 / 100% | 100 / 98 / 70% |
+
+  - A Champion at Lv 70 can't cross the whole bridge, because the trainers climb to Lv 100. Taking the money after two or three wins is the way there.
+- **Older measurements**, from before the evolved teams, with different players:
   - A **played-in team** (the older measurement, before the ladder, with all five trainers at the player's level): all five beaten in about 45% of the runs at the start, 90–95% with 1 to 7 badges and 80% from 8 badges on, also as the Champion. It has not been measured again since.
   - An **even team**, built by the same generator as the trainers' (so the first battle is a coin flip), with three Super Potions and no gimmicks: crossing the whole bridge went from 10–25% of the runs with the old flat levels to 4–11% with the ladder, and a run now ends after one or two trainers on average. The ladder roughly halves the chance of taking the whole pot, which is what the growing prize pays for.
 
@@ -1553,7 +1567,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   - gimmick battles
   - abilities and berries: unit checks, plus 600 random battles that must show at least 25 different ability banners
   - XP rules: Fast XP, the Exp. Share, the Lucky Egg, the level cap and its values, the Training Grounds team, and that XP Candies are gone
-  - the Nugget Bridge Challenge: its trainers, the prize that grows with every win in a row, the levels that climb to the cap, the Nugget for crossing, and its teams in every region
+  - the Nugget Bridge Challenge: that its Pokémon are evolved and get stronger with the level, its trainers, the prize that grows with every win in a row, the levels that climb to the cap, the Nugget for crossing, and its teams in every region
   - selling: every item's price, what can't be sold, and that no item sells for more than half (except treasure)
   - whole contests with a stand-in for the screens: no Park Ball is left or reaches the Bag, and only the best catch is kept
   - the Bug-Catching Contest: one signature place per region, Johto's own Bug Pokémon, its rivals and prizes, and that a rarer, higher or healthier catch always scores more
@@ -1751,7 +1765,7 @@ The user chose these. Keep to them, and ask before changing one. The numbers are
 - Leveling faster is optional. The gyms stay a challenge through the level cap. XP Candies were removed on purpose, and so were the wild Chansey swarms and the items of the Training Grounds trainer.
 - Easy mode starts off, works in all trainer battles, and doesn't tell which Pokémon comes next.
 - Losing costs what it does in the real games, by highest level and badges, instead of half your money. Rematches with gym leaders and the League cost nothing, and no screen says so: the user had those messages removed.
-- The Nugget Bridge Challenge is the place to earn money: five trainers in a row, open from the start, with the team healed after every win. After each win you take the money or risk all of it for more. No XP there. **December 2026:** the prize grows with every win in a row (level × 20, 40, 60, 80, 100, still level × 300 in all), each trainer is stronger than the last up to the level cap, and crossing the whole bridge gives a Nugget, or a Big Nugget with 8 badges or as the Champion.
+- The Nugget Bridge Challenge is the place to earn money: five trainers in a row, open from the start, with the team healed after every win. After each win you take the money or risk all of it for more. No XP there. **December 2026:** the prize grows with every win in a row (level × 20, 40, 60, 80, 100, still level × 300 in all), each trainer is stronger than the last up to the level cap, their Pokémon are evolved and stronger the higher the level (the user asked for that again in December 2026, because only the levels had grown), and crossing the whole bridge gives a Nugget, or a Big Nugget with 8 badges or as the Champion.
 - Gym leaders can be battled again: a way to earn money. Their strength follows the level cap, not the number of wins. For the Champion they're all at Lv 90, fully evolved, with four Pokémon of their type and two against its weaknesses.
 - Ace Trainers are around Lv 90 and Oak at Lv 93–98. The legendaries they guard stay at Lv 70 and 80.
 - There's no Pokémon Center button. Auto heal is a switch that starts on; switching it on heals right away.
