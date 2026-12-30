@@ -44,8 +44,8 @@ Contents:
      - **Habitat** (`dexHabitat`): what it evolves from and how, back to the first of its family (`dexFrom`; tap one to open its page, unseen ones are "???"), or that it can only be had by evolving. Then each location where it appears, with its normal encounter chance (no lead-ability effects) and its level range there (after `fitLevel`). Locked places show what opens them. For a legendary it says which trainers to beat, where, and its level.
      - **Evolution** (`dexEvolution`): the whole family as a tree with sprites, arrows and how each step happens (level or stone). Caught members show in full, seen ones as a silhouette with their name, unseen ones as a silhouette with "???". Tapping a seen member opens its page.
      - **Mega** (`dexMega`): each Mega form's picture, types, ability, stats with ▲ and ▼ against the normal form, and where its Mega Stone comes from (`stoneSource`). Megas don't count toward the region's total.
-   - **Explore's side bar** has, from top to bottom: the regions' tabs (journeys, below), the Training Grounds, the Nugget Bridge Challenge and the Battle Tower, which stay the same in every region, and the list with only the places of the region you're in. The list keeps its scroll position. On computers and tablets the side bar stays in view next to the page of the place, and only the list scrolls. Tapping a place only redraws that page (`ACT.loc`), and `render()` puts the list back where it was (`keepLocScroll`). The page groups the Pokémon by rarity, with each group's share of the encounters.
-   - **Explore** also lists the **Training Grounds**, the **Nugget Bridge Challenge** (both §5) and the **Battle Tower** (§6) first.
+   - **Explore's side bar** has, from top to bottom: the regions' tabs (journeys, below), the Training Grounds, the region's signature place (§5; the Nugget Bridge Challenge in Kanto) and the Battle Tower, and the list with only the places of the region you're in. The list keeps its scroll position. On computers and tablets the side bar stays in view next to the page of the place, and only the list scrolls. Tapping a place only redraws that page (`ACT.loc`), and `render()` puts the list back where it was (`keepLocScroll`). The page groups the Pokémon by rarity, with each group's share of the encounters.
+   - **Explore** also lists the **Training Grounds** and the region's **signature place** (both §5) and the **Battle Tower** (§6) first.
    - The top bar has **Fast XP** (an on/off switch, §3), **Easy mode** (an on/off switch, §9), **Auto heal** (an on/off switch, see below), **Save**, the account button (§16) and the **English / 中文** button. It also shows the current **level cap**.
    - **Auto heal** (`S.autoHeal`, `ACT.autoheal`) replaced the Pokémon Center. It starts on, also for older saves.
      - **On:** the team is fully healed (HP, PP and status) after every battle, and so is a Pokémon you catch. The exception is a run against the Ace Trainers: no healing between those battles. `teamReady` also heals before a battle, for hurt Pokémon taken from the PC.
@@ -61,7 +61,7 @@ Contents:
    - **Travelling** (`goTo`) between finished regions takes the party, PC, Bag and money along. The badges, Pokédex, beaten trainers, rematches and starter are the region's own.
    - **Pokédex:** one page for each region with its own count (`openRegions`, `dexTab`). A Pokémon counts on the page of every open region it belongs to; during a journey only the new page is open. Places, rarity and evolutions on a page are those of its region. A relative from a later region shows in the Evolution tab once the player has been there.
    - The top bar shows the region's name once the game has more than one.
-8. **Losing any battle.** You lose your highest level × 8, 16, 24, 36, 48, 64, 80, 100 or 120, for 0 to 8 badges (`LOSS_PAYOUT`, `lossMoney`), as in the real games, but never more than you have. The whole party is healed. There is no other penalty. The Battle Tower, the Nugget Bridge Challenge, gym rematches and the League once you're the Champion cost nothing (`noLoss` in `startBattle`): losing or forfeiting there leaves your money alone. A lost League run still starts over.
+8. **Losing any battle.** You lose your highest level × 8, 16, 24, 36, 48, 64, 80, 100 or 120, for 0 to 8 badges (`LOSS_PAYOUT`, `lossMoney`), as in the real games, but never more than you have. The whole party is healed. There is no other penalty. The Battle Tower, the signature places (§5), gym rematches and the League once you're the Champion cost nothing (`noLoss` in `startBattle`): losing or forfeiting there leaves your money alone. A lost League run still starts over.
 
 ---
 
@@ -223,9 +223,10 @@ Contents:
 - Normal IVs, rolled abilities, and no items: unlike other trainers, the coach carries no healing item, and the Pokémon hold nothing.
 - **Wins give ×2 XP and no prize money.**
 
-### Nugget Bridge Challenge (`BRIDGE_TRAINERS`, `bridgePrize`, `bridgeTeam`, `js/ui/bridge.js`)
+### Nugget Bridge Challenge: Kanto's signature place (`BRIDGE_TRAINERS`, `bridgePrize`, `bridgeTeam`, `js/ui/bridge.js`)
 
-- A place to earn money, second in Explore. It has the name of the bridge, but it isn't Kanto's place "Nugget Bridge" (`cerulean`), where wild Pokémon live. It has a stage of its own, by day. Open from the start, in every region, as often as you like.
+- A place to earn money, second in Explore. It has the name of the bridge, but it isn't Kanto's place "Nugget Bridge" (`cerulean`), where wild Pokémon live. It has a stage of its own, by day. Open from the start, as often as you like.
+- **It is Kanto's signature place** (below). Until every region has one, it still shows in all of them; the region whose build gives it a neighbour turns the slot into the per-region one.
 - **Five trainers in a row,** the ones of the real bridge: Bug Catcher Cale, Lass Ali, Youngster Timmy, Lass Reli and Camper Ethan.
 - **Teams** are like those of the Training Grounds, at your party's average level when the run began. The last two trainers bring one Pokémon more, once the teams have more than one. No healing items, no gimmicks.
 - **Healing:** the whole team is healed after every win, also with Auto heal off. In battle you can use the Bag. No XP or EVs (`noXp`).
@@ -240,6 +241,35 @@ Contents:
 - **After every win** you take the money so far, which ends the run, or go on to the next trainer. If you lose or forfeit once, all of the prize money is gone, but your own money is safe.
 - **Saving:** the money so far is added to yours right after a win, and taken off again when you go on. So closing the game at the choice means taking it, closing it during a battle means losing it, and the save needs no field of its own.
 - **How hard it is:** a simulated player with a plain team, few Potions and no gimmicks beats all five in about 45% of the runs at the start, 90–95% with 1 to 7 badges and 80% from 8 badges on, also as the Champion.
+
+### Signature places: one per region
+
+- **What it is:** every region has **one place of its own** in Explore, built around what that region is famous for in the real games. Kanto's is the Nugget Bridge Challenge. It is the region's own thing to do besides its routes, its gyms and the League, and it is what makes a journey feel like that region.
+- **Where:** in Explore's side bar, in the slot between the Training Grounds and the Battle Tower (`placeDetail` and the list in `screens.js`). The slot shows **only the signature place of the region the player is in**. The Training Grounds and the Battle Tower stay the same in every region.
+- **The rules every one of them follows:**
+  - **Official:** named after a real place or event of that region. Nothing is invented.
+  - **Open from the start** of the journey, no badge needed, as often as the player likes.
+  - **At the player's level:** opponents, wild Pokémon and rewards follow the party's average level when the run began, like the bridge, so it is worth doing at Lv 10 and as the Champion.
+  - **Its own stage** under its own id (`johto-contest`), by §17's rules, and its own name, rules text and Chinese (§17).
+  - **No Exp. Points and no EVs** (`noXp`), and losing or forfeiting costs no money (`noLoss`). The reward is the point, not training.
+  - **Reward:** money, at most `level × 300` a run (as much as all five bridge trainers), **plus one item only this place gives**, with its own 30×30 picture in `img/items` (§17). Nothing pays more, so no region out-earns another and §19's targets hold everywhere. The item must exist in the real games and have a picture in the PokeAPI sprite repository; if it doesn't, pick another official item of that region. What it does is decided in that region's build, and it must be worth about as much as the money.
+  - **One twist no other region has.** That is the reason it exists. It comes out of the official games, never out of thin air.
+  - **Kanto is the exception to the item:** the bridge pays money only, and the Nugget is just the picture on its page, because a finished region's economy doesn't change (§22).
+- **The regions** (planned; only Kanto's is built):
+
+  | Region | Signature place | The twist | Its item |
+  |---|---|---|---|
+  | Kanto | **Nugget Bridge Challenge** | Five trainers in a row: take the money after a win, or risk all of it on the next one | Nugget (its mark only) |
+  | Johto | **Bug-Catching Contest**, National Park | Catching instead of fighting: a few Park Balls and a few turns in the park, scored on rarity, level and HP left. The player keeps one of what they caught | Park Ball |
+  | Hoenn | **Battle Tent** | Three battles, and every visit rolls one of the three real houses' rules: moves locked before the run, rental Pokémon, or a random lead | Lava Cookie |
+  | Sinnoh | **The Underground** | No battles at all: a dig with a limited number of hits for fossils, stones and Heart Scales | Rare Bone |
+  | Unova | **Pokémon World Tournament** | A bracket of three rounds against real gym leaders of the regions the player has finished, with no healing in between | a Wing (EVs) |
+  | Kalos | **Battle Chateau** | A title that rises for good, Baron to Grand Duke. The higher it is, the stronger the one opponent and the bigger the purse | Rich Writ |
+  | Alola | **Battle Royal** | Three challengers back to back with no healing; the prize is how many of the player's Pokémon are still standing | Big Malasada |
+  | Galar | **Max Raid Battle** | One wild Dynamax Pokémon with a big HP pool and a shield, the gimmick free here even before the band, and a catch at the end | Max Mushrooms |
+  | Paldea | **Titan Pokémon** | Two phases: at half HP it runs to its den and comes back Terastallized and stronger | Herba Mystica |
+
+- **Johto, Unova, Kalos and Alola** need almost nothing the engine doesn't already do. **Sinnoh's dig** (a dig screen) and **Galar's raid** (raid HP and a shield) need new code; they are built in part 8 of their own region's build, not before.
 
 ### Walking through the grass (`ACT.explore`)
 
@@ -1622,6 +1652,7 @@ Go through this list every time a region is added. The user already decided how 
   - Paint a stage for each gym and each League room (§17). The keys `gym0`–`gym7` and `league0`–`league3` are Kanto's, so new ones need other names (`stageKey`).
 - [ ] **Elite Four and Champion:** teams, rewards and gimmicks, and the Champion's counter-starter logic if the region has new starters.
 - [ ] **Challenges** for the region's Mega Stones and Z-Crystals.
+- [ ] **The signature place** (§5): its rules, its page in Explore, its stage, its texts and Chinese, and the one item it gives (`ITEMS`, a picture in `img/items`). Check the money against `level × 300` a run, and that it gives no XP and costs nothing to lose. The first region to add one turns Explore's bridge slot into the per-region one, so Kanto still shows the Nugget Bridge and nothing else changes for it.
 - [ ] **Legendaries:** a `LEGENDS` entry for each, with its trainers (§6). The test fails if one has none. A last trainer before a mythical one also needs its texts in `LAST_TRAINER`, and one that needs others first its text in `legendLock` (`screens.js`).
 - [ ] **Battle Tower:** the new region's leaders become bosses there too (`TOWER_BOSSES`, by region). They go by name, so somebody who was already in an older region is only there with the newest role and team.
 - [ ] **Trainer classes:** add any new ones to `TRAINER_SPRITES`, and extend `TRAINER_NAMES` if needed.
@@ -1687,7 +1718,8 @@ The user chose these. Keep to them, and ask before changing one. The numbers are
 - A region has its new Pokémon and their families. Finished regions never change. Bosses keep their official teams.
 - Only official Megas, Primal forms, Gigantamax forms and Z-Crystals, each with its own animation.
 - No friendship or day and night: special evolutions go by level or item.
-- Regions are tabs above the list of places, and the list only has the places of the region you're in. The Training Grounds, the Nugget Bridge Challenge and the Battle Tower stay above it in every region. A tap on a finished region travels there at once; a locked one only says why.
+- Regions are tabs above the list of places, and the list only has the places of the region you're in. The Training Grounds, the region's signature place and the Battle Tower stay above it in every region. A tap on a finished region travels there at once; a locked one only says why.
+- **Every region has one signature place of its own** (December 2026, §5): repeatable, open from the start of the journey, at the party's level, built on what the region is famous for in the real games. It sits in one slot in Explore that shows only the current region's, it pays at most as much as a whole bridge run, and it gives one item only it gives. Kanto's is the Nugget Bridge, which keeps paying money only. The places and items are picked in §5's table, and Sinnoh's dig and Galar's raid are built with their own regions.
 - One shared Battle Tower, a Pokédex page for each region, and the same things to do after the Champion as in Kanto.
 
 **The look**
@@ -1780,11 +1812,12 @@ The user planned this once for every region. When they type "build johto" (or an
 
 **The world**
 - **New for each region:** places with their own battle stage, 8 gyms, the Elite Four and the Champion, each with a stage of its own (§17).
+- **A signature place** of its own (§5): one per region, repeatable and open from the start, in Explore between the Training Grounds and the Battle Tower, built on what the region is famous for. It has its own stage, pays at most as much as a whole bridge run, and gives one item only it gives. The slot shows only the place of the region the player is in.
 - **After the Champion,** the same as Kanto: a champion-only place, legendaries behind three Ace Trainers each, a last trainer before the mythical one (like Oak before Mew), Lv 90 gym rematches, and challenge trainers for Mega Stones and Z-Crystals.
 - **Battle Tower:** one for all regions, with one record and one count of points. It's closed during a journey. After it, the player can use Pokémon from every finished region, and opponents and bosses come from those regions too.
 
 **The screen**
-- **Switching regions** is done with tabs at the top of Explore, above the Training Grounds, the Nugget Bridge Challenge, the Battle Tower and the region's own places (§1). Locked regions say why when tapped.
+- **Switching regions** is done with tabs at the top of Explore, above the Training Grounds, the region's signature place, the Battle Tower and the region's own places (§1). Locked regions say why when tapped.
 - **Pokédex:** one page per region with its own count, starting from zero (Kanto x/151, Johto x/131). The top bar shows the region the player is in, with its badges.
 
 ### Parts of a build
@@ -1798,8 +1831,8 @@ Copy this list under "Progress" for each new region. Texts, descriptions and Chi
 5. **Animations** of the new moves.
 6. **Sprites:** files, sizes, floating Pokémon, jewel positions, flashing.
 7. **Megas and other forms,** with their animations.
-8. **Places:** pools, route trainers, challenges, items and the Mart.
-9. **Stages** for every place, gym and League room.
+8. **Places:** pools, route trainers, challenges, the region's signature place (§5) with its item, items and the Mart.
+9. **Stages** for every place, the signature place, gym and League room.
 10. **Gyms and League:** teams, rewards, badges, rematches, Tower bosses.
 11. **After the Champion:** legendaries, their trainers, the champion-only place.
 12. **Balance:** adapt and run `balance-sim.js`, and tune the new region to the targets in §19. Never change a finished region for it.
