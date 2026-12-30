@@ -150,8 +150,8 @@ const ZH_TEXT = {
   '{0} joined your party!': '{0}加入了同行队伍！', 'Your party is full. {0} was sent to the PC.': '同行队伍已满。{0}被传送到了电脑里。',
   'You defeated {0}!': '你战胜了{0}！', 'You got {0} for winning!': '你赢得了{0}奖金！', 'You picked up {0}!': '你捡到了{0}！', '{0} picked up a {1}!': '{0}捡来了{1}！',
   'You forfeited and dropped {0}...': '你放弃了对战，损失了{0}……', 'You blacked out and dropped {0}...': '你眼前一黑，损失了{0}……',
-  'You forfeited, but it cost you no money.': '你放弃了对战，但没有损失金钱。', 'You blacked out, but it cost you no money.': '你眼前一黑，但没有损失金钱。',
-  'Losing a rematch costs no money.': '再次挑战时输掉不会损失金钱。', 'It counts as a loss, but you lose no money. Your team is healed.': '将视为落败，但不会损失金钱。队伍会恢复健康。',
+  'You forfeited the battle.': '你放弃了对战。', 'You blacked out!': '你眼前一黑！',
+  'It counts as a loss. Your team is healed.': '将视为落败。队伍会恢复健康。',
   'You rushed back to the Pokémon Center. Your team is healed.': '你急忙赶回了宝可梦中心。队伍已经恢复健康。',
 
   // ---------- Battle menus ----------
@@ -162,7 +162,7 @@ const ZH_TEXT = {
   'MEGA EVOLVE': '超级进化', 'Z-MOVE': 'Ｚ招式', TERASTALLIZE: '太晶化', 'TYPE/': '属性/',
   'Effective': '有效果', 'No effect': '没有效果', 'Super effective': '效果绝佳', 'Not very effective': '效果不好',
   'No moves left to use!': '没有可以使用的招式了！', '<p class="muted">No usable items.</p>': '<p class="muted">没有可以使用的道具。</p>',
-  'SEND OUT': '派出', 'CHECK INFO': '查看能力', BACK: '返回', 'What will you do with {0}?': '要让{0}做什么？', '{0} is already in battle.': '{0}已经在战斗中了。', "{0} can't battle any more.": '{0}已经无法战斗了。',
+  'Send out': '派出', '{0} is already in battle.': '{0}已经在战斗中了。', "{0} can't battle any more.": '{0}已经无法战斗了。',
   ' <em>in battle</em>': ' <em>战斗中</em>', 'Caught before': '曾经捕捉过',
   "{0} has put down roots and can't switch out!": '{0}扎了根，无法替换！', "{0} is trapped and can't switch out!": '{0}被困住了，无法替换！', "{0} can't escape!": '{0}无法逃走！',
   "{0} can't switch out because of the foe's {1}!": '因对手的{1}，{0}无法替换！',
@@ -193,7 +193,7 @@ const ZH_TEXT = {
   "{0}'s gym leader, {1}, is waiting. Good luck!": '{0}的道馆馆主{1}正在等着你。祝你好运！',
 
   // ---------- Stat changes, PC details, easy mode ----------
-  'Atk': '攻击', 'Def': '防御', 'SpA': '特攻', 'SpD': '特防', 'Spe': '速度', 'Acc': '命中', 'Eva': '闪避', 'Stat changes': '能力变化', 'Tap to see its weaknesses and stat changes': '点击查看弱点和能力变化', 'Weak to': '弱点', 'It has no weaknesses.': '它没有弱点。',
+  'Atk': '攻击', 'Def': '防御', 'SpA': '特攻', 'SpD': '特防', 'Spe': '速度', 'Acc': '命中', 'Eva': '闪避', 'Stat changes': '能力变化', 'Tap to see its type matchups and stat changes': '点击查看属性相克和能力变化', Resists: '抵抗', 'Weak to': '弱点', 'It has no weaknesses.': '它没有弱点。',
   'Easy mode: {0}': '简单模式：{0}', "In trainer battles, you may switch Pokémon each time you defeat one of the trainer's Pokémon.": '在训练家对战中，每打倒对手的一只宝可梦，就可以替换自己的宝可梦。',
   "Easy mode is on: you may switch each time you defeat a trainer's Pokémon.": '简单模式已开启：每打倒对手的一只宝可梦，就可以替换宝可梦。', 'Easy mode is off.': '简单模式已关闭。',
   'Will you switch your Pokémon?': '要替换宝可梦吗？', 'YES': '是', 'NO': '否', 'Details': '详情', 'Close': '关闭',
@@ -263,7 +263,7 @@ const ZH_TEXT = {
   'You need 6 Pokémon in your party.': '同行队伍里需要有6只宝可梦。', "Legendary Pokémon can't enter.": '传说的宝可梦不能参加。', "You can't bring two of the same Pokémon.": '不能带两只相同的宝可梦。', 'Two of your Pokémon hold the same item.': '有两只宝可梦携带了相同的道具。',
   'No item': '没有道具', Rules: '规则', '6 Pokémon against 6. Yours all fight at Lv 50, and you are fully healed before every battle.': '6只宝可梦对6只。你的宝可梦都以Lv 50参战，每场对战前都会完全恢复健康。',
   'No legendary Pokémon, no two of the same Pokémon and no two of the same held item.': '不能使用传说的宝可梦，宝可梦和携带的道具都不能重复。', 'No items from the Bag. One gimmick per battle.': '不能使用包包里的道具。每场对战只能使用一种特殊机制。',
-  'You can stop after any battle and continue later. If you lose, the streak ends, but you lose no money.': '每场对战后都可以暂停，之后再继续。输掉的话连胜就会结束，但不会损失金钱。',
+  'You can stop after any battle and continue later. If you lose, the streak ends.': '每场对战后都可以暂停，之后再继续。输掉的话连胜就会结束。',
   'No Exp. Points, EVs or money. Held items that are used up come back.': '不会获得经验值、努力值和奖金。用掉的携带道具会恢复。',
   Prizes: '奖品', '{0} wins in a row: <b>{1}</b>': '{0}连胜：<b>{1}</b>', ' and the title <b>Tower Master</b>': '和称号<b>对战塔大师</b>', 'Best streak': '最高连胜', '{0} wins in a row': '{0}连胜',
   'Tower shop': '对战塔商店', 'Battle items': '对战道具', Abilities: '特性', 'Set {0} boss: {1} wants to battle!': '第{0}轮头目：{1}向你发起了挑战！', 'Your streak is over': '连胜结束了',
@@ -276,15 +276,15 @@ const ZH_TEXT = {
 
   // ---------- Nugget Bridge ----------
   'Nugget Bridge Challenge': '黄金桥挑战', 'Earn money': '赚取奖金', 'Cross the bridge': '开始过桥', 'Take the money': '拿走奖金', 'Next trainer': '下一位训练家',
-  "Five trainers wait on the bridge, one after another, at your team's level. The prize grows with every win: take it, or risk it for more.": '桥上有五位训练家依次等着你，等级与你的队伍相当。每赢一场奖金都会增加：可以见好就收，也可以冒险争取更多。',
-  '{0} battles in a row, with no healing in between. In battle you can use your Bag.': '连续{0}场对战，中途不会恢复。对战中可以使用包包。',
-  'After every win you can take the prize, or go on to the next trainer for a bigger one.': '每次获胜后，可以拿走奖金，也可以继续挑战下一位训练家来赢取更多。',
-  'If you lose, the prize is gone, but you lose none of your own money.': '输掉的话奖金会全部失去，但不会损失你自己的钱。',
+  "Five trainers wait on the bridge, one after another, at your team's level. Each one pays the same. Take the money after a win, or risk it for more.": '桥上有五位训练家依次等着你，等级与你的队伍相当。每位的奖金都一样多。获胜后可以见好就收，也可以冒险争取更多。', 'All five: <b>{0}</b>': '五位合计：<b>{0}</b>',
+  '{0} battles in a row. Your team is healed after every win. In battle you can use your Bag.': '连续{0}场对战。每次获胜后队伍都会恢复健康。对战中可以使用包包。',
+  'After every win you can take the money, or go on to the next trainer for more.': '每次获胜后，可以拿走奖金，也可以继续挑战下一位训练家来赢取更多。',
+  'If you lose once, all the prize money is gone.': '只要输一场，奖金就会全部失去。',
   'No Exp. Points or EVs. You can come back as often as you like.': '不会获得经验值和努力值。想挑战多少次都可以。',
   'Trainer {0} of {1}: {2} wants to battle!': '第{0}位（共{1}位）：{2}向你发起了挑战！',
   'Your run on the bridge is over': '过桥挑战结束了', 'Trainers beaten: {0} of {1}.': '击败的训练家：{0}/{1}。', 'The prize of {0} is gone.': '{0}的奖金没有了。',
   'You crossed the bridge!': '你成功过桥了！', 'You beat all five trainers. The prize is yours:': '你战胜了全部五位训练家。奖金归你了：',
-  'None of your Pokémon can go on, so you take the prize:': '你的宝可梦都无法继续战斗了，所以你拿走了奖金：', 'Your prize so far:': '目前的奖金：',
+  'Your team is healed.': '队伍已经恢复健康。', 'Your prize so far:': '目前的奖金：',
   "The next trainer raises it to <b>{0}</b>, but if you lose, it's gone.": '战胜下一位训练家后会增加到<b>{0}</b>，但输掉的话就没有了。', 'You took {0}.': '你拿走了{0}。',
   '<p>This also ends your run on the bridge, and its prize is gone.</p>': '<p>过桥挑战也会到此结束，奖金会失去。</p>',
 

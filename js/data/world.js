@@ -274,13 +274,13 @@ function rewardItems(list, starterId) {
 }
 
 // ---------- Nugget Bridge ----------
-// Five trainers in a row, as on the bridge north of Cerulean City (Route 24), at your team's level and with no healing in
-// between. The prize so far is the level times the number of the last win, and you can stop and take it after every win.
+// Five trainers in a row, as on the bridge north of Cerulean City (Route 24), at your team's level and healed after
+// every win. Each one pays the level times BRIDGE_PRIZE. You can stop and take the money after every win; one loss and all of it is gone.
 const BRIDGE_TRAINERS = [
   { cls: 'Bug Catcher', name: 'Cale' }, { cls: 'Lass', name: 'Ali' }, { cls: 'Youngster', name: 'Timmy' }, { cls: 'Lass', name: 'Reli' }, { cls: 'Camper', name: 'Ethan' },
 ];
-const BRIDGE_PRIZE = [50, 125, 225, 350, 500];
-const bridgePrize = (wins, level) => (wins ? BRIDGE_PRIZE[wins - 1] * level : 0);
+const BRIDGE_PRIZE = 60;
+const bridgePrize = (wins, level) => wins * BRIDGE_PRIZE * level;
 
 // Special challenges: one-time battles that award a Mega Stone or Z-Crystal.
 // needs: the key item you must own first. Their teams have strong IVs.

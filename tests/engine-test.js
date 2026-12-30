@@ -1423,14 +1423,14 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
   })()`, ctx);
   for (const p of bad) check(false, p);
 }
-// Nugget Bridge: five trainers with pictures and Chinese names, a prize that grows with every win and with the level, and teams at the level.
+// Nugget Bridge: five trainers with pictures and Chinese names, who all pay the same, by level, and teams at the level.
 {
   const bad = JSON.parse(run(`JSON.stringify((() => {
     const bad = [], ok = (v, what) => { if (!v) bad.push(what); };
-    ok(BRIDGE_TRAINERS.length === 5 && BRIDGE_PRIZE.length === 5, 'five trainers and five prizes');
+    ok(BRIDGE_TRAINERS.length === 5, 'five trainers');
     for (const t of BRIDGE_TRAINERS) ok(TRAINER_SPRITES[t.cls] && ZH_NAMES.people[t.name], 'picture or Chinese name of ' + t.name);
-    ok([0, 1, 2, 3, 4, 5].map((n) => bridgePrize(n, 20)).join() === '0,1000,2500,4500,7000,10000', 'prizes at Lv 20');
-    ok(bridgePrize(5, 50) === 25000 && bridgePrize(5, 90) === 45000, 'prizes at Lv 50 and 90');
+    ok([0, 1, 2, 3, 4, 5].map((n) => bridgePrize(n, 20)).join() === '0,1200,2400,3600,4800,6000', 'prizes at Lv 20');
+    ok(bridgePrize(5, 50) === 15000 && bridgePrize(5, 90) === 27000, 'prizes at Lv 50 and 90');
     for (const region of Object.keys(REGIONS)) for (const [badges, champ, lv] of [[0, false, 5], [1, false, 15], [4, false, 33], [8, false, 60], [8, true, 90]]) {
       const size = trainingTeam(badges, champ, lv, region).length;
       for (let i = 0; i < 5; i++) for (let n = 0; n < 20; n++) {
@@ -1442,21 +1442,31 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
   })())`));
   for (const x of bad) check(false, 'Nugget Bridge: ' + x);
 }
-// What the foe is weak to, and who the events say is confused.
+// What the foe is weak to, resists and isn't affected by, and who the events say is confused.
 {
   const bad = JSON.parse(run(`JSON.stringify((() => {
     const bad = [], is = (what, got, want) => { got = JSON.stringify(got); want = JSON.stringify(want); if (got !== want) bad.push(what + ': ' + got + ', not ' + want); };
     const mk = (id, moves, o = {}) => { const m = createPokemon(id, 50, { ability: o.ab ? abilitySlotFor(id, o.ab) : 0 }); m.moves = moves.map((x) => ({ id: x, pp: 20 })); m.item = o.item || null; if (o.tera) m._tera = o.tera; return m; };
     const fight = (me, foe) => new Battle({ kind: 'trainer', playerParty: [me], enemyParty: [foe], trainer: { title: 'T' }, bag: {}, keys: {} });
-    const weak = (foe, me = mk(143, ['splash'])) => fight(me, foe).foeWeaknesses();
+    const weak = (foe, me = mk(143, ['splash'])) => fight(me, foe).foeMatchups().weak;
     is('Gyarados', weak(mk(130, ['splash'])), [['Electric', 4], ['Rock', 2]]);
     is('Pikachu', weak(mk(25, ['splash'])), [['Ground', 2]]);
     is('Pikachu as a Water Tera type', weak(mk(25, ['splash'], { tera: 'Water' })), [['Electric', 2], ['Grass', 2]]);
-    for (let id = 1; id < POKEMON.length; id++) is(POKEMON[id].name, weak(mk(id, ['splash'])).map(([t, n]) => t + n).sort(), TYPES.map((t) => [t, typeEffectiveness(t, POKEMON[id].types)]).filter((x) => x[1] > 1).map(([t, n]) => t + n).sort());
-    const b = fight(mk(143, ['splash']), mk(93, ['splash'], { ab: 'levitate' })), ground = () => b.foeWeaknesses().some(([t]) => t === 'Ground'), vols = JSON.stringify([b.sides.p.vol, b.sides.e.vol]);
+    const all = (foe, me = mk(143, ['splash'])) => fight(me, foe).foeMatchups();
+    is('Magneton', all(mk(82, ['splash'])).resist.slice(0, 2).map((x) => x[1]), [0.25, 0.25]);
+    is('Magneton and Poison', all(mk(82, ['splash'])).none, [['Poison', 0]]);
+    is('Gengar', all(mk(94, ['splash'])).none.map((x) => x[0]).sort(), ['Fighting', 'Normal']);
+    is('Gengar against Scrappy', all(mk(94, ['splash']), mk(115, ['splash'], { ab: 'scrappy' })).none, []);
+    for (let id = 1; id < POKEMON.length; id++) {
+      const got = all(mk(id, ['splash'])), want = TYPES.map((t) => [t, typeEffectiveness(t, POKEMON[id].types)]), text = (l) => l.map(([t, n]) => t + n).sort();
+      is(POKEMON[id].name + ' weak', text(got.weak), text(want.filter((x) => x[1] > 1)));
+      is(POKEMON[id].name + ' resists', text(got.resist), text(want.filter((x) => x[1] > 0 && x[1] < 1)));
+      is(POKEMON[id].name + ' no effect', text(got.none), text(want.filter((x) => x[1] === 0)));
+    }
+    const b = fight(mk(143, ['splash']), mk(93, ['splash'], { ab: 'levitate' })), ground = () => b.foeMatchups().weak.some(([t]) => t === 'Ground'), vols = JSON.stringify([b.sides.p.vol, b.sides.e.vol]);
     is('Ground before Levitate is seen', ground(), true);
     is('the sides stay as they were', JSON.stringify([b.sides.p.vol, b.sides.e.vol]), vols);
-    b.showAbility('e'); is('Ground once Levitate is seen', ground(), false);
+    b.showAbility('e'); is('Ground once Levitate is seen', [ground(), b.foeMatchups().none.some(([t]) => t === 'Ground')], [false, true]);
     // Confusion: the last event of every turn that tells it agrees with the battle.
     let seen = 0, over = 0;
     for (let n = 0; n < 40; n++) {

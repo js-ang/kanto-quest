@@ -32,7 +32,7 @@ function towerDetail() {
     ${foldPart('tower-rules', T('Rules'), `<ul class="tower-list"><li>${T('6 Pokémon against 6. Yours all fight at Lv 50, and you are fully healed before every battle.')}</li>
       <li>${T('No legendary Pokémon, no two of the same Pokémon and no two of the same held item.')}</li>
       <li>${T('No items from the Bag. One gimmick per battle.')}</li>
-      <li>${T('You can stop after any battle and continue later. If you lose, the streak ends, but you lose no money.')}</li>
+      <li>${T('You can stop after any battle and continue later. If you lose, the streak ends.')}</li>
       <li>${T('No Exp. Points, EVs or money. Held items that are used up come back.')}</li></ul>`)}
     ${foldPart('tower-prizes', T('Prizes'), `<ul class="tower-list">${Object.entries(TOWER_PRIZES).map(([n, k]) => `<li>${T`${n} wins in a row: <b>${ITEMS[k].name}</b>`}${+n === TOWER_TITLE ? T(' and the title <b>Tower Master</b>') : ''}${tw.prizes[n] ? ` <span class="earned-tag">✓</span>` : ''}</li>`).join('')}</ul>`)}
     ${tw.best ? foldPart('tower-best', T('Best streak'), `<p><b>${T`${tw.best.streak} wins in a row`}</b></p><div class="tower-team">${tw.best.team.map((id) => `<div>${spriteImg(id, { cls: 'mini' })}<small>${POKEMON[id].name}</small></div>`).join('')}</div>`) : ''}

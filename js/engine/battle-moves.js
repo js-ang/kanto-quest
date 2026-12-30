@@ -485,15 +485,15 @@ Object.assign(Battle.prototype, {
       if (gimmick === 'tera') me._tera = saved.tera;
     }
   },
-  // The types the foe that's out is weak to: [type, how much more damage], the strongest first. As in moveHint, its ability only
-  // counts once you've seen it, and yours counts too (Scrappy, Mold Breaker).
-  foeWeaknesses() {
+  // What each type does to the foe that's out: { weak, resist, none }, lists of [type, damage factor], the furthest from
+  // 1 first. As in moveHint, its ability only counts once you've seen it, and yours counts too (Scrappy, Mold Breaker).
+  foeMatchups() {
     const foe = this.active('e'), se = this.sides.e, saved = se.vol, mold = this.moldBreaking;
     if (!saved.ability && !this.foeShown.has(`${foe.uid}:${this.rawAbility('e')}`)) se.vol = { ...saved, ability: 'unknown' };
     this.moldBreaking = this.ab('p') === 'moldbreaker' ? 'p' : null;
     try {
-      return TYPES.map((type) => { const mv = { type, cat: 'P' }; return [type, this.abilityBlocks('e', mv) ? 0 : this.effectiveness('p', 'e', mv)]; })
-        .filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]);
+      const all = TYPES.map((type) => { const mv = { type, cat: 'P' }; return [type, this.abilityBlocks('e', mv) ? 0 : this.effectiveness('p', 'e', mv)]; });
+      return { weak: all.filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]), resist: all.filter(([, n]) => n > 0 && n < 1).sort((a, b) => a[1] - b[1]), none: all.filter(([, n]) => !n) };
     } finally { se.vol = saved; this.moldBreaking = mold; }
   },
   absorb(tSide, a) {

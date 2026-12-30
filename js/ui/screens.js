@@ -277,7 +277,7 @@ function gymsTab() {
   }).join('');
   const leagueOpen = S.badges >= 8;
   return `${S.badges ? `<p class="muted">${S.champion ? T("You can battle gym leaders again as often as you like. There's no level cap anymore, so all six of their Pokémon are Lv 90, and they plan every move.")
-    : T('You can battle gym leaders again as often as you like. Their team grows with your level cap, and they get smarter the more badges you have.')} ${T('Losing a rematch costs no money.')}</p>` : ''}
+    : T('You can battle gym leaders again as often as you like. Their team grows with your level cap, and they get smarter the more badges you have.')}</p>` : ''}
     <div class="gyms">${gyms}</div>
     <div class="league-card ${leagueOpen ? 'open' : ''}">
       <div><h3>${T('Pokémon League')}</h3><p class="muted">${T`Face the Elite Four — ${listText(here().four.map((e) => personName(e.leader)))} — and then the Champion, back to back. Your team is healed between battles, but losing any battle sends you back to the start.`}</p></div>
@@ -768,7 +768,7 @@ const ACT = {
 
   async league() {
     if (!teamReady()) return;
-    const ok = await confirmModal(T('Enter the Pokémon League?'), T('<p>You will face 5 trainers in a row. Your team is healed between battles, but one loss and you start over.</p>') + (S.champion ? `<p>${T('Losing a rematch costs no money.')}</p>` : ''), T('Let\'s go!'), T('Not yet'));
+    const ok = await confirmModal(T('Enter the Pokémon League?'), T('<p>You will face 5 trainers in a row. Your team is healed between battles, but one loss and you start over.</p>'), T('Let\'s go!'), T('Not yet'));
     if (ok) leagueBattle(0);
   },
 

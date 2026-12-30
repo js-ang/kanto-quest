@@ -276,7 +276,7 @@ function updateInfo(side) {
     <div class="ib-stats"></div>
     ${side === 'p' ? `<div class="ib-num"></div>
       <div class="ib-exp"><span class="exp-tag">EXP</span><div class="bar xp"><div class="fill" style="width:${(xpFrac(mon) * 100).toFixed(1)}%"></div></div></div>` : ''}`;
-  el.title = side === 'p' ? T('Tap to see its stats') : T('Tap to see its weaknesses and stat changes');
+  el.title = side === 'p' ? T('Tap to see its stats') : T('Tap to see its type matchups and stat changes');
   setHpVisual(side, v.hp);
   showStages(side);
   if (side === 'e') updateEnemyBalls();
@@ -313,9 +313,10 @@ function stagesModal(side) {
     modal({ title: T`Stats of ${v.tfId ? POKEMON[v.tfId].name : monName(v.mon)}`, body: `<p class="muted">${T('These are the numbers it fights with now, stat changes and its held item included.')}</p><table class="stages own">${rows}</table>`, dismissable: true });
     return;
   }
-  const weak = b.active('e') === v.mon ? b.foeWeaknesses() : [];
-  modal({ title: v.tfId ? POKEMON[v.tfId].name : monName(v.mon), dismissable: true, body: `<h3>${T('Weak to')}</h3>
-    ${weak.length ? `<div class="weak-list">${weak.map(([type, n]) => `<span>${typeBadge(type)}<b>×${n}</b></span>`).join('')}</div>` : `<p class="muted">${T('It has no weaknesses.')}</p>`}
+  const { weak, resist, none } = b.active('e') === v.mon ? b.foeMatchups() : { weak: [], resist: [], none: [] };
+  const list = (title, types) => (types.length ? `<h3>${title}</h3><div class="type-list">${types.map(([type, n]) => `<span>${typeBadge(type)}${n ? `<b>×${{ 0.5: '½', 0.25: '¼' }[n] || n}</b>` : ''}</span>`).join('')}</div>` : '');
+  modal({ title: v.tfId ? POKEMON[v.tfId].name : monName(v.mon), dismissable: true, body: `${list(T('Weak to'), weak) || `<h3>${T('Weak to')}</h3><p class="muted">${T('It has no weaknesses.')}</p>`}
+    ${list(T('Resists'), resist)}${list(T('No effect'), none)}
     <h3>${T('Stat changes')}</h3><table class="stages">${rows}</table>` });
 }
 
@@ -905,13 +906,6 @@ function renderControls() {
       <button class="gba-btn" data-bact="party">${T('YES')}</button>
       <button class="gba-btn" data-bact="stay">${T('NO')}</button>
     </div>`;
-  } else if (menu === 'mon') { // the Pokémon picked in your party
-    setMode('cmd');
-    el.innerHTML = `<div class="cmd-box pick-mon">
-      <button class="gba-btn" data-bact="switch" data-idx="${ui.battle.picked}" ${canSend(ui.battle.picked) ? '' : 'disabled'}>${T('SEND OUT')}</button>
-      <button class="gba-btn" data-bact="moninfo">${T('CHECK INFO')}</button>
-      <button class="gba-btn" data-bact="back">${T('BACK')}</button>
-    </div>`;
   } else if (menu === 'fight') {
     setMode('fight');
     const moves = b.movesOf('p');
@@ -949,7 +943,7 @@ function renderControls() {
   }
 }
 
-// Your party in battle: a tap on a Pokémon opens a menu, as in the games: send it out, or look at it first.
+// Your party in battle: a tap on a Pokémon opens its info, with a button to send it out.
 const canLeave = (b) => ['forceSwitch', 'pivot', 'offer'].includes(b.state) || !b.trapped('p');
 function canSend(i) { const { b } = ui.battle, side = b.sides.p; return side.party[i].hp > 0 && i !== side.active && canLeave(b); }
 
@@ -997,20 +991,19 @@ document.addEventListener('click', async (e) => {
   if (act === 'stay') return doAction({ type: 'stay' });
   if (act === 'pick') {
     const i = +btn.dataset.idx, { b } = ui.battle, mon = b.sides.p.party[i], name = monName(mon);
-    ui.battle.picked = i; ui.battle.menu = 'mon';
-    setText(mon.hp <= 0 ? T`${name} can't battle any more.` : i === b.sides.p.active ? T`${name} is already in battle.` : canLeave(b) ? T`What will you do with ${name}?` : trapText(b));
-    renderControls();
-    return;
+    const note = mon.hp <= 0 ? T`${name} can't battle any more.` : i === b.sides.p.active ? T`${name} is already in battle.` : canLeave(b) ? '' : trapText(b);
+    const go = await modal({ body: monCard(mon, -1, true), note, dismissable: true, pinned: true,
+      buttons: [{ label: T('Send out'), value: true, cls: 'primary', disabled: !canSend(i) }, { label: T('Cancel'), value: null }] });
+    if (!go || !ui.battle || ui.battle.menu !== 'party') return;
+    return doAction({ type: 'switch', idx: i });
   }
-  if (act === 'moninfo') { modal({ body: monCard(ui.battle.b.sides.p.party[ui.battle.picked], -1, true), buttons: [{ label: T('Close'), value: null }], dismissable: true }); return; }
-  if (act === 'back' && ui.battle.menu === 'mon') { ui.battle.menu = 'party'; renderControls(); return; }
   if (act === 'back' && ui.battle.b.state === 'offer') { offerSwitch(); return; }
   if (act === 'back') { ui.battle.gimmick = null; ui.battle.menu = 'main'; setText(T`What will ${monName(ui.battle.b.active('p'))} do?`); renderControls(); return; }
   if (act === 'fight' || act === 'bag' || act === 'party') { ui.battle.moveSel = null; ui.search.battle = ''; ui.battle.menu = act; renderControls(); return; }
   if (act === 'run') return doAction({ type: 'run' });
   if (act === 'forfeit') {
     const league = ui.battle.opts.bg.includes('league'), { tower, bridge, noLoss } = ui.battle.opts;
-    const ok = await confirmModal(T('Forfeit the battle?'), `<p>${tower ? T('It counts as a loss, so your streak ends.') : noLoss ? T('It counts as a loss, but you lose no money. Your team is healed.') : T`It counts as a loss: you lose ${money(lossMoney())} and your team is healed.`}</p>
+    const ok = await confirmModal(T('Forfeit the battle?'), `<p>${tower ? T('It counts as a loss, so your streak ends.') : noLoss ? T('It counts as a loss. Your team is healed.') : T`It counts as a loss: you lose ${money(lossMoney())} and your team is healed.`}</p>
       ${league ? T('<p>This also ends your League run.</p>') : bridge ? T('<p>This also ends your run on the bridge, and its prize is gone.</p>') : ui.battle.opts.run ? T('<p>This also ends your run against the Ace Trainers.</p>') : ''}`, T('Forfeit'), T('Keep battling'));
     if (!ok || !ui.battle || ui.battle.menu === 'busy') return;
     return doAction({ type: 'forfeit' });
@@ -1027,7 +1020,6 @@ document.addEventListener('click', async (e) => {
     modal({ title: mv.name, body: `<p>${moveDesc(mv, true)}</p>`, dismissable: true });
     return;
   }
-  if (act === 'switch') return doAction({ type: 'switch', idx: +btn.dataset.idx });
   if (act === 'item') {
     const id = btn.dataset.item;
     const item = ITEMS[id];
@@ -1068,7 +1060,7 @@ async function finishBattle() {
     const lost = opts.noLoss ? 0 : lossMoney();
     S.money -= lost;
     S.party.forEach(healMon);
-    if (opts.noLoss) lines.push(b.forfeited ? T('You forfeited, but it cost you no money.') : T('You blacked out, but it cost you no money.'));
+    if (opts.noLoss) lines.push(b.forfeited ? T('You forfeited the battle.') : T('You blacked out!'));
     else lines.push(b.forfeited ? T`You forfeited and dropped ${money(lost)}...` : T`You blacked out and dropped ${money(lost)}...`);
     lines.push(T('You rushed back to the Pokémon Center. Your team is healed.'));
   }

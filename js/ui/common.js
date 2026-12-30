@@ -188,12 +188,13 @@ function toast(text) {
 // ---------- Modal ----------
 // buttons: [{ label, value, cls, disabled }]. Resolves with the clicked button's value.
 // A button with `inBody: true` isn't drawn at the bottom: the body has its own button for it, data-mi="its index".
-function modal({ title, body = '', buttons = [{ label: T('OK'), value: true }], wide = false, dismissable = false }) {
+// pinned: only the body scrolls, so the buttons stay in sight on small screens. note: a line above the buttons.
+function modal({ title, body = '', buttons = [{ label: T('OK'), value: true }], wide = false, dismissable = false, pinned = false, note = '' }) {
   return new Promise((resolve) => {
     const wrap = document.createElement('div');
     wrap.className = 'modal-wrap';
-    wrap.innerHTML = `<div class="modal${wide ? ' wide' : ''}" role="dialog" aria-modal="true">
-      ${title ? `<h2>${title}</h2>` : ''}<div class="modal-body">${body}</div>
+    wrap.innerHTML = `<div class="modal${wide ? ' wide' : ''}${pinned ? ' pinned' : ''}" role="dialog" aria-modal="true">
+      ${title ? `<h2>${title}</h2>` : ''}<div class="modal-body">${body}</div>${note ? `<p class="modal-note">${note}</p>` : ''}
       <div class="modal-buttons">${buttons.map((b, i) => (b.inBody ? '' : `<button class="btn ${b.cls || ''}" data-mi="${i}" ${b.disabled ? 'disabled' : ''}>${b.label}</button>`)).join('')}</div>
     </div>`;
     const close = (v) => { wrap.remove(); resolve(v); };

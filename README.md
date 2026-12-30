@@ -17,14 +17,14 @@ Or open `index.html` in a browser. Opened as a file, it needs an internet connec
 - Catching with Poké, Great, Ultra and Master Balls. Strong Pokémon have lower catch rates.
 - In each region: route trainers, 8 gym leaders, the Elite Four, and the Champion. Trainers read the battle: they switch to a better matchup, heal with the one item they carry, finish you off with priority moves, and only react to moves you have shown them
 - Gym rematches as often as you like: leaders grow with your level cap and get smarter with your badges. Once you're the Champion, each has six fully evolved Lv 90 Pokémon with moves for every matchup
-- The Nugget Bridge Challenge, a place to earn money: five trainers in a row without healing. After each win you take the prize or risk it for a bigger one
+- The Nugget Bridge Challenge, a place to earn money: five trainers in a row who all pay the same, with your team healed after every win. Take the money after a win or risk it for more: one loss and all of it is gone
 - An Auto heal switch: on, your team is healed after every battle; off, you get by with items
 - Legendaries you have to earn: once you're the Champion, beat three Ace Trainers in a row, without healing in between, for one chance to catch each. They plan ahead and are stronger than the Champion. Professor Oak himself stands before Mew, once you have caught Kanto's other 150, and Red before Celebi, once you have caught Johto's other 130
 - A Battle Tower for the Champion: an endless streak at Lv 50 against ever stronger trainers, with a boss every 7th battle. Battle Points buy items such as Leftovers and the Life Orb, which the Poké Mart also sells for a lot of money once you have 8 badges, and long streaks earn prizes and a title
 - Every Pokémon's real level-up moves from its latest game (Scarlet/Violet, else Sword/Shield, else Let's Go), including evolution moves
 - 515 moves that work as in the games: two-turn moves, recharging, Outrage, U-turn and Baton Pass, entry hazards, screens, Substitute, Protect, Taunt, Encore, Leech Seed, Toxic, weight and speed based power, and many more
 - 495 reusable TMs, colored by type: all 229 from Scarlet/Violet, and one for every other move except signature moves. Each Gym Leader gives one and the Poké Mart sells the rest. The Mart and your Bag, also in battle, have categories that open with a tap, and a search
-- Every move button in battle shows how effective the move is against the Pokémon you're facing. Tap the foe's HP box to see which types it's weak to
+- Every move button in battle shows how effective the move is against the Pokémon you're facing. Tap the foe's HP box to see which types it's weak to, which it resists and which don't affect it
 - An icon on every move tells whether it's Physical, Special or Status, and every item has its official picture
 - Check a Pokémon's stats, moves and ability before you send it out, right from the party in battle
 - A description for every move, with the exact numbers: how much a stat goes up, how power depends on weight or Speed, what a burn does. In battle, tap a move to read a short one and Details for the rest (tap the move again to use it). The full text is also in the party, when learning moves, in the Pokédex and on TMs
@@ -45,6 +45,7 @@ Or open `index.html` in a browser. Opened as a file, it needs an internet connec
 - An animation for every move, with sounds you can turn off. Max Moves and G-Max Moves have big ones of their own, and all 22 Z-Moves have a full scene, which a tap skips
 - A full scene for every Mega Evolution, Terastallization, Dynamax and Gigantamax, with a finish of its own for each form
 - Pokémon come out of the ball you caught them in, and trainers use better balls later in the game
+- A battle screen that always fits the window, on every device, so you never scroll during a battle
 - Full-screen battles on phones: scene above the buttons when upright, scene beside the buttons when sideways
 - Phone-friendly menus: the tabs sit at the bottom of the screen, and the Party, Bag and Poké Mart pages fold
 - A night city look for the title screen and menus, with animated Black/White sprites everywhere

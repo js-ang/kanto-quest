@@ -228,18 +228,18 @@ Contents:
 - A place to earn money, second in Explore. It has the name of the bridge, but it isn't Kanto's place "Nugget Bridge" (`cerulean`), where wild Pokémon live. It has a stage of its own, by day. Open from the start, in every region, as often as you like.
 - **Five trainers in a row,** the ones of the real bridge: Bug Catcher Cale, Lass Ali, Youngster Timmy, Lass Reli and Camper Ethan.
 - **Teams** are like those of the Training Grounds, at your party's average level when the run began. The last two trainers bring one Pokémon more, once the teams have more than one. No healing items, no gimmicks.
-- **No healing** between the battles, also with Auto heal on (`run: true`). In battle you can use the Bag. No XP or EVs (`noXp`).
-- **The prize so far** is the level × 50, 125, 225, 350 or 500 after 1 to 5 wins (`BRIDGE_PRIZE`):
+- **Healing:** the whole team is healed after every win, also with Auto heal off. In battle you can use the Bag. No XP or EVs (`noXp`).
+- **Every trainer pays the same:** the level × 60 (`BRIDGE_PRIZE`), as much as a special challenge:
 
-  | Level | 1 win | 2 | 3 | 4 | All five |
-  |---|---|---|---|---|---|
-  | 20 | ₽1,000 | ₽2,500 | ₽4,500 | ₽7,000 | ₽10,000 |
-  | 50 | ₽2,500 | ₽6,250 | ₽11,250 | ₽17,500 | ₽25,000 |
-  | 90 | ₽4,500 | ₽11,250 | ₽20,250 | ₽31,500 | ₽45,000 |
+  | Level | Each trainer | All five |
+  |---|---|---|
+  | 20 | ₽1,200 | ₽6,000 |
+  | 50 | ₽3,000 | ₽15,000 |
+  | 90 | ₽5,400 | ₽27,000 |
 
-- **After every win** you take the money, which ends the run, or go on to the next trainer. If you lose or forfeit, the prize is gone, but your own money is safe. If your last Pokémon fainted together with the foe's, you get the prize and the run ends.
-- **Saving:** the prize is added to your money right after a win, and taken off again when you go on. So closing the game at the choice means taking it, closing it during a battle means losing it, and the save needs no field of its own.
-- **How hard it is:** a simulated player with a plain team, few Potions and no gimmicks beats all five in about 25% of the runs at the start, about half with 1 to 5 badges, and 5–20% from 8 badges on. It gets three wins or more in roughly half to nine out of ten runs.
+- **After every win** you take the money so far, which ends the run, or go on to the next trainer. If you lose or forfeit once, all of the prize money is gone, but your own money is safe.
+- **Saving:** the money so far is added to yours right after a win, and taken off again when you go on. So closing the game at the choice means taking it, closing it during a battle means losing it, and the save needs no field of its own.
+- **How hard it is:** a simulated player with a plain team, few Potions and no gimmicks beats all five in about 45% of the runs at the start, 90–95% with 1 to 7 badges and 80% from 8 badges on, also as the Champion.
 
 ### Walking through the grass (`ACT.explore`)
 
@@ -567,7 +567,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   | Champion | Lv × 200 |
   | Found in the grass | see §5 |
   | Pay Day (your own) | 5 × user's level per use, picked up after the battle unless you lose |
-  | Nugget Bridge Challenge | Lv × 50–500, by wins in a row (§5) |
+  | Nugget Bridge Challenge | Lv × 60 for each trainer beaten in a row (§5) |
   | Losing a battle | − highest level × 8–120, by badges; nothing in the Battle Tower, in the Nugget Bridge Challenge and in rematches with gym leaders and the League (§1) |
 
 ---
@@ -1232,14 +1232,19 @@ Players can sign up with an email and a password to continue on other devices. I
   - **Movement** is gentle and small: leaves, water, clouds, flames, mist, sparkles. Nothing flashes, and the brightness of the whole picture stays the same. It stops for players who turned movement off on their device.
   - Moving layers must use whole pixels, colors like `#rrggbb`, and set `globalAlpha` back to 1.
   - **Check** a new stage at all three sizes. It should paint in under 50 ms on a computer.
-- **On phones** the battle fills the whole screen with no scrolling (the last block of `css/style.css`). It applies to upright screens up to 720px wide and to sideways screens up to 500px tall.
-  - **Upright:** scene on top, and the bottom 42% (270 to 400px) for text and buttons.
-  - **Sideways:** scene on the left, and the right 43% (270 to 390px) for text and buttons.
+- **The battle always fits the window,** on every device and in every browser, so nobody has to scroll (`.battle` in `css/style.css`). Only long lists scroll inside their own box, like the Bag. The page itself can't scroll during a battle.
+  - **Computers and tablets:** the scene and the panel below it keep their shape. The battle is up to 980px wide, and narrower when the window is low: its height is .675 of its width plus 41px for borders and margins. Change those two numbers when the shape changes.
+  - Heights use `dvh`, which is what is left when a phone's browser shows its bars, with `vh` for old browsers.
+  - **Check** a change to the battle screen from 260×500 upright and 480×300 sideways up to 2560×1300, in both languages, in all four menus: with a Mega, Dynamax and Tera button at once, a status, confusion and four stat tags.
+- **On phones** the battle fills the whole screen (the last block of `css/style.css`). It applies to all windows up to 720px wide and to sideways screens up to 500px tall, so also to small windows on a computer.
+  - **Upright** (higher than wide): scene on top, and the bottom 42% (270 to 400px) for text and buttons.
+  - **Sideways** (wider than high): scene on the left, and the right 43% (270 to 390px) for text and buttons, or 48% below 320px of height.
+  - Text, buttons and HP boxes count in `--p`: one pixel, and less on screens too small for them (upright below 560px of height or 345px of width, sideways below 320px or 620px). Write new sizes there as `calc(12 * var(--p))`.
   - Both Pokémon stand on their platforms, fully in view (`--stand: 1` on `.arena`, `standOnPlatform`). Your HP box sits below your platform on tall screens and beside it on short ones.
   - Sizes in the scene use `--u`, which follows the scene's smaller side, so everything fits on short screens too.
-  - Moves are four big buttons in two columns. Every move name and short description, with its Details button, fits without scrolling from 320×568 upright and 667×320 sideways, in both languages. Check this again when you add longer names or descriptions.
+  - Moves are four big buttons in two columns. Every move name and short description, with its Details button, fits without scrolling, in both languages. Check this again when you add longer names or descriptions.
 - **Battle sprites** are the animated Black/White GIFs (`img/sprites`, with `back/` for your side; §2). All 251 Pokémon and all 30 Mega forms have front and back GIFs; Megas use their PokeAPI form id.
-  - **Size:** each GIF is cropped tight around the Pokémon, so it is drawn at a size per pixel (`--fpx` for the foe and `--bpx` for your back sprite, set on `.arena`) times its `battleScale` (its official height, §2). Desktop uses .23cqw and .36cqw; small windows (≤ 720px wide) use .27cqw and .46cqw. Full-screen phone battles use .42 and .5 of `--u` upright, and .36 and .4 of `--u` sideways.
+  - **Size:** each GIF is cropped tight around the Pokémon, so it is drawn at a size per pixel (`--fpx` for the foe and `--bpx` for your back sprite, set on `.arena`) times its `battleScale` (its official height, §2). Desktop uses .23cqw and .36cqw. Full-screen phone battles use .42 and .5 of `--u` upright, and .36 and .4 of `--u` sideways.
   - **The foe** stands with the GIF's bottom on the middle of its platform. Its sprite is clipped at the platform when it faints. A foe too tall to fit under the top of the scene (Mega Dragonite, and Pidgeotto slightly) sinks into its platform just enough to keep its top in view (`floatLift`).
   - **Your Pokémon** is drawn about twice as big in the bottom-left. Its cut-off bottom hangs `BACK_SINK` (10% of its height) below the bottom edge of the scene, and your platform is mostly off-screen, like in Black 2. A sprite so tall it would reach the foe's HP box (like Fearow) sinks further instead of shrinking.
   - **On phones** your Pokémon stands on its platform like the foe does. One that would reach the foe's HP box is drawn smaller (`--fit`).
@@ -1250,7 +1255,7 @@ Players can sign up with an email and a password to continue on other devices. I
   - Birds and beetles whose sprite stands on its feet (Hoothoot, Ledyba, Murkrow, Skarmory, Gligar) don't float. Mega Skarmory does: a form that flies when its species stands is listed by its form id (10284).
   - A floating foe rises up to 15% of its height, with a gentle bob and a shadow. It rises less if its head would leave the top of the screen.
   - Your floating Pokémon bobs gently in place with no shadow, so the cut edge never shows. On phones it hovers over its platform with a shadow, like the foe.
-- **Stat changes:** each raised (blue ▲) or lowered (red ▼) stat has a tag with its stage in the HP box, on both sides (`showStages`). Tapping an HP box while you choose what to do opens a list of all 7 stats (`stagesModal`). The foe's window begins with the types it is **weak to**, with ×2 or ×4 (`Battle.foeWeaknesses`): its types at this moment, Tera included, and its ability only once it has shown itself, as on the move buttons. For your own Pokémon it also shows HP and the five stats as the numbers it fights with now, and what they normally are if they changed. Speed counts everything `Battle.speed` does (paralysis, weather abilities, Tailwind, Power items). The foe's numbers are never shown. The engine sends a `stages` event whenever a stage has changed, whatever changed it, so new moves need nothing extra.
+- **Stat changes:** each raised (blue ▲) or lowered (red ▼) stat has a tag with its stage in the HP box, on both sides (`showStages`). Tapping an HP box while you choose what to do opens a list of all 7 stats (`stagesModal`). The foe's window begins with the types it is **weak to** (×2, ×4), those it **resists** (×½, ×¼) and those with **no effect** on it (`Battle.foeMatchups`). The last two are left out when there are none. They follow its types at this moment, Tera included, and its ability only once it has shown itself, as on the move buttons. For your own Pokémon it also shows HP and the five stats as the numbers it fights with now, and what they normally are if they changed. Speed counts everything `Battle.speed` does (paralysis, weather abilities, Tailwind, Power items). The foe's numbers are never shown. The engine sends a `stages` event whenever a stage has changed, whatever changed it, so new moves need nothing extra.
 - **Status in the HP box:** the status condition (BRN, PSN, PAR, SLP, FRZ) and, next to it, CNF (混乱) while the Pokémon is confused (`confusedChip`). `refresh` and `send` events say who is confused, so anything that starts or ends confusion has to push a `refresh`.
 - **HP boxes:** slanted glass panels with a soft glow in the Pokémon's type color (`--ty`, its first type or its Tera type). The level sits in a type-colored tag. The HP bar is glossy and pulses when HP is low. The boxes slide in from the screen edge when a Pokémon comes out.
   - **HP in events:** the engine works out the whole turn before the screen plays it, so `hp`, `send`, `dmax` and `refresh` events carry the HP and max HP of their moment. The boxes show those, never the live `mon.hp` or `mon.stats.hp`. That keeps the total right when Dynamax starts or ends mid-turn.
@@ -1291,7 +1296,7 @@ Players can sign up with an email and a password to continue on other devices. I
 - **Party menu:** all six Pokémon are in view without scrolling, on every screen: 3 rows of 2, from left to right (`.list-box.party`).
   - Each slot shows the picture, name, level, state and HP. On phones the HP is below the picture, over the whole width of the slot.
   - It must fit from 320×568 upright and 568×320 sideways, in both languages. Check it with a Mega with a status, which has the longest text.
-  - **A tap on a slot** opens a menu as in the games: Send out, Check info or Back (`menu === 'mon'`). Check info shows the same card as in the PC, only for looking. It works for every slot, also the Pokémon in battle and fainted ones, and when you have to pick a replacement. Send out is off when it can't come out, and the text says why.
+  - **A tap on a slot** opens its info straight away: the same card as in the PC, only for looking, with Send out and Cancel at the bottom. There is no menu in between, and on small screens only the card scrolls, so the buttons stay in sight (`pinned` in `modal`). It works for every slot, also the Pokémon in battle and fainted ones, and when you have to pick a replacement. Send out is off when it can't come out, and a line above the buttons says why.
   - When the active Pokémon is trapped, the slots are grey and a note next to Back says why.
 - **Order after the battle:**
   1. result text
@@ -1472,7 +1477,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   - abilities and berries: unit checks, plus 600 random battles that must show at least 25 different ability banners
   - XP rules: Fast XP, the Exp. Share, the Lucky Egg, the level cap and its values, the Training Grounds team, and that XP Candies are gone
   - the Nugget Bridge Challenge: its trainers, prizes and teams, in every region
-  - the foe's weaknesses, and that the events always tell who is confused
+  - the foe's weaknesses, resistances and immunities, and that the events always tell who is confused
   - natures, IVs and EVs: the stat formula against a known example from the real games, the limits, who gains EVs, every item, old saves and the trained bosses
   - Dynamax HP: events carry the right HP and max HP when it starts, ends or the Pokémon faints
   - Gigantamax: all 12 forms, their G-Max Moves and effects, only after Max Soup and only for moves of the form's type
@@ -1663,8 +1668,8 @@ The user chose these. Keep to them, and ask before changing one. The numbers are
 - Natures, IVs and EVs work as in the real games. EVs come from battles and from items (vitamins, EV-lowering berries, Power items), and Mints and Bottle Caps change natures and IVs. All gym leaders and the League are trained too, adjusted so the game stays about as hard as before. IVs show as numbers. In battle you see your own stats, never the foe's.
 - Leveling faster is optional. The gyms stay a challenge through the level cap. XP Candies were removed on purpose, and so were the wild Chansey swarms and the items of the Training Grounds trainer.
 - Easy mode starts off, works in all trainer battles, and doesn't tell which Pokémon comes next.
-- Losing costs what it does in the real games, by highest level and badges, instead of half your money. Rematches with gym leaders and the League cost nothing.
-- The Nugget Bridge Challenge is the place to earn money: five trainers in a row, open from the start, and after each win you take the prize or risk it for more. No XP there.
+- Losing costs what it does in the real games, by highest level and badges, instead of half your money. Rematches with gym leaders and the League cost nothing, and no screen says so: the user had those messages removed.
+- The Nugget Bridge Challenge is the place to earn money: five trainers in a row, open from the start, all paying the same (level × 60), with the team healed after every win. After each win you take the money or risk all of it for more. No XP there.
 - Gym leaders can be battled again: a way to earn money. Their strength follows the level cap, not the number of wins. For the Champion they're all at Lv 90, fully evolved, with four Pokémon of their type and two against its weaknesses.
 - Ace Trainers are around Lv 90 and Oak at Lv 93–98. The legendaries they guard stay at Lv 70 and 80.
 - There's no Pokémon Center button. Auto heal is a switch that starts on; switching it on heals right away.
@@ -1689,9 +1694,9 @@ The user chose these. Keep to them, and ask before changing one. The numbers are
 - Animated Black/White sprites everywhere, in sizes that follow the official heights. Poké Balls look like those of Platinum (Gen 4), roll in the air and are small. Menus have the night city look, and HP boxes are glass panels.
 - Battle stages are pixel art like in Black/White (Gen 5), one for every place, gym and League room, with gentle movement only. Route 1, Mt. Moon, Vermilion Harbor and the Champion's hall are the samples the user approved. New ones should match them.
 - The old pixel font was hard to read. Letters must be clear at small sizes.
-- Phones have their own layout for battles and menus. Computers keep the normal one.
+- Phones have their own layout for battles and menus. Computers keep the normal one. The battle screen always fits the window, whatever the device or browser, so nobody scrolls during a battle.
 - In battle, the first tap on a move shows what it does and the second uses it.
-- Every move button tells how effective the move is, against every foe. The foe's ability only counts once it has shown itself in the battle. Tapping the foe's HP box shows what it's weak to, but not what it resists.
+- Every move button tells how effective the move is, against every foe. The foe's ability only counts once it has shown itself in the battle. Tapping the foe's HP box shows what it's weak to, what it resists and what doesn't affect it.
 - Every move shows an icon for Physical, Special or Status, everywhere. Every item has its official picture.
 - In battle, a tap on a Pokémon of the party opens a menu (send out or check info), like the real games.
 - Move texts are short in the battle panel, with a Details button for the full text. What weather, terrain, rooms, walls and hazards do is only in the list of active effects, which opens from the label in the scene and shows the turns left. What a status condition does stays in the move's full text.
