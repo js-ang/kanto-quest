@@ -75,15 +75,16 @@ function regionLock(region) {
   return finished(region) ? '' : T`Needs the Champion of ${regionBefore(region).name}`;
 }
 const regionBefore = (region) => Object.values(REGIONS)[REGIONS[region].gen - 2];
-// The first cards in the list of places. There's nothing to choose while the game has one region.
-function regionCards() {
+// The tabs above the list of places, one for each region. There's nothing to choose while the game has one region.
+function regionTabs() {
   const all = Object.values(REGIONS);
   if (all.length < 2) return '';
-  return all.map((r) => {
-    const lock = regionLock(r.id), now = r.id === S.region;
-    return `<button class="loc region ${now ? 'here' : ''} ${lock ? 'locked' : ''}" data-act="region" data-id="${r.id}" ${now ? 'aria-current="true"' : ''}>
-      <b>${lock ? '🔒 ' : ''}${T`${r.name} region`}</b><small>${now ? T('You are here') : lock || (canStart(r.id) ? T('Start a new journey') : T('Travel here'))}</small></button>`;
-  }).join('');
+  return `<nav class="rtabs" aria-label="${T('Regions')}">${all.map((r) => {
+    const lock = regionLock(r.id), now = r.id === S.region, start = canStart(r.id);
+    const label = now ? T('You are here') : lock || (start ? T('Start a new journey') : T('Travel here'));
+    return `<button class="rtab ${now ? 'here' : ''} ${lock ? 'locked' : ''}" data-act="region" data-id="${r.id}" title="${esc(label)}" aria-label="${esc(`${T`${r.name} region`}: ${label}`)}" ${now ? 'aria-current="true"' : ''}>
+      ${lock ? '🔒 ' : ''}${r.name}${start ? ` <small>${T('New')}</small>` : ''}</button>`;
+  }).join('')}</nav>`;
 }
 const countOf = (region) => { const list = regionSpecies(region), { dex } = progressIn(region); return { total: list.length, caught: Object.keys(dex.caught).length, seen: Object.keys(dex.seen).length }; };
 

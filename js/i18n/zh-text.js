@@ -303,7 +303,7 @@ const ZH_TEXT = {
   '{0} defeated!': '战胜了{0}！', 'Your team rests and is fully healed.': '你的队伍稍作休息，完全恢复了健康。', 'Next up: <b>{0}</b>.': '下一位：<b>{0}</b>。',
   'Hall of Fame!': '登上名人堂！', 'You are the new Pokémon League Champion!': '你成为了新的宝可梦联盟冠军！',
   // Regions and journeys (journey.js)
-  '{0} region': '{0}地区', 'You are here': '你在这里', 'Start a new journey': '开始新的旅程', 'Travel here': '前往这里', 'Region: {0}': '地区：{0}',
+  '{0} region': '{0}地区', Regions: '地区', New: '新', 'You are here': '你在这里', 'Start a new journey': '开始新的旅程', 'Travel here': '前往这里', 'Region: {0}': '地区：{0}',
   "Opens when you're the Champion of {0}": '成为{0}冠军后开放', 'Needs the Champion of {0}': '需要成为{0}冠军', 'Welcome back to {0}!': '欢迎回到{0}！',
   'Start a new journey in {0}?': '要在{0}开始新的旅程吗？', 'Start the journey': '开始旅程',
   'You start from the beginning: a new partner at Lv 5, no badges, 5 Poké Balls, 3 Potions and ₽3,000.': '你将从头开始：一只Lv 5的新伙伴，没有徽章，5个精灵球、3个伤药和₽3,000。',
@@ -311,8 +311,8 @@ const ZH_TEXT = {
   'all your Pokémon, in your party and your PC': '队伍和电脑里的所有宝可梦', 'all your items and your money': '所有道具和零花钱',
   'all your TMs and key items, such as the Mega Bracelet': '所有招式学习器和重要物品，例如超级手镯',
   "<b>You can't go back to another region until you are the Champion of {0}.</b> Then you get everything back, and you can travel between your regions as you like.": '<b>在成为{0}冠军之前，你不能回到其他地区。</b>成为冠军后，所有东西都会还给你，你也可以在各个地区之间自由往来。',
-  'Everything from before your journey is back: your Pokémon are in the PC, and your items and money in the Bag. You can now travel between your regions: they come first in the list of places in Explore.': '旅程开始之前的一切都回来了：宝可梦在电脑里，道具和零花钱在包包里。现在你可以在各个地区之间往来：它们排在“探索”地点列表的最前面。',
-  'A new region is open to you: <b>{0}</b>. You can start your journey there: it comes first in the list of places in Explore.': '新的地区向你开放了：<b>{0}</b>。你可以开始那里的旅程：它排在“探索”地点列表的最前面。',
+  'Everything from before your journey is back: your Pokémon are in the PC, and your items and money in the Bag. You can now travel between your regions with the tabs at the top of Explore.': '旅程开始之前的一切都回来了：宝可梦在电脑里，道具和零花钱在包包里。现在你可以用“探索”顶部的标签在各个地区之间往来。',
+  'A new region is open to you: <b>{0}</b>. You can start your journey there with its tab at the top of Explore.': '新的地区向你开放了：<b>{0}</b>。点击“探索”顶部的标签，就可以开始那里的旅程。',
 
   // ---------- Party, PC, moves, evolution ----------
   'The first healthy Pokémon leads in battle. Tap a move to read what it does. Use "Moves" to relearn moves from a Pokémon\'s level-up list.': '排在最前面且健康的宝可梦会率先出战。点一下招式可以查看说明。使用“招式”可以重新回忆起升级学会的招式。',

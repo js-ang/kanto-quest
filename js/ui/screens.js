@@ -117,17 +117,24 @@ const placeDetail = () => (ui.loc === 'training' ? trainingDetail() : ui.loc ===
 function exploreTab() {
   const training = ui.loc === 'training', tower = ui.loc === 'battletower';
   const loc = placeNow();
-  const list = regionCards() + `<button class="loc ${training ? 'active' : ''}" data-act="loc" data-id="training">
+  // What is the same in every region stays above the list, which only has the places of the region the player is in.
+  const fixed = `<button class="loc ${training ? 'active' : ''}" data-act="loc" data-id="training">
       ${T('<b>Training Grounds</b>')}<small>${T('2× Exp. Points')}</small></button>
     <button class="loc ${tower ? 'active' : ''} ${S.champion ? '' : 'locked'}" data-act="loc" data-id="battletower">
-      <b>${S.champion ? '' : '🔒 '}${T('Battle Tower')}</b><small>${!S.champion ? T('Champion only') : S.tower && S.tower.run ? T`Streak: ${S.tower.run.won}` : T('Win battles in a row')}</small></button>` + here().places.map((l) => {
+      <b>${S.champion ? '' : '🔒 '}${T('Battle Tower')}</b><small>${!S.champion ? T('Champion only') : S.tower && S.tower.run ? T`Streak: ${S.tower.run.won}` : T('Win battles in a row')}</small></button>`;
+  const list = here().places.map((l) => {
     const open = locUnlocked(l);
     const req = l.champion ? T('Champion only') : T`${l.badges} badge${l.badges === 1 ? '' : 's'}`;
     return `<button class="loc ${!training && !tower && l.id === loc.id ? 'active' : ''} ${open ? '' : 'locked'}" data-act="loc" data-id="${l.id}">
       <b>${open ? '' : '🔒 '}${l.name}</b><small>${open ? `Lv ${l.levels[0]}–${l.levels[1]}` : T`Needs ${req}`}</small></button>`;
   }).join('');
   return `<div class="explore">
-    <aside class="loclist">${list}</aside>
+    <aside class="places">
+      ${regionTabs()}
+      <div class="fixedplaces">${fixed}</div>
+      ${Object.keys(REGIONS).length > 1 ? `<h3 class="list-head">${T`${here().name} region`}</h3>` : ''}
+      <div class="loclist">${list}</div>
+    </aside>
     <section class="locdetail">${placeDetail()}</section>
   </div>`;
 }
@@ -580,7 +587,7 @@ const ACT = {
       <p>${T`${first.city}'s gym leader, ${personName(first.leader)}, is waiting. Good luck!`}</p>`);
   },
   nojourney() { ui.journey = null; ui.screen = 'hub'; render(); },
-  // A card of the region switch: travel there, start its journey, or say why not.
+  // A region's tab: travel there, start its journey, or say why not.
   async region(d) {
     if (d.id === S.region) return;
     const lock = regionLock(d.id);
@@ -1026,8 +1033,8 @@ function leagueBattle(stage) {
       await alertModal(T('Hall of Fame!'), `<p>${T('You are the new Pokémon League Champion!')}</p>
         <div class="hof">${team.map((m) => `<div>${spriteImg(lookOf(m), { cls: 'med' })}<small>${T`${monName(m)} Lv${m.level}`}</small></div>`).join('')}</div>
         ${first ? `<p>${here().afterwards}</p>` : ''}
-        ${journey ? `<p>${T('Everything from before your journey is back: your Pokémon are in the PC, and your items and money in the Bag. You can now travel between your regions: they come first in the list of places in Explore.')}</p>` : ''}
-        ${next ? `<p>${T`A new region is open to you: <b>${REGIONS[next].name}</b>. You can start your journey there: it comes first in the list of places in Explore.`}</p>` : ''}`);
+        ${journey ? `<p>${T('Everything from before your journey is back: your Pokémon are in the PC, and your items and money in the Bag. You can now travel between your regions with the tabs at the top of Explore.')}</p>` : ''}
+        ${next ? `<p>${T`A new region is open to you: <b>${REGIONS[next].name}</b>. You can start your journey there with its tab at the top of Explore.`}</p>` : ''}`);
       return true;
     },
   });
