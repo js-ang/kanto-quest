@@ -1466,21 +1466,24 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   - Chinese: every text, name and description has a translation, and 1,500 random battles in Chinese show no English
 - **`node tests/region-test.js`** must print "All region checks passed". It compares everything in Kanto (places, chances, trainers, gyms, League, Tower, Mart, species) with `kanto-snapshot.json`, once as it is and once with a made-up region that adds a baby and a new evolution. Then it plays a journey to that region: an old save, who can start, what is put away, the locks, the Pokédex pages, what joins at the end, and travelling. Run it with `--write` only after a change to Kanto the user asked for.
 - **`node tests/fx-test.js`** must print "All animation checks passed". It covers: every move, Z-Move, Max and G-Max Move and first turn has an animation of its own; each can be built and drawn from both sides, for a hit, a miss, a block and no effect; how long they take; how often they light up the scene; the `Fx.RICH` ones too, and that each has a simple one to fall back on; that every Mega, Tera type and Gigantamax form has a scene of the right length; and that every sound exists.
-- **`node tests/balance-sim.js [runs] [starter]`** simulates greedy playthroughs for each starter (or only 1, 4 or 7, so three can run at the same time: about a minute for 48 runs each) and prints wild battles, attempts and levels for each stage. The sim plays without the optional boosts, but with the level cap (ace + 2). The latest numbers (48 runs for each starter, with the wild Pokémon and chances of §2; the numbers from when evolved Pokémon still lived in the wild are in brackets):
+- **`node tests/balance-sim.js [runs] [region or starter]`** simulates greedy playthroughs for each starter of a region (Kanto if none is given, or only for one starter by its id) and prints wild battles, attempts and levels for each stage. The runs are shared out over several workers: 48 for each starter take about 45 seconds. The sim plays without the optional boosts, but with the level cap (ace + 2). The latest numbers (48 runs for each starter, lowest to highest of the three):
 
-  | Stage | Top Lv | Attempts |
-  |---|---|---|
-  | Brock | 9.8–11.6 (9.6–10.6) | 1.4–3.2 (1.4–2.6) |
-  | Misty | 17.9–19.8 (17.8–19.6) | 3.3–4.9 (3.8–5.0) |
-  | Lt. Surge | 23.3–25.6 (27.0–29.5) | 2.6–10.2 (2.5–5.7) |
-  | Erika | 27.5–29.7 (30.2–31.2) | 1.8–4.1 (1.8–3.5) |
-  | Koga | 33.8–35.8 (35.1–36.4) | 4.8–7.8 (2.5–3.0) |
-  | Sabrina | 39.6–41.4 (40.6–41.3) | 4.7–8.0 (6.7–8.3) |
-  | Blaine | 42.2–47.8 (42.5–43.6) | 1.3–9.0 (1.0–1.8) |
-  | Giovanni | 44.9–50.9 (45.0–46.9) | 1.4–10.2 (2.0–3.6) |
-  | League | 64.0–64.6 (63.1–63.7) | 16.1–23.0 (16.6–18.0) |
+  | Kanto | Top Lv | Attempts | Johto | Top Lv | Attempts |
+  |---|---|---|---|---|---|
+  | Brock | 10.5–12.0 | 1.4–3.5 | Falkner | 11.8–12.2 | 3.7–4.3 |
+  | Misty | 18.0–20.1 | 3.0–4.5 | Bugsy | 17.1–17.7 | 2.6–2.9 |
+  | Lt. Surge | 22.9–24.4 | 1.4–2.9 | Whitney | 23.4–23.8 | 2.6–3.1 |
+  | Erika | 27.7–29.4 | 1.7–4.2 | Morty | 26.3–27.0 | 1.8–3.4 |
+  | Koga | 34.5–35.4 | 5.2–6.4 | Chuck | 34.5–36.7 | 7.8–10.7 |
+  | Sabrina | 39.4–41.1 | 4.1–8.2 | Jasmine | 36.4–37.8 | 1.3–1.9 |
+  | Blaine | 42.6–47.9 | 1.0–8.4 | Pryce | 39.5–41.2 | 2.0–2.4 |
+  | Giovanni | 45.4–50.9 | 1.3–9.6 | Clair | 47.2–51.1 | 11.6–14.0 |
+  | League | 64.0–64.6 | 16.1–21.5 | League | 64.0–64.8 | 12.7–30.1 |
 
-  - None of the 144 runs got stuck. The middle gyms take the simulated player more attempts than before, because it can't catch evolved Pokémon anymore and never uses evolution stones. The user chose to keep those gyms as they are.
+  - None of Kanto's 144 runs got stuck, and 1 of Johto's.
+  - **Johto was tuned to Kanto's numbers** (December 2026). With the levels of the approved start page, Clair took 14–17 attempts and the League 23–40. Lower levels for everyone but the aces of Clair and Lance brought that down, so the level caps stayed. Chikorita has the hardest League, as in the real games: Totodile needs 13 attempts, Cyndaquil 19 and Chikorita 30.
+  - The simulated player got a little more sensible for Johto, whose places have short lists: it never has two of the same species, doesn't catch Pokémon that can hardly attack (Shuckle, Wobbuffet, Kanto's Chansey), and uses all the places that opened with its last badge. Before, it went to the League with four Donphan. Kanto's numbers hardly moved.
+  - Kanto's middle gyms take it more attempts than when evolved Pokémon still lived in the wild, because it never uses evolution stones. The user chose to keep those gyms as they are.
   - The bosses' 18 EVs per badge were picked with the sim. With 36 (252 for Giovanni and the League), Giovanni took up to 9 attempts and the League 20–24; with 24 the League took 18–21; with 12 it was a little easier than before.
   - The simulated player gains EVs from its battles but never uses the training items.
   - The simulated player picks the move with the best expected damage (`aiHit`), never uses status moves or TMs, and handles U-turn switches and forced turns.
@@ -1498,6 +1501,18 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   | A gym leader's Lv 90 team | Lv 90 → 5–18%, Lv 100 → 48–68% | Lv 90 → 43–53% |
 
   - With the Aces at Lv 64–80, the simple player cleared a bird 39% of the time at Lv 85. Now nobody can out-level them by more than 10, so training, items and a good team matter.
+
+- **Johto's Aces, Red and Lv 90 gym teams against Kanto's**, measured with one new scratch script for both regions (16 runs for each challenge, so a single one is ± 25 points and the averages about ± 10). It isn't the script of the table above, so compare only within this table:
+
+  | Challenge | Player | Kanto | Johto |
+  |---|---|---|---|
+  | Three Aces (average of all legendaries) | Prepared, Lv 100 | 43% (38–50%) | 53% (38–69%) |
+  | Oak / Red | Prepared, Lv 100 | 88% | 94% |
+  | Oak / Red | Simple, Lv 100 | 6% | 44% |
+  | A gym leader's Lv 90 team (average of eight) | Prepared, Lv 90 | 60% (38–88%) | 69% (38–94%) |
+  | A gym leader's Lv 90 team (average of eight) | Simple, Lv 100 | 17% | 29% |
+
+  - Johto is a little easier here, most of all Red for a simple team. The approved teams stayed as they are.
 
 - **Difficulty of the Battle Tower**, measured with a scratch script: chance to win one battle, for a simulated player with six random fully evolved Pokémon, 252 EVs in two stats, battle items and planned moves (50–60 runs each, so ± 10–15 points). A streak needs all of them in a row, so late sets are rare for it. A real player can also build a team that works together.
 
@@ -1593,7 +1608,7 @@ Go through this list every time a region is added. The user already decided how 
 ### Testing
 
 - [ ] Update `engine-test.js`: species count, the obtainable check, new boss gimmicks, new abilities and new moves. Fuzz new moves in random battles (every move used, no errors, no stuck battles).
-- [ ] Update `balance-sim.js` for the new region's gyms and League. Run it, and compare the levels and attempts with §19.
+- [ ] Load the new region's data file in `balance-sim.js`, run it with the name of the region, and compare the levels and attempts with §19.
 - [ ] Play-test in the browser preview (show the pane first; a hidden pane freezes animations):
   - a wild battle
   - a gym
@@ -1773,7 +1788,7 @@ Put these on the start page, with a suggestion:
 | Region | Branch | Done | Next |
 |---|---|---|---|
 | Kanto | `main` | everything | |
-| Johto | `region-johto` | parts 1 to 11 | part 12, Balance |
+| Johto | `region-johto` | parts 1 to 12 | part 13, Last check |
 
 #### Johto: progress
 
@@ -1788,14 +1803,14 @@ Branch `region-johto`. Tick a part in the same commit that finishes it.
 - [x] 7. Megas and other forms (the challenges that give their stones come in part 8)
 - [x] 8. Places. The gyms' and League's first teams, rewards and gimmicks are in `johto.js` too, because the level cap and the Mart need them.
 - [x] 9. Stages, after the maps of HeartGold and SoulSilver. The five League rooms share ribs, a gate and a Poké Ball on the floor (`paintRibs`, `paintGate`, `paintFloorBall`)
-- [x] 10. Gyms and League: rematches, Lv 90 teams, boss abilities (also those of part 11's Ace Trainers), pictures and Tower bosses. The Lv 90 teams and the bosses' levels haven't been measured yet (part 12)
-- [x] 11. After the Champion: the six legendaries, their 15 Ace Trainers and Red. How hard they are hasn't been measured yet (part 12)
-- [ ] 12. Balance
+- [x] 10. Gyms and League: rematches, Lv 90 teams, boss abilities (also those of part 11's Ace Trainers), pictures and Tower bosses.
+- [x] 11. After the Champion: the six legendaries, their 15 Ace Trainers and Red.
+- [x] 12. Balance: `balance-sim.js` plays any region, and Clair's, Will's, Karen's and Lance's teams have lower levels (§19). The new bosses of the Battle Tower weren't measured
 - [ ] 13. Last check
 
 #### Johto: the approved start page
 
-The user approved this on 2026-12-30. The teams are those of HeartGold and SoulSilver (their first battles), with levels raised to Kanto's curve. Levels may still move a little in part 12.
+The user approved this on 2026-12-30. The teams are those of HeartGold and SoulSilver (their first battles), with levels raised to Kanto's curve. Part 12 lowered the levels of Clair's, Will's, Karen's and Lance's teams (§19); the tables show the new ones.
 
 **Places.** The lists are the wild Pokémon. Route trainers use their whole families. Evolved Pokémon are wild only in the last three places.
 
@@ -1832,17 +1847,17 @@ The user approved this on 2026-12-30. The teams are those of HeartGold and SoulS
 | 5 | Chuck, Cianwood City (Fighting) | Primeape 36, Poliwrath 38 | Focus Punch, Fightinium Z | Z-Move (Poliwrath) |
 | 6 | Jasmine, Olivine City (Steel) | Magnemite 36, Magnemite 36, Steelix 40 | Iron Tail, Dynamax Band, Steelium Z | Mega Steelix |
 | 7 | Pryce, Mahogany Town (Ice) | Seel 43, Dewgong 45, Piloswine 47 | Icy Wind, Icium Z | Z-Move (Piloswine) |
-| 8 | Clair, Blackthorn City (Dragon) | Gyarados 46, Dragonair 46, Dragonair 46, Kingdra 50 | Dragon Pulse, Tera Orb, Dragonium Z | Dynamax (Kingdra) |
+| 8 | Clair, Blackthorn City (Dragon) | Gyarados 42, Dragonair 42, Dragonair 42, Kingdra 50 | Dragon Pulse, Tera Orb, Dragonium Z | Dynamax (Kingdra) |
 
 **League**
 
 | Battle | Team | Gives | Gimmick |
 |---|---|---|---|
-| Will (Psychic) | Xatu 52, Jynx 52, Exeggutor 52, Slowbro 53, Xatu 54 | Psychium Z | Dynamax (last Xatu) |
+| Will (Psychic) | Xatu 50, Jynx 50, Exeggutor 50, Slowbro 51, Xatu 53 | Psychium Z | Dynamax (last Xatu) |
 | Koga (Poison) | Ariados 52, Venomoth 53, Muk 54, Forretress 55, Crobat 56 | Poisonium Z | Z-Move (Crobat) |
 | Bruno (Fighting) | Hitmontop 54, Hitmonlee 54, Hitmonchan 54, Onix 55, Machamp 58 | Rockium Z | Gigantamax (Machamp) |
-| Karen (Dark) | Umbreon 56, Vileplume 56, Murkrow 58, Gengar 58, Houndoom 60 | Darkinium Z | Mega Houndoom |
-| Champion Lance | Gyarados 59, Dragonite 60, Dragonite 60, Aerodactyl 60, Charizard 60, Dragonite 63 | Master Ball | Tera Dragon (last Dragonite) |
+| Karen (Dark) | Umbreon 53, Vileplume 53, Murkrow 55, Gengar 55, Houndoom 58 | Darkinium Z | Mega Houndoom |
+| Champion Lance | Gyarados 55, Dragonite 56, Dragonite 56, Aerodactyl 55, Charizard 55, Dragonite 63 | Master Ball | Tera Dragon (last Dragonite) |
 
 **Starters and Mega Stones**
 - Chikorita, Cyndaquil or Totodile. Bugsy gives Meganiumite, Ampharosite (for Cyndaquil, as Typhlosion has no Mega) or Feraligite. The Mart sells the other two of these at 8 badges.

@@ -72,14 +72,14 @@ const JOHTO_GYMS = [
     rewards: ['tm455', 'dynamaxband', 'steeliumz'], gimmick: { type: 'mega', slot: 2, item: 'steelixite' } },
   { leader: 'Pryce', city: 'Mahogany Town', type: 'Ice', badge: 'Glacier Badge', team: [[86, 43], [87, 45], [221, 47]],
     rewards: ['tm034', 'iciumz'], gimmick: { type: 'z', slot: 2, item: 'iciumz' } },
-  { leader: 'Clair', city: 'Blackthorn City', type: 'Dragon', badge: 'Rising Badge', team: [[130, 46], [148, 46], [148, 46], [230, 50]],
+  { leader: 'Clair', city: 'Blackthorn City', type: 'Dragon', badge: 'Rising Badge', team: [[130, 42], [148, 42], [148, 42], [230, 50]],
     rewards: ['tm115', 'teraorb', 'dragoniumz'], gimmick: { type: 'dmax', slot: 3 } },
 ];
 const JOHTO_FOUR = [
-  { leader: 'Will', type: 'Psychic', team: [[178, 52], [124, 52], [103, 52], [80, 53], [178, 54]], rewards: ['psychiumz'], gimmick: { type: 'dmax', slot: 4 } },
+  { leader: 'Will', type: 'Psychic', team: [[178, 50], [124, 50], [103, 50], [80, 51], [178, 53]], rewards: ['psychiumz'], gimmick: { type: 'dmax', slot: 4 } },
   { leader: 'Koga', sprite: 'Johto Koga', type: 'Poison', team: [[168, 52], [49, 53], [89, 54], [205, 55], [169, 56]], rewards: ['poisoniumz'], gimmick: { type: 'z', slot: 4, item: 'poisoniumz' } },
   { leader: 'Bruno', sprite: 'Johto Bruno', type: 'Fighting', team: [[237, 54], [106, 54], [107, 54], [95, 55], [68, 58]], rewards: ['rockiumz'], gimmick: { type: 'dmax', slot: 4, gmax: true } },
-  { leader: 'Karen', type: 'Dark', team: [[197, 56], [45, 56], [198, 58], [94, 58], [229, 60]], rewards: ['darkiniumz'], gimmick: { type: 'mega', slot: 4, item: 'houndoominite' } },
+  { leader: 'Karen', type: 'Dark', team: [[197, 53], [45, 53], [198, 55], [94, 55], [229, 58]], rewards: ['darkiniumz'], gimmick: { type: 'mega', slot: 4, item: 'houndoominite' } },
 ];
 
 // Rematches: before you're the Champion (the ace first, then in the order they join) and after (Lv 90, the ace last). See world.js.
@@ -104,7 +104,7 @@ const JOHTO_SHOP = [
 addRegion('johto', {
   name: 'Johto', professor: 'Professor Elm', offer: 'Professor Elm holds out three Poké Balls…', starters: [152, 155, 158],
   gyms: JOHTO_GYMS, rematch: JOHTO_REMATCH, champions: JOHTO_LV90, four: JOHTO_FOUR, shop: JOHTO_SHOP,
-  champion: { leader: 'Lance', sprite: 'Johto Lance', team: () => [[130, 59], [149, 60], [149, 60], [142, 60], [6, 60], [149, 63]], gimmick: { type: 'tera', slot: 5, tera: 'Dragon' } },
+  champion: { leader: 'Lance', sprite: 'Johto Lance', team: () => [[130, 55], [149, 56], [149, 56], [142, 55], [6, 55], [149, 63]], gimmick: { type: 'tera', slot: 5, tera: 'Dragon' } },
   championIntro: 'Lance is the Champion! "I knew you would get this far. Let\'s battle as Trainers, with all we have!"',
   afterwards: 'Professor Elm gives you a <b>Master Ball</b>. <b>Mt. Silver</b> is now open, and Ace Trainers are waiting at the places where legendary Pokémon hide.',
 });
