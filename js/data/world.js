@@ -2,6 +2,7 @@
 // and how many badges you need to go there. `extra` adds specific species. Legendaries are in LEGENDS below.
 // Evolved Pokémon only live in the wild where `evolved` is set (wildPool in core.js); trainers have them anywhere.
 // Every place belongs to a region: `region`, or Kanto without it (regions.js).
+// `wild`: exactly who lives there, instead of a pool (johto.js).
 // `rares`: the share of Rare Pokémon in %, if it isn't the normal one (RARITY_SHARE).
 const LOCATIONS = [
   { id: 'route1', name: 'Route 1', badges: 0, levels: [2, 5], species: [16, 19, 21, 52, 39, 133], cap: 330,

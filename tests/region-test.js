@@ -14,9 +14,10 @@ function game() {
   return (code) => vm.runInContext(code, ctx);
 }
 // A second region with a new species of each kind: a baby (Pichu's place) and an evolution (Crobat's). It takes Johto's place:
-// Johto's Pokémon are taken out first.
+// Johto and its Pokémon are taken out first.
 const PRETEND = `(() => {
-  REGION_DEX.length = 1; POKEMON.length = 152;
+  delete REGIONS.johto; REGION_DEX.length = 1; POKEMON.length = 152;
+  LOCATIONS.splice(0, LOCATIONS.length, ...LOCATIONS.filter((l) => l.region !== 'johto')); CHALLENGES.splice(0, CHALLENGES.length, ...CHALLENGES.filter((c) => LOCATIONS.some((l) => l.id === c.loc)));
   for (const list of [VERY_RARE_LINES, RARE_LINES, RARE_IDS, LEGENDARY_IDS]) list.splice(0, list.length, ...list.filter((id) => id <= 151));
   for (const p of POKEMON.slice(1)) { p.evolutions = p.evolutions.filter((e) => e.to <= 151); if (p.preEvo && p.preEvo.id > 151) p.preEvo = null; }
   const gen = REGION_DEX.length + 1, first = POKEMON.length, places = LOCATIONS.length;

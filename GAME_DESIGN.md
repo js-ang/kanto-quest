@@ -188,6 +188,7 @@ Contents:
 
 - `addRegion` gives a region its name, starters, gyms, rematch teams, Elite Four, Champion, Mart list and texts. Its generation is its place in the order.
 - All places are in `LOCATIONS`; `region` says where one belongs (Kanto without it). Challenges and legendaries belong to the region of their place.
+- Kanto's data is in `world.js` and `regions.js`. A later region has a file of its own (`js/data/johto.js`), which adds its places and challenges to the lists and calls `addRegion`.
 - **Who belongs to a region** (`regionSpecies`): its new Pokémon and the older members of their families. Every pool below picks from these only.
 - The functions for teams, caps and the Mart (`levelCap`, `gymRematchTeam`, `trainingTeam`, `shopOrder`) take the region's id and mean Kanto without it.
 
@@ -210,7 +211,8 @@ Contents:
 | Victory Road | 8 | 44–54 | Rock, Ground, Fighting, Poison, Dragon (min BST 380) | 600 | Moltres |
 | Cerulean Cave | Champion | 50–65 | every type (min BST 420) | 999 | Mewtwo |
 
-- **Pool:** either `species` (a fixed list) or every non-legendary of the region that has one of `types`, with `minBst ≤ BST ≤ cap`. `extra` adds species on top.
+- **Johto's places** and their wild Pokémon are in §22. They use `wild`: exactly who lives there, evolved or not. Their route trainers have the whole families of those Pokémon (`familyPool`), without the ones that only exist above the place's highest level, and without those under `minBst`: 300 in the Ice Path, 380 in the Bell Tower and on Route 45, so late trainers don't bring a Lv 59 Zubat. Mt. Silver works like Cerulean Cave (every Johto Pokémon from 420).
+- **Pool:** `wild` (above), `species` (a fixed list) or every non-legendary of the region that has one of `types`, with `minBst ≤ BST ≤ cap`. `extra` adds species on top.
 - **Battle stage:** every location has a stage of its own, under its id in `STAGES` (§17). So do the Training Grounds (`training`) and the Battle Tower (`battletower`), each gym (`gym0` to `gym7`, in gym order), each of the Elite Four (`league0` to `league3`) and the Champion (`league`).
 
 ### Training Grounds (`trainingTeam`, `ACT.training`)
@@ -363,6 +365,29 @@ Contents:
   | Flyinium Z | Seafoam | Skye |
   | Mewnium Z | Cinnabar | Fuji |
 
+- **Johto's challenges** (`johto.js`, keys `johto-ch-...`):
+
+  | Reward | Location | Trainer | Team |
+  |---|---|---|---|
+  | Steelixite | Route 32 | Hiker Bram | Phanpy 24, Onix 25, Steelix 28 |
+  | Heracronite | Ilex Forest | Bug Catcher Toby | Ledian 24, Ariados 25, Heracross 27 |
+  | Clefablite | Goldenrod Outskirts | Beauty Fiona | Jigglypuff 25, Granbull 27, Clefable 29 |
+  | Scizorite | National Park | Bug Catcher Simon | Yanma 28, Scyther 29, Scizor 31 |
+  | Houndoominite | Burned Tower | Burglar Duncan | Murkrow 31, Magmar 33, Houndoom 35 |
+  | Slowbronite | Whirl Islands | Fisherman Walter | Corsola 35, Lanturn 36, Slowbro 38 |
+  | Raichunite X | Lake of Rage | Super Nerd Milton | Lanturn 37, Electabuzz 38, Raichu 40 |
+  | Raichunite Y | Lake of Rage | Rocker Jett | Girafarig 37, Jolteon 38, Raichu 40 |
+  | Skarmorite | Route 45 | Bird Keeper Heather | Jumpluff 50, Crobat 51, Skarmory 54 |
+  | Tyranitarite | Mt. Silver | Cool Trainer Magnus | Donphan 62, Kingdra 62, Tyranitar 65 |
+  | Grassium Z | Ilex Forest | Picnicker Laurel | Jumpluff 30, Sunflora 31, Bellossom 34 |
+  | Fairium Z | Goldenrod Outskirts | Lass Nora | Jigglypuff 31, Togetic 32, Granbull 34 |
+  | Eevium Z | Goldenrod Outskirts | Gambler Oscar | Vaporeon 33, Espeon 33, Umbreon 33 |
+  | Pikanium Z | National Park | Camper Elliot | Pikachu 32, Flaaffy 33, Raichu 35 |
+  | Firium Z | Burned Tower | Psychic Ember | Magmar 33, Quilava 34, Houndoom 36 |
+  | Waterium Z | Whirl Islands | Swimmer Dylan | Qwilfish 36, Octillery 37, Seadra 39 |
+  | Electrium Z | Lake of Rage | Cool Trainer Tess | Electabuzz 37, Lanturn 38, Ampharos 40 |
+  | Groundium Z | Mt. Mortar | Hiker Norris | Quagsire 37, Gligar 38, Donphan 40 |
+
 ### Legendaries: the Ace Trainers and Professor Oak (`LEGENDS`, `legendBattle`, `legendEncounter`)
 
 - **Levels:** every Ace Trainer has Pokémon at Lv 88–90 and Oak at Lv 93–98, because there's no level cap anymore by then. The legendaries stay at Lv 70 and 80.
@@ -449,11 +474,11 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 | Exp. Share | 3,000 | 0 | Key item, bought once. Turned on when bought; switch it on/off from the Bag. Benched Pokémon get full XP |
 | Lucky Egg | 20,000 | 2 | Held: ×1.5 XP for the holder. Any number can be bought |
 | Fire, Water, Thunder, Leaf and Moon Stones | 2,100 each | 3 | Evolution |
-| Sun Stone, King's Rock, Metal Coat, Dragon Scale, Up-Grade | 2,100 each | 3 | Evolution. They came with Johto; Kanto's Mart doesn't sell them |
+| Sun Stone, King's Rock, Metal Coat, Dragon Scale, Up-Grade | 2,100 each | 3 | Evolution. They came with Johto; Johto's Mart sells them, Kanto's doesn't |
 | Normalium Z | 10,000 | 4 | Z-Crystal |
 | Max Soup | 5,000 | 6 | Lets one Pokémon with a Gigantamax form Gigantamax from then on (§12). Used up |
 | Tera Shard | 5,000 | 8 | Changes the Tera type to any type |
-| Venusaurite, Charizardite X/Y, Blastoisinite | 30,000 each | 8 | Only the stones for the two starters you didn't pick |
+| Venusaurite, Charizardite X/Y, Blastoisinite (Kanto); Meganiumite, Ampharosite, Feraligite (Johto) | 30,000 each | 8 | Only the stones for the two starters you didn't pick |
 | Ability Capsule | 20,000 | 5 | Swaps regular slot 0 ↔ 1 (not for hidden abilities, and only if the species has 2 regular abilities) |
 | Ability Patch | 50,000 | 8 | Gives the hidden ability (if the species has one) |
 | HP Up, Protein, Iron, Calcium, Zinc, Carbos | 2,000 each | 4 | +10 EVs in HP, Attack, Defense, Sp. Atk, Sp. Def, Speed |
@@ -489,6 +514,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 - **Unique items** (Mega Stones, Z-Crystals and TMs): you can own only one of each. "Owned" means in the Bag or held by any Pokémon.
 - **TMs** (`kind: 'tm'`, ids `tm001`–`tm495`, named like "TM036 Rock Tomb"): use one from the Bag's TMs section to teach its move to a party Pokémon that can learn it (`canLearnTm`) and doesn't know it yet. It's never used up.
   - **Gym TMs** (`GYM_TMS`): each Gym Leader gives one, and the Mart doesn't sell them: Brock TM036 Rock Tomb, Misty TM011 Water Pulse, Lt. Surge TM048 Volt Switch, Erika TM111 Giga Drain, Koga TM175 Toxic, Sabrina TM129 Calm Mind, Blaine TM141 Fire Blast, Giovanni TM149 Earthquake.
+  - **Johto's gym TMs** (the first reward of each gym in `JOHTO_GYMS`): Falkner TM405 Roost, Bugsy TM060 U-turn, Whitney TM463 Attract, Morty TM114 Shadow Ball, Chuck TM192 Focus Punch, Jasmine TM455 Iron Tail, Pryce TM034 Icy Wind, Clair TM115 Dragon Pulse. Johto's Mart sells the other 487, also Kanto's gym TMs.
   - **The other 454 of Kanto's 462** are in the Mart's TMs section, grouped by price (`tmPrice`). Moves whose power varies (Low Kick, Gyro Ball, Super Fang, Night Shade...) sit in the middle price.
 - **Key items:**
   - Mega Bracelet, Z-Ring, Dynamax Band and Tera Orb come from gyms.
@@ -1336,8 +1362,9 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/data/abilities.js` | `ABILITIES`, `SPECIES_ABILITIES`, `MEGA_ABILITY`, `BREAKABLE`, `UNTRACEABLE`, `HIDDEN_ABILITY_PCT`, `abilityOf`, `rollAbilitySlot`, `rollGender`, `BOSS_ABILITY`, `abilitySlotFor` |
 | `js/data/world.js` | `LOCATIONS`, `TRAINER_NAMES`, `GYMS`, `ELITE_FOUR`, `championTeam`, `CHAMPION_GIMMICK`, `ITEMS`, `BERRY_LIST`, `BATTLE_ITEMS`, `TRAINING_ITEMS`, `isTraining`, `GYM_TMS`, `tmPrice`, `SHOP_ORDER`, `shopOrder`, `rewardItems`, `CHALLENGES`, `LEGENDS`, `oakFoe`, `legendFoes`, `TRAINER_SPRITES` |
 | `js/data/regions.js` | `REGIONS`, `addRegion`, `regionOf`, `regionSpecies`, `belongsTo`, `stageKey` |
+| `js/data/johto.js` | Johto: its places, challenges, gyms, Elite Four, Champion and Mart |
 | `js/data/cloud-config.js` | `FIREBASE`: which project keeps the accounts (§16) |
-| `js/engine/core.js` | `RNG`, `seededRng`, `withRng`, natures, IVs and EVs (`natureEffect`, `ivOf`, `addEvs`, `gainEvs`, `updateStats`, `trainBoss`), `calcStats`, `createPokemon`, XP, evolution, the encounter functions (`locationPool`, `wildPool`, `wildChances`, `fitLevel`, `rollEncounter`, `MAGNET_TYPE`), `locationTrainers`, `buildTeam`, `tryCatch` |
+| `js/engine/core.js` | `RNG`, `seededRng`, `withRng`, natures, IVs and EVs (`natureEffect`, `ivOf`, `addEvs`, `gainEvs`, `updateStats`, `trainBoss`), `calcStats`, `createPokemon`, XP, evolution, the encounter functions (`locationPool`, `familyPool`, `wildPool`, `wildChances`, `fitLevel`, `rollEncounter`, `MAGNET_TYPE`), `locationTrainers`, `buildTeam`, `tryCatch` |
 | `js/engine/battle.js` | `class Battle`: state, turn order, damage and power (`calcDamage`, `movePower`, `fixedDamage`), switching, hazards, end of turn, items, status and stat changes (§9–14) |
 | `js/engine/battle-moves.js` | adds move use to `Battle`: `useMove`, `executeMove`, accuracy, `doDamage`, added effects, `afterDamage` (moves with item and other side effects) and `STATUS_MOVES` (status moves with their own rules) |
 | `js/engine/battle-ai.js` | adds the trainer AI to `Battle` (§15) |
@@ -1391,6 +1418,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 
 - **`node tests/engine-test.js`** must print "All checks passed". It covers:
   - the data: 251 Pokémon, every move referenced exists, every species of a region that is in the game can be obtained, and challenge locations exist
+  - Johto: every one of its 131 can be had there (its legendaries come in part 11), trainers and challenges use Pokémon from there at levels they can have, and every key item, TM, evolution item, Z-Crystal and Mega Stone has a source in Johto itself
   - encounter rarity: the tiers, that evolutions are rarer, that no legendary lives in the grass, where evolved Pokémon may live, and the chances in every place, also over 20,000 encounters each
   - gym rematches: every leader with every number of badges, the Lv 90 teams (types, coverage, moves, items), and how often each AI is used
   - Mega forms: each has an ability, stats and a real source for its stone
@@ -1725,7 +1753,7 @@ Put these on the start page, with a suggestion:
 | Region | Branch | Done | Next |
 |---|---|---|---|
 | Kanto | `main` | everything | |
-| Johto | `region-johto` | parts 1 to 7 | part 8, Places |
+| Johto | `region-johto` | parts 1 to 8 | part 9, Stages |
 
 #### Johto: progress
 
@@ -1738,10 +1766,10 @@ Branch `region-johto`. Tick a part in the same commit that finishes it.
 - [x] 5. Animations
 - [x] 6. Sprites
 - [x] 7. Megas and other forms (the challenges that give their stones come in part 8)
-- [ ] 8. Places
-- [ ] 9. Stages
+- [x] 8. Places. The gyms' and League's first teams, rewards and gimmicks are in `johto.js` too, because the level cap and the Mart need them. Left for part 10: `rematch` and `champions` (the Gyms tab breaks after the first badge without them), `BOSS_ABILITY`, badge and trainer pictures, the Tower, the tests of the gyms, and a check of the Chinese badge names
+- [ ] 9. Stages (until then every place shows Route 1's)
 - [ ] 10. Gyms and League
-- [ ] 11. After the Champion
+- [ ] 11. After the Champion (then empty the list `coming` in `engine-test.js`)
 - [ ] 12. Balance
 - [ ] 13. Last check
 

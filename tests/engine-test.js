@@ -4,7 +4,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ctx = vm.createContext({ console, Math, Date, JSON, Set, Map });
-for (const f of ['i18n/lang.js', 'i18n/zh-text.js', 'i18n/zh-names.js', 'i18n/zh-moves.js', 'data/types.js', 'data/pokemon.js', 'data/sprite-sizes.js', 'data/moves.js', 'data/move-desc.js', 'data/learnsets.js', 'data/gimmicks.js', 'data/abilities.js', 'data/world.js', 'data/regions.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'engine/battle-smart.js', 'engine/tower.js', 'i18n/zh-data.js', 'ui/tera-sprite.js']) {
+for (const f of ['i18n/lang.js', 'i18n/zh-text.js', 'i18n/zh-names.js', 'i18n/zh-moves.js', 'data/types.js', 'data/pokemon.js', 'data/sprite-sizes.js', 'data/moves.js', 'data/move-desc.js', 'data/learnsets.js', 'data/gimmicks.js', 'data/abilities.js', 'data/world.js', 'data/regions.js', 'data/johto.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'engine/battle-smart.js', 'engine/tower.js', 'i18n/zh-data.js', 'ui/tera-sprite.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
 }
 const run = (code) => vm.runInContext(code, ctx);
@@ -15,7 +15,9 @@ const result = run(`(() => {
   const out = { problems: [] };
   // 1. Data integrity
   if (POKEMON.length !== 252) out.problems.push('expected 251 Pokémon, got ' + (POKEMON.length - 1));
-  const newest = Object.keys(REGIONS).length; // Pokémon of a region that isn't in the game yet have no place to live
+  const coming = [243, 244, 245, 249, 250, 251]; // Johto's legendaries get their trainers in part 11 of its build (GAME_DESIGN.md §22)
+  const everyRegion = Object.values(REGIONS), leaders = everyRegion.flatMap((r) => [...r.gyms, ...r.four]);
+  const newest = everyRegion.length; // Pokémon of a region that isn't in the game yet have no place to live
   for (const p of POKEMON.slice(1)) {
     for (const t of p.types) if (!TYPE_CHART[t]) out.problems.push(p.name + ' has unknown type ' + t);
     for (const e of p.evolutions) if (!POKEMON[e.to]) out.problems.push(p.name + ' evolves into missing id ' + e.to);
@@ -23,7 +25,7 @@ const result = run(`(() => {
     if (!ls.length) out.problems.push(p.name + ' has no moves');
     for (const [lv, m] of ls) if (!MOVES[m]) out.problems.push(p.name + ' learns unknown move ' + m);
   }
-  for (const g of [...GYMS, ...ELITE_FOUR]) for (const [id] of g.team) if (!POKEMON[id]) out.problems.push(g.leader + ' bad id ' + id);
+  for (const g of leaders) for (const [id] of g.team) if (!POKEMON[id]) out.problems.push(g.leader + ' bad id ' + id);
 
   // 2. Every Pokémon obtainable (starters are given, so everyone else should be in some location or in LEGENDS)
   const obtainable = new Set();
@@ -34,7 +36,7 @@ const result = run(`(() => {
   // Evolved ones can be had by evolving. In the wild they're only where a place has "evolved" set, and never the Very Rare ones.
   for (const p of POKEMON.slice(1)) if (p.preEvo && obtainable.has(p.preEvo.id)) obtainable.add(p.id);
   for (const l of LOCATIONS) for (const p of wildPool(l)) if (preEvoOf(p, regionOf(l).gen) && (!l.evolved || rarityTier(p, regionOf(l).gen) >= 3)) out.problems.push(p.name + ' should not live at ' + l.name);
-  out.missing = POKEMON.slice(1).filter(p => p.gen <= newest && !obtainable.has(p.id)).map(p => p.name);
+  out.missing = POKEMON.slice(1).filter(p => p.gen <= newest && !obtainable.has(p.id) && !coming.includes(p.id)).map(p => p.name);
 
   // 3. Encounter distribution on Route 1 and Cerulean Cave
   const dist = (loc, n) => { const c = {}; for (let i = 0; i < n; i++) { const m = rollEncounter(loc); c[POKEMON[m.id].name] = (c[POKEMON[m.id].name] || 0) + 1; } return Object.entries(c).sort((a,b)=>b[1]-a[1]); };
@@ -64,7 +66,7 @@ const result = run(`(() => {
     }
     if (!l.oak && (gims.length !== 3 || new Set(gims).size !== 3)) bad('gimmicks: ' + gims.join());
   }
-  if (LEGENDS.map((l) => l.id).sort().join() !== LEGENDARY_IDS.filter((id) => genOf(id) <= newest).join()) out.problems.push('legendaries without a challenge');
+  if (LEGENDS.map((l) => l.id).sort().join() !== LEGENDARY_IDS.filter((id) => genOf(id) <= newest && !coming.includes(id)).join()) out.problems.push('legendaries without a challenge');
 
   // 4. Random battles: no crashes, always terminate
   let turns = 0, results = {}, aiBattles = 0, aiSwitches = 0, aiItems = 0;
@@ -288,13 +290,36 @@ const result = run(`(() => {
       if (!b.canGimmick('e', g.gimmick.type)) out.problems.push(g.leader + ' cannot use their ' + g.gimmick.type);
     }
   }
+  if (new Set(CHALLENGES.map((c) => c.key)).size !== CHALLENGES.length || new Set(LOCATIONS.map((l) => l.id)).size !== LOCATIONS.length) out.problems.push('two challenges or places with the same id');
+  // Johto: 131 species, each at home there; the wild lists; trainers and challenges with Pokémon from there, at levels they can have.
+  {
+    const j = REGIONS.johto, got = new Set(j.places.flatMap(wildPool).map((p) => p.id)), dex = regionSpecies('johto');
+    for (let k = 0; k < 3; k++) for (const p of dex) if (preEvoOf(p, 2) && got.has(p.preEvo.id)) got.add(p.id);
+    const left = dex.filter((p) => !p.legendary && !got.has(p.id)).map((p) => p.name);
+    if (dex.length !== 131 || j.places.length !== 15 || left.length) out.problems.push('Johto: ' + dex.length + ' species, ' + j.places.length + ' places, missing ' + left);
+    for (const l of j.places) {
+      if (l.wild && wildPool(l).map((p) => p.id).join() !== l.wild.join()) out.problems.push('wild Pokémon of ' + l.name);
+      for (const t of locationTrainers(l)) for (const [id, lv] of t.team) if (!belongsTo(id, 'johto') || POKEMON[id].legendary || fitLevel(POKEMON[id], lv, 2) !== lv || lv > l.levels[1] + 6) out.problems.push(t.key + ' has ' + POKEMON[id].name + ' ' + lv);
+    }
+    for (const c of CHALLENGES.filter((x) => isIn(x, 'johto'))) for (const [id, lv] of c.team) if (!belongsTo(id, 'johto') || fitLevel(POKEMON[id], lv, 2) !== lv) out.problems.push(c.key + ' has ' + POKEMON[id].name + ' ' + lv);
+    if ([0, 1, 2, 3, 4, 5, 6, 7, 8].map((b) => levelCap(b, false, 152, 'johto')).join() !== '15,22,26,31,40,42,49,52,65') out.problems.push('level caps of Johto');
+    // A journey starts from nothing, so Johto itself must give every key item, type crystal, stone of its Pokémon and TM.
+    for (const s of j.starters) {
+      const has = new Set([...CHALLENGES.filter((c) => isIn(c, 'johto')).map((c) => c.reward), ...[...j.gyms, ...j.four].flatMap((g) => rewardItems(g.rewards, s)), ...shopOrder(s, 'johto')]);
+      const need = Object.keys(ITEMS).filter((k) => { const it = ITEMS[k]; return it.kind === 'key' || it.kind === 'tm' || it.kind === 'stone' || (it.kind === 'zcrystal' && (!it.zexclusive || belongsTo(Z_EXCLUSIVE[k].species, 'johto'))) || (it.kind === 'mega' && belongsTo(MEGA_FORMS[k].species, 'johto')); });
+      const none = need.filter((k) => !has.has(k)), free = shopOrder(s, 'johto').filter((k) => !ITEMS[k] || !ITEMS[k].price);
+      if (none.length || free.length || new Set(j.shop).size !== j.shop.length) out.problems.push('Johto with ' + POKEMON[s].name + ': no source for ' + none + ', no price for ' + free);
+      if (STARTER_STONES[s].some((k) => shopOrder(s, 'johto').includes(k))) out.problems.push('the Mart sells the stone of ' + POKEMON[s].name);
+    }
+    j.gyms.forEach((g) => { if (ITEMS[g.rewards[0]].kind !== 'tm' || j.shop.includes(g.rewards[0])) out.problems.push(g.leader + "'s TM"); });
+  }
   for (const c of CHALLENGES) {
     if (!ITEMS[c.reward]) out.problems.push('challenge reward missing ' + c.reward);
     if (!LOCATIONS.find(l => l.id === c.loc)) out.problems.push('challenge location missing ' + c.loc);
     if (!ITEMS[c.needs]) out.problems.push('challenge needs unknown ' + c.needs);
     for (const [id] of c.team) if (!POKEMON[id]) out.problems.push('challenge bad id ' + id);
   }
-  const rewarded = new Set([...CHALLENGES.map(c => c.reward), ...[...GYMS, ...ELITE_FOUR].flatMap(g => rewardItems(g.rewards, 4)), ...shopOrder(4), ...STARTER_STONES[1], ...STARTER_STONES[7]]);
+  const rewarded = new Set([...CHALLENGES.map(c => c.reward), ...leaders.flatMap(g => rewardItems(g.rewards, 4)), ...shopOrder(4), ...shopOrder(155, 'johto'), ...STARTER_STONES[155], ...STARTER_STONES[1], ...STARTER_STONES[7]]);
   const later = (k) => MEGA_FORMS[k] && genOf(MEGA_FORMS[k].species) > newest; // the stones of a region that isn't in the game yet
   for (const k of Object.keys(ITEMS)) if (!later(k) && ['mega', 'zcrystal', 'key'].includes(ITEMS[k].kind) && !rewarded.has(k)) out.problems.push('no way to get ' + ITEMS[k].name);
   for (const z of Object.values(Z_EXCLUSIVE)) if (!learnsetOf(z.species).some(([, m]) => m === z.from)) out.problems.push(POKEMON[z.species].name + " can't learn " + z.from);
@@ -475,10 +500,10 @@ const result = run(`(() => {
   }
   // Encounter chances: 100% in every place, 1% for each Very Rare one, 60 / 30 / 9 for the rest, and the wild follows them.
   for (const l of LOCATIONS) {
-    const c = [...wildChances(l)], sum = (f) => c.filter(([p]) => f(p)).reduce((s, [, x]) => s + x, 0), v = sum((p) => p.tier >= 3), near = (a, b) => Math.abs(a - b) < 1e-9;
-    const rares = c.filter(([p]) => p.tier === 2), has = [0, 1, 2].map((t) => c.some(([p]) => p.tier === t));
-    if (!near(sum(() => true), 100) || c.some(([p, x]) => p.tier >= 3 && x !== 1) || (rares.length && !near(sum((p) => p.tier === 2) / (100 - v), (l.rares || 9) / 99))) out.problems.push('chances at ' + l.name);
-    if (has.every(Boolean) && !near(sum((p) => p.tier === 0), 2 * sum((p) => p.tier === 1))) out.problems.push('Common and Uncommon at ' + l.name);
+    const c = [...wildChances(l)], tier = (p) => rarityTier(p, regionOf(l).gen), sum = (f) => c.filter(([p]) => f(p)).reduce((s, [, x]) => s + x, 0), v = sum((p) => tier(p) >= 3), near = (a, b) => Math.abs(a - b) < 1e-9;
+    const rares = c.filter(([p]) => tier(p) === 2), has = [0, 1, 2].map((t) => c.some(([p]) => tier(p) === t));
+    if (!near(sum(() => true), 100) || c.some(([p, x]) => tier(p) >= 3 && x !== 1) || (rares.length && !near(sum((p) => tier(p) === 2) / (100 - v), (l.rares || 9) / 99))) out.problems.push('chances at ' + l.name);
+    if (has.every(Boolean) && !near(sum((p) => tier(p) === 0), 2 * sum((p) => tier(p) === 1))) out.problems.push('Common and Uncommon at ' + l.name);
     if (v && rares.some(([, x]) => x <= 1)) out.problems.push('a Rare is harder to find than a Very Rare at ' + l.name);
     const n = 20000, met = {};
     for (let i = 0; i < n; i++) { const m = rollEncounter(l); met[m.id] = (met[m.id] || 0) + 1; }
@@ -520,7 +545,7 @@ const result = run(`(() => {
   // The Pokédex tells where every Mega Stone comes from: a challenge, Misty (the starter's own) or the Mart.
   for (const [stone, f] of Object.entries(MEGA_FORMS)) {
     if (!ABILITIES[MEGA_ABILITY[f.form]] || STAT_KEYS.some((k) => !(f.base[k] > 0))) out.problems.push(f.name + ' lacks an ability or a stat');
-    if (!CHALLENGES.some((c) => c.reward === stone && LOCATIONS.some((l) => l.id === c.loc)) && !(SHOP_ORDER.includes(stone) && ITEMS[stone].badges) && !later(stone)) out.problems.push('no source for ' + stone);
+    if (!CHALLENGES.some((c) => c.reward === stone && LOCATIONS.some((l) => l.id === c.loc)) && !(everyRegion.some((r) => r.shop.includes(stone)) && ITEMS[stone].badges) && !later(stone)) out.problems.push('no source for ' + stone);
   }
   if (!GYMS[1].rewards.includes('starterstone')) out.problems.push('Misty should give the starter its Mega Stone');
   if (LOSS_PAYOUT.length !== GYMS.length + 1) out.problems.push('LOSS_PAYOUT needs one number for each count of badges');
@@ -896,7 +921,7 @@ const result = run(`(() => {
     const shop = new Set(shopOrder(1));
     for (const tm of GYM_TMS) if (shop.has(tm)) out.problems.push(tm + ' is a gym TM but sold in the Mart');
     GYMS.forEach((g, i) => { if (!g.rewards.includes(GYM_TMS[i])) out.problems.push(g.leader + ' does not give ' + GYM_TMS[i]); });
-    for (const [n] of TM_LIST) if (n <= KANTO_TMS || newest > 1) { const k = tmId(n); if (!shop.has(k) && !GYM_TMS.includes(k)) out.problems.push('no way to get ' + k); }
+    for (const [n] of TM_LIST) if (n <= KANTO_TMS) { const k = tmId(n); if (!shop.has(k) && !GYM_TMS.includes(k)) out.problems.push('no way to get ' + k); }
     const can = (id, tm) => canLearnTm(createPokemon(id, 50), tm);
     eq(can(6, 'tm141'), true, 'Charizard learns Fire Blast'); eq(can(25, 'tm048'), true, 'Pikachu learns Volt Switch'); eq(can(129, 'tm149'), false, "Magikarp can't learn Earthquake");
     eq(ITEMS.tm001.price, 6000, 'Take Down (power 90) TM price'); eq(ITEMS.tm002.price, 3000, 'Charm (status) TM price'); eq(ITEMS.tm141.badges, 6, 'Fire Blast TM needs 6 badges');
@@ -1292,8 +1317,9 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
     for (const z of Object.values(Z_EXCLUSIVE)) need('Z-Move', z.move.name);
     for (const g of Object.values(GMAX_FORMS)) need('G-Max Move', g.move.name);
     for (const k of Object.keys(STAT_NAMES)) if (k !== 'hp') need('stat ' + k, STAT_NAMES[k]);
-    for (const g of GYMS) { need('city', g.city); need('badge', g.badge); }
-    for (const g of [...GYMS, ...ELITE_FOUR]) need('leader', personName(g.leader));
+    for (const r of Object.values(REGIONS)) for (const k of ['name', 'professor', 'offer', 'championIntro', 'afterwards']) need('region ' + k, r[k]);
+    for (const g of Object.values(REGIONS).flatMap((r) => r.gyms)) { need('city', g.city); need('badge', g.badge); }
+    for (const g of Object.values(REGIONS).flatMap((r) => [...r.gyms, ...r.four, r.champion])) need('leader', personName(g.leader));
     for (const n of TRAINER_NAMES) need('trainer', personName(n));
     for (const c of CHALLENGES) need('challenge', trainerName(c));
     for (const l of LOCATIONS) for (const c of l.trainers) need('class', className(c));

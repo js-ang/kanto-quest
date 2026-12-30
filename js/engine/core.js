@@ -208,10 +208,17 @@ function trainerWeight(p) {
   return w;
 }
 
+// The families of the Pokémon in loc.wild, without those that only exist above the place's levels or are weaker than minBst.
+function familyPool(loc) {
+  const { id, gen } = regionOf(loc), root = (p) => { const pre = preEvoOf(p, gen); return pre ? root(POKEMON[pre.id]) : p; };
+  const roots = new Set(loc.wild.map((x) => root(POKEMON[x])));
+  return regionSpecies(id).filter((p) => roots.has(root(p)) && p.bst >= (loc.minBst || 0) && (loc.wild.includes(p.id) || fitLevel(p, 1, gen) <= loc.levels[1]));
+}
+// Who a place's trainers have.
 const _poolCache = {};
 function locationPool(loc) {
   if (_poolCache[loc.id]) return _poolCache[loc.id];
-  const pool = loc.species ? loc.species.map((id) => POKEMON[id])
+  const pool = loc.species ? loc.species.map((id) => POKEMON[id]) : loc.wild ? familyPool(loc)
     : regionSpecies(regionOf(loc).id).filter((p) => !p.legendary && p.bst <= loc.cap && p.bst >= (loc.minBst || 0) &&
       (!loc.types || p.types.some((t) => loc.types.includes(t))));
   for (const id of loc.extra || []) if (!pool.includes(POKEMON[id])) pool.push(POKEMON[id]);
@@ -219,8 +226,8 @@ function locationPool(loc) {
 }
 
 // The Pokémon you can meet in the wild there: locationPool without the evolved ones. Places with `evolved` keep them,
-// but never those of a Very Rare family, Omastar, Kabutops or Eevee's.
-const wildPool = (loc) => { const { gen } = regionOf(loc); return locationPool(loc).filter((p) => !preEvoOf(p, gen) || (loc.evolved && rarityTier(p, gen) < 3)); };
+// but never those of a Very Rare family, Omastar, Kabutops or Eevee's. A place with `wild` lists them itself.
+const wildPool = (loc) => { if (loc.wild) return loc.wild.map((id) => POKEMON[id]); const { gen } = regionOf(loc); return locationPool(loc).filter((p) => !preEvoOf(p, gen) || (loc.evolved && rarityTier(p, gen) < 3)); };
 const _chanceCache = {};
 // Each one's chance in %, as a Map. A place without one of the first three rarities gives its share to its most common one.
 function wildChances(loc) {

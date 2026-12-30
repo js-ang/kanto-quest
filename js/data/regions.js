@@ -1,6 +1,7 @@
 // The regions, in order. Each one is a journey of its own (GAME_DESIGN.md §22); common.js keeps the player's progress in each.
 // starters: the three to choose from. gyms, rematch, champions: the leaders, their rematch teams before and after you're the
 // Champion. four: the Elite Four. shop: what the Mart sells. The texts are in English here and in Chinese in zh-data.js.
+// Kanto's data is in world.js, that of later regions in files of their own (johto.js), which load after this one.
 // Places, challenges and legendaries of all regions are in LOCATIONS, CHALLENGES and LEGENDS; a place knows its region.
 const REGIONS = {};
 function addRegion(id, data) {

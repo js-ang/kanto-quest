@@ -178,6 +178,7 @@ const ZH_NAMES = {
   people: {
     Brock: '小刚', Misty: '小霞', 'Lt. Surge': '马志士', Erika: '莉佳', Koga: '阿桔', Sabrina: '娜姿', Blaine: '夏伯', Giovanni: '坂木', Lorelei: '科拿', Bruno: '希巴',
     Agatha: '菊子', Lance: '阿渡', Blue: '青绿',
+    Falkner: '阿速', Bugsy: '阿笔', Whitney: '小茜', Morty: '松叶', Chuck: '阿四', Jasmine: '阿蜜', Pryce: '柳伯', Clair: '小椿', Will: '一树', Karen: '梨花',
     // own
     'Coach Rowan': '罗文教练', Joey: '乔伊', Ben: '小本', Iris: '爱丽丝', Rick: '瑞克', Dana: '黛娜', Kent: '肯特', Robin: '罗宾', Sam: '山姆', Tina: '蒂娜', Max: '麦克斯',
     Leah: '莉亚', Owen: '欧文', Nina: '妮娜', Gary: '加里', Ruth: '露丝', Hugo: '雨果', Mia: '米娅', Paul: '保罗', Zoe: '佐伊', Dale: '戴尔', Ivy: '艾薇', Cole: '科尔',
@@ -186,9 +187,16 @@ const ZH_NAMES = {
     Milo: '米洛', Gil: '吉尔', Volt: '伏特', Skye: '斯凯', Fuji: '富士',
     Quinn: '奎因', Nadia: '娜迪娅', Silas: '赛拉斯', Freya: '芙蕾雅', Edwin: '埃德温', Helga: '赫尔加', Marcus: '马库斯', Elena: '埃琳娜', Victor: '维克多',
     Simone: '西蒙娜', Adrian: '阿德里安', Vera: '薇拉',
+    // Johto's challenges
+    Bram: '布拉姆', Toby: '托比', Fiona: '菲奥娜', Simon: '西蒙', Duncan: '邓肯', Walter: '沃尔特', Milton: '米尔顿', Jett: '杰特', Heather: '希瑟', Magnus: '马格纳斯',
+    Laurel: '洛蕾尔', Nora: '诺拉', Oscar: '奥斯卡', Elliot: '艾略特', Ember: '恩珀', Dylan: '迪伦', Tess: '苔丝', Norris: '诺里斯',
   },
   cities: { 'Pewter City': '深灰市', 'Cerulean City': '华蓝市', 'Vermilion City': '枯叶市', 'Celadon City': '玉虹市', 'Fuchsia City': '浅红市',
-    'Saffron City': '金黄市', 'Cinnabar Island': '红莲镇', 'Viridian City': '常青市' },
+    'Saffron City': '金黄市', 'Cinnabar Island': '红莲镇', 'Viridian City': '常青市',
+    'Violet City': '桔梗市', 'Azalea Town': '桧皮镇', 'Goldenrod City': '满金市', 'Ecruteak City': '缘朱市', 'Cianwood City': '湛蓝市', 'Olivine City': '浅葱市',
+    'Mahogany Town': '卡吉镇', 'Blackthorn City': '烟墨市' },
   badges: { 'Boulder Badge': '灰色徽章', 'Cascade Badge': '蓝色徽章', 'Thunder Badge': '橙色徽章', 'Rainbow Badge': '彩虹徽章',
-    'Soul Badge': '粉红徽章', 'Marsh Badge': '金色徽章', 'Volcano Badge': '深红徽章', 'Earth Badge': '绿色徽章' },
+    'Soul Badge': '粉红徽章', 'Marsh Badge': '金色徽章', 'Volcano Badge': '深红徽章', 'Earth Badge': '绿色徽章',
+    'Zephyr Badge': '飞翼徽章', 'Hive Badge': '昆虫徽章', 'Plain Badge': '普通徽章', 'Fog Badge': '幻影徽章', 'Storm Badge': '震动徽章', 'Mineral Badge': '钢铁徽章',
+    'Glacier Badge': '冰河徽章', 'Rising Badge': '升龙徽章' },
 };

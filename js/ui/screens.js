@@ -46,6 +46,9 @@ const STARTER_BLURB = {
   1: 'A strange seed was planted on its back at birth. Steady and sturdy.',
   4: 'The flame on its tail shows its life force. Fast and fierce.',
   7: 'It shelters in its shell, then strikes back with water. Tough and reliable.',
+  152: 'The leaf on its head gives off a sweet, calming scent. Gentle and steady.',
+  155: 'Flames burst from its back when it is startled. Shy but quick.',
+  158: 'It bites anything that moves, just for fun. Strong and full of energy.',
 };
 // For a new game, or for a journey to the region in ui.journey.
 function starterScreen() {
