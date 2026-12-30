@@ -122,6 +122,12 @@ const ITEMS = {
   thunderstone:{ name: 'Thunder Stone', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
   leafstone:   { name: 'Leaf Stone', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
   moonstone:   { name: 'Moon Stone', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
+  // Evolution items that came with Johto. Kanto's Mart doesn't sell them (SHOP_ORDER).
+  sunstone:    { name: 'Sun Stone', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
+  kingsrock:   { name: "King's Rock", price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
+  metalcoat:   { name: 'Metal Coat', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
+  dragonscale: { name: 'Dragon Scale', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
+  upgrade:     { name: 'Up-Grade', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
   // Key items that unlock the battle gimmicks.
   megabracelet: { name: 'Mega Bracelet', kind: 'key', gimmick: 'mega', desc: 'Lets a Pokémon holding its Mega Stone Mega Evolve in battle.' },
   zring:        { name: 'Z-Ring', kind: 'key', gimmick: 'z', desc: 'Lets a Pokémon holding a Z-Crystal use a Z-Move.' },
@@ -245,13 +251,15 @@ for (const [n, id] of TM_LIST) {
     desc: `Teaches ${mv.name}, a ${mv.type}-type ${CAT_NAME[mv.cat]} move.${stats}` };
 }
 
+// What Kanto's Mart sells: of the TMs, only those that came with Kanto (up to KANTO_TMS).
+const KANTO_TMS = 462;
 const SHOP_ORDER = ['pokeball', 'greatball', 'ultraball', 'potion', 'superpotion', 'hyperpotion', 'fullheal', 'revive',
   'expshare', 'luckyegg',
   'firestone', 'waterstone', 'thunderstone', 'leafstone', 'moonstone', 'normaliumz', 'maxsoup', 'terashard',
   'venusaurite', 'charizarditex', 'charizarditey', 'blastoisinite', 'abilitycapsule', 'abilitypatch',
   ...TRAINING_ITEMS,
   ...BERRY_LIST.map((b) => b[0]),
-  ...TM_LIST.map(([n]) => tmId(n)).filter((k) => !GYM_TMS.includes(k))];
+  ...TM_LIST.filter(([n]) => n <= KANTO_TMS).map(([n]) => tmId(n)).filter((k) => !GYM_TMS.includes(k))];
 // Your own starter's Mega Stones come from the second gym, so the Mart only sells the other starters' stones.
 function shopOrder(starterId, region = 'kanto') {
   const own = STARTER_STONES[starterId] || [];

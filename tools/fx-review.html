@@ -66,6 +66,7 @@
   <script src="../js/engine/tower.js"></script>
   <script src="../js/i18n/zh-data.js"></script>
   <script src="../js/ui/common.js"></script>
+  <script src="../js/ui/journey.js"></script>
   <script src="../js/ui/account.js"></script>
   <script src="../js/ui/stage-art.js"></script>
   <script src="../js/ui/stages.js"></script>
@@ -84,6 +85,7 @@
   <script src="../js/fx/moves-1.js"></script>
   <script src="../js/fx/moves-2.js"></script>
   <script src="../js/fx/moves-3.js"></script>
+  <script src="../js/fx/moves-4.js"></script>
   <script src="../js/fx/scenes-z.js"></script>
   <script src="../js/fx/scenes-max.js"></script>
   <script src="../js/fx/kit-rich.js"></script>
@@ -103,7 +105,7 @@
     const LIST = { ...Object.fromEntries(Object.keys(Fx.MOVES).map((id) => [id, [MOVES[id]?.name || id, MOVES[id]?.type || 'Normal']])),
       ...Object.fromEntries(Object.keys(Fx.Z).map((id) => { const k = id.slice(2), z = Z_EXCLUSIVE[k]; return [id, z ? [z.move.name, z.move.type] : [Z_MOVE_NAMES[k], k]]; })), ...Object.fromEntries(Object.keys(Fx.MAX).map((id) => { const k = id.split('-')[1], g = GMAX_FORMS[k]; return [id, g ? [g.move.name, g.type] : ['Max: ' + k, k]]; })) };
     // The transformations (js/fx/forms.js): id → the battle event, the Pokémon (of) and the ball it was caught with.
-    const FORM = {}, BALLS = ['pokeball', 'greatball', 'ultraball', 'masterball'];
+    const FORM = {};
     { // each Tera type with a Pokémon of that type
       const TERA = { Normal: 143, Fire: 6, Water: 9, Electric: 25, Grass: 3, Ice: 131, Fighting: 68, Poison: 89, Ground: 105, Flying: 18, Psychic: 65, Bug: 12, Rock: 76, Ghost: 94, Dragon: 149, Dark: 130, Steel: 82, Fairy: 36 }; let n = 0;
       const add = (id, e, name, type) => { FORM[id] = { ball: BALLS[n++ % 4], ...e }; LIST[id] = [name, type]; };

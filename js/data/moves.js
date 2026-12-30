@@ -1,5 +1,5 @@
 // Moves, with the official numbers and effects from the latest games (Pokémon Showdown's move data).
-// Every move a Kanto Pokémon learns by level-up or TM is here, plus a few older moves.
+// Every move a Pokémon in the game learns by level-up or TM is here, plus a few older moves.
 // M(id, name, type, cat, pow, acc, pp, extra). cat: P = physical, S = special, X = status. acc 0 = never misses.
 // pow 0 on a damaging move means its power is worked out in battle (see movePower in battle.js).
 // Optional fields:
@@ -22,7 +22,7 @@
 //   bind        traps and hurts the target for 4-5 turns
 //   weather / terrain / field / side   what it sets: field = 'gravity' | 'trickroom' | 'wonderroom';
 //               side = 'reflect' | 'lightscreen' | 'safeguard' | 'mist' | 'tailwind' | 'spikes' | 'toxicspikes' |
-//               'stealthrock' | 'quickguard' | 'wideguard'
+//               'stealthrock' | 'stickyweb' | 'quickguard' | 'wideguard'
 //   stall       Protect, Detect and Endure (they fail more often when used in a row)
 //   calls       uses another move (Metronome, Mirror Move, Copycat, Sleep Talk)
 //   atkStat 'def' (Body Press) / foeAtk (Foul Play) / defStat 'def' (Psyshock)   which stats it uses
@@ -158,6 +158,17 @@ M('whirlwind', 'Whirlwind', 'Normal', 'X', 0, 0, 20, { prio: -6, forceSwitch: tr
 M('workup', 'Work Up', 'Normal', 'X', 0, 0, 30, { target: 'self', stat: { who: 'self', ch: { atk: 1, spa: 1 }, chance: 100 }, noMirror: true });
 M('wrap', 'Wrap', 'Normal', 'P', 15, 90, 20, { bind: true, contact: true });
 M('yawn', 'Yawn', 'Normal', 'X', 0, 0, 10, { bounce: true });
+M('attract', 'Attract', 'Normal', 'X', 0, 100, 15, { bypassSub: true, bounce: true });
+M('cometpunch', 'Comet Punch', 'Normal', 'P', 18, 85, 15, { hits: 5, contact: true, punch: true, maxpow: 100 });
+M('healbell', 'Heal Bell', 'Normal', 'X', 0, 0, 5, { target: 'side', sound: true, bypassSub: true, noMirror: true });
+M('hiddenpower', 'Hidden Power', 'Normal', 'S', 60, 100, 15);
+M('hyperdrill', 'Hyper Drill', 'Normal', 'P', 100, 100, 5, { contact: true, noProtect: true, noMetronome: true });
+M('milkdrink', 'Milk Drink', 'Normal', 'X', 0, 0, 5, { target: 'self', heal: 0.5, healMove: true, noMirror: true });
+M('morningsun', 'Morning Sun', 'Normal', 'X', 0, 0, 5, { target: 'self', healMove: true, noMirror: true });
+M('present', 'Present', 'Normal', 'P', 0, 90, 15, { zpow: 100, maxpow: 100 });
+M('sketch', 'Sketch', 'Normal', 'X', 0, 0, 1, { bypassSub: true, noProtect: true, noMirror: true, noMetronome: true, noSleepTalk: true, noCopycat: true, noEncore: true });
+M('tearfullook', 'Tearful Look', 'Normal', 'X', 0, 0, 20, { stat: { who: 'foe', ch: { atk: -1, spa: -1 }, chance: 100 }, bounce: true, noProtect: true });
+M('wish', 'Wish', 'Normal', 'X', 0, 0, 10, { target: 'self', healMove: true, noMirror: true });
 // --- Fire
 M('blastburn', 'Blast Burn', 'Fire', 'S', 150, 90, 5, { recharge: true });
 M('blazekick', 'Blaze Kick', 'Fire', 'P', 85, 90, 10, { status: { s: 'brn', chance: 10 }, sec: true, crit: 1, contact: true });
@@ -182,6 +193,8 @@ M('overheat', 'Overheat', 'Fire', 'S', 130, 90, 5, { stat: { who: 'self', ch: { 
 M('sunnyday', 'Sunny Day', 'Fire', 'X', 0, 0, 5, { target: 'field', weather: 'sun', noMirror: true });
 M('temperflare', 'Temper Flare', 'Fire', 'P', 75, 100, 10, { contact: true });
 M('willowisp', 'Will-O-Wisp', 'Fire', 'X', 0, 85, 15, { status: { s: 'brn', chance: 100 }, bounce: true });
+M('eruption', 'Eruption', 'Fire', 'S', 150, 100, 5, { spread: true });
+M('sacredfire', 'Sacred Fire', 'Fire', 'P', 100, 95, 5, { status: { s: 'brn', chance: 50 }, sec: true, defrost: true });
 // --- Water
 M('aquajet', 'Aqua Jet', 'Water', 'P', 40, 100, 20, { prio: 1, contact: true });
 M('aquaring', 'Aqua Ring', 'Water', 'X', 0, 0, 20, { target: 'self', noMirror: true });
@@ -209,6 +222,7 @@ M('waterfall', 'Waterfall', 'Water', 'P', 80, 100, 15, { flinch: 20, sec: true, 
 M('wavecrash', 'Wave Crash', 'Water', 'P', 120, 100, 10, { recoil: 0.33, contact: true });
 M('whirlpool', 'Whirlpool', 'Water', 'S', 35, 85, 15, { bind: true });
 M('withdraw', 'Withdraw', 'Water', 'X', 0, 0, 40, { target: 'self', stat: { who: 'self', ch: { def: 1 }, chance: 100 }, noMirror: true });
+M('octazooka', 'Octazooka', 'Water', 'S', 65, 85, 10, { stat: { who: 'foe', ch: { acc: -1 }, chance: 50 }, sec: true });
 // --- Grass
 M('absorb', 'Absorb', 'Grass', 'S', 20, 100, 25, { drain: 0.5, healMove: true });
 M('bulletseed', 'Bullet Seed', 'Grass', 'P', 25, 100, 30, { hits: 5, zpow: 140, maxpow: 130 });
@@ -240,6 +254,8 @@ M('trailblaze', 'Trailblaze', 'Grass', 'P', 50, 100, 20, { stat: { who: 'self', 
 M('vinewhip', 'Vine Whip', 'Grass', 'P', 45, 100, 25, { contact: true });
 M('woodhammer', 'Wood Hammer', 'Grass', 'P', 120, 100, 15, { recoil: 0.33, contact: true });
 M('worryseed', 'Worry Seed', 'Grass', 'X', 0, 100, 10, { bounce: true });
+M('cottonguard', 'Cotton Guard', 'Grass', 'X', 0, 0, 10, { target: 'self', stat: { who: 'self', ch: { def: 3 }, chance: 100 }, noMirror: true });
+M('cottonspore', 'Cotton Spore', 'Grass', 'X', 0, 100, 40, { stat: { who: 'foe', ch: { spe: -2 }, chance: 100 }, powder: true, bounce: true, spread: true });
 // --- Electric
 M('charge', 'Charge', 'Electric', 'X', 0, 0, 20, { target: 'self', stat: { who: 'self', ch: { spd: 1 }, chance: 100 }, noMirror: true });
 M('chargebeam', 'Charge Beam', 'Electric', 'S', 50, 90, 10, { stat: { who: 'self', ch: { spa: 1 }, chance: 70 }, sec: true });
@@ -283,6 +299,7 @@ M('powdersnow', 'Powder Snow', 'Ice', 'S', 40, 100, 25, { spread: true, status: 
 M('sheercold', 'Sheer Cold', 'Ice', 'S', 0, 30, 5, { ohko: 'Ice', zpow: 180, maxpow: 130 });
 M('snowscape', 'Snowscape', 'Ice', 'X', 0, 0, 10, { target: 'field', weather: 'snow', noMirror: true, noMetronome: true });
 M('tripleaxel', 'Triple Axel', 'Ice', 'P', 20, 90, 10, { hits: 3, multiacc: true, contact: true, zpow: 120, maxpow: 140 });
+M('chillyreception', 'Chilly Reception', 'Ice', 'X', 0, 0, 10, { target: 'field', weather: 'snow', pivot: true, noMirror: true, noMetronome: true });
 // --- Fighting
 M('aurasphere', 'Aura Sphere', 'Fighting', 'S', 80, 0, 20, { pulse: true });
 M('axekick', 'Axe Kick', 'Fighting', 'P', 120, 90, 10, { confuse: 30, sec: true, crash: true, contact: true });
@@ -316,6 +333,8 @@ M('superpower', 'Superpower', 'Fighting', 'P', 120, 100, 5, { stat: { who: 'self
 M('upperhand', 'Upper Hand', 'Fighting', 'P', 65, 100, 15, { prio: 3, flinch: 100, sec: true, contact: true });
 M('vacuumwave', 'Vacuum Wave', 'Fighting', 'S', 40, 100, 30, { prio: 1 });
 M('vitalthrow', 'Vital Throw', 'Fighting', 'P', 70, 0, 10, { prio: -1, contact: true });
+M('armthrust', 'Arm Thrust', 'Fighting', 'P', 15, 100, 20, { hits: 5, contact: true });
+M('triplekick', 'Triple Kick', 'Fighting', 'P', 10, 90, 10, { hits: 3, multiacc: true, contact: true, zpow: 120, maxpow: 80 });
 // --- Poison
 M('acid', 'Acid', 'Poison', 'S', 40, 100, 30, { spread: true, stat: { who: 'foe', ch: { spd: -1 }, chance: 10 }, sec: true });
 M('acidarmor', 'Acid Armor', 'Poison', 'X', 0, 0, 20, { target: 'self', stat: { who: 'self', ch: { def: 2 }, chance: 100 }, noMirror: true });
@@ -338,6 +357,8 @@ M('smog', 'Smog', 'Poison', 'S', 30, 70, 20, { status: { s: 'psn', chance: 40 },
 M('toxic', 'Toxic', 'Poison', 'X', 0, 90, 10, { status: { s: 'tox', chance: 100 }, bounce: true });
 M('toxicspikes', 'Toxic Spikes', 'Poison', 'X', 0, 0, 20, { target: 'foeSide', side: 'toxicspikes', bounce: true, noMirror: true });
 M('venoshock', 'Venoshock', 'Poison', 'S', 65, 100, 10);
+M('crosspoison', 'Cross Poison', 'Poison', 'P', 70, 100, 20, { crit: 1, status: { s: 'psn', chance: 10 }, sec: true, contact: true });
+M('toxicthread', 'Toxic Thread', 'Poison', 'X', 0, 100, 20, { status: { s: 'psn', chance: 100 }, stat: { who: 'foe', ch: { spe: -1 }, chance: 100 }, bounce: true });
 // --- Ground
 M('bonerush', 'Bone Rush', 'Ground', 'P', 25, 90, 10, { hits: 5, zpow: 140, maxpow: 130 });
 M('bonemerang', 'Bonemerang', 'Ground', 'P', 50, 90, 10, { hits: 2, maxpow: 130 });
@@ -375,6 +396,9 @@ M('roost', 'Roost', 'Flying', 'X', 0, 0, 5, { target: 'self', heal: 0.5, healMov
 M('skyattack', 'Sky Attack', 'Flying', 'P', 140, 90, 5, { flinch: 30, sec: true, crit: 1, charge: true, noSleepTalk: true });
 M('tailwind', 'Tailwind', 'Flying', 'X', 0, 0, 15, { target: 'side', side: 'tailwind', noMirror: true });
 M('wingattack', 'Wing Attack', 'Flying', 'P', 60, 100, 35, { contact: true });
+M('aeroblast', 'Aeroblast', 'Flying', 'S', 100, 95, 5, { crit: 1 });
+M('bounce', 'Bounce', 'Flying', 'P', 85, 85, 5, { status: { s: 'par', chance: 30 }, sec: true, contact: true, charge: true, gravity: true, noSleepTalk: true });
+M('defog', 'Defog', 'Flying', 'X', 0, 0, 15, { bypassSub: true, bounce: true });
 // --- Psychic
 M('agility', 'Agility', 'Psychic', 'X', 0, 0, 30, { target: 'self', stat: { who: 'self', ch: { spe: 2 }, chance: 100 }, noMirror: true });
 M('allyswitch', 'Ally Switch', 'Psychic', 'X', 0, 0, 15, { prio: 2, target: 'self', noMirror: true });
@@ -414,6 +438,11 @@ M('trick', 'Trick', 'Psychic', 'X', 0, 100, 10, { noMetronome: true, noCopycat: 
 M('trickroom', 'Trick Room', 'Psychic', 'X', 0, 0, 5, { prio: -7, target: 'field', field: 'trickroom' });
 M('wonderroom', 'Wonder Room', 'Psychic', 'X', 0, 0, 10, { target: 'field', field: 'wonderroom' });
 M('zenheadbutt', 'Zen Headbutt', 'Psychic', 'P', 80, 90, 15, { flinch: 20, sec: true, contact: true });
+M('guardsplit', 'Guard Split', 'Psychic', 'X', 0, 0, 10);
+M('powersplit', 'Power Split', 'Psychic', 'X', 0, 0, 10);
+M('powertrick', 'Power Trick', 'Psychic', 'X', 0, 0, 10, { target: 'self', noMirror: true });
+M('psychoshift', 'Psycho Shift', 'Psychic', 'X', 0, 100, 10);
+M('twinbeam', 'Twin Beam', 'Psychic', 'S', 40, 100, 10, { hits: 2, noMetronome: true });
 // --- Bug
 M('bugbite', 'Bug Bite', 'Bug', 'P', 60, 100, 20, { contact: true });
 M('bugbuzz', 'Bug Buzz', 'Bug', 'S', 90, 100, 10, { stat: { who: 'foe', ch: { spd: -1 }, chance: 10 }, sec: true, sound: true, bypassSub: true });
@@ -433,6 +462,10 @@ M('strugglebug', 'Struggle Bug', 'Bug', 'S', 50, 100, 20, { spread: true, stat: 
 M('twineedle', 'Twineedle', 'Bug', 'P', 25, 100, 20, { status: { s: 'psn', chance: 20 }, sec: true, hits: 2, maxpow: 100 });
 M('uturn', 'U-turn', 'Bug', 'P', 70, 100, 20, { pivot: true, contact: true });
 M('xscissor', 'X-Scissor', 'Bug', 'P', 80, 100, 15, { contact: true });
+M('fellstinger', 'Fell Stinger', 'Bug', 'P', 50, 100, 25, { contact: true });
+M('infestation', 'Infestation', 'Bug', 'S', 20, 100, 20, { bind: true, contact: true });
+M('silverwind', 'Silver Wind', 'Bug', 'S', 60, 100, 5, { stat: { who: 'self', ch: { atk: 1, def: 1, spa: 1, spd: 1, spe: 1 }, chance: 10 }, sec: true });
+M('stickyweb', 'Sticky Web', 'Bug', 'X', 0, 0, 20, { target: 'foeSide', side: 'stickyweb', bounce: true, noMirror: true });
 // --- Rock
 M('ancientpower', 'Ancient Power', 'Rock', 'S', 60, 100, 5, { stat: { who: 'self', ch: { atk: 1, def: 1, spa: 1, spd: 1, spe: 1 }, chance: 10 }, sec: true });
 M('meteorbeam', 'Meteor Beam', 'Rock', 'S', 120, 90, 10, { charge: true });
@@ -448,6 +481,7 @@ M('smackdown', 'Smack Down', 'Rock', 'P', 50, 100, 15);
 M('stealthrock', 'Stealth Rock', 'Rock', 'X', 0, 0, 20, { target: 'foeSide', side: 'stealthrock', bounce: true, noMirror: true });
 M('stoneedge', 'Stone Edge', 'Rock', 'P', 100, 80, 5, { crit: 1 });
 M('wideguard', 'Wide Guard', 'Rock', 'X', 0, 0, 10, { prio: 3, target: 'side', side: 'wideguard', noMirror: true, noMetronome: true });
+M('headsmash', 'Head Smash', 'Rock', 'P', 150, 80, 5, { recoil: 0.5, contact: true });
 // --- Ghost
 M('astonish', 'Astonish', 'Ghost', 'P', 30, 100, 15, { flinch: 30, sec: true, contact: true });
 M('confuseray', 'Confuse Ray', 'Ghost', 'X', 0, 100, 10, { confuse: 100, bounce: true });
@@ -500,6 +534,11 @@ M('switcheroo', 'Switcheroo', 'Dark', 'X', 0, 100, 10, { noMetronome: true, noCo
 M('taunt', 'Taunt', 'Dark', 'X', 0, 100, 20, { bypassSub: true, bounce: true });
 M('thief', 'Thief', 'Dark', 'P', 60, 100, 25, { contact: true, noMetronome: true, noCopycat: true });
 M('throatchop', 'Throat Chop', 'Dark', 'P', 80, 100, 15, { sec: true, contact: true });
+M('beatup', 'Beat Up', 'Dark', 'P', 0, 100, 10, { zpow: 100, maxpow: 100 });
+M('comeuppance', 'Comeuppance', 'Dark', 'P', 0, 100, 10, { contact: true, noMetronome: true, zpow: 100, maxpow: 100 });
+M('honeclaws', 'Hone Claws', 'Dark', 'X', 0, 0, 15, { target: 'self', stat: { who: 'self', ch: { atk: 1, acc: 1 }, chance: 100 }, noMirror: true });
+M('quash', 'Quash', 'Dark', 'X', 0, 100, 15, { noMetronome: true });
+M('torment', 'Torment', 'Dark', 'X', 0, 100, 15, { bypassSub: true, bounce: true });
 // --- Steel
 M('bulletpunch', 'Bullet Punch', 'Steel', 'P', 40, 100, 30, { prio: 1, contact: true, punch: true });
 M('flashcannon', 'Flash Cannon', 'Steel', 'S', 80, 100, 10, { stat: { who: 'foe', ch: { spd: -1 }, chance: 10 }, sec: true });
@@ -516,6 +555,7 @@ M('mirrorshot', 'Mirror Shot', 'Steel', 'S', 65, 85, 10, { stat: { who: 'foe', c
 M('smartstrike', 'Smart Strike', 'Steel', 'P', 70, 0, 10, { contact: true });
 M('steelbeam', 'Steel Beam', 'Steel', 'S', 140, 95, 5, { noMetronome: true });
 M('steelwing', 'Steel Wing', 'Steel', 'P', 70, 90, 25, { stat: { who: 'self', ch: { def: 1 }, chance: 10 }, sec: true, contact: true });
+M('autotomize', 'Autotomize', 'Steel', 'X', 0, 0, 15, { target: 'self', stat: { who: 'self', ch: { spe: 2 }, chance: 100 }, noMirror: true });
 // --- Fairy
 M('alluringvoice', 'Alluring Voice', 'Fairy', 'S', 80, 100, 10, { sec: true, sound: true, bypassSub: true });
 M('babydolleyes', 'Baby-Doll Eyes', 'Fairy', 'X', 0, 100, 30, { prio: 1, stat: { who: 'foe', ch: { atk: -1 }, chance: 100 }, bounce: true });

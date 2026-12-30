@@ -108,6 +108,12 @@ const Z_STATUS_EFFECTS = {
   trick: { stat: { spe: 2 } }, trickroom: { stat: { acc: 1 } }, whirlwind: { stat: { spd: 1 } }, wideguard: { stat: { def: 1 } },
   willowisp: { stat: { atk: 1 } }, withdraw: { stat: { def: 1 } }, wonderroom: { stat: { spd: 1 } }, workup: { stat: { atk: 1 } },
   worryseed: { stat: { spe: 1 } }, yawn: { stat: { spe: 1 } },
+  // Johto
+  attract: { reset: true }, autotomize: { reset: true }, chillyreception: { reset: true }, cottonguard: { reset: true }, cottonspore: { reset: true },
+  defog: { stat: { acc: 1 } }, guardsplit: { stat: { spe: 1 } }, healbell: { heal: true }, honeclaws: { stat: { atk: 1 } }, milkdrink: { reset: true },
+  morningsun: { reset: true }, powersplit: { stat: { spe: 1 } }, powertrick: { stat: { atk: 1 } }, psychoshift: { stat: { spa: 2 } }, quash: { stat: { spe: 1 } },
+  sketch: { stat: { atk: 1, def: 1, spa: 1, spd: 1, spe: 1 } }, stickyweb: { stat: { spe: 1 } }, tearfullook: { stat: { def: 1 } }, torment: { stat: { def: 1 } },
+  toxicthread: { stat: { spe: 1 } }, wish: { stat: { spd: 1 } },
 };
 
 // ---------- Dynamax / Max Moves ----------

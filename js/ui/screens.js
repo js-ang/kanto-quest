@@ -263,6 +263,7 @@ function monCard(m, i, look = false) {
   const p = POKEMON[m.id];
   const next = m.level >= 100 ? '—' : T`${xpForLevel(m.level + 1) - m.xp} to next level`;
   const key = 'party-' + m.uid;
+  const byStats = evolutionsOf(m.id).find((e) => e.atkDef === atkDefSign(m)); // Tyrogue
   return `<div class="moncard ${m.hp <= 0 ? 'fainted' : ''} ${PHONE.matches && !look ? 'fold' : ''} ${ui.folds[key] ? 'open' : ''}">
     <div class="mc-head">${PHONE.matches && !look ? foldButton(key, p.name, 'cover') : ''}${partySprite(m, 'med')}
       <div class="mc-id"><h3>${p.name} ${genderSign(m)} <span class="lv">Lv${m.level}</span></h3>
@@ -275,6 +276,7 @@ function monCard(m, i, look = false) {
     <div class="movegrid">${m.moves.map((slot) => moveChip(slot, 'tap')).join('')}</div>
     <div class="mc-extra"><span>${T`Holds: ${m.item ? `<b>${ITEMS[m.item].name}</b>${look ? '' : ` <button class="btn small ghost" data-act="take" data-idx="${i}">${T('Take')}</button>`}` : T('<span class="muted">nothing</span>')}`}</span>
       ${S.bag.teraorb ? `<span>${T`Tera type: ${teraBadge(teraTypeOf(m))}`}</span>` : ''}
+      ${byStats ? `<span>${T`Evolves into: ${`<b>${POKEMON[byStats.to].name}</b> <small class="muted">(${statCondition(byStats)})</small>`}`}</span>` : ''}
       ${gmaxOf(m) ? `<span class="gmax-tag">${T('Can Gigantamax')}</span>` : ''}</div>
     ${look ? '' : `<div class="mc-actions">
       ${i > 0 ? `<button class="btn small" data-act="lead" data-idx="${i}">${T('Make lead')}</button>` : T('<span class="lead-tag">Lead</span>')}
@@ -422,10 +424,10 @@ function dexMoveRow(first, id, extra = '') {
 }
 const DEX_MOVE_HEAD = '<tr><th></th><th>Move</th><th>Type</th><th>Category</th><th>Power</th><th>Acc.</th></tr>';
 
-// Moves tab: the level-up list (evolution moves marked "Evo"), then every TM it can learn.
+// Moves tab: the level-up list (evolution moves marked "Evo"), then every TM it can learn (the TMs of later regions come with them).
 function dexMoves(id) {
   const levelUp = learnsetOf(id).map(([lv, m]) => dexMoveRow(lv === 0 ? T('Evo') : `Lv ${lv}`, m)).join('');
-  const tms = TM_LIST.filter(([n]) => tmNumbersOf(id).has(n))
+  const tms = TM_LIST.filter(([n]) => (openGen > 1 || n <= KANTO_TMS) && tmNumbersOf(id).has(n))
     .map(([n, m]) => dexMoveRow(T`TM${String(n).padStart(3, '0')}`, m, ownsItem(tmId(n)) ? T(' <span class="earned-tag">Owned</span>') : '')).join('');
   const evoNote = evolutionMoves(id).length ? `<p class="muted">${T`"Evo" moves are learned when it evolves into ${POKEMON[id].name}.`}</p>` : '';
   return `<p class="muted">${T('Tap a move to read what it does.')}</p><h3>${T('By level-up')}</h3>${evoNote}
@@ -434,13 +436,17 @@ function dexMoves(id) {
 }
 
 // Habitat tab: each place it appears, with its normal encounter chance (no lead-ability effects) and levels.
+// What decides Tyrogue's evolution, besides its level.
+const statCondition = (e) => ({ '>': T('Attack higher than Defense'), '<': T('Attack lower than Defense'), '=': T('Attack equal to Defense') })[e.atkDef] || '';
 // What it evolves from and how, back to the first of its family. Unseen ones are "???". Tap one to open its page.
 function dexFrom(id, region) {
   const p = POKEMON[id], { dex } = progressIn(region), before = preEvoOf(p, REGIONS[region].gen), name = (sp) => (dex.seen[sp.id] ? sp.name : `#${String(sp.id).padStart(3, '0')} ???`);
   if (!before) return '';
   const pre = POKEMON[before.id], e = pre.evolutions.find((x) => x.to === id);
   const link = `<button class="dex-link" data-act="dexjump" data-id="${pre.id}" data-region="${region}">${name(pre)}</button>`;
-  return `<li>${e.level ? T`<b>${name(p)}</b> evolves from ${link} at Lv ${e.level}.` : T`<b>${name(p)}</b> evolves from ${link} with a ${ITEMS[stoneId(e.item)].name}.`}</li>${dexFrom(pre.id, region)}`;
+  const how = e.atkDef ? T`<b>${name(p)}</b> evolves from ${link} at Lv ${e.level} (${statCondition(e)}).` : e.level ? T`<b>${name(p)}</b> evolves from ${link} at Lv ${e.level}.`
+    : e.item === 'Up-Grade' ? T`<b>${name(p)}</b> evolves from ${link} with an ${ITEMS.upgrade.name}.` : T`<b>${name(p)}</b> evolves from ${link} with a ${ITEMS[stoneId(e.item)].name}.`;
+  return `<li>${how}</li>${dexFrom(pre.id, region)}`;
 }
 // Habitat: where it lives in the wild, how often you meet it there, and what it evolves from.
 function dexHabitat(id, region) {
@@ -476,7 +482,7 @@ function dexEvolution(id, region) {
     const card = `<button class="evo-mon ${sp.id === id ? 'current' : ''}" ${seen && sp.id !== id ? `data-act="dexjump" data-id="${sp.id}" data-region="${page}"` : 'disabled'}>
       ${spriteImg(sp.id, { cls: 'med', silhouette: !caught })}<span>${seen ? sp.name : '???'}</span></button>`;
     if (!evolutions.length) return card;
-    const branches = evolutions.map((e) => `<div class="evo-branch"><div class="evo-step"><span>→</span><small>${e.level ? `Lv ${e.level}` : ITEMS[stoneId(e.item)].name}</small></div>${node(POKEMON[e.to])}</div>`).join('');
+    const branches = evolutions.map((e) => `<div class="evo-branch"><div class="evo-step"><span>→</span><small>${e.level ? `Lv ${e.level}` : ITEMS[stoneId(e.item)].name}</small>${e.atkDef ? `<small class="evo-if">${statCondition(e)}</small>` : ''}</div>${node(POKEMON[e.to])}</div>`).join('');
     return `<div class="evo-node">${card}<div class="evo-branches">${branches}</div></div>`;
   };
   if (!evolutionsOf(root.id).length) return `<p>${T`${POKEMON[id].name} doesn't evolve.`}</p><div class="evo-tree">${node(root)}</div>`;
@@ -838,7 +844,7 @@ const ACT = {
       return;
     }
     if (it.kind === 'stone') {
-      const idx = await pickPartyMember(T`Use ${it.name} on…`, (m) => !!stoneEvolution(m, id), T('Only Pokémon that react to this stone can be chosen.'));
+      const idx = await pickPartyMember(T`Use ${it.name} on…`, (m) => !!stoneEvolution(m, id), T('Only Pokémon that can evolve with this item can be chosen.'));
       if (idx === null) return;
       const mon = S.party[idx];
       S.bag[id]--;

@@ -864,6 +864,7 @@ h2, h3 { color: #fff; }
 .evo-branches { display: flex; flex-direction: column; gap: 6px; }
 .evo-step { display: flex; flex-direction: column; align-items: center; width: 92px; flex: none; padding: 0 4px; font-size: 18px; opacity: .85; }
 .evo-step small { font-size: 11px; white-space: nowrap; }
+.evo-step .evo-if { white-space: normal; text-align: center; }
 .evo-mon { display: flex; flex-direction: column; align-items: center; gap: 2px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); border-radius: 12px; padding: 6px 8px; color: inherit; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 .evo-mon:disabled { cursor: default; }
 .evo-mon.current { border-color: var(--red); box-shadow: 0 0 0 2px rgba(255,90,104,.35); }

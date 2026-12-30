@@ -60,17 +60,20 @@ const DOUBLE_VS_INVULN = { fly: ['gust', 'twister'], dig: ['earthquake'], dive: 
 // Moves that never miss and do double damage against a Pokémon that used Minimize.
 const MINIMIZE_MOVES = new Set(['stomp', 'bodyslam', 'dragonrush', 'heatcrash', 'heavyslam']);
 // Weight-based moves (they fail against a Dynamaxed Pokémon).
+// Hidden Power's type by the last bits of the user's IVs.
+const HIDDEN_TYPES = ['Fighting', 'Flying', 'Poison', 'Ground', 'Rock', 'Bug', 'Ghost', 'Steel', 'Fire', 'Water', 'Grass', 'Electric', 'Psychic', 'Ice', 'Dragon', 'Dark'];
+const hiddenPowerType = (ivs) => HIDDEN_TYPES[Math.floor((['hp', 'atk', 'def', 'spe', 'spa', 'spd'].reduce((n, k, i) => n + (ivs[k] % 2) * 2 ** i, 0) * 15) / 63)];
 const WEIGHT_MOVES = new Set(['lowkick', 'grassknot', 'heatcrash', 'heavyslam']);
 const SCREEN_BREAKERS = new Set(['brickbreak', 'psychicfangs', 'ragingbull']);
 const STALL_MOVES = new Set(['protect', 'detect', 'endure', 'quickguard', 'wideguard', 'maxguard']);
 // What Baton Pass hands over to the Pokémon coming in.
 const BATON_KEYS = ['stages', 'confused', 'focusEnergy', 'sub', 'leechSeed', 'curse', 'ingrain', 'aquaRing', 'magnetRise',
-  'perish', 'blocked', 'gastroAcid', 'healBlock', 'lockOn'];
+  'perish', 'blocked', 'gastroAcid', 'healBlock', 'lockOn', 'powerTrick'];
 const STATUS_NAME = { brn: 'burn', psn: 'poison', tox: 'poison', par: 'paralysis', slp: 'sleep', frz: 'freeze' };
 // Why a move can't be picked right now (Battle.moveBlock), as the move menu shows it.
 const BLOCK_TEXT = { pp: 'No PP left', disabled: 'Disabled', taunt: 'Taunted', encore: 'Encore', imprison: 'Imprisoned',
   gravity: 'Gravity', healblock: 'Heal Block', throatchop: 'Throat Chop', belch: 'Eat a Berry first',
-  choice: 'Locked by its item', vest: 'Not with Assault Vest' };
+  choice: 'Locked by its item', vest: 'Not with Assault Vest', torment: 'Tormented' };
 
 class Battle {
   // xp: { mult, share, cap }: an XP multiplier (Fast XP, Training Grounds), the Exp. Share
@@ -131,11 +134,12 @@ class Battle {
       rage: false, furyCutter: 0, lastMove: null, lastUsed: null, lastFailed: false, prevMove: null, prevFailed: false,
       hurt: null, hurtThisTurn: false, statsRose: false, statsLowered: false, moveActions: 0, gastroAcid: false,
       imprison: false, endure: false, moves: null, toxCount: 0, focusing: false, choice: null,
+      torment: false, raw: null, powerTrick: false, lighter: 0, since: this.field ? this.field.turn : 0,
     };
   }
   // Effects on a whole side: screens, hazards, Tailwind...
   freshCond() {
-    return { reflect: 0, lightscreen: 0, auroraveil: 0, lash: null, safeguard: 0, mist: 0, tailwind: 0, spikes: 0, toxicspikes: 0, stealthrock: false,
+    return { reflect: 0, lightscreen: 0, auroraveil: 0, lash: null, safeguard: 0, mist: 0, tailwind: 0, spikes: 0, toxicspikes: 0, stealthrock: false, stickyweb: false, wish: null,
       quickguard: false, wideguard: false, healingwish: false, zheal: false, future: null, faintedTurn: -9 };
   }
   active(side) { const s = this.sides[side]; return s.party[s.active]; }
@@ -216,6 +220,11 @@ class Battle {
       case 'drought':
         if (this.field.weather !== 'sun') { this.showAbility(side); this.setWeather('sun'); }
         break;
+      case 'drizzle': case 'sandstream': {
+        const w = a === 'drizzle' ? 'rain' : 'sand';
+        if (this.field.weather !== w) { this.showAbility(side); this.setWeather(w); }
+        break;
+      }
       case 'electricsurge':
         if (this.field.terrain !== 'electric') { this.showAbility(side); this.setTerrain('electric'); }
         break;
@@ -295,6 +304,7 @@ class Battle {
     if (this.imprisoned(side, slot.id)) return 'imprison';
     if (dmax) return null;
     if (v.choice && v.choice !== slot.id && mon.item && ITEMS[mon.item].choice && this.movesOf(side).some((m) => m.id === v.choice)) return 'choice';
+    if (v.torment && v.lastMove === slot.id) return 'torment';
     if (this.field.gravity && mv.gravity) return 'gravity';
     if (v.healBlock && mv.healMove) return 'healblock';
     if (v.throatChop && mv.sound) return 'throatchop';
@@ -340,10 +350,12 @@ class Battle {
     return !this.types(side).includes('Flying') && this.ab(side) !== 'levitate';
   }
   movesOf(side) { const v = this.sides[side].vol; return v.tf ? v.tf.moves : v.moves || this.active(side).moves; }
+  // The stats before stat changes. Transform replaces them; Guard Split, Power Split and Power Trick change some (vol.raw).
+  rawStats(side) { const v = this.sides[side].vol; return { ...(v.tf ? v.tf.stats : this.active(side).stats), ...v.raw }; }
   stat(side, key, opts = {}) {
     const mon = this.active(side);
     const v = this.sides[side].vol;
-    const raw = v.tf ? v.tf.stats : mon.stats;
+    const raw = v.raw ? this.rawStats(side) : v.tf ? v.tf.stats : mon.stats;
     // Wonder Room swaps Defense and Sp. Def (the stat changes stay where they are).
     const bk = this.field.wonderroom && (key === 'def' || key === 'spd') ? (key === 'def' ? 'spd' : 'def') : key;
     let st = opts.ignoreAll ? 0 : v.stages[key];
@@ -382,8 +394,9 @@ class Battle {
   }
   weightOf(side) {
     const mon = this.active(side), v = this.sides[side].vol;
-    const kg = v.tf ? WEIGHTS[v.tf.id] : mon._mega ? MEGA_FORMS[mon._mega].weight : WEIGHTS[mon.id];
-    return kg || 1;
+    const kg = (v.tf ? WEIGHTS[v.tf.id] : mon._mega ? MEGA_FORMS[mon._mega].weight : WEIGHTS[mon.id]) || 1;
+    if (!v.lighter && this.ab(side) !== 'lightmetal') return kg;
+    return Math.max(0.1, (kg - 100 * v.lighter) * (this.ab(side) === 'lightmetal' ? 0.5 : 1)); // Autotomize, Light Metal
   }
 
   // ----- Gimmick moves -----
@@ -415,13 +428,14 @@ class Battle {
     if (mode === 'z') return this.zMove(side, base) || base;
     return base;
   }
-  // Weather Ball and Tera Blast change type (and Tera Blast its category) in battle.
+  // Weather Ball, Hidden Power and Tera Blast change type (and Tera Blast its category) in battle.
   resolveMove(side, move) {
     if (move.max || move.z) return move;
     if (move.id === 'weatherball') {
       const t = { sun: 'Fire', rain: 'Water', sand: 'Rock', hail: 'Ice', snow: 'Ice' }[this.weather()];
       if (t) return { ...move, type: t };
     }
+    if (move.id === 'hiddenpower') return { ...move, type: hiddenPowerType(this.active(side).ivs) };
     if (move.id === 'terablast' && this.active(side)._tera) {
       return { ...move, type: this.active(side)._tera, cat: this.stat(side, 'atk') > this.stat(side, 'spa') ? 'P' : 'S' };
     }
@@ -435,6 +449,7 @@ class Battle {
   movePriority(side, move) {
     let p = move.prio || 0;
     if (move.id === 'grassyglide' && this.field.terrain === 'grassy' && this.grounded(side)) p += 1;
+    if (move.cat === 'X' && !move.max && this.ab(side) === 'prankster') p += 1;
     return p;
   }
   // Can this side use a gimmick right now?
@@ -466,6 +481,7 @@ class Battle {
       mon.stats = calcStats(mon);
       mon.hp = Math.min(mon.hp, mon.stats.hp);
       this.sides[side].vol.ability = null; // the Mega form's own ability takes over
+      this.sides[side].vol.raw = null;
       this.push({ t: 'mega', side, form: MEGA_FORMS[mon._mega].form });
       this.msg(T`${before} has Mega Evolved into ${MEGA_FORMS[mon._mega].name}!`);
       this.push({ t: 'refresh' });
@@ -561,6 +577,7 @@ class Battle {
       case 'spikes': if (c.spikes >= 3) return false; c.spikes++; this.msg(T`Spikes were scattered on the ground all around ${team}!`); break;
       case 'toxicspikes': if (c.toxicspikes >= 2) return false; c.toxicspikes++; this.msg(T`Poison spikes were scattered on the ground all around ${team}!`); break;
       case 'stealthrock': if (c.stealthrock) return false; c.stealthrock = true; this.msg(T`Pointed stones float in the air around ${team}!`); break;
+      case 'stickyweb': if (c.stickyweb) return false; c.stickyweb = true; this.msg(T`A sticky web has been laid out on the ground around ${team}!`); break;
       case 'quickguard': case 'wideguard': {
         const v = this.sides[user].vol;
         if (!this.queue.length || RNG.next() >= 1 / Math.pow(3, v.protectChain)) { v.protectChain = 0; return false; }
@@ -626,7 +643,10 @@ class Battle {
       case 'assurance': if (dv.hurtThisTurn) p *= 2; break;
       case 'avalanche': case 'revenge': if (av.hurt && av.hurt.by === defSide) p *= 2; break;
       case 'brine': if (def.hp * 2 <= def.stats.hp) p *= 2; break;
+      case 'beatup': { const b = this.beatUpTeam(atkSide); p = 5 + Math.floor(POKEMON[b[Math.min(hit, b.length) - 1].id].base.atk / 10); break; }
+      case 'present': p = p || 52; break; // rolled when it's used (runMove); 52 is the average for the AI
       case 'echoedvoice': p = 40 * (1 + this.echoCount()); break;
+      case 'eruption': p = Math.max(1, Math.floor((150 * atk.hp) / atk.stats.hp)); break;
       case 'electroball': p = [40, 60, 80, 120, 150][Math.min(4, Math.floor(this.speed(atkSide) / Math.max(1, this.speed(defSide))))]; break;
       case 'facade': if (atk.status) p *= 2; break;
       case 'flail': case 'reversal': {
@@ -659,6 +679,7 @@ class Battle {
       case 'stompingtantrum': case 'temperflare': if (av.lastFailed) p *= 2; break;
       case 'storedpower': p = 20 + 20 * Object.values(av.stages).reduce((s, x) => s + Math.max(0, x), 0); break;
       case 'tripleaxel': p = 20 * hit; break;
+      case 'triplekick': p = 10 * hit; break;
       case 'venoshock': if (def.status === 'psn' || def.status === 'tox') p *= 2; break;
       case 'weatherball': if (w) p = 100; break;
       case 'solarbeam': case 'solarblade': if (w && w !== 'sun') p = Math.floor(p / 2); break;
@@ -669,6 +690,8 @@ class Battle {
     if (dv.invuln && DOUBLE_VS_INVULN[dv.invuln] && DOUBLE_VS_INVULN[dv.invuln].includes(move.id)) p *= 2;
     return p;
   }
+  // Who joins in on Beat Up: the user, and everyone fit to fight without a status condition.
+  beatUpTeam(side) { const me = this.active(side); return [me, ...this.sides[side].party.filter((m) => m !== me && m.hp > 0 && !m.status)]; }
   // Damage that doesn't use the formula (Seismic Toss, Super Fang, Counter, OHKO moves...), or null.
   fixedDamage(atkSide, defSide, move) {
     if (move.z || move.max) return null;
@@ -680,6 +703,7 @@ class Battle {
       case 'endeavor': return Math.max(0, def.hp - atk.hp);
       case 'finalgambit': return atk.hp;
       case 'counter': case 'mirrorcoat': return av.hurt ? Math.max(1, av.hurt.dmg * 2) : 0;
+      case 'comeuppance': return av.hurt ? Math.max(1, Math.floor(av.hurt.dmg * 1.5)) : 0;
     }
     return null;
   }
@@ -754,7 +778,7 @@ class Battle {
   rollCrit(side, tSide, move) {
     if (move.fixed || move.ohko || this.fixedDamage(side, tSide, move) != null) return false;
     if (['shellarmor', 'battlearmor'].includes(this.tab(tSide))) return false;
-    const stage = (move.crit || 0) + (this.sides[side].vol.focusEnergy ? 2 : 0) + this.sides[side].vol.critUp;
+    const stage = (move.crit || 0) + (this.sides[side].vol.focusEnergy ? 2 : 0) + this.sides[side].vol.critUp + (this.ab(side) === 'superluck' ? 1 : 0);
     return stage >= 3 || RNG.next() < CRIT_CHANCE[stage];
   }
 
@@ -1036,6 +1060,14 @@ class Battle {
       }
     }
     if (f.weather && --f.weatherTurns <= 0) { this.msg(WEATHER[f.weather].end); f.weather = null; this.fieldEvent(); }
+    // Wish comes true.
+    for (const side of ['p', 'e']) {
+      const c = this.sides[side].cond;
+      if (!c.wish || --c.wish.turns > 0) continue;
+      const { hp, name } = c.wish;
+      c.wish = null;
+      if (this.active(side).hp > 0) this.heal(side, hp, T`${name}'s wish came true!`);
+    }
     // Grassy Terrain heals grounded Pokémon.
     if (f.terrain === 'grassy') {
       for (const side of alive()) {
@@ -1094,6 +1126,16 @@ class Battle {
       if (!v.bound) continue;
       if (--v.bound.turns <= 0) { this.msg(T`${this.label(side)} was freed from ${v.bound.name}!`); v.bound = null; }
       else this.indirect(side, this.active(side).stats.hp / 8, T`${this.label(side)} is hurt by ${v.bound.name}!`);
+    }
+    // Speed Boost (not on the turn it came in) and Moody.
+    for (const side of alive()) {
+      const v = this.sides[side].vol, a = this.ab(side), keys = ['atk', 'def', 'spa', 'spd', 'spe'];
+      if (a === 'speedboost' && v.since < f.turn && v.stages.spe < 6) { this.showAbility(side); this.changeStats(side, { spe: 1 }); }
+      if (a === 'moody') {
+        const up = keys.filter((k) => v.stages[k] < 6), u = up.length ? RNG.pick(up) : null;
+        const down = keys.filter((k) => k !== u && v.stages[k] > -6), d = down.length ? RNG.pick(down) : null;
+        if (u || d) { this.showAbility(side); this.changeStats(side, { ...(u ? { [u]: 2 } : {}), ...(d ? { [d]: -1 } : {}) }); }
+      }
     }
     // Harvest regrows an eaten berry.
     for (const side of alive()) {
@@ -1227,6 +1269,7 @@ class Battle {
     s.active = idx;
     s.vol = this.freshVol();
     if (carry) Object.assign(s.vol, carry);
+    if (s.vol.powerTrick) { const { atk, def } = this.active(side).stats; s.vol.raw = { atk: def, def: atk }; } // passed on by Baton Pass
     // Infatuation, binding and Block end when the Pokémon that caused them leaves.
     Object.assign(this.sides[this.foe(side)].vol, { attract: false, bound: null, blocked: false });
     const mon = this.active(side);
@@ -1266,6 +1309,10 @@ class Battle {
     }
     if (mon.hp <= 0 || !this.grounded(side)) return;
     if (c.spikes) this.indirect(side, mon.stats.hp / [0, 8, 6, 4][c.spikes], T`${this.label(side)} is hurt by the spikes!`);
+    if (c.stickyweb && mon.hp > 0) {
+      this.msg(T`${this.label(side)} was caught in a sticky web!`);
+      this.changeStats(side, { spe: -1 }, { by: this.foe(side) });
+    }
     if (c.toxicspikes && mon.hp > 0) {
       if (this.types(side).includes('Poison')) {
         c.toxicspikes = 0;
@@ -1311,6 +1358,7 @@ class Battle {
     if (t.hp <= 0) return !statusMove;
     if (t._dmax) { if (statusMove) this.msg(T('The move was blocked by the power of Dynamax!')); return statusMove ? 'quiet' : true; }
     if (tv.ingrain) { if (statusMove) this.msg(T`${this.label(tSide)} anchored itself with its roots!`); return statusMove ? 'quiet' : true; }
+    if (this.tab(tSide) === 'suctioncups') { this.showAbility(tSide, 'suctioncups'); this.msg(T`${this.label(tSide)} is anchored in place with its suction cups!`); return statusMove ? 'quiet' : true; }
     if (this.kind === 'wild') {
       this.msg(tSide === 'e' ? T`${this.label('e')} fled!` : T`${monName(t)} was blown away! The battle ended.`);
       this.end('run');
@@ -1449,7 +1497,7 @@ class Battle {
     if ((s === 'brn' && types.includes('Fire')) || (psn && (types.includes('Poison') || types.includes('Steel'))) ||
       (s === 'par' && types.includes('Electric')) || (s === 'frz' && (types.includes('Ice') || this.weather() === 'sun'))) return 'type';
     if ((s === 'par' && a === 'limber') || (s === 'slp' && (a === 'insomnia' || a === 'vitalspirit')) || (psn && a === 'immunity') ||
-      (s === 'brn' && a === 'waterveil') || (a === 'leafguard' && this.weather() === 'sun')) return 'ability';
+      (s === 'brn' && a === 'waterveil') || (s === 'frz' && a === 'magmaarmor') || (a === 'leafguard' && this.weather() === 'sun')) return 'ability';
     if (s === 'slp' && this.uproarActive()) return 'uproar';
     if (by && by !== side && this.sides[side].cond.safeguard && this.ab(by) !== 'infiltrator') return 'safeguard';
     if (this.grounded(side) && (this.field.terrain === 'misty' || (s === 'slp' && this.field.terrain === 'electric'))) return 'terrain';
@@ -1516,6 +1564,7 @@ class Battle {
     const fromFoe = !!opts.by && opts.by !== side;
     const v = this.sides[side].vol, st = v.stages;
     const a = fromFoe ? this.tab(side) : null;
+    if ((fromFoe ? a : this.ab(side)) === 'contrary' && !opts.zPower) changes = Object.fromEntries(Object.entries(changes).map(([k, d]) => [k, -d]));
     let lowered = false, changed = false, blockedAll = false;
     if (fromFoe && Object.values(changes).some((d) => d < 0) && this.sides[side].cond.mist && this.ab(opts.by) !== 'infiltrator') {
       this.msg(T`${this.label(side)} is protected by the mist!`);

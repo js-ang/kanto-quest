@@ -39,7 +39,8 @@ Object.assign(Battle.prototype, {
     }
     let { dmg } = this.calcDamage(atk, def, mv, { roll: 0.92 });
     if (!mv.z && !mv.max) {
-      if (mv.id === 'tripleaxel') dmg *= 6;
+      if (mv.id === 'tripleaxel' || mv.id === 'triplekick') dmg *= 6;
+      else if (mv.id === 'beatup') dmg *= this.beatUpTeam(atk).length;
       else if (mv.hits === 5) dmg *= this.ab(atk) === 'skilllink' ? 5 : 3;
       else if (mv.hits === 2 || mv.hits === 3) dmg *= mv.hits;
       const sunny = (mv.id === 'solarbeam' || mv.id === 'solarblade') && this.weather() === 'sun';
@@ -60,7 +61,7 @@ Object.assign(Battle.prototype, {
       case 'snore': return u.status !== 'slp';
       case 'spitup': case 'swallow': return !v.stockpile;
       case 'belch': return !this.ateBerry.has(u.uid);
-      case 'counter': case 'mirrorcoat': return true; // can't be planned on
+      case 'counter': case 'mirrorcoat': case 'comeuppance': return true; // can't be planned on
       case 'futuresight': return !!this.sides[def].cond.future;
       case 'healingwish': case 'batonpass': return !this.benched(atk).length;
       case 'teleport': return this.kind !== 'wild' && !this.benched(atk).length;
@@ -68,13 +69,19 @@ Object.assign(Battle.prototype, {
       case 'fling': return !this.flingPower(u.item);
       case 'dreameater': return t.status !== 'slp';
       case 'endeavor': return t.hp <= u.hp;
+      case 'sketch': return !tv.lastUsed || u.moves.some((m) => m.id === tv.lastUsed);
+      case 'attract': return tv.attract || !u.gender || !t.gender || u.gender === t.gender || this.ab(def) === 'oblivious';
+      case 'psychoshift': return !u.status || !this.canStatus(def, u.status, atk);
+      case 'torment': return tv.torment || !!t._dmax;
+      case 'wish': return !!this.sides[atk].cond.wish;
       case 'helpinghand': case 'coaching': case 'dragoncheer': case 'followme': case 'ragepowder':
-      case 'afteryou': case 'allyswitch': case 'magneticflux': return true;
+      case 'afteryou': case 'allyswitch': case 'magneticflux': case 'quash': return true;
     }
     if (WEIGHT_MOVES.has(mv.id) && t._dmax) return true;
     if (this.targetsFoe(mv) && tv.invuln) return true;
     if (mv.cat === 'X' && this.targetsFoe(mv) && tv.sub && !mv.bypassSub && !mv.sound) return true;
     if (mv.powder && this.types(def).includes('Grass')) return true;
+    if (mv.cat === 'X' && this.targetsFoe(mv) && this.ab(atk) === 'prankster' && this.types(def).includes('Dark')) return true;
     if (mv.id === 'thunderwave' && typeEffectiveness('Electric', this.types(def)) === 0) return true;
     return false;
   },
@@ -151,7 +158,7 @@ Object.assign(Battle.prototype, {
     const myBoosts = Object.values(ev.stages).reduce((s, x) => s + Math.max(0, x), 0);
     const foePhysical = threat.mv ? threat.mv.cat === 'P' : true;
     const id = mv.id;
-    if (mv.heal || ['synthesis', 'moonlight', 'swallow'].includes(id)) {
+    if (mv.heal || ['synthesis', 'moonlight', 'morningsun', 'swallow'].includes(id)) {
       if (ev.healBlock || hpFrac > 0.55) return 0.01;
       return threat.dmg < me.stats.hp * 0.5 ? 0.7 * (1 - hpFrac) + 0.2 : 0.1;
     }
@@ -177,8 +184,8 @@ Object.assign(Battle.prototype, {
     if (mv.side) {
       const key = mv.side;
       if (key === 'reflect' || key === 'lightscreen') return ec[key] ? 0 : (foePhysical === (key === 'reflect') ? 0.35 : 0.08);
-      if (key === 'spikes' || key === 'stealthrock' || key === 'toxicspikes') {
-        const full = key === 'spikes' ? pc.spikes >= 3 : key === 'toxicspikes' ? pc.toxicspikes >= 2 : pc.stealthrock;
+      if (['spikes', 'stealthrock', 'toxicspikes', 'stickyweb'].includes(key)) {
+        const full = key === 'spikes' ? pc.spikes >= 3 : key === 'toxicspikes' ? pc.toxicspikes >= 2 : pc[key];
         return full ? 0 : this.benched('p').length >= 2 ? (key === 'stealthrock' ? 0.35 : 0.25) : 0.05;
       }
       if (key === 'tailwind') return ec.tailwind ? 0 : this.speed('e') <= this.speed('p') ? 0.3 : 0.05;
@@ -216,6 +223,21 @@ Object.assign(Battle.prototype, {
       case 'stockpile': return ev.stockpile && ev.stockpile.n >= 3 ? 0 : (safe ? 0.2 : 0.02);
       case 'healpulse': return 0;
       case 'psychup': return foeBoosts >= 2 ? 0.4 : 0;
+      case 'attract': return foeFrac > 0.4 ? 0.3 : 0.05;
+      case 'healbell': { const sick = this.sides.e.party.filter((m) => m.hp > 0 && m.status).length; return sick ? 0.15 + 0.1 * sick : 0; }
+      case 'sketch': return 0.3;
+      case 'wish': return safe && hpFrac < 0.75 ? 0.35 : 0.03;
+      case 'psychoshift': return 0.45;
+      case 'torment': return foeFrac > 0.5 ? 0.12 : 0.03;
+      case 'defog': {
+        const mine = ec.spikes || ec.toxicspikes || ec.stealthrock || ec.stickyweb;
+        return mine && this.benched('e').length ? 0.35 : pc.reflect || pc.lightscreen || pc.auroraveil ? 0.3 : 0.03;
+      }
+      case 'guardsplit': case 'powersplit': {
+        const keys = id === 'guardsplit' ? ['def', 'spd'] : ['atk', 'spa'], sum = (s) => keys.reduce((n, k) => n + this.rawStats(s)[k], 0);
+        return sum('p') > sum('e') * 1.3 ? 0.3 : 0;
+      }
+      case 'powertrick': { const r = this.rawStats('e'); return safe && !ev.powerTrick && r.def > r.atk * 1.3 ? 0.3 : 0; }
     }
     let score = 0.05;
     if (mv.confuse && !pv.confused && this.ab('p') !== 'owntempo' && foeFrac > 0.4 && !pc.safeguard) score = Math.max(score, 0.25);

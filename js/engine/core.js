@@ -100,7 +100,7 @@ function defaultMoves(id, level) {
   const evoLv = evoMoveLevel(id);
   const list = learnsetOf(id).map(([lv, m]) => [lv === 0 ? Math.min(evoLv, level) : lv, m]).sort((x, y) => x[0] - y[0]);
   const known = list.filter(([lv]) => lv <= level).map(([, m]) => m);
-  return known.slice(-4).map((m) => ({ id: m, pp: MOVES[m].pp }));
+  return [...new Set(known)].slice(-4).map((m) => ({ id: m, pp: MOVES[m].pp }));
 }
 
 function createPokemon(id, level, opts = {}) {
@@ -160,13 +160,15 @@ function gainXp(mon, amount, cap = 100) {
 // region doesn't work yet.
 let openGen = 1;
 const evolutionsOf = (id, gen = openGen) => evolutionsUpTo(POKEMON[id], gen);
+// Tyrogue's evolution depends on which of its Attack and Defense is higher: '>', '<' or '='.
+const atkDefSign = (mon) => (mon.stats.atk > mon.stats.def ? '>' : mon.stats.atk < mon.stats.def ? '<' : '=');
 // Level-based evolution target (or null).
 function levelEvolution(mon) {
-  const e = evolutionsOf(mon.id).find((x) => x.level && mon.level >= x.level);
+  const e = evolutionsOf(mon.id).find((x) => x.level && mon.level >= x.level && (!x.atkDef || x.atkDef === atkDefSign(mon)));
   return e ? e.to : null;
 }
-// Evolutions name their stone in English ('Fire Stone'); its item id is firestone.
-const stoneId = (name) => name.toLowerCase().replace(' ', '');
+// Evolutions name their item in English ('Fire Stone', "King's Rock"); its id is firestone, kingsrock.
+const stoneId = (name) => name.toLowerCase().replace(/[^a-z]/g, '');
 function stoneEvolution(mon, itemId) {
   const e = evolutionsOf(mon.id).find((x) => x.item && stoneId(x.item) === itemId);
   return e ? e.to : null;
@@ -188,7 +190,7 @@ function evolutionMove(mon) {
 // All moves a Pokémon could relearn at its level.
 function relearnableMoves(mon) {
   const known = new Set(mon.moves.map((m) => m.id));
-  return learnsetOf(mon.id).filter(([lv, m]) => lv <= mon.level && !known.has(m)).map(([, m]) => m);
+  return [...new Set(learnsetOf(mon.id).filter(([lv, m]) => lv <= mon.level && !known.has(m)).map(([, m]) => m))];
 }
 
 // ---------- Encounters ----------

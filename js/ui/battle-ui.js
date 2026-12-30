@@ -576,7 +576,7 @@ function showField(weather, terrain) {
 }
 // Everything active in the battle: weather, terrain and the rooms (no side), then each side's effects.
 // turns: how many are left, the one about to be played included; layers: for spikes, which stay.
-const SIDE_EFFECTS = ['reflect', 'lightscreen', 'auroraveil', 'tailwind', 'safeguard', 'mist', 'spikes', 'toxicspikes', 'stealthrock'];
+const SIDE_EFFECTS = ['reflect', 'lightscreen', 'auroraveil', 'tailwind', 'safeguard', 'mist', 'spikes', 'toxicspikes', 'stealthrock', 'stickyweb'];
 function activeEffects(b) {
   const f = b.field, out = [];
   if (f.weather) out.push({ key: f.weather, turns: f.weatherTurns });
@@ -587,7 +587,7 @@ function activeEffects(b) {
     for (const key of SIDE_EFFECTS) {
       if (!c[key]) continue;
       if (key === 'spikes' || key === 'toxicspikes') out.push({ key, side, layers: c[key] });
-      else out.push(key === 'stealthrock' ? { key, side } : { key, side, turns: c[key] });
+      else out.push(key === 'stealthrock' || key === 'stickyweb' ? { key, side } : { key, side, turns: c[key] });
     }
   }
   return out;
@@ -1046,6 +1046,11 @@ async function finishBattle() {
       if (abilityOf(mon) === 'pickup' && !mon.item && RNG.chance(10)) {
         mon.item = RNG.pick(pickupPool());
         lines.push(T`${monName(mon)} picked up a ${ITEMS[mon.item].name}!`);
+      }
+      // Honey Gather: 5% for every ten levels. The Honey is sold at once.
+      if (abilityOf(mon) === 'honeygather' && !mon.item && RNG.chance(5 * Math.ceil(mon.level / 10))) {
+        S.money += HONEY_PRICE;
+        lines.push(T`${monName(mon)} gathered some Honey. You sold it for ${money(HONEY_PRICE)}!`);
       }
     }
   }

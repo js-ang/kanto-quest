@@ -67,11 +67,11 @@ Contents:
 
 ## 2. Pokémon data
 
-- `js/data/pokemon.js`. The rows have the form `[name, 'Type1/Type2', HP, Atk, Def, SpA, SpD, Spe, evolution]`. Ids 1–151 hold the real base stats.
-- **Generations** (`REGION_DEX`, `p.gen`): 1 for ids 1–151. A region uses only Pokémon up to its own generation: `preEvoOf(p, gen)` and `evolutionsUpTo(p, gen)` leave out relatives that came later, and `rarityTier`, `rarityOf` and `fitLevel` take the generation too. So Pikachu stays Common in Kanto and becomes Uncommon where Pichu lives. `p.tier` is the tier in the Pokémon's first region.
-- **Evolution strings:** `"targetId@level"` or `"targetId@Item Name"`, with several separated by commas (Eevee).
+- `js/data/pokemon.js`. The rows have the form `[name, 'Type1/Type2', HP, Atk, Def, SpA, SpD, Spe, evolution]`. Ids 1–151 (Kanto) and 152–251 (Johto) hold the real base stats.
+- **Generations** (`REGION_DEX`, `p.gen`): 1 for ids 1–151, 2 for 152–251. A region uses only Pokémon up to its own generation: `preEvoOf(p, gen)` and `evolutionsUpTo(p, gen)` leave out relatives that came later, and `rarityTier`, `rarityOf` and `fitLevel` take the generation too. So Pikachu stays Common in Kanto and becomes Uncommon where Pichu lives. `p.tier` is the tier in the Pokémon's first region.
+- **Evolution strings:** `"targetId@level"` or `"targetId@Item Name"`, with several separated by commas (Eevee). `"@20 atk>def"` (also `<` and `=`) adds a condition: Tyrogue becomes Hitmonlee, Hitmonchan or Hitmontop at Lv 20 by comparing its Attack and Defense stats. Its Party card and the Pokédex show which.
 - **Trade evolutions are level evolutions:** Kadabra at 36, Machoke, Graveler and Haunter at 40, and Slowpoke→Slowbro at 37.
-- **Legendaries:** 144, 145, 146, 150 and 151. Each can be caught once, after its trainers are beaten (§6). The birds and Mewtwo have catch rate 3, Mew has 45 (the official rates).
+- **Legendaries:** 144, 145, 146, 150 and 151 in Kanto; 243, 244, 245, 249, 250 and 251 in Johto. Each can be caught once, after its trainers are beaten (§6). The birds and Mewtwo have catch rate 3, Mew has 45 (the official rates).
 - **`RARE_IDS`** marks hard-to-find species: the starter lines, Farfetch'd, the Hitmons, Lickitung, Chansey, Kangaskhan, Mr. Mime, Scyther, Jynx, Electabuzz, Magmar, Pinsir, Tauros, Lapras, Ditto, the Eeveelutions, Porygon, the fossils, Snorlax and the Dratini line.
   - It only matters for the teams of route trainers and the Training Grounds (`trainerWeight`: `(300/BST)⁴`, ×0.3 if rare). Wild Pokémon use the tiers below.
 - **Catch rate:** the official one of each species (`CATCH_RATES`, from PokeAPI), from 255 (easiest) to 3 (hardest).
@@ -95,7 +95,7 @@ Contents:
   - `rares: 15` in the Safari Zone and Cinnabar Mansion: they have so many Rares that a single one would be harder to find than a Very Rare.
 - **Abilities and gender:** `SPECIES_ABILITIES[id] = [[regular1, regular2?], hidden|null, femaleEighths]`. The last value is the female share in eighths, or −1 for genderless (see §13).
 - **Sprites:** the animated Black/White sprites from PokeAPI (`versions/generation-v/black-white/animated/`, `spriteUrl`) are used everywhere: title screen, menus and battles (§17).
-  - **The game has its own copy** of every sprite (151, Megas and Gigantamax forms, front and back) in `img/sprites`, so they load fast and always. When `index.html` is opened as a file, they come from PokeAPI (`REMOTE_SPRITES`) instead, because browsers don't let a page read its own files for the Tera crystals.
+  - **The game has its own copy** of every sprite (251, Megas and Gigantamax forms, front and back) in `img/sprites`, so they load fast and always. When `index.html` is opened as a file, they come from PokeAPI (`REMOTE_SPRITES`) instead, because browsers don't let a page read its own files for the Tera crystals.
   - **Sizes** follow the official heights (`SPRITE_SIZES` in `js/data/sprite-sizes.js`), so an evolution is drawn bigger than what it evolved from, unless its official height is smaller (Gengar 1.5 m, Haunter 1.6 m).
     - `drawnSize` = √(height ÷ 2 m), at least 0.35 and at most 1. It sets the longer side of the Pokémon's body, not of its picture, because many pictures have empty space for their movement.
     - **Menus** (`menuScale`, in `spriteImg`): the share of the box the Pokémon fills. Used in the evolution scene, Pokédex, Party, PC, Hall of Fame and all lists. The title screen and the starter choice show everyone at full size (`full: true`).
@@ -154,7 +154,7 @@ Contents:
 
 ## 4. Moves and learnsets
 
-- **Moves** (`js/data/moves.js`): 475 moves with the official numbers and effects from the latest games (Pokémon Showdown's data). That is every move a Kanto Pokémon learns by level-up or TM, plus 23 older moves no one learns now, kept and fixed to match the real games. Each is `M(id, name, type, cat, pow, acc, pp, extra)`.
+- **Moves** (`js/data/moves.js`): 515 moves with the official numbers and effects from the latest games (Pokémon Showdown's data). That is every move a Kanto or Johto Pokémon learns by level-up, every Kanto Pokémon's TMs, plus 23 older moves no one learns now, kept and fixed to match the real games. Each is `M(id, name, type, cat, pow, acc, pp, extra)`.
 - **Categories:** `P` physical, `S` special, `X` status. Accuracy 0 means it never misses. Power 0 on a damaging move means its power is worked out in battle (`movePower`, `fixedDamage`: Low Kick, Gyro Ball, Seismic Toss, Super Fang...). The UI shows "Pow varies" or "Lv dmg" for these.
 - **Extra fields** (all listed in the header of `moves.js`): `prio`, `target` (left out when the move targets the foe; `self`, `side`, `foeSide`, `field`, `ally`), `status`, `confuse`, `flinch`, `stat` / `selfStat`, `sec` (has added effects: Sheer Force and Shield Dust read it), `crit`, `drain` / `recoil` / `heal`, `hits` (2, 3, or 5 = 2–5) and `multiacc`, `fixed`, `ohko`, `lock` (rampage / rollout / uproar), `charge` / `recharge`, `selfdestruct`, `crash`, `pivot`, `forceSwitch`, `bind`, `weather` / `terrain` / `field` / `side`, `stall`, `calls`, the stat swaps (`atkStat`, `foeAtk`, `defStat`), and `zpow` / `maxpow`.
   - **Flags:** `contact`, `punch`, `sound`, `pulse`, `powder`, `gravity`, `healMove`, `bypassSub`, `bounce`, `noProtect`, `noMirror`, `noMetronome`, `noSleepTalk`, `noCopycat`, `noEncore`. Abilities and the call moves read these. **Every new move needs its flags.**
@@ -167,12 +167,14 @@ Contents:
   - `moveDesc` also describes Max Moves, Max Guard, Z-Moves and the Z-Power effects of status moves.
   - A move whose rule or number changes in the engine (a power limit, a number of turns) needs its short and full text checked in both languages (Chinese: `ZH_MOVE_DESC` and `ZH_MOVE_FULL` in `js/i18n/zh-moves.js`), and so does `fieldInfo` or `conditionInfo` when a weather, terrain or status condition changes.
   - Shown in: the battle move panel (short, with a Details button that opens the full text), and in full in the Party tab, the learning windows, the Pokédex, and on TMs in the Bag and the Mart (`itemDesc`).
-- **Learnsets** (`js/data/learnsets.js`, `learnsetOf`): the real level-up lists from the latest game each Pokémon is in: **Scarlet/Violet** (99 species), else **Sword/Shield** (40), else **Let's Go Pikachu/Eevee** (12). Each species is a string `'level:move ...'`; the game is noted after each line.
+- **Learnsets** (`js/data/learnsets.js`, `learnsetOf`): the real level-up lists from the latest game each Pokémon is in: **Scarlet/Violet** (99 species), else **Sword/Shield** (40), else **Let's Go Pikachu/Eevee** (12). Johto's hundred: Scarlet/Violet (82), Sword/Shield (15), **Brilliant Diamond/Shining Pearl** (3). Each species is a string `'level:move ...'`; the game is noted after each line.
   - **Level 0** is an evolution move (§3).
+  - Smeargle has only Sketch, eleven times, like in the real games. `defaultMoves` and `relearnableMoves` count a move once.
   - **Extras on top of the real lists:** Volt Tackle for Pikachu at Lv 30 and Psychic for Mew at Lv 50 (for Pikanium Z and Mewnium Z), and Metal Claw at Lv 10 for the Charmander line. Snorlax (Giga Impact, Lv 56) and Eevee (Last Resort, Lv 55) already learn their Z-Crystal moves.
-- **TMs** (`TM_LIST`, `TM_COMPAT`, `canLearnTm`): 462 TMs. TM001–TM229 are the full Scarlet/Violet list. Which Pokémon can learn each one comes from the same game as its learnset. Getting them: §8.
+- **TMs** (`TM_LIST`, `TM_COMPAT`, `canLearnTm`): 495 TMs. TM001–TM229 are the full Scarlet/Violet list. Which Pokémon can learn each one comes from the same game as its learnset. Getting them: §8.
   - **TM230–TM462** (`EXTRA_TMS`): every other move, ordered by type and then name. Any Pokémon that could learn the move in any real game (level-up, TM, tutor or egg) can use it, and so can its evolutions.
-  - **No TM** for the signature moves (`SIGNATURE_MOVES`): Conversion, Conversion 2, Lovely Kiss, Raging Bull, Kinesis, Psystrike, Rage Fist, Volt Tackle, Bonemerang and Transform. Fairy Wind and Spirit Break have none either, as no Kanto Pokémon can learn them.
+  - **TM463–TM495** came with Johto. Until the player has been to a region after Kanto (`openGen` 1), the Pokédex, Kanto's Mart (`KANTO_TMS`) and the smarter AI leave them out.
+  - **No TM** for the signature moves (`SIGNATURE_MOVES`): Conversion, Conversion 2, Lovely Kiss, Raging Bull, Kinesis, Psystrike, Rage Fist, Volt Tackle, Bonemerang, Transform, Sketch, Aeroblast, Sacred Fire, Milk Drink, Chilly Reception, Twin Beam, Hyper Drill and Triple Kick. Spirit Break has none either, as no Pokémon here can learn it.
   - The Battle Tower's opponents only plan with the first 229 (`OFFICIAL_TMS`), so its difficulty stays as measured.
 - **Struggle** is used only when no move can be picked (no PP, Disable, Taunt...). It is typeless, never misses, and costs the user 1/4 of its max HP, through Rock Head and Magic Guard.
 
@@ -445,6 +447,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 | Exp. Share | 3,000 | 0 | Key item, bought once. Turned on when bought; switch it on/off from the Bag. Benched Pokémon get full XP |
 | Lucky Egg | 20,000 | 2 | Held: ×1.5 XP for the holder. Any number can be bought |
 | Fire, Water, Thunder, Leaf and Moon Stones | 2,100 each | 3 | Evolution |
+| Sun Stone, King's Rock, Metal Coat, Dragon Scale, Up-Grade | 2,100 each | 3 | Evolution. They came with Johto; Kanto's Mart doesn't sell them |
 | Normalium Z | 10,000 | 4 | Z-Crystal |
 | Max Soup | 5,000 | 6 | Lets one Pokémon with a Gigantamax form Gigantamax from then on (§12). Used up |
 | Tera Shard | 5,000 | 8 | Changes the Tera type to any type |
@@ -482,9 +485,9 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 
   - Their HP amounts count with max HP without Dynamax (`baseMax`). `itemMul` gives the stat multipliers; your stats window in battle includes them.
 - **Unique items** (Mega Stones, Z-Crystals and TMs): you can own only one of each. "Owned" means in the Bag or held by any Pokémon.
-- **TMs** (`kind: 'tm'`, ids `tm001`–`tm462`, named like "TM036 Rock Tomb"): use one from the Bag's TMs section to teach its move to a party Pokémon that can learn it (`canLearnTm`) and doesn't know it yet. It's never used up.
+- **TMs** (`kind: 'tm'`, ids `tm001`–`tm495`, named like "TM036 Rock Tomb"): use one from the Bag's TMs section to teach its move to a party Pokémon that can learn it (`canLearnTm`) and doesn't know it yet. It's never used up.
   - **Gym TMs** (`GYM_TMS`): each Gym Leader gives one, and the Mart doesn't sell them: Brock TM036 Rock Tomb, Misty TM011 Water Pulse, Lt. Surge TM048 Volt Switch, Erika TM111 Giga Drain, Koga TM175 Toxic, Sabrina TM129 Calm Mind, Blaine TM141 Fire Blast, Giovanni TM149 Earthquake.
-  - **The other 454** are in the Mart's TMs section, grouped by price (`tmPrice`). Moves whose power varies (Low Kick, Gyro Ball, Super Fang, Night Shade...) sit in the middle price.
+  - **The other 454 of Kanto's 462** are in the Mart's TMs section, grouped by price (`tmPrice`). Moves whose power varies (Low Kick, Gyro Ball, Super Fang, Night Shade...) sit in the middle price.
 - **Key items:**
   - Mega Bracelet, Z-Ring, Dynamax Band and Tera Orb come from gyms.
   - The Master Ball comes from the first Champion win, and another one from 35 wins in a row in the Battle Tower.
@@ -539,7 +542,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   - The game doesn't tell which Pokémon comes next. The trainer picks it before you answer (`nextFoe`), so it can't react to your switch.
   - The switch costs no turn, and works even when a move had trapped your Pokémon. Both Pokémon are out before hazards and abilities work, so Intimidate hits the new foe.
 - **Switching:** the volatile state resets (stat stages, confusion, infatuation and so on), except what Baton Pass carries (`BATON_KEYS`: stat stages, confusion, Focus Energy, Substitute, Leech Seed, Curse, Ingrain, Aqua Ring, Magnet Rise...). Switching out ends Dynamax and resets the bad-poison counter. A trapped Pokémon can't switch: Shadow Tag, Arena Trap, Magnet Pull, binding moves, Mean Look / Block, and its own Ingrain. Ghost types can switch out of everything except Ingrain.
-- **Entry hazards** (on switching in): Stealth Rock (1/8 × Rock effectiveness), Spikes (1/8, 1/6, 1/4 for 1–3 layers, grounded only), Toxic Spikes (poison, or bad poison with 2 layers, grounded only; a grounded Poison type absorbs them). Rapid Spin clears them from the user's side.
+- **Entry hazards** (on switching in): Stealth Rock (1/8 × Rock effectiveness), Spikes (1/8, 1/6, 1/4 for 1–3 layers, grounded only), Toxic Spikes (poison, or bad poison with 2 layers, grounded only; a grounded Poison type absorbs them), Sticky Web (−1 Speed, grounded only). Rapid Spin clears them from the user's side, and Defog from both sides.
 - **After the battle:** Mega forms, Dynamax, Tera and the remembered eaten berry are all undone (`Battle.revert`). Eaten berries are gone for good. Items your Pokémon lost to Knock Off, Trick or a trainer's Thief come back after the battle; items used up (eaten berries, a flung item) stay used. An item you steal from a wild Pokémon with Thief or Covet is yours to keep.
 
 ### Damage (`calcDamage`)
@@ -599,6 +602,17 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 - **Item moves:** Knock Off (×1.5 power and removes the item), Thief / Covet (steal it), Bug Bite / Pluck (eat the target's berry), Incinerate (burn it), Fling (throw your own item: berries 10, Mega Stones 80, others 30; Z-Crystals can't be flung), Poltergeist (fails if the target holds nothing). Mega Stones and Z-Crystals can't be taken or knocked off.
 - **Haze** resets both sides' stat stages; Clear Smog the target's.
 - **Splash** does nothing.
+- **Moves that came with Johto,** where the rule isn't obvious:
+  - **Sketch** replaces itself for good with the foe's last move, at full PP.
+  - **Hidden Power** (power 60) takes its type from the IVs being odd or even (`hiddenPowerType`, the official formula).
+  - **Present:** power 40 (40%), 80 (30%) or 120 (10%), or it heals the target by ¼ (20%). The AI counts it as 52.
+  - **Beat Up:** one hit for the user and for each healthy party member without a status, each with power 5 + a tenth of that member's base Attack.
+  - **Comeuppance:** 1.5 times the damage of the last hit the user took this turn.
+  - **Wish:** half of the user's max HP at the end of the next turn, for whoever is out then.
+  - **Power Split, Guard Split and Power Trick** change the stats themselves (`vol.raw`, `rawStats`), before stat stages.
+  - **Autotomize:** +2 Speed and 100 kg lighter each time. **Torment:** never the same move twice in a row.
+  - **Defog:** −1 evasion, and it clears the target's screens, the hazards of both sides and the terrain.
+  - **Quash** always fails: it only matters in double battles.
 - **Transform** copies the target's species, types, stats (not HP), moves (5 PP each), stat stages and ability.
 - **Powder moves** fail on Grass types.
 - **Thunder Wave** fails on Ground types.
@@ -755,7 +769,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 
 ### Data
 
-- **Coverage:** 123 abilities, with real ability lists from the latest games for all 151 Pokémon and their Mega forms.
+- **Coverage:** 138 abilities, with real ability lists from the latest games for all 251 Pokémon and Kanto's Mega forms.
 - **Slots:** `mon.ability` is a slot: 0, 1 or `'H'` (hidden). The actual ability comes from `abilityOf(mon)`, so evolving keeps the slot.
 - **Rolls:**
   - Wild Pokémon and route trainers: **2% (1 in 50)** for the hidden ability, otherwise slot 0 or 1 at random.
@@ -802,7 +816,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 
 - **On entry or Mega Evolution:**
   - **Intimidate:** −1 Atk to the foe. Inner Focus, Own Tempo, Oblivious and Scrappy block it; Rattled gives +1 Spe instead.
-  - **Drought:** sets sun.
+  - **Drought:** sets sun. **Drizzle:** rain. **Sand Stream:** a sandstorm.
   - **Electric Surge:** sets Electric Terrain.
   - **Trace:** copies the foe's ability.
   - **Download:** +1 Atk if the foe's Def < SpD, else +1 SpA.
@@ -812,6 +826,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   - Chlorophyll (sun), Swift Swim (rain) and Sand Rush (sand): ×2.
   - Quick Feet: ×1.5 with a status, and no paralysis slowdown.
   - Unburden: ×2 after eating a berry.
+  - Prankster: status moves get +1 priority, but don't work on Dark types.
 - **Offense:**
 
   | Ability | Effect |
@@ -835,6 +850,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   | Overgrow / Blaze / Torrent / Swarm | ×1.5 Atk/SpA for that type at ≤ 1/3 HP |
   | Flash Fire | Fire moves ×1.5 after absorbing a Fire hit |
   | Sniper | crits ×2.25 |
+  | Super Luck | +1 critical-hit stage |
   | Tinted Lens | ×2 on resisted hits |
   | Skill Link | always 5 hits |
   | Scrappy | Normal and Fighting moves hit Ghosts |
@@ -861,6 +877,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
     - Water Absorb: heals ¼ from Water moves.
     - Volt Absorb: heals ¼ from Electric moves.
     - Lightning Rod: Electric moves, and +1 SpA.
+    - Sap Sipper: Grass moves, and +1 Atk.
     - Soundproof: sound moves.
     - Overcoat: powder moves, and weather damage.
   - **Accuracy:**
@@ -877,9 +894,12 @@ The Poké Mart sells every item below with a price. An item with a badge count s
     - Insomnia and Vital Spirit: no sleep.
     - Immunity: no poison.
     - Water Veil: no burn.
+    - Magma Armor: no freeze.
     - Leaf Guard: no status in sun.
   - **Magic Guard:** no indirect damage (weather, status, recoil, Aftermath, Liquid Ooze, Solar Power).
   - **Rock Head:** no recoil.
+  - **Contrary:** stat drops become raises and raises become drops.
+  - **Suction Cups:** can't be forced out. **Light Metal:** half the weight.
   - **Damp** (on either side): nobody can use Explosion, Self-Destruct or Misty Explosion, and the foe's Aftermath doesn't work.
   - **Sticky Hold:** its item can't be taken or knocked off, and Knock Off gets no extra power.
 - **Reactions:**
@@ -902,12 +922,14 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   | Defiant | +2 Atk when the foe lowers a stat |
   | Competitive | +2 SpA when the foe lowers a stat |
   | Steadfast | +1 Spe on flinch |
+  | Pickpocket | takes the attacker's item on contact, if it holds none |
 
 - **End of turn:**
   - Rain Dish heals 1/16 in rain; Ice Body heals 1/16 in hail.
   - Shed Skin: 33% chance to cure its status.
   - Hydration: cures its status in rain.
   - Harvest: regrows the eaten berry 50% of the time, or always in sun.
+  - Speed Boost: +1 Spe, except on the turn it came in. Moody: +2 to one stat and −1 to another, at random.
 - **On switch-out:** Regenerator heals ⅓; Natural Cure cures its status.
 - **Berries:** Gluttony eats pinch berries at ½ HP. Unnerve stops the foe eating berries.
 - **Sleep:** Early Bird wakes up twice as fast.
@@ -926,8 +948,9 @@ The Poké Mart sells every item below with a price. An item with a badge count s
     - 2+ badges add Super Potion, Great Ball, Sitrus, Chesto, Aspear and Persim.
     - 4+ badges add Hyper Potion, Ultra Ball, Revive and Lum.
     - 6+ badges add the five pinch berries.
+  - **Honey Gather** works for any party member that holds nothing: 5% for every ten levels (rounded up) after a battle you didn't lose. The Honey is sold at once for ₽450 (`HONEY_PRICE`).
 - **Infiltrator:** its moves go past Substitute, Reflect, Light Screen, Aurora Veil, Safeguard and Mist.
-- **No effect in this game:** Friend Guard and Healer (they only matter in double battles).
+- **No effect in this game:** Friend Guard, Healer, Plus and Telepathy (they only matter in double battles).
 
 ---
 
@@ -1124,7 +1147,7 @@ Players can sign up with an email and a password to continue on other devices. I
   - Both Pokémon stand on their platforms, fully in view (`--stand: 1` on `.arena`, `standOnPlatform`). Your HP box sits below your platform on tall screens and beside it on short ones.
   - Sizes in the scene use `--u`, which follows the scene's smaller side, so everything fits on short screens too.
   - Moves are four big buttons in two columns. Every move name and short description, with its Details button, fits without scrolling from 320×568 upright and 667×320 sideways, in both languages. Check this again when you add longer names or descriptions.
-- **Battle sprites** are the animated Black/White GIFs (`img/sprites`, with `back/` for your side; §2). All 151 Pokémon and all 21 Mega forms have front and back GIFs; Megas use their PokeAPI form id.
+- **Battle sprites** are the animated Black/White GIFs (`img/sprites`, with `back/` for your side; §2). All 251 Pokémon and all 21 Mega forms have front and back GIFs; Megas use their PokeAPI form id.
   - **Size:** each GIF is cropped tight around the Pokémon, so it is drawn at a size per pixel (`--fpx` for the foe and `--bpx` for your back sprite, set on `.arena`) times its `battleScale` (its official height, §2). Desktop uses .23cqw and .36cqw; small windows (≤ 720px wide) use .27cqw and .46cqw. Full-screen phone battles use .42 and .5 of `--u` upright, and .36 and .4 of `--u` sideways.
   - **The foe** stands with the GIF's bottom on the middle of its platform. Its sprite is clipped at the platform when it faints. A foe too tall to fit under the top of the scene (Mega Dragonite, and Pidgeotto slightly) sinks into its platform just enough to keep its top in view (`floatLift`).
   - **Your Pokémon** is drawn about twice as big in the bottom-left. Its cut-off bottom hangs `BACK_SINK` (10% of its height) below the bottom edge of the scene, and your platform is mostly off-screen, like in Black 2. A sprite so tall it would reach the foe's HP box (like Fearow) sinks further instead of shrinking.
@@ -1155,7 +1178,7 @@ Players can sign up with an email and a password to continue on other devices. I
   - **How:** the GIF is read, every frame is cut into shiny facets, the jewel is drawn on the head, and a new GIF is made (`teraSpriteUrl`). The jewel follows the head from frame to frame (`trackHead`). It takes up to about a second, in short slices, starts as soon as the Tera button is chosen, and the result is kept until the page is closed. If it fails, the normal sprite stays.
   - **Jewels** (`TERA_JEWEL_ART`): one pixel drawing per type, after the real designs (Fire's candelabra, Water's fountain, Dragon's dragon head…).
   - **Head positions:** `HEAD_BACK` for back sprites, `HEAD_FRONT` for fronts, as x and y in the first frame. A species that isn't listed gets a guess (`guessHead`). All 151 are checked, from both sides.
-- **Move animations** (`js/fx`): every one of the 475 moves has its own, and so have the 18 Max Moves, the 12 G-Max Moves, Max Guard, the 22 Z-Moves and the first turn of two-turn moves. They have their own part below. So has every change of form. Stat changes, status and catching have simpler effects in `battle-ui.js`.
+- **Move animations** (`js/fx`): every one of the 515 moves has its own, and so have the 18 Max Moves, the 12 G-Max Moves, Max Guard, the 22 Z-Moves and the first turn of two-turn moves. They have their own part below. So has every change of form. Stat changes, status and catching have simpler effects in `battle-ui.js`.
 - **Ability banners** slide out on the side of the Pokémon whose ability triggered.
 - **Active effects:** a label at the top of the scene (`#field-chip`, `showEffects`) shows the first two active effects with the turns left, the one about to be played included, and how many more there are. Tapping it opens the whole list (`effectsModal`): what each one does (`fieldInfo`) and its turns or layers left, for the whole field, your side and the foe's side.
   - It covers weather, terrain, Trick Room, Wonder Room, Gravity, Reflect, Light Screen, Aurora Veil, Tailwind, Safeguard, Mist, Spikes, Toxic Spikes and Stealth Rock (`activeEffects`). The damage of G-Max Vine Lash, Wildfire and Cannonade isn't in it.
@@ -1273,7 +1296,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/data/types.js` | `TYPE_CHART`, `TYPE_COLORS`, `TYPES`, `typeEffectiveness` |
 | `js/data/pokemon.js` | `POKEMON_RAW` → `POKEMON` (base stats, BST, evolutions, preEvo, legendary, rare, catch rate, EVs it gives), `STAT_KEYS`, `STAT_NAMES`, `NATURES`, `WEIGHTS` (kg, for weight moves), `rarityOf`, `spriteUrl`, `CALM_SPRITES`, `drawnSize`, `menuScale`, `battleScale` |
 | `js/data/sprite-sizes.js` | `SPRITE_SIZES`: official heights and measured sprite sizes. Made by `node tools/sprite-sizes.js` |
-| `js/data/moves.js` | `MOVES` (475 moves, every field documented in its header) |
+| `js/data/moves.js` | `MOVES` (515 moves, every field documented in its header) |
 | `js/data/move-desc.js` | `MOVE_DESC` (the English description of each move), `MOVE_FULL` (the full text of the vague ones), `moveDesc` (the text shown to the player, short or full), `conditionInfo`, `fieldInfo` (what each active effect does), `itemDesc` |
 | `js/data/learnsets.js` | `LEARNSETS`, `learnsetOf`, `evolutionMoves`, `evoMoveLevel`, `TM_LIST`, `TM_COMPAT`, `tmNumbersOf`, `tmId`, `TM_MOVE`, `canLearnTm` |
 | `js/data/gimmicks.js` | `MEGA_FORMS`, `STARTER_STONES`, the Z-Move tables (`Z_MOVE_NAMES`, `Z_CRYSTAL_OF_TYPE`, `Z_EXCLUSIVE`, `zPower`, `Z_STATUS_EFFECTS`), `MAX_MOVES`, `maxPower`, `DYNAMAX_TURNS`, `GMAX_FORMS`, `gmaxOf`, `WEATHER`, `TERRAIN`, `FIELD_TURNS`, `GIMMICK_KEY`, `teraTypeOf` |
@@ -1303,7 +1326,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/fx/shaders-forms.js` | the shaders for the changes of form: stones, balls, the Tera Orb, the Dynamax Band, crystals, the Mega shell |
 | `js/fx/gpu.js` | `Fx.gpu`: the graphics card: shaders for particles, bodies of fire, ribbons, rings, light, fangs, the Z-Crystal and places, and the glow |
 | `js/fx/kit3d.js` | the tools that rich scripts use (`puffs`, `body`, `ribbon`, `shock`, `light`, `fangs`, `crystal`, `shot`, `nameplate`…) |
-| `js/fx/moves-1.js`, `moves-2.js`, `moves-3.js` | `Fx.MOVES`: a script for each move, by type. `Fx.CHARGE`: the first turn of two-turn moves |
+| `js/fx/moves-1.js` to `moves-4.js` | `Fx.MOVES`: a script for each move, by type (`moves-4.js`: those that came with Johto). `Fx.CHARGE`: the first turn of two-turn moves |
 | `js/fx/scenes-z.js`, `scenes-max.js` | `Fx.zpower` and `Fx.Z` (Z-Moves), `Fx.MAX` (Max Moves, G-Max Moves, Max Guard) |
 | `js/fx/kit-rich.js` | the tools of `kit.js` again, made for the graphics card |
 | `js/fx/crystals.js` | `Fx.CRYSTALS`: the color and symbol of each Z-Crystal |
@@ -1334,7 +1357,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 ## 19. Tests and balance targets
 
 - **`node tests/engine-test.js`** must print "All checks passed". It covers:
-  - the data: 151 Pokémon, every move referenced exists, every species can be obtained, and challenge locations exist
+  - the data: 251 Pokémon, every move referenced exists, every species of a region that is in the game can be obtained, and challenge locations exist
   - encounter rarity: the tiers, that evolutions are rarer, that no legendary lives in the grass, where evolved Pokémon may live, and the chances in every place, also over 20,000 encounters each
   - gym rematches: every leader with every number of badges, the Lv 90 teams (types, coverage, moves, items), and how often each AI is used
   - Mega forms: each has an ability, stats and a real source for its stone
@@ -1668,7 +1691,7 @@ Put these on the start page, with a suggestion:
 | Region | Branch | Done | Next |
 |---|---|---|---|
 | Kanto | `main` | everything | |
-| Johto | `region-johto` | parts 1 and 2 | part 3, species |
+| Johto | `region-johto` | parts 1 to 5 | part 6, sprites |
 
 #### Johto: progress
 
@@ -1676,10 +1699,10 @@ Branch `region-johto`. Tick a part in the same commit that finishes it.
 
 - [x] 1. Start page
 - [x] 2. Foundation
-- [ ] 3. Species
-- [ ] 4. Moves and abilities
-- [ ] 5. Animations
-- [ ] 6. Sprites
+- [x] 3. Species
+- [x] 4. Moves and abilities (Mega Sol, Dragonize and Stalwart come with the Megas in part 7)
+- [x] 5. Animations
+- [ ] 6. Sprites (files and sizes are in; left: flashing, floating Pokémon, jewel positions, Unown's shapes)
 - [ ] 7. Megas and other forms
 - [ ] 8. Places
 - [ ] 9. Stages

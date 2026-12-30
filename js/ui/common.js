@@ -88,6 +88,7 @@ function statsHtml(m) {
     <div class="mc-stats">${STAT_KEYS.map((k) => `<span class="${n.up === k ? 'nat-up' : n.down === k ? 'nat-down' : ''}"><small>${STAT_NAMES[k]}</small><b>${m.stats[k]}</b>
       <span class="mc-train"><small ${(m.hyper || []).includes(k) ? `class="capped" title="${T('Counts as 31 thanks to a Bottle Cap')}"` : ''}>${T`IV ${ivOf(m, k)}`}</small><small>${T`EV ${evOf(m, k)}`}</small></span></span>`).join('')}</div>`;
 }
+const HONEY_PRICE = 450; // what the Honey of a Pokémon with Honey Gather sells for
 // Items a Pokémon with Pickup can find after a battle, by badges.
 function pickupPool() {
   const pool = ['potion', 'pokeball', 'oranberry', 'cheriberry', 'pechaberry', 'rawstberry'];

@@ -14,7 +14,8 @@ const check = (ok, msg) => { if (!ok) { failures++; console.log('FAIL:', msg); }
 const result = run(`(() => {
   const out = { problems: [] };
   // 1. Data integrity
-  if (POKEMON.length !== 152) out.problems.push('expected 151 Pokémon, got ' + (POKEMON.length - 1));
+  if (POKEMON.length !== 252) out.problems.push('expected 251 Pokémon, got ' + (POKEMON.length - 1));
+  const newest = Object.keys(REGIONS).length; // Pokémon of a region that isn't in the game yet have no place to live
   for (const p of POKEMON.slice(1)) {
     for (const t of p.types) if (!TYPE_CHART[t]) out.problems.push(p.name + ' has unknown type ' + t);
     for (const e of p.evolutions) if (!POKEMON[e.to]) out.problems.push(p.name + ' evolves into missing id ' + e.to);
@@ -24,7 +25,7 @@ const result = run(`(() => {
   }
   for (const g of [...GYMS, ...ELITE_FOUR]) for (const [id] of g.team) if (!POKEMON[id]) out.problems.push(g.leader + ' bad id ' + id);
 
-  // 2. Every Pokémon obtainable (starters are given, so all 151 should be in some location or in LEGENDS)
+  // 2. Every Pokémon obtainable (starters are given, so everyone else should be in some location or in LEGENDS)
   const obtainable = new Set();
   for (const l of LOCATIONS) {
     for (const p of wildPool(l)) { obtainable.add(p.id); if (p.legendary) out.problems.push(p.name + ' lives in the grass at ' + l.name); }
@@ -32,8 +33,8 @@ const result = run(`(() => {
   for (const l of LEGENDS) obtainable.add(l.id);
   // Evolved ones can be had by evolving. In the wild they're only where a place has "evolved" set, and never the Very Rare ones.
   for (const p of POKEMON.slice(1)) if (p.preEvo && obtainable.has(p.preEvo.id)) obtainable.add(p.id);
-  for (const l of LOCATIONS) for (const p of wildPool(l)) if (p.preEvo && (!l.evolved || p.tier >= 3)) out.problems.push(p.name + ' should not live at ' + l.name);
-  out.missing = POKEMON.slice(1).filter(p => !obtainable.has(p.id)).map(p => p.name);
+  for (const l of LOCATIONS) for (const p of wildPool(l)) if (preEvoOf(p, regionOf(l).gen) && (!l.evolved || rarityTier(p, regionOf(l).gen) >= 3)) out.problems.push(p.name + ' should not live at ' + l.name);
+  out.missing = POKEMON.slice(1).filter(p => p.gen <= newest && !obtainable.has(p.id)).map(p => p.name);
 
   // 3. Encounter distribution on Route 1 and Cerulean Cave
   const dist = (loc, n) => { const c = {}; for (let i = 0; i < n; i++) { const m = rollEncounter(loc); c[POKEMON[m.id].name] = (c[POKEMON[m.id].name] || 0) + 1; } return Object.entries(c).sort((a,b)=>b[1]-a[1]); };
@@ -63,12 +64,12 @@ const result = run(`(() => {
     }
     if (!l.oak && (gims.length !== 3 || new Set(gims).size !== 3)) bad('gimmicks: ' + gims.join());
   }
-  if (LEGENDS.map((l) => l.id).sort().join() !== LEGENDARY_IDS.join()) out.problems.push('legendaries without a challenge');
+  if (LEGENDS.map((l) => l.id).sort().join() !== LEGENDARY_IDS.filter((id) => genOf(id) <= newest).join()) out.problems.push('legendaries without a challenge');
 
   // 4. Random battles: no crashes, always terminate
   let turns = 0, results = {}, aiBattles = 0, aiSwitches = 0, aiItems = 0;
   for (let i = 0; i < 1500; i++) {
-    const rid = () => 1 + Math.floor(Math.random() * 151);
+    const rid = () => 1 + Math.floor(Math.random() * (POKEMON.length - 1));
     const lv = 5 + Math.floor(Math.random() * 60);
     const party = [createPokemon(rid(), lv), createPokemon(rid(), lv), createPokemon(rid(), lv)];
     const enemy = [createPokemon(rid(), lv), createPokemon(rid(), lv)];
@@ -111,7 +112,7 @@ const result = run(`(() => {
     const lv = 20 + Math.floor(Math.random() * 60);
     const mk = () => {
       if (Math.random() < 0.4) { const st = megaIds[Math.floor(Math.random() * megaIds.length)]; const m = createPokemon(MEGA_FORMS[st].species, lv); m.item = st; return m; }
-      const m = createPokemon(1 + Math.floor(Math.random() * 151), lv);
+      const m = createPokemon(1 + Math.floor(Math.random() * (POKEMON.length - 1)), lv);
       if (Math.random() < 0.5) m.item = zIds[Math.floor(Math.random() * zIds.length)];
       return m;
     };
@@ -298,7 +299,7 @@ const result = run(`(() => {
   for (const z of Object.values(Z_EXCLUSIVE)) if (!learnsetOf(z.species).some(([, m]) => m === z.from)) out.problems.push(POKEMON[z.species].name + " can't learn " + z.from);
 
   // 4d. Abilities, genders, berries, confusion, infatuation, multi-hit moves, Disable
-  for (let id = 1; id <= 151; id++) {
+  for (let id = 1; id < POKEMON.length; id++) {
     const [reg, h] = SPECIES_ABILITIES[id] || [[]];
     if (!reg.length) out.problems.push('no abilities for ' + id);
     for (const a of [...reg, h].filter(Boolean)) if (!ABILITIES[a]) out.problems.push('unknown ability ' + a);
@@ -431,7 +432,7 @@ const result = run(`(() => {
   const berryIds = BERRY_LIST.map(x => x[0]);
   const abilitySeen = new Set();
   for (let i = 0; i < 600; i++) {
-    const mk = () => { const m = createPokemon(1 + Math.floor(Math.random() * 151), 20 + Math.floor(Math.random() * 50));
+    const mk = () => { const m = createPokemon(1 + Math.floor(Math.random() * (POKEMON.length - 1)), 20 + Math.floor(Math.random() * 50));
       const [reg, h] = SPECIES_ABILITIES[m.id]; m.ability = Math.random() < 0.3 && h ? 'H' : Math.floor(Math.random() * reg.length);
       if (Math.random() < 0.5) m.item = berryIds[Math.floor(Math.random() * berryIds.length)]; return m; };
     const party = [mk(), mk(), mk()], enemy = [mk(), mk(), mk()];
@@ -469,7 +470,7 @@ const result = run(`(() => {
   // 7. Catch rates
   // Rarity: evolving is always at least as rare, and one tier up unless strong ones are Rare already. A tier up is met less often.
   for (const p of POKEMON.slice(1)) {
-    if (p.preEvo && p.tier <= POKEMON[p.preEvo.id].tier) out.problems.push(p.name + ' is not rarer than what it evolves from');
+    for (let gen = p.gen; gen <= REGION_DEX.length; gen++) if (preEvoOf(p, gen) && rarityTier(p, gen) <= rarityTier(POKEMON[p.preEvo.id], gen)) out.problems.push(p.name + ' is not rarer than what it evolves from');
   }
   // Encounter chances: 100% in every place, 1% for each Very Rare one, 60 / 30 / 9 for the rest, and the wild follows them.
   for (const l of LOCATIONS) {
@@ -495,7 +496,7 @@ const result = run(`(() => {
     }
     // As the Champion: six fully evolved Lv 90 Pokémon, four of the leader's type, and an answer to everything that beats that type.
     const t = gymRematchTeam(i, 8, true, 1), ids = t.map((x) => x[0]), types = ids.map((id) => POKEMON[id].types);
-    if (new Set(ids).size !== 6 || t.some((x) => x[1] !== 90) || ids.some((id) => POKEMON[id].evolutions.length || POKEMON[id].legendary)) bad('at Lv 90: ' + ids);
+    if (new Set(ids).size !== 6 || t.some((x) => x[1] !== 90) || ids.some((id) => evolutionsUpTo(POKEMON[id], 1).length || POKEMON[id].legendary)) bad('at Lv 90: ' + ids);
     if (types.filter((x) => x.includes(g.type)).length !== 4 || !types[5].includes(g.type) || (stone && ids[5] !== stone.species)) bad('at Lv 90 has the wrong types');
     const team = buildTeam(t, true, true, 8);
     if (stone || g.gimmick && g.gimmick.item) team[5].item = g.gimmick.item;
@@ -801,23 +802,77 @@ const result = run(`(() => {
       for (let i = 0; i < 24000; i++) if (b.rollCrit('p', 'e', MOVES.tackle)) crits++;
       out.critRate = (crits / 240).toFixed(2) + '%';
       if (crits < 850 || crits > 1150) out.problems.push('crit rate off: ' + out.critRate); }
+    // The moves that came with Johto.
+    { const use = (move, { me = 143, foe = 143, reply = 'splash', party = [], before, after = 0, at = 0.5 } = {}) => {
+        const b = fight([mon(me, 50, [move, 'splash', 'tackle']), ...party], mon(foe, 50, [reply, 'splash'])), P = b.sides.p, E = b.sides.e; b.events.length = 0;
+        if (before) before(b, P, E);
+        withRng(() => at, () => { b.turn({ type: 'move', idx: 0 }); for (let i = 0; i < after; i++) b.turn(b.forcedAction('p') || { type: 'move', idx: 1 }); });
+        return { b, P, E, me: b.active('p'), foe: b.active('e'), text: say(b) }; };
+      let r = use('sketch', { me: 235, before: (b) => { b.sides.e.vol.lastUsed = 'psychic'; } });
+      eq([r.me.moves[0].id, r.me.moves[0].pp].join(), 'psychic,10', 'Sketch keeps the move for good');
+      r = use('wish', { before: (b) => { b.active('p').hp = 20; }, after: 1 });
+      eq(r.me.hp, 20 + Math.floor(r.me.stats.hp / 2), 'Wish heals half at the end of the next turn');
+      r = use('healbell', { party: [mon(1, 50, ['tackle'])], before: (b, P) => { P.party[0].status = 'psn'; P.party[1].status = 'par'; } });
+      eq(r.P.party.map((m) => m.status || '-').join(), '-,-', 'Heal Bell cures the party');
+      r = use('stickyweb', { foe: 19 }); eq(!!r.E.cond.stickyweb, true, 'Sticky Web lies on its side');
+      { const b = fight([mon(143, 50, ['splash']), mon(19, 50, ['splash']), mon(16, 50, ['splash'])], mon(143, 50, ['splash'])); b.sides.p.cond.stickyweb = true;
+        never(() => b.turn({ type: 'switch', idx: 1 })); eq(b.sides.p.vol.stages.spe, -1, 'Sticky Web slows who comes in');
+        never(() => b.turn({ type: 'switch', idx: 2 })); eq(b.sides.p.vol.stages.spe, 0, 'Sticky Web misses a Flying type'); }
+      r = use('defog', { before: (b, P, E) => { P.cond.stickyweb = P.cond.stealthrock = true; E.cond.reflect = 5; } });
+      eq([!!r.P.cond.stickyweb, !!r.P.cond.stealthrock, !!r.E.cond.reflect, r.E.vol.stages.eva].join(), 'false,false,false,-1', 'Defog');
+      r = use('powertrick', { me: 213 }); { const raw = r.b.rawStats('p'); eq([raw.atk, raw.def].join(), [r.me.stats.def, r.me.stats.atk].join(), 'Power Trick swaps Attack and Defense'); }
+      r = use('guardsplit', { me: 213, foe: 65 }); eq(r.b.rawStats('p').def, r.b.rawStats('e').def, 'Guard Split shares Defense'); eq(r.b.rawStats('e').def, Math.floor((r.me.stats.def + r.foe.stats.def) / 2), 'Guard Split takes the average');
+      r = use('powersplit', { me: 213, foe: 65 }); eq(r.b.rawStats('p').spa, r.b.rawStats('e').spa, 'Power Split shares Sp. Atk');
+      r = use('psychoshift', { before: (b) => { b.active('p').status = 'par'; } }); eq([r.me.status, r.foe.status].join(), ',par', 'Psycho Shift passes the status on');
+      r = use('torment', { reply: 'tackle', before: (b) => { b.sides.e.vol.torment = true; b.sides.e.vol.lastUsed = 'tackle'; } }); eq(r.b.canUse ? r.b.canUse('e', 0) : false, false, 'Torment');
+      r = use('attract', { me: 241, foe: 128 }); eq(!!r.E.vol.attract, true, 'Attract on the opposite gender: ' + r.text);
+      r = use('attract', { me: 241, foe: 241 }); eq(!!r.E.vol.attract, false, 'Attract on the same gender');
+      r = use('autotomize', { me: 208 }); eq([r.P.vol.stages.spe, r.b.weightOf('p')].join(), '2,300', 'Autotomize');
+      r = use('chillyreception', { me: 199, party: [mon(1, 50, ['tackle'])] }); eq([r.b.weather(), r.b.state].join(), 'snow,pivot', 'Chilly Reception brings snow and lets another in');
+      r = use('bounce', { me: 189, reply: 'tackle', before: (b) => { b.active('p').stats.spe = 999; } }); eq(r.me.hp, r.me.stats.hp, 'Bounce dodges in the air'); eq(r.foe.hp, r.foe.stats.hp, 'Bounce does nothing on turn 1');
+      r = use('bounce', { me: 189, after: 1 }); eq(r.foe.hp < r.foe.stats.hp, true, 'Bounce lands on turn 2');
+      r = use('fellstinger', { me: 168, foe: 50, before: (b) => { b.active('e').hp = 1; } }); eq(r.P.vol.stages.atk, 3, 'Fell Stinger raises Attack after a knockout');
+      r = use('beatup', { party: [mon(1, 50, ['tackle']), mon(4, 50, ['tackle'])] }); eq((r.text.match(/3 time/) || []).length, 1, 'Beat Up hits once for each healthy member: ' + r.text);
+      r = use('present', { at: 0.85, before: (b) => { b.active('e').hp = 50; } }); eq(r.foe.hp > 50, true, 'Present can heal: ' + r.text);
+      r = use('infestation'); eq(!!r.E.vol.trap || r.text.includes('infestation'), true, 'Infestation traps: ' + r.text);
+      { const b = fight(mon(155, 50, ['eruption']), mon(143, 50, ['splash'])), full = b.movePower('p', 'e', MOVES.eruption); b.active('p').hp = Math.floor(b.active('p').stats.hp / 2); const half = b.movePower('p', 'e', MOVES.eruption);
+        if (!(full === 150 && half > 70 && half <= 75)) out.problems.push('Eruption power: ' + full + ', ' + half); }
+      eq([[31, 31, 31, 31, 31, 31], [31, 30, 30, 31, 31, 31], [30, 30, 30, 30, 30, 30]].map(([hp, atk, def, spa, spd, spe]) => hiddenPowerType({ hp, atk, def, spa, spd, spe })).join(), 'Dark,Ice,Fighting', 'Hidden Power types');
+      // Abilities. set: gives an ability for this battle.
+      const set = (side, a) => (b) => { b.sides[side].vol.ability = a; };
+      r = use('splash', { before: set('p', 'speedboost'), after: 1 }); eq(r.P.vol.stages.spe > 0, true, 'Speed Boost');
+      r = use('splash', { before: set('p', 'moody') }); eq(Object.values(r.P.vol.stages).filter(Boolean).sort().join(), '-1,2', 'Moody');
+      r = use('absorb', { before: set('e', 'sapsipper') }); eq([r.foe.hp === r.foe.stats.hp, r.E.vol.stages.atk].join(), 'true,1', 'Sap Sipper');
+      r = use('growl', { before: set('e', 'contrary') }); eq(r.E.vol.stages.atk, 1, 'Contrary');
+      r = use('thunderwave', { foe: 197, before: set('p', 'prankster') }); eq(!!r.foe.status, false, "Prankster doesn't work on Dark types");
+      r = use('tackle', { before: (b) => { set('e', 'pickpocket')(b); b.active('p').item = 'oranberry'; } }); eq([r.me.item, r.foe.item].join(), ',oranberry', 'Pickpocket');
+      for (const [id, w] of [[248, 'sand'], [186, 'rain']]) { const m = mon(id, 50, ['splash'], id === 186 ? 'H' : 0); const b = fight(m, mon(143, 50, ['splash'])); b.start(); eq(b.weather(), w, POKEMON[id].name + ' brings its weather'); }
+      { const b = fight(mon(143, 50, ['splash']), mon(143, 50, ['splash'])); set('e', 'lightmetal')(b); eq(b.weightOf('e'), 230, 'Light Metal'); }
+      // Tyrogue's evolution follows its stats, and the relatives from Johto wait for Johto.
+      const gen = openGen; openGen = 2;
+      eq([[60, 40], [40, 60], [50, 50]].map(([atk, def]) => { const m = createPokemon(236, 20); m.stats = { ...m.stats, atk, def }; return POKEMON[levelEvolution(m)].name; }).join(), 'Hitmonlee,Hitmonchan,Hitmontop', 'Tyrogue evolves by its stats');
+      eq(levelEvolution(createPokemon(236, 19)), null, 'Tyrogue at 19');
+      eq([[133, 'sunstone'], [133, 'moonstone'], [44, 'sunstone'], [61, 'kingsrock'], [79, 'kingsrock'], [95, 'metalcoat'], [123, 'metalcoat'], [117, 'dragonscale'], [137, 'upgrade'], [191, 'sunstone']].map(([id, item]) => (POKEMON[stoneEvolution(createPokemon(id, 30), item)] || { name: '-' }).name).join(),
+        'Espeon,Umbreon,Bellossom,Politoed,Slowking,Steelix,Scizor,Kingdra,Porygon2,Sunflora', 'the evolution items of Johto');
+      openGen = 1; eq(stoneEvolution(createPokemon(133, 30), 'sunstone') || null, null, 'Eevee has no Espeon before Johto'); openGen = gen; }
   }
   // 12. Learnsets, TMs and old saves.
   {
     for (const [n, id] of TM_LIST) if (!MOVES[id] || !ITEMS[tmId(n)]) out.problems.push('TM' + n + ' broken: ' + id);
-    eq(TM_LIST.length, 462, 'number of TMs');
+    eq(TM_LIST.length, 495, 'number of TMs');
     eq(TM_LIST.every(([n], i) => n === i + 1) && new Set(TM_LIST.map(([, m]) => m)).size === TM_LIST.length, true, 'TM numbers in order, each move once');
-    for (const id of Object.keys(MOVES)) if (!TM_LIST.some(([, m]) => m === id) && !SIGNATURE_MOVES.includes(id) && !['struggle', 'fairywind', 'spiritbreak'].includes(id)) out.problems.push('no TM for ' + id);
+    for (const id of Object.keys(MOVES)) if (!TM_LIST.some(([, m]) => m === id) && !SIGNATURE_MOVES.includes(id) && !['struggle', 'spiritbreak'].includes(id)) out.problems.push('no TM for ' + id);
     for (const id of SIGNATURE_MOVES) if (!MOVES[id] || TM_LIST.some(([, m]) => m === id)) out.problems.push('a TM for the signature move ' + id);
-    // Whoever learns a move by level-up can use its new TM too, and so can its evolutions.
+    // Whoever learns a move by level-up can use its new TM too, and so can its evolutions. Babies from a later region don't add to
+    // what an older Pokémon learns from the older TMs (a finished region doesn't change).
     for (const [n, m] of TM_LIST.slice(OFFICIAL_TMS)) for (const p of POKEMON.slice(1)) {
       if (learnsetOf(p.id).some(([, x]) => x === m) && !tmNumbersOf(p.id).has(n)) out.problems.push(p.name + ' learns ' + m + ' but not from its TM');
-      if (p.preEvo && tmNumbersOf(p.preEvo.id).has(n) && !tmNumbersOf(p.id).has(n)) out.problems.push(p.name + ' lost ' + m + ' when evolving');
+      if (p.preEvo && (n > KANTO_TMS || preEvoOf(p, p.gen)) && tmNumbersOf(p.preEvo.id).has(n) && !tmNumbersOf(p.id).has(n)) out.problems.push(p.name + ' lost ' + m + ' when evolving');
     }
     const shop = new Set(shopOrder(1));
     for (const tm of GYM_TMS) if (shop.has(tm)) out.problems.push(tm + ' is a gym TM but sold in the Mart');
     GYMS.forEach((g, i) => { if (!g.rewards.includes(GYM_TMS[i])) out.problems.push(g.leader + ' does not give ' + GYM_TMS[i]); });
-    for (const [n] of TM_LIST) { const k = tmId(n); if (!shop.has(k) && !GYM_TMS.includes(k)) out.problems.push('no way to get ' + k); }
+    for (const [n] of TM_LIST) if (n <= KANTO_TMS || newest > 1) { const k = tmId(n); if (!shop.has(k) && !GYM_TMS.includes(k)) out.problems.push('no way to get ' + k); }
     const can = (id, tm) => canLearnTm(createPokemon(id, 50), tm);
     eq(can(6, 'tm141'), true, 'Charizard learns Fire Blast'); eq(can(25, 'tm048'), true, 'Pikachu learns Volt Switch'); eq(can(129, 'tm149'), false, "Magikarp can't learn Earthquake");
     eq(ITEMS.tm001.price, 6000, 'Take Down (power 90) TM price'); eq(ITEMS.tm002.price, 3000, 'Charm (status) TM price'); eq(ITEMS.tm141.badges, 6, 'Fire Blast TM needs 6 badges');
@@ -826,7 +881,7 @@ const result = run(`(() => {
     if (!learnsetOf(4).some(([lv, m]) => m === 'metalclaw' && lv === 10)) out.problems.push('Charmander should keep Metal Claw at 10');
     const dm = defaultMoves(6, 36).map(m => m.id);
     eq(dm.length, 4, 'Charizard at 36 knows 4 moves');
-    for (let id = 1; id <= 151; id++) for (const lv of [5, 30, 70]) {
+    for (let id = 1; id < POKEMON.length; id++) for (const lv of [5, 30, 70]) {
       const ms = defaultMoves(id, lv); if (!ms.length || ms.some(m => !MOVES[m.id])) out.problems.push('bad default moves for ' + id + ' at ' + lv);
     }
   }
@@ -842,7 +897,7 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
     const bad = new Set(); let on = 0, off = 0, faint = 0;
     for (let n = 0; n < 600; n++) {
       // Full HP EVs, so defeating a Pokémon can't raise max HP (nothing else but Dynamax may change it here).
-      const side = () => [0, 1].map(() => { const m = createPokemon(RNG.int(1, 151), 45); addEvs(m, 'hp', 252); updateStats(m); return m; });
+      const side = () => [0, 1].map(() => { const m = createPokemon(RNG.int(1, POKEMON.length - 1), 45); addEvs(m, 'hp', 252); updateStats(m); return m; });
       const b = new Battle({ kind: 'trainer', playerParty: side(), enemyParty: side(), bag: {}, trainer: { title: 'x', gimmick: { type: 'dmax', slot: 0 } }, keys: { dmax: true }, xp: { cap: 1 } });
       const max = {};
       const read = (evs) => {
@@ -933,7 +988,7 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
     near(hit('choicespecs', 'swift'), hit(null, 'swift'), 1.5, 'Choice Specs'); eq(hit('choicespecs', 'crunch'), hit(null, 'crunch'), 'Choice Specs on a physical move');
     near(hit('expertbelt', 'crunch', 65), hit(null, 'crunch', 65), 1.2, 'Expert Belt'); eq(hit('expertbelt', 'crunch'), hit(null, 'crunch'), 'Expert Belt without super effective');
     near(hit(null, 'swift', 143, 'assaultvest'), hit(null, 'swift'), 2 / 3, 'Assault Vest'); eq(hit(null, 'crunch', 143, 'assaultvest'), hit(null, 'crunch'), 'Assault Vest and physical moves');
-    near(hit(null, 'crunch', 113, 'eviolite'), hit(null, 'crunch', 113), POKEMON[113].evolutions.length ? 2 / 3 : 1, 'Eviolite on Chansey');
+    near(hit(null, 'crunch', 113, 'eviolite'), hit(null, 'crunch', 113), evolutionsOf(113).length ? 2 / 3 : 1, 'Eviolite on Chansey');
     near(hit(null, 'crunch', 2, 'eviolite'), hit(null, 'crunch', 2), 2 / 3, 'Eviolite'); eq(hit(null, 'crunch', 3, 'eviolite'), hit(null, 'crunch', 3), 'Eviolite on a fully evolved Pokémon');
     { const a = duel(mk(20, null, ['tackle']), mk(143, null, ['splash'])), s = a.speed('p'); a.active('p').item = 'choicescarf'; eq(a.speed('p'), Math.floor(s * 1.5), 'Choice Scarf'); a.active('p')._dmax = { turns: 3 }; eq(a.speed('p'), s, 'Choice Scarf while Dynamaxed'); }
     // Life Orb's price, once per attack, not for status moves, waived by Sheer Force and Magic Guard.
@@ -968,7 +1023,7 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
   const r = run(`(() => {
     const bad = [], ok = (c, m) => { if (!c) bad.push(m); };
     const all = Object.keys(MOVES).filter((k) => k !== 'struggle'), holds = Object.keys(ITEMS).filter((k) => ['mega', 'zcrystal', 'berry', 'hold'].includes(ITEMS[k].kind)), megas = Object.keys(MEGA_FORMS);
-    const any = (item) => { const st = RNG.pick(megas), mega = RNG.chance(25); const m = createPokemon(mega ? MEGA_FORMS[st].species : RNG.int(1, 151), RNG.int(45, 60)); m.moves = [0, 1, 2, 3].map(() => { const id = RNG.pick(all); return { id, pp: MOVES[id].pp }; }); m.item = mega ? st : RNG.pick(holds); m.gmax = true; return m; };
+    const any = (item) => { const st = RNG.pick(megas), mega = RNG.chance(25); const m = createPokemon(mega ? MEGA_FORMS[st].species : RNG.int(1, POKEMON.length - 1), RNG.int(45, 60)); m.moves = [0, 1, 2, 3].map(() => { const id = RNG.pick(all); return { id, pp: MOVES[id].pp }; }); m.item = mega ? st : RNG.pick(holds); m.gmax = true; return m; };
     const mk = (id, moves, item = null) => { const m = createPokemon(id, 50); m.item = item; m.moves = moves.map((x) => ({ id: x, pp: MOVES[x].pp })); return m; };
     const battle = (p, e, trainer = {}) => new Battle({ kind: 'trainer', playerParty: p, enemyParty: e, trainer: { title: 'T', smart: true, ...trainer }, bag: {}, keys: { mega: true, z: true, dmax: true, tera: true } });
     const plain = (b) => JSON.stringify([b.sides, b.field, b.used, b.state, b.queue, [...b.ateBerry], [...b.consumed], [...b.participants], b.trainerItem, b.pivot, b.result, [...b.seen.stats], [...b.seen.out], [...b.seen.items]], (k, v) => (v instanceof Set ? [...v] : v));
@@ -1132,7 +1187,7 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
       c.sides.p.vol.stages.acc = 0; c.sides.e.vol.stages.eva = n; if (!near(c.accuracy('p', MOVES.tackle, 'e') / a0, +stageMul(-n, 3).slice(1))) bad.push('evasion stage ' + n); }
     says('swordsdance', '(+2 stages: ×2)', true); says('growl', '(−1 stage: ×0.67)', true); says('bellydrum', '×4', stageMul(6) === '×4');
     says('gravity', '×1.67', (() => { const c = fresh(), a0 = c.accuracy('p', MOVES.tackle, 'e'); c.field.gravity = 5; return near(c.accuracy('p', MOVES.tackle, 'e') / a0, 1.67); })());
-    says('gravity', 'Fly, High Jump Kick, Magnet Rise or Splash', Object.values(MOVES).filter((m) => m.gravity).map((m) => m.name).sort().join() === 'Fly,High Jump Kick,Magnet Rise,Splash');
+    says('gravity', 'Fly, Bounce, High Jump Kick, Magnet Rise or Splash', Object.values(MOVES).filter((m) => m.gravity).map((m) => m.name).sort().join() === 'Bounce,Fly,High Jump Kick,Magnet Rise,Splash');
     // Critical hits: 4%, 12.5% and 50%, for 50% more damage.
     says('slash', '12.5% instead of 4%, for 50% more damage', Math.round(CRIT_CHANCE[0] * 100) === 4 && CRIT_CHANCE[1] === 0.125 && near(ratio('surf', () => {}, 143, 143, true), 1.5));
     says('focusenergy', 'from 4% to 50%', CRIT_CHANCE[2] === 0.5 && CRIT_CHANCE[3] === 1);
@@ -1222,7 +1277,7 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
     const all = Object.keys(MOVES);
     for (let n = 0; n < 1500; n++) {
       const side = () => [0, 1, 2].map(() => {
-        const m = createPokemon(RNG.chance(30) ? +RNG.pick(Object.keys(GMAX_FORMS)) : RNG.int(1, 151), RNG.int(30, 60));
+        const m = createPokemon(RNG.chance(30) ? +RNG.pick(Object.keys(GMAX_FORMS)) : RNG.int(1, POKEMON.length - 1), RNG.int(30, 60));
         m.gmax = true;
         m.moves = [0, 1, 2, 3].map(() => { const id = RNG.pick(all); return { id, pp: MOVES[id].pp }; });
         m.item = RNG.pick(Object.keys(ITEMS).filter((k) => ['mega', 'zcrystal', 'berry', 'hold'].includes(ITEMS[k].kind)));
