@@ -176,26 +176,47 @@ function trainingDetail() {
 }
 
 // Legendaries (LEGENDS): the trainers to beat before you can meet each one.
-const legendTitle = (l, foe) => (l.oak ? T('Professor Oak') : `${className('Ace Trainer')} ${personName(foe.name)}`);
+// The mythical ones have one last trainer instead of three Aces, with texts of their own.
+const LAST_TRAINER = {
+  'lg-mew': (place, lv) => ({
+    title: T('Professor Oak'),
+    hint: T('Professor Oak wants to see how far you have come. Beat him to meet this Pokémon and try to catch it.'),
+    where: T`Beat Professor Oak at ${place} to meet it at Lv ${lv}.`,
+    intro: T('Professor Oak: "You have come so far! Now show me everything you have learned!"'),
+    beaten: T('Professor Oak is proud of you!'),
+  }),
+  'lg-celebi': (place, lv) => ({
+    title: T`Pokémon Trainer ${personName('Red')}`,
+    hint: T('A silent Trainer in a red cap waits by the shrine. Beat him to meet this Pokémon and try to catch it.'),
+    where: T`Beat Pokémon Trainer Red at ${place} to meet it at Lv ${lv}.`,
+    intro: T('Pokémon Trainer Red: "……"'),
+    beaten: T('Red gives you a silent nod.'),
+  }),
+};
+const placeName = (l) => LOCATIONS.find((x) => x.id === l.loc).name;
+const lastTrainer = (l) => (LAST_TRAINER[l.key] ? LAST_TRAINER[l.key](placeName(l), l.level) : null);
+const legendTitle = (l, foe) => (lastTrainer(l) ? lastTrainer(l).title : `${className('Ace Trainer')} ${personName(foe.name)}`);
 // Why a legendary's trainers can't be challenged yet ('' if they can).
 function legendLock(l) {
   if (!S.champion) return T('🔒 Become the Champion first');
   const left = S.dex.caught[l.id] ? 0 : l.needs.filter((id) => !S.dex.caught[id]).length;
   if (!left) return '';
-  return l.oak ? T`🔒 Catch the other 150 Pokémon first (${l.needs.length - left}/150)` : T('🔒 Catch the three legendary birds first');
+  if (lastTrainer(l)) return T`🔒 Catch the other ${l.needs.length} Pokémon first (${l.needs.length - left}/${l.needs.length})`;
+  return l.key === 'lg-hooh' ? T('🔒 Catch the three legendary beasts first') : T('🔒 Catch the three legendary birds first');
 }
 function legendsHtml(loc) {
   const l = LEGENDS.find((x) => x.loc === loc.id);
-  if (!l || (l.oak && !S.champion)) return ''; // Route 1 is where a new game starts, so Oak only shows up later
+  const solo = l && lastTrainer(l);
+  if (!l || (solo && !S.champion)) return ''; // Route 1 is where a new game starts, so Oak only shows up later, and so does Red
   const foes = legendFoes(l, S.starter), lock = legendLock(l), caught = S.dex.caught[l.id];
   const lv = foes.flatMap((f) => f.team.map((x) => x[1])), levels = `Lv ${Math.min(...lv)}–${Math.max(...lv)}`;
   const again = S.beaten[l.key] && !caught;
   return `<h3>${T('✦ Legendary Pokémon')}</h3>
-    <p class="muted">${l.oak ? T('Professor Oak wants to see how far you have come. Beat him to meet this Pokémon and try to catch it.')
+    <p class="muted">${solo ? solo.hint
       : T('Three Ace Trainers battle you one after another, with no healing in between. Beat them all to meet this Pokémon and try to catch it.')}</p>
     <div class="trainer-list"><div class="trainer-card challenge legend-card ${caught ? 'beaten' : ''}">${speciesIcon(l.id, true)}
       <div><b>${S.dex.seen[l.id] ? POKEMON[l.id].name : '???'} <small>Lv ${l.level}</small></b>
-        <small>${l.oak ? `${T('Professor Oak')} · ${levels}` : T`${foes.length} Ace Trainers · ${levels}`}</small>
+        <small>${solo ? `${solo.title} · ${levels}` : T`${foes.length} Ace Trainers · ${levels}`}</small>
         ${lock ? `<small>${lock}</small>` : ''}
         ${caught ? `<small class="reward">${T('Caught ✓')}</small>`
           : again ? `<small class="reward">${T`Beat ${legendTitle(l, foes[foes.length - 1])} again for another chance.`}</small>` : ''}</div>
@@ -456,8 +477,8 @@ function dexHabitat(id, region) {
   const p = POKEMON[id], { gen, places } = REGIONS[region], me = progressIn(region);
   const legend = LEGENDS.find((l) => l.id === id);
   if (legend) {
-    return `<p>${legend.oak ? T`Beat Professor Oak at ${LOCATIONS.find((l) => l.id === legend.loc).name} to meet it at Lv ${legend.level}.`
-      : T`Beat the Ace Trainers at ${LOCATIONS.find((l) => l.id === legend.loc).name} to meet it at Lv ${legend.level}.`} ${T('Only one exists.')}</p>`;
+    const solo = lastTrainer(legend);
+    return `<p>${solo ? solo.where : T`Beat the Ace Trainers at ${placeName(legend)} to meet it at Lv ${legend.level}.`} ${T('Only one exists.')}</p>`;
   }
   const rows = [];
   for (const loc of places) {
@@ -1014,13 +1035,13 @@ function leagueBattle(stage) {
 
 // The trainers of a legendary (LEGENDS), from number i on, with no healing in between. Then the legendary itself.
 function legendBattle(l, i) {
-  const foes = legendFoes(l, S.starter), foe = foes[i], title = legendTitle(l, foe);
+  const foes = legendFoes(l, S.starter), foe = foes[i], title = legendTitle(l, foe), solo = lastTrainer(l);
   const caught = S.dex.caught[l.id];
   startBattle({
     kind: 'trainer', enemy: bossTeam(foe.team, foe.gimmick, true, 8, foe.evs), bg: l.loc, run: i < foes.length - 1,
-    trainer: { title, sprite: trainerSpriteUrl(foe.sprite), reward: Math.max(...foe.team.map((x) => x[1])) * (l.oak ? 200 : 120),
+    trainer: { title, sprite: trainerSpriteUrl(foe.sprite), reward: Math.max(...foe.team.map((x) => x[1])) * (solo ? 200 : 120),
       gimmick: foe.gimmick, item: trainerHealItem('league'), smart: true,
-      intro: l.oak ? T('Professor Oak: "You have come so far! Now show me everything you have learned!"') : undefined },
+      intro: solo ? solo.intro : undefined },
     async onEnd(result) {
       if (result !== 'win') return false;
       const last = i === foes.length - 1;
@@ -1031,7 +1052,7 @@ function legendBattle(l, i) {
       }
       ui.screen = 'hub'; render();
       if (last) {
-        await alertModal(T`${title} defeated!`, caught ? `<p>${l.oak ? T('Professor Oak is proud of you!') : T('You beat all three Ace Trainers!')}</p>`
+        await alertModal(T`${title} defeated!`, caught ? `<p>${solo ? solo.beaten : T('You beat all three Ace Trainers!')}</p>`
           : `<p>${T('Your team rests and is fully healed.')}</p><p>${T('Something is coming… Get ready to catch it!')}</p>`);
         if (!caught) legendEncounter(l);
       } else if (firstAlive() < 0) { // both sides' last Pokémon fainted together

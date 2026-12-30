@@ -309,6 +309,7 @@ const CHALLENGES = [
 // Legendaries never appear in the grass. Once you're the Champion, you meet each one by beating its trainers in a row,
 // with no healing in between (legendBattle in screens.js). They all use the smarter AI.
 // needs: the species you must have caught first. foes: { name, sprite, team, gimmick, evs? }; no two types repeat within a team.
+// The mythical ones have a single last trainer instead (oak here, Red in johto.js); their texts are in LAST_TRAINER in screens.js.
 const ACE = (name, sprite, team, gimmick) => ({ name, sprite, team, gimmick });
 const LEGENDS = [
   { key: 'lg-zapdos', loc: 'powerplant', id: 145, level: 70, needs: [], foes: [
@@ -354,7 +355,7 @@ const TRAINER_SPRITES = {
   'Sabrina': 'sabrina-gen3', 'Blaine': 'blaine-gen3', 'Giovanni': 'giovanni-gen3', 'Lorelei': 'lorelei-gen3',
   'Bruno': 'bruno-gen3', 'Agatha': 'agatha-gen3', 'Lance': 'lance-gen3', 'Blue': 'blue-gen3',
   'Falkner': 'falkner', 'Bugsy': 'bugsy', 'Whitney': 'whitney', 'Morty': 'morty', 'Chuck': 'chuck', 'Jasmine': 'jasmine', 'Pryce': 'pryce',
-  'Clair': 'clair', 'Will': 'will', 'Johto Koga': 'koga', 'Johto Bruno': 'bruno', 'Karen': 'karen', 'Johto Lance': 'lance',
+  'Clair': 'clair', 'Will': 'will', 'Johto Koga': 'koga', 'Johto Bruno': 'bruno', 'Karen': 'karen', 'Johto Lance': 'lance', 'Red': 'red',
 };
 function trainerSpriteUrl(key) {
   const f = TRAINER_SPRITES[key];

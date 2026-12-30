@@ -15,7 +15,6 @@ const result = run(`(() => {
   const out = { problems: [] };
   // 1. Data integrity
   if (POKEMON.length !== 252) out.problems.push('expected 251 Pokémon, got ' + (POKEMON.length - 1));
-  const coming = [243, 244, 245, 249, 250, 251]; // Johto's legendaries get their trainers in part 11 of its build (GAME_DESIGN.md §22)
   const everyRegion = Object.values(REGIONS), leaders = everyRegion.flatMap((r) => [...r.gyms, ...r.four]);
   const newest = everyRegion.length; // Pokémon of a region that isn't in the game yet have no place to live
   for (const p of POKEMON.slice(1)) {
@@ -36,7 +35,7 @@ const result = run(`(() => {
   // Evolved ones can be had by evolving. In the wild they're only where a place has "evolved" set, and never the Very Rare ones.
   for (const p of POKEMON.slice(1)) if (p.preEvo && obtainable.has(p.preEvo.id)) obtainable.add(p.id);
   for (const l of LOCATIONS) for (const p of wildPool(l)) if (preEvoOf(p, regionOf(l).gen) && (!l.evolved || rarityTier(p, regionOf(l).gen) >= 3)) out.problems.push(p.name + ' should not live at ' + l.name);
-  out.missing = POKEMON.slice(1).filter(p => p.gen <= newest && !obtainable.has(p.id) && !coming.includes(p.id)).map(p => p.name);
+  out.missing = POKEMON.slice(1).filter(p => p.gen <= newest && !obtainable.has(p.id)).map(p => p.name);
 
   // 3. Encounter distribution on Route 1 and Cerulean Cave
   const dist = (loc, n) => { const c = {}; for (let i = 0; i < n; i++) { const m = rollEncounter(loc); c[POKEMON[m.id].name] = (c[POKEMON[m.id].name] || 0) + 1; } return Object.entries(c).sort((a,b)=>b[1]-a[1]); };
@@ -44,19 +43,19 @@ const result = run(`(() => {
   const cave = dist(LOCATIONS.find(l => l.id === 'ceruleancave'), 20000);
   out.caveTop = cave.slice(0, 5);
   out.caveRare = cave.filter(([n]) => ['Dragonite','Snorlax','Pidgey','Caterpie'].includes(n));
-  // Legendaries: each has its trainers, with six Pokémon that share no type (except Oak's), a gimmick that works, and names in Chinese.
+  // Legendaries: each has its trainers, with six Pokémon that share no type (except the single last trainers', Oak's and Red's), a gimmick that works, and names in Chinese.
   for (const l of LEGENDS) {
     const bad = (m) => out.problems.push(l.key + ' ' + m);
     if (!POKEMON[l.id].legendary || !LOCATIONS.some((x) => x.id === l.loc)) bad('id or place');
     if (l.needs.includes(l.id)) bad('needs itself');
-    const gims = [];
+    const gims = [], gen = regionOf(LOCATIONS.find((x) => x.id === l.loc)).gen, solo = legendFoes(l, 1).length === 1;
     for (const starter of l.oak ? [1, 4, 7] : [1]) for (const f of legendFoes(l, starter)) {
       const g = f.gimmick, ids = f.team.map(([id]) => id), types = ids.flatMap((id) => POKEMON[id].types);
       if (ids.length !== 6 || new Set(ids).size !== 6 || ids.some((id) => POKEMON[id].legendary)) bad(f.name + "'s team");
-      if (!l.oak && new Set(types).size !== types.length) bad(f.name + ' repeats a type');
+      if (!solo && new Set(types).size !== types.length) bad(f.name + ' repeats a type');
       if (!TRAINER_SPRITES[f.sprite] || (!l.oak && !ZH_NAMES.people[f.name])) bad(f.name + ' has no picture or Chinese name');
-      if (ids.some((id) => !BOSS_ABILITY[id])) bad(f.name + ' lacks a boss ability');
-      const team = buildTeam(f.team, true, true, 8, f.evs);
+      if (ids.some((id) => !bossAbility(id, gen))) bad(f.name + ' lacks a boss ability');
+      const team = buildTeam(f.team, true, true, 8, f.evs, gen);
       if (team.some((m) => evTotal(m) !== 2 * (f.evs || bossEvs(8)))) bad(f.name + "'s EVs");
       if (team.some((m) => !m.moves.some((x) => MOVES[x.id].cat !== 'X'))) bad(f.name + ' has a Pokémon without an attack');
       team[g.slot].item = g.item || null;
@@ -64,9 +63,11 @@ const result = run(`(() => {
       if (!b.canGimmick('e', g.type)) bad(f.name + "'s gimmick doesn't work");
       gims.push(g.type);
     }
-    if (!l.oak && (gims.length !== 3 || new Set(gims).size !== 3)) bad('gimmicks: ' + gims.join());
+    if (!solo && (gims.length !== 3 || new Set(gims).size !== 3)) bad('gimmicks: ' + gims.join());
   }
-  if (LEGENDS.map((l) => l.id).sort().join() !== LEGENDARY_IDS.filter((id) => genOf(id) <= newest && !coming.includes(id)).join()) out.problems.push('legendaries without a challenge');
+  if (LEGENDS.map((l) => l.id).sort().join() !== LEGENDARY_IDS.filter((id) => genOf(id) <= newest).join()) out.problems.push('legendaries without a challenge');
+  for (const l of LEGENDS) for (const id of [l.id, ...l.needs]) if (!belongsTo(id, regionOf(LOCATIONS.find((x) => x.id === l.loc)).id)) out.problems.push(l.key + ': ' + POKEMON[id].name + ' is from another region');
+  if (LEGENDS.map((l) => l.key + ' ' + l.needs.length).filter((x) => !x.endsWith(' 0')).join() !== 'lg-mewtwo 3,lg-mew 150,lg-hooh 3,lg-celebi 130') out.problems.push('what the legendaries need');
 
   // 4. Random battles: no crashes, always terminate
   let turns = 0, results = {}, aiBattles = 0, aiSwitches = 0, aiItems = 0;

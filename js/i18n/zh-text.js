@@ -271,7 +271,7 @@ const ZH_TEXT = {
 
   // ---------- Legendaries ----------
   '✦ Legendary Pokémon': '✦ 传说的宝可梦', '🔒 Become the Champion first': '🔒 需要先成为冠军', '🔒 Catch the three legendary birds first': '🔒 需要先捕捉三只传说的鸟宝可梦',
-  '🔒 Catch the other 150 Pokémon first ({0}/150)': '🔒 需要先捕捉其他150种宝可梦（{0}/150）', '{0} Ace Trainers · {1}': '{0}位精英训练家 · {1}', 'Caught ✓': '已捕捉 ✓',
+  '🔒 Catch the other {0} Pokémon first ({1}/{2})': '🔒 需要先捕捉其他{0}种宝可梦（{1}/{2}）', '🔒 Catch the three legendary beasts first': '🔒 需要先捕捉三只传说的神兽宝可梦', '{0} Ace Trainers · {1}': '{0}位精英训练家 · {1}', 'Caught ✓': '已捕捉 ✓',
   'Professor Oak wants to see how far you have come. Beat him to meet this Pokémon and try to catch it.': '大木博士想看看你成长了多少。战胜他就能遇到这只宝可梦，并尝试捕捉它。',
   'Three Ace Trainers battle you one after another, with no healing in between. Beat them all to meet this Pokémon and try to catch it.': '三位精英训练家会接连与你对战，中途不能恢复。全部战胜后就能遇到这只宝可梦，并尝试捕捉它。',
   'Beat {0} again for another chance.': '再次战胜{0}，就能再获得一次机会。', 'Battle {0}?': '要与{0}对战吗？', 'Challenge the Ace Trainers?': '要挑战精英训练家吗？',
@@ -279,6 +279,8 @@ const ZH_TEXT = {
   '<p>You already caught the legendary Pokémon here, so this is only for practice.</p>': '<p>你已经捕捉了这里的传说的宝可梦，所以这次只是练习。</p>',
   '<p>If you win, your team is fully healed and the legendary Pokémon appears.</p>': '<p>获胜后，你的队伍会完全恢复健康，传说的宝可梦也会出现。</p>',
   'Professor Oak: "You have come so far! Now show me everything you have learned!"': '大木博士：“你已经走了这么远！现在，让我看看你学到的一切吧！”', 'Professor Oak is proud of you!': '大木博士为你感到骄傲！',
+  'Pokémon Trainer {0}': '宝可梦训练家 {0}', 'A silent Trainer in a red cap waits by the shrine. Beat him to meet this Pokémon and try to catch it.': '一位戴着红帽子的沉默训练家在祠堂边等待。战胜他就能遇到这只宝可梦，并尝试捕捉它。',
+  'Beat Pokémon Trainer Red at {0} to meet it at Lv {1}.': '在{0}战胜宝可梦训练家赤红，就能遇到Lv {1}的它。', 'Pokémon Trainer Red: "……"': '宝可梦训练家赤红：“……”', 'Red gives you a silent nod.': '赤红默默地向你点了点头。',
   'You beat all three Ace Trainers!': '你战胜了全部三位精英训练家！', 'Something is coming… Get ready to catch it!': '有什么东西要来了……准备好捕捉它吧！', 'There is no time to rest.': '没有时间休息了。',
   'But none of your Pokémon can go on, so your run ends here.': '但是你已经没有能继续对战的宝可梦了，挑战到此为止。', '{0} got away!': '{0}逃走了！',
   '<p>This also ends your run against the Ace Trainers.</p>': '<p>对精英训练家的连续挑战也会就此结束。</p>',

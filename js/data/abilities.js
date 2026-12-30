@@ -262,7 +262,7 @@ const BOSS_ABILITY = {
   110: 'levitate', 111: 'rockhead', 112: 'rockhead', 114: 'regenerator', 120: 'naturalcure', 121: 'analytic',
   122: 'filter', 124: 'dryskin', 130: 'intimidate', 131: 'waterabsorb', 142: 'rockhead', 143: 'thickfat',
   148: 'marvelscale', 149: 'multiscale',
-  // Ace Trainers and Professor Oak
+  // Ace Trainers, Professor Oak and Red
   36: 'magicguard', 55: 'cloudnine', 62: 'waterabsorb', 73: 'clearbody', 76: 'sturdy', 97: 'insomnia', 101: 'static', 115: 'scrappy',
   123: 'technician', 125: 'static', 126: 'flamebody', 127: 'moxie', 128: 'intimidate', 134: 'waterabsorb', 135: 'voltabsorb',
   136: 'flashfire', 141: 'battlearmor',

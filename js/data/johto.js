@@ -108,3 +108,36 @@ addRegion('johto', {
   championIntro: 'Lance is the Champion! "I knew you would get this far. Let\'s battle as Trainers, with all we have!"',
   afterwards: 'Professor Elm gives you a <b>Master Ball</b>. <b>Mt. Silver</b> is now open, and Ace Trainers are waiting at the places where legendary Pokémon hide.',
 });
+
+// The legendaries and the trainers before them (see LEGENDS in world.js). Ho-Oh only comes to who has caught the three beasts.
+LEGENDS.push(...[
+  { key: 'lg-raikou', loc: 'lakeofrage', id: 243, level: 70, needs: [], foes: [
+    ACE('Felix', 'Ace Trainer', [[230, 88], [169, 88], [197, 89], [232, 89], [242, 90], [212, 90]], { type: 'mega', slot: 5, item: 'scizorite' }),
+    ACE('Ingrid', 'Ace Trainer F', [[157, 88], [195, 88], [189, 89], [124, 89], [210, 90], [237, 90]], { type: 'z', slot: 5, item: 'fightiniumz' }),
+    ACE('Conrad', 'Ace Trainer', [[208, 88], [186, 88], [196, 89], [229, 89], [176, 90], [217, 90]], { type: 'dmax', slot: 5 }),
+  ] },
+  { key: 'lg-entei', loc: 'burnedtower', id: 244, level: 70, needs: [], foes: [
+    ACE('Selma', 'Ace Trainer F', [[226, 88], [126, 88], [200, 89], [106, 89], [221, 90], [181, 90]], { type: 'mega', slot: 5, item: 'ampharosite' }),
+    ACE('Tobias', 'Ace Trainer', [[227, 88], [199, 88], [45, 89], [135, 89], [232, 90], [241, 90]], { type: 'tera', slot: 5 }),
+    ACE('Naomi', 'Ace Trainer F', [[168, 88], [171, 88], [203, 89], [219, 89], [36, 90], [215, 90]], { type: 'z', slot: 5, item: 'darkiniumz' }),
+  ] },
+  { key: 'lg-suicune', loc: 'mtmortar', id: 245, level: 70, needs: [], foes: [
+    ACE('Linnea', 'Ace Trainer F', [[26, 88], [178, 88], [213, 89], [197, 89], [184, 90], [154, 90]], { type: 'mega', slot: 5, item: 'meganiumite' }),
+    ACE('Anton', 'Ace Trainer', [[164, 88], [125, 88], [248, 89], [136, 89], [45, 90], [62, 90]], { type: 'z', slot: 5, item: 'fightiniumz' }),
+    ACE('Bertram', 'Ace Trainer', [[205, 88], [107, 88], [124, 89], [207, 89], [40, 90], [157, 90]], { type: 'dmax', slot: 5 }),
+  ] },
+  { key: 'lg-lugia', loc: 'whirlislands', id: 249, level: 80, needs: [], foes: [
+    ACE('Caspar', 'Ace Trainer', [[182, 88], [214, 88], [198, 89], [219, 89], [135, 90], [208, 90]], { type: 'dmax', slot: 5 }),
+    ACE('Marina', 'Ace Trainer F', [[234, 88], [169, 88], [232, 89], [196, 89], [171, 90], [229, 90]], { type: 'mega', slot: 5, item: 'houndoominite' }),
+    ACE('Odette', 'Ace Trainer F', [[233, 88], [227, 88], [221, 89], [181, 89], [210, 90], [230, 90]], { type: 'tera', slot: 5 }),
+  ] },
+  { key: 'lg-hooh', loc: 'belltower', id: 250, level: 80, needs: [243, 244, 245], foes: [
+    ACE('Amara', 'Ace Trainer F', [[197, 88], [237, 88], [134, 89], [176, 89], [212, 90], [196, 90]], { type: 'z', slot: 5, item: 'psychiumz' }),
+    ACE('Leopold', 'Ace Trainer', [[200, 88], [217, 88], [125, 89], [189, 89], [199, 90], [248, 90]], { type: 'mega', slot: 5, item: 'tyranitarite' }),
+    ACE('Julian', 'Ace Trainer', [[242, 88], [211, 88], [26, 89], [154, 89], [207, 90], [157, 90]], { type: 'tera', slot: 5 }),
+  ] },
+  // Red, as at the end of HeartGold and SoulSilver, stands before Celebi like Oak before Mew, with full EVs too.
+  { key: 'lg-celebi', loc: 'ilex', id: 251, level: 80, needs: regionSpecies('johto').map((p) => p.id).filter((id) => id !== 251), foes: [
+    { name: 'Red', sprite: 'Red', team: [[25, 93], [131, 94], [143, 95], [3, 96], [9, 97], [6, 98]], gimmick: { type: 'mega', slot: 5, item: 'charizarditex' }, evs: 252 }, // MAX_EV, which core.js only sets later
+  ] },
+]);

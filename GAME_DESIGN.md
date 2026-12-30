@@ -53,7 +53,7 @@ Contents:
      - Switching it on always heals the team right away.
 4. **Progress.** Each badge unlocks new locations, Mart items and Pickup items. Gym rewards hand out the gimmick key items.
 5. **The Pokémon League** opens at 8 badges: the Elite Four plus the Champion, 5 battles in a row. Your team is fully healed between battles, and one loss sends you back to the start. After a win you can "Defend your title" again.
-6. **After the Champion.** The first win gives a **Master Ball** and opens **Cerulean Cave** (champion-only). The Ace Trainers who guard the legendaries can be challenged from then on, and Professor Oak once the other 150 are caught. The **Battle Tower** opens too (§6).
+6. **After the Champion.** The first win gives a **Master Ball** and opens **Cerulean Cave** (champion-only). The Ace Trainers who guard the legendaries can be challenged from then on, and Professor Oak once the other 150 are caught. In Johto the same goes for **Mt. Silver**, its Ace Trainers, and Red once the other 130 are caught. The **Battle Tower** opens too (§6).
 7. **Journeys** (`js/ui/journey.js`, rules in §22). The Champion of the newest region can start a journey in the next one. While the game has only one region, nothing of this shows.
    - **Region cards** (`regionCards`) come first in Explore's list of places: "You are here", "Travel here", "Start a new journey", or a lock with the reason (`regionLock`).
    - **Starting** (`startJourney`) asks first (`askJourney`), then shows the region's three starters. Going back is possible until one is picked. The party, PC, Bag and money are put away in `S.away`.
@@ -403,14 +403,14 @@ Contents:
   | Electrium Z | Lake of Rage | Cool Trainer Tess | Electabuzz 37, Lanturn 38, Ampharos 40 |
   | Groundium Z | Mt. Mortar | Hiker Norris | Quagsire 37, Gligar 38, Donphan 40 |
 
-### Legendaries: the Ace Trainers and Professor Oak (`LEGENDS`, `legendBattle`, `legendEncounter`)
+### Legendaries: the Ace Trainers, Professor Oak and Red (`LEGENDS`, `legendBattle`, `legendEncounter`)
 
 - **Levels:** every Ace Trainer has Pokémon at Lv 88–90 and Oak at Lv 93–98, because there's no level cap anymore by then. The legendaries stay at Lv 70 and 80.
-- **When:** only for the Champion. Mewtwo also needs all three birds caught, and Mew the other 150 species. Oak's card on Route 1 is hidden until you're the Champion; the others show what is missing.
+- **When:** only for the Champion. Mewtwo also needs all three birds caught, and Mew the other 150 species. In Johto, Ho-Oh needs the three beasts, Celebi the other 130, and Lugia only the Champion. Oak's card on Route 1 and Red's in Ilex Forest are hidden until you're the Champion; the others show what is missing.
 - **The run:** three Ace Trainers in a row with **no healing in between**: HP, PP, status and used-up items carry over. Items work during a battle, not between battles. Losing, forfeiting or leaving the game ends the run, and it starts over. A loss costs the usual money (§1), like any other. If both sides' last Pokémon faint together you win the battle, but the run ends (not after the last one).
 - **The legendary:** after the last Ace your team is fully healed and the legendary appears, with strong IVs. There is **one chance**: if it faints, you run or you lose, only the last Ace (or Oak) has to be beaten again. `S.beaten[key]` is set just before it appears, so closing the game there counts the same.
 - **After catching it** the whole run can be repeated for practice, with the same rewards, but the legendary doesn't come back. This also goes for legendaries caught in the grass before this system. They stay with the player.
-- **The trainers:** six Pokémon each with strong IVs, abilities from `BOSS_ABILITY`, trained like the League (144 EVs in two stats), a Full Restore and the smarter AI (§15). No type repeats within an Ace's team, and the three Aces of a legendary each use a different gimmick (always on the last Pokémon). They hold nothing but their Mega Stone or Z-Crystal, and know the last 4 level-up moves, like everyone else.
+- **The trainers:** six Pokémon each with strong IVs, abilities from `BOSS_ABILITY`, trained like the League (144 EVs in two stats; Oak and Red 252), a Full Restore and the smarter AI (§15). No type repeats within an Ace's team, and the three Aces of a legendary each use a different gimmick (always on the last Pokémon). They hold nothing but their Mega Stone or Z-Crystal, and know the last 4 level-up moves, like everyone else.
 - **Reward money:** `maxLevel × 120` for an Ace, `× 200` for Oak, plus the usual XP and EVs.
 
 | Legendary | Ace Trainer | Team | Gimmick |
@@ -429,6 +429,9 @@ Contents:
 |  | Vera | Kabutops 88, Jolteon 88, Nidoking 89, Clefable 89, Hitmonlee 90, Dragonite 90 | Tera Flying |
 
 - **Professor Oak** (Route 1, before **Mew** Lv 80; `oakFoe`): Tauros 93, Exeggutor 94, Arcanine 95, Gyarados 96, Snorlax 97 and a starter 98 that Mega Evolves. This is his team from the unused battle in Red and Blue, plus Snorlax. The starter is the one neither you nor Blue took: Blastoise if you chose Bulbasaur, Venusaur for Charmander, Charizard (Mega Y) for Squirtle. He has 252 EVs in two stats, because with 144 he was easier than the Aces.
+- **Johto's legendaries** (end of `johto.js`) follow the same rules. Their places, Ace Trainers and teams are in §22 (the approved start page). The Z-Crystals of the Aces: Ingrid and Anton Fightinium Z, Naomi Darkinium Z, Amara Psychium Z. The three with Tera (Tobias, Odette, Julian) turn into their Pokémon's first type.
+- **Red** (Ilex Forest, before **Celebi** Lv 80): Pikachu 93, Lapras 94, Snorlax 95, Venusaur 96, Blastoise 97 and Charizard 98 (Mega X), his team from HeartGold and SoulSilver. He has 252 EVs in two stats like Oak, gives the same money (`maxLevel × 200`), and hardly says a word.
+- **Texts of the last trainers** (title, hint, first words, words after a repeated win) are in `LAST_TRAINER` in `screens.js`, by the legendary's key. A `LEGENDS` entry with a single trainer needs one there.
 
 ### The Battle Tower (`js/engine/tower.js`, `js/ui/tower.js`)
 
@@ -1434,12 +1437,12 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 
 - **`node tests/engine-test.js`** must print "All checks passed". It covers:
   - the data: 251 Pokémon, every move referenced exists, every species of a region that is in the game can be obtained, and challenge locations exist
-  - Johto: every one of its 131 can be had there (its legendaries come in part 11), trainers and challenges use Pokémon from there at levels they can have, and every key item, TM, evolution item, Z-Crystal and Mega Stone has a source in Johto itself
+  - Johto: every one of its 131 can be had there trainers and challenges use Pokémon from there at levels they can have, and every key item, TM, evolution item, Z-Crystal and Mega Stone has a source in Johto itself
   - encounter rarity: the tiers, that evolutions are rarer, that no legendary lives in the grass, where evolved Pokémon may live, and the chances in every place, also over 20,000 encounters each
   - every region's leaders: pictures, Chinese names, boss abilities and gimmicks that work
   - gym rematches: every leader of every region with every number of badges, the Lv 90 teams (types, coverage, moves, items), and how often each AI is used
   - Mega forms: each has an ability, stats and a real source for its stone
-  - the legendaries' trainers: full teams, no repeated type, gimmicks that work, EVs, pictures and Chinese names
+  - the legendaries' trainers, in every region: full teams, no repeated type, gimmicks that work, EVs, pictures and Chinese names, and which Pokémon each legendary needs first
   - 1,500 random battles with no `undefined`/`NaN` text, and every battle finishes
   - gimmick battles
   - abilities and berries: unit checks, plus 600 random battles that must show at least 25 different ability banners
@@ -1573,7 +1576,7 @@ Go through this list every time a region is added. The user already decided how 
   - Paint a stage for each gym and each League room (§17). The keys `gym0`–`gym7` and `league0`–`league3` are Kanto's, so new ones need other names (`stageKey`).
 - [ ] **Elite Four and Champion:** teams, rewards and gimmicks, and the Champion's counter-starter logic if the region has new starters.
 - [ ] **Challenges** for the region's Mega Stones and Z-Crystals.
-- [ ] **Legendaries:** a `LEGENDS` entry for each, with its trainers (§6). The test fails if one has none.
+- [ ] **Legendaries:** a `LEGENDS` entry for each, with its trainers (§6). The test fails if one has none. A last trainer before a mythical one also needs its texts in `LAST_TRAINER`, and one that needs others first its text in `legendLock` (`screens.js`).
 - [ ] **Battle Tower:** the new region's leaders become bosses there too (`TOWER_BOSSES`, by region). They go by name, so somebody who was already in an older region is only there with the newest role and team.
 - [ ] **Trainer classes:** add any new ones to `TRAINER_SPRITES`, and extend `TRAINER_NAMES` if needed.
 - [ ] **Items and Mart:** new items go in `ITEMS` and `SHOP_ORDER` with prices and badge gates. Decide which TM each new gym gives (`GYM_TMS`). Update the explore item finds and `pickupPool` if they're gated by badges.
@@ -1585,7 +1588,7 @@ Go through this list every time a region is added. The user already decided how 
 - [ ] **`addRegion`** in `regions.js`, with its texts in `ZH_REGIONS` (`zh-data.js`). Players can start the journey as soon as it's there, so do this only when the region can be played to the end, or keep it off `main` until then.
 - [ ] Give every new place its `region`. Place ids must be new, because `S.beaten` and the stages go by them. Challenges and legendaries belong to the region of their place.
 - [ ] Badges in `img/badges` as `johto-1.png` and so on (`badgeUrl`), stages as `johto-gym0`, `johto-league0` and `johto-league` (`stageKey`).
-- [ ] **Still only about Kanto,** to change when a new region needs it: `legendLock` and `legendTitle` (Oak, the three birds, "the other 150"), `legendFoes`, `stoneSource` for stones the Mart sells, Blue's team in `towerFoe`, and the loops up to 151 in `engine-test.js`.
+- [ ] **Still only about Kanto,** to change when a new region needs it: `stoneSource` for stones the Mart sells, Blue's team in `towerFoe`, and the loops up to 151 in `engine-test.js`.
 
 ### Testing
 
@@ -1770,7 +1773,7 @@ Put these on the start page, with a suggestion:
 | Region | Branch | Done | Next |
 |---|---|---|---|
 | Kanto | `main` | everything | |
-| Johto | `region-johto` | parts 1 to 10 | part 11, After the Champion |
+| Johto | `region-johto` | parts 1 to 11 | part 12, Balance |
 
 #### Johto: progress
 
@@ -1786,7 +1789,7 @@ Branch `region-johto`. Tick a part in the same commit that finishes it.
 - [x] 8. Places. The gyms' and League's first teams, rewards and gimmicks are in `johto.js` too, because the level cap and the Mart need them.
 - [x] 9. Stages, after the maps of HeartGold and SoulSilver. The five League rooms share ribs, a gate and a Poké Ball on the floor (`paintRibs`, `paintGate`, `paintFloorBall`)
 - [x] 10. Gyms and League: rematches, Lv 90 teams, boss abilities (also those of part 11's Ace Trainers), pictures and Tower bosses. The Lv 90 teams and the bosses' levels haven't been measured yet (part 12)
-- [ ] 11. After the Champion (then empty the list `coming` in `engine-test.js`)
+- [x] 11. After the Champion: the six legendaries, their 15 Ace Trainers and Red. How hard they are hasn't been measured yet (part 12)
 - [ ] 12. Balance
 - [ ] 13. Last check
 

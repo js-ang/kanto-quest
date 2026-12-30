@@ -178,7 +178,7 @@ const ZH_NAMES = {
   people: {
     Brock: '小刚', Misty: '小霞', 'Lt. Surge': '马志士', Erika: '莉佳', Koga: '阿桔', Sabrina: '娜姿', Blaine: '夏伯', Giovanni: '坂木', Lorelei: '科拿', Bruno: '希巴',
     Agatha: '菊子', Lance: '阿渡', Blue: '青绿',
-    Falkner: '阿速', Bugsy: '阿笔', Whitney: '小茜', Morty: '松叶', Chuck: '阿四', Jasmine: '阿蜜', Pryce: '柳伯', Clair: '小椿', Will: '一树', Karen: '梨花',
+    Falkner: '阿速', Bugsy: '阿笔', Whitney: '小茜', Morty: '松叶', Chuck: '阿四', Jasmine: '阿蜜', Pryce: '柳伯', Clair: '小椿', Will: '一树', Karen: '梨花', Red: '赤红',
     // own
     'Coach Rowan': '罗文教练', Joey: '乔伊', Ben: '小本', Iris: '爱丽丝', Rick: '瑞克', Dana: '黛娜', Kent: '肯特', Robin: '罗宾', Sam: '山姆', Tina: '蒂娜', Max: '麦克斯',
     Leah: '莉亚', Owen: '欧文', Nina: '妮娜', Gary: '加里', Ruth: '露丝', Hugo: '雨果', Mia: '米娅', Paul: '保罗', Zoe: '佐伊', Dale: '戴尔', Ivy: '艾薇', Cole: '科尔',
@@ -190,6 +190,9 @@ const ZH_NAMES = {
     // Johto's challenges
     Bram: '布拉姆', Toby: '托比', Fiona: '菲奥娜', Simon: '西蒙', Duncan: '邓肯', Walter: '沃尔特', Milton: '米尔顿', Jett: '杰特', Heather: '希瑟', Magnus: '马格纳斯',
     Laurel: '洛蕾尔', Nora: '诺拉', Oscar: '奥斯卡', Elliot: '艾略特', Ember: '恩珀', Dylan: '迪伦', Tess: '苔丝', Norris: '诺里斯',
+    // Johto's Ace Trainers
+    Felix: '菲利克斯', Ingrid: '英格丽德', Conrad: '康拉德', Selma: '塞尔玛', Tobias: '托拜厄斯', Naomi: '娜奥米', Linnea: '琳内娅', Anton: '安东', Bertram: '伯特伦',
+    Caspar: '卡斯帕', Marina: '玛丽娜', Odette: '奥黛特', Amara: '阿玛拉', Leopold: '利奥波德', Julian: '朱利安',
   },
   cities: { 'Pewter City': '深灰市', 'Cerulean City': '华蓝市', 'Vermilion City': '枯叶市', 'Celadon City': '玉虹市', 'Fuchsia City': '浅红市',
     'Saffron City': '金黄市', 'Cinnabar Island': '红莲镇', 'Viridian City': '常青市',
