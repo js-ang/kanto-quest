@@ -1789,7 +1789,7 @@ Put these on the start page, with a suggestion:
 | Region | Branch | Done | Next |
 |---|---|---|---|
 | Kanto | `main` | everything | |
-| Johto | `region-johto` | everything | merging into `main`, when the user says so |
+| Johto | `main` | everything | |
 
 #### Johto: progress
 
