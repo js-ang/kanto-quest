@@ -125,13 +125,14 @@ Object.assign(Battle.prototype, {
     return [t];
   },
   // Can the player choose who this move goes for? Returns the spots to choose from, or none when it doesn't matter.
+  // Z-Moves and Max Moves are only for foes: their scenes show one Pokémon from each side.
   targetChoices(side, move) {
     const pal = this.ally(side), up = (s) => !!s && this.up(s);
     if (!this.double) return [];
     if (move.id === 'acupressure') return [side, pal].filter(up);
     if (!this.targetsFoe(move) || this.hitsMany(side, move) || ['rampage', 'uproar'].includes(move.lock) || move.typeless || ['counter', 'mirrorcoat', 'comeuppance'].includes(move.id)) return [];
     if (move.id === 'curse') return [];
-    return [...this.teamSpots(this.team(side) === 'p' ? 'e' : 'p'), pal].filter(up);
+    return [...this.teamSpots(this.team(side) === 'p' ? 'e' : 'p'), move.z || move.max ? null : pal].filter(up);
   },
 
   // ----- Moves with a partner -----

@@ -8,6 +8,9 @@ const ZH_TEXT = {
   // ---------- Battle: start, switching, end ----------
   'A wild {0} appeared!': '野生的{0}出现了！', 'The legendary {0} appeared!': '传说的宝可梦{0}出现了！',
   '{0} would like to battle!': '{0}向你发起了挑战！',
+  'Wild {0} and {1} appeared!': '野生的{0}和{1}出现了！', '{0} sent out {1} and {2}!': '{0}派出了{1}和{2}！', 'Go! {0} and {1}!': '去吧！{0}和{1}！',
+  'Uses the move': '使用招式', 'Your partner': '我方同伴', 'Hits both foes': '攻击对手全体', 'Hits both foes and your partner': '攻击对手全体和我方同伴', BACK: '返回',
+  ' <em>comes in</em>': ' <em>准备上场</em>', '{0} is about to come in.': '{0}正准备上场。', "You can't aim while two wild Pokémon are there.": '野生宝可梦有2只时，没办法瞄准。',
   '{0} sent out {1}!': '{0}派出了{1}！', 'Go! {0}!': '去吧！{0}！', 'Go, {0}!': '去吧！{0}！',
   '{0}, come back!': '回来吧！{0}！', '{0} withdrew {1}!': '{0}收回了{1}！', "{0} can't be switched out!": '{0}无法替换下场！',
   '{0} was dragged out!': '{0}被拖进了战斗！', '{0} fled!': '{0}逃走了！', '{0} was blown away! The battle ended.': '{0}被吹走了！战斗结束了。',

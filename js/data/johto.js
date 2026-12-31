@@ -99,7 +99,7 @@ const JOHTO_GYM_TMS = JOHTO_GYMS.map((g) => g.rewards[0]);
 const JOHTO_SHOP = [
   ...SHOP_ORDER.filter((k) => ITEMS[k].kind !== 'tm').flatMap((k) => (k === 'moonstone' ? [k, ...JOHTO_ITEMS]
     : k === 'venusaurite' ? [152, 155, 158].flatMap((id) => STARTER_STONES[id]) : ITEMS[k].kind === 'mega' ? [] : [k])),
-  ...TM_LIST.map(([n]) => tmId(n)).filter((k) => !JOHTO_GYM_TMS.includes(k))];
+  ...tmsUpTo(2).map(([n]) => tmId(n)).filter((k) => !JOHTO_GYM_TMS.includes(k))];
 
 addRegion('johto', {
   name: 'Johto', professor: 'Professor Elm', offer: 'Professor Elm holds out three Poké Balls…', starters: [152, 155, 158],

@@ -4,6 +4,8 @@
 // Kanto's data is in world.js, that of later regions in files of their own (johto.js), which load after this one.
 // Places, challenges and legendaries of all regions are in LOCATIONS, CHALLENGES and LEGENDS; a place knows its region.
 const REGIONS = {};
+// doubles: { wild, trainers }: how often (%) two wild Pokémon appear together and a route trainer fights a double battle.
+// Without it a region has none. A gym with double: true is always one.
 function addRegion(id, data) {
   const gen = Object.keys(REGIONS).length + 1;
   REGIONS[id] = { id, gen, places: LOCATIONS.filter((l) => (l.region || 'kanto') === id), ...data };

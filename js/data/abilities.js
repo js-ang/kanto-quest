@@ -274,13 +274,14 @@ const BOSS_ABILITY = {
   217: 'guts', 219: 'flamebody', 221: 'thickfat', 226: 'waterabsorb', 227: 'sturdy', 229: 'flashfire', 230: 'sniper', 232: 'sturdy',
   233: 'download', 234: 'intimidate', 237: 'intimidate', 241: 'thickfat', 242: 'naturalcure', 248: 'sandstream',
 };
-// Kanto's Pokémon that only have a fixed ability from Johto on. In the list above they would change Kanto's bosses and its Tower.
-const LATER_BOSS_ABILITY = {
+// Older Pokémon that only have a fixed ability from a later region on, by that region's number. In the list above they would
+// change the bosses and the Tower of the regions before it.
+const LATER_BOSS_ABILITY = { 2: {
   11: 'shedskin', 12: 'tintedlens', 14: 'shedskin', 15: 'swarm', 16: 'keeneye', 17: 'keeneye', 22: 'keeneye', 35: 'magicguard', 40: 'competitive',
   57: 'defiant', 81: 'sturdy', 82: 'sturdy', 86: 'thickfat', 92: 'levitate', 108: 'cloudnine',
-};
+} };
 // gen: the region's number (regions.js). null: the ability is rolled like a wild Pokémon's.
-const bossAbility = (id, gen = 1) => BOSS_ABILITY[id] || (gen > 1 && LATER_BOSS_ABILITY[id]) || null;
+const bossAbility = (id, gen = 1) => BOSS_ABILITY[id] || Object.keys(LATER_BOSS_ABILITY).filter((g) => g <= gen).map((g) => LATER_BOSS_ABILITY[g][id]).find(Boolean) || null;
 // The slot that gives a species a given ability (or null).
 function abilitySlotFor(id, ability) {
   const [reg, hidden] = SPECIES_ABILITIES[id];

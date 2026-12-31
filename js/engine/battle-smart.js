@@ -15,7 +15,7 @@ function likelyMoves(id, level) {
   if (EXPECTED_MOVES[key]) return EXPECTED_MOVES[key];
   const { base, types } = POKEMON[id];
   const ids = new Set(learnsetOf(id).filter(([lv]) => lv <= level).map(([, m]) => m));
-  if (level >= 40) for (const [n, m] of TM_LIST) if (tmNumbersOf(id).has(n) && (openGen > 1 || n <= KANTO_TMS)) ids.add(m);
+  if (level >= 40) for (const [n, m] of tmsUpTo(openGen)) if (tmNumbersOf(id).has(n)) ids.add(m);
   const score = (m) => m.pow * Math.min(3, m.hits || 1) * ((m.acc || 100) / 100) * (types.includes(m.type) ? 1.5 : 1) * (m.cat === 'P' ? base.atk : base.spa);
   const good = [...ids].map((x) => MOVES[x]).filter((m) => m.cat !== 'X' && m.pow && !m.charge && !m.recharge && !m.selfdestruct && !m.lock && !m.ohko
     && !['dreameater', 'snore', 'lastresort', 'belch', 'focuspunch', 'futuresight', 'suckerpunch', 'fakeout', 'fling', 'steelbeam', 'poltergeist', 'present'].includes(m.id))

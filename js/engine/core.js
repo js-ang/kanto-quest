@@ -272,8 +272,10 @@ function rollEncounter(loc, leadAbility = null) {
   return createPokemon(p.id, level);
 }
 
-// Deterministic route trainers for a location.
+// Deterministic route trainers for a location. In regions with double battles (doubles in addRegion), some of those with two
+// Pokémon or more fight one.
 function locationTrainers(loc) {
+  const { doubles } = regionOf(loc);
   return withRng(seededRng('trainers-' + loc.id), () => {
     const pool = locationPool(loc);
     return loc.trainers.map((cls, i) => {
@@ -284,7 +286,7 @@ function locationTrainers(loc) {
         const lv = Math.min(100, fitLevel(p, loc.levels[1] - 1 + RNG.int(0, 2) + k, regionOf(loc).gen));
         team.push([p.id, lv]);
       }
-      return { key: loc.id + '-' + i, cls, name: TRAINER_NAMES[(RNG.int(0, TRAINER_NAMES.length - 1) + i * 7) % TRAINER_NAMES.length], team };
+      return { key: loc.id + '-' + i, cls, name: TRAINER_NAMES[(RNG.int(0, TRAINER_NAMES.length - 1) + i * 7) % TRAINER_NAMES.length], team, ...(doubles && size > 1 && RNG.chance(doubles.trainers) ? { double: true } : {}) };
     });
   });
 }

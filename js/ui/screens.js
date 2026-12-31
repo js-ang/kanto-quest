@@ -469,7 +469,7 @@ const DEX_MOVE_HEAD = '<tr><th></th><th>Move</th><th>Type</th><th>Category</th><
 // Moves tab: the level-up list (evolution moves marked "Evo"), then every TM it can learn (the TMs of later regions come with them).
 function dexMoves(id) {
   const levelUp = learnsetOf(id).map(([lv, m]) => dexMoveRow(lv === 0 ? T('Evo') : `Lv ${lv}`, m)).join('');
-  const tms = TM_LIST.filter(([n]) => (openGen > 1 || n <= KANTO_TMS) && tmNumbersOf(id).has(n))
+  const tms = tmsUpTo(openGen).filter(([n]) => tmNumbersOf(id).has(n))
     .map(([n, m]) => dexMoveRow(T`TM${String(n).padStart(3, '0')}`, m, ownsItem(tmId(n)) ? T(' <span class="earned-tag">Owned</span>') : '')).join('');
   const evoNote = evolutionMoves(id).length ? `<p class="muted">${T`"Evo" moves are learned when it evolves into ${POKEMON[id].name}.`}</p>` : '';
   return `<p class="muted">${T('Tap a move to read what it does.')}</p><h3>${T('By level-up')}</h3>${evoNote}
@@ -724,7 +724,9 @@ const ACT = {
       toast(T`A weak wild ${POKEMON[wild.id].name} ran away from your ${monName(lead)}'s ${ABILITIES[leadAb].name}.`);
       return;
     }
-    startBattle({ kind: 'wild', enemy: [wild], bg: loc.id });
+    // From Hoenn on, sometimes two appear, if you have two Pokémon that can fight.
+    const { doubles } = here(), two = !!doubles && S.party.filter((m) => m.hp > 0).length > 1 && RNG.chance(doubles.wild);
+    startBattle({ kind: 'wild', enemy: two ? [wild, rollEncounter(loc, leadAb)] : [wild], double: two, bg: loc.id });
   },
 
   async legend(d) {
@@ -770,7 +772,7 @@ const ACT = {
     const maxLv = Math.max(...t.team.map((x) => x[1]));
     const title = trainerName(t);
     startBattle({
-      kind: 'trainer', enemy: buildTeam(t.team, false, false, loc.badges), bg: loc.id,
+      kind: 'trainer', enemy: buildTeam(t.team, false, false, loc.badges), double: t.double, bg: loc.id,
       trainer: { title, sprite: trainerSpriteUrl(t.cls), reward: Math.floor(maxLv * 30 * (rematch ? 0.5 : 1)), item: trainerHealItem('route', S.badges) },
       onEnd(result) { if (result === 'win') S.beaten[t.key] = 1; saveGame(); return false; },
     });
@@ -783,7 +785,7 @@ const ACT = {
     if (i < S.badges) { gymRematch(i); return; }
     const maxLv = Math.max(...g.team.map((x) => x[1]));
     startBattle({
-      kind: 'trainer', enemy: bossTeam(g.team, g.gimmick, i >= 4, i), bg: stageKey(`gym${i}`, S.region),
+      kind: 'trainer', enemy: bossTeam(g.team, g.gimmick, i >= 4, i), double: g.double, bg: stageKey(`gym${i}`, S.region),
       trainer: { title: T`Leader ${personName(g.leader)}`, sprite: trainerSpriteUrl(g.leader), reward: maxLv * 100, intro: T`${g.city} Gym Leader ${personName(g.leader)} wants to battle!`, gimmick: g.gimmick, item: trainerHealItem('gym', i) },
       async onEnd(result) {
         if (result !== 'win') return false;
@@ -1044,7 +1046,7 @@ function gymRematch(i) {
   const enemy = bossTeam(spec, gimmick, i >= 4 || S.champion, S.badges);
   if (S.champion) gearTeam(enemy, bossEvs(8));
   startBattle({
-    kind: 'trainer', enemy, bg: stageKey(`gym${i}`, S.region), noLoss: true,
+    kind: 'trainer', enemy, double: g.double, bg: stageKey(`gym${i}`, S.region), noLoss: true,
     trainer: { title: T`Leader ${personName(g.leader)}`, sprite: trainerSpriteUrl(g.leader), reward: Math.max(...spec.map((x) => x[1])) * 100,
       intro: T`Leader ${personName(g.leader)} wants a rematch!`, gimmick, smart: rematchSmart(S.badges, S.champion), item: trainerHealItem('gym', S.badges) },
     onEnd(result) {

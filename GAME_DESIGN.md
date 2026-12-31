@@ -177,7 +177,7 @@ Contents:
   - **Extras on top of the real lists:** Volt Tackle for Pikachu at Lv 30 and Psychic for Mew at Lv 50 (for Pikanium Z and Mewnium Z), and Metal Claw at Lv 10 for the Charmander line. Snorlax (Giga Impact, Lv 56) and Eevee (Last Resort, Lv 55) already learn their Z-Crystal moves.
 - **TMs** (`TM_LIST`, `TM_COMPAT`, `canLearnTm`): 495 TMs. TM001–TM229 are the full Scarlet/Violet list. Which Pokémon can learn each one comes from the same game as its learnset. Getting them: §8.
   - **TM230–TM462** (`EXTRA_TMS`): every other move, ordered by type and then name. Any Pokémon that could learn the move in any real game (level-up, TM, tutor or egg) can use it, and so can its evolutions.
-  - **TM463–TM495** came with Johto. Until the player has been to a region after Kanto (`openGen` 1), the Pokédex, Kanto's Mart (`KANTO_TMS`) and the smarter AI leave them out.
+  - **TM463–TM495** came with Johto. `LAST_TMS` (`learnsets.js`) has the last TM of each region, and `tmsUpTo(gen)` gives all TMs up to there. The Mart uses its own region, the Pokédex and the smarter AI the newest one the player has been to (`openGen`), so TMs of a later region stay out.
   - **No TM** for the signature moves (`SIGNATURE_MOVES`): Conversion, Conversion 2, Lovely Kiss, Raging Bull, Kinesis, Psystrike, Rage Fist, Volt Tackle, Bonemerang, Transform, Sketch, Aeroblast, Sacred Fire, Milk Drink, Chilly Reception, Twin Beam, Hyper Drill and Triple Kick. Spirit Break has none either, as no Pokémon here can learn it.
   - The Battle Tower's opponents only plan with the first 229 (`OFFICIAL_TMS`), so its difficulty stays as measured.
 - **Struggle** is used only when no move can be picked (no PP, Disable, Taunt...). It is typeless, never misses, and costs the user 1/4 of its max HP, through Rock Head and Magic Guard.
@@ -770,14 +770,19 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 
 ### Double battles (`battle-double.js`)
 
-`new Battle({ ..., double: true })`. For regions from Hoenn on (§21). The rules and the AI are done; **the battle screen (`battle-ui.js`) can't show them yet**, so nothing in the game starts one. Rules are the official ones of the latest games.
+`startBattle({ ..., double: true })`, which passes it on to `new Battle`. For regions from Hoenn on (§21); Kanto and Johto have none. The rules are the official ones of the latest games. The screen is in §17.
+
+- **Where they come from:**
+  - `doubles: { wild: 10, trainers: 20 }` in `addRegion`: two wild Pokémon appear together 10% of the time in every place (`ACT.explore`), and 20% of the route trainers with two Pokémon or more fight a double battle (`double` in `locationTrainers`, always the same ones). Without `doubles` a region has none.
+  - `double: true` on a gym: its battle and its rematches.
+  - The second wild Pokémon is rolled like the first one, and only comes if the player has two that can fight.
 
 - **Starting one** needs two Pokémon that can fight on both sides. Otherwise `double` is ignored and it's a single battle (`battle.double` says which).
 - **Spots:** `p` and `p2` are yours, `e` and `e2` the foe's. `side` in the engine's code means a spot. The two spots of a team share the party and the side's effects (`cond`), and each has its own Pokémon (`active`) and effects on it (`vol`).
   - In new code, ask `team(side) === 'p'` for "is it yours?", never `side === 'p'`. Go over `this.spots` for everyone, `foes(side)`, `ally(side)` (null in single battles) and `up(side)` for who is standing.
   - Effects that wait for whoever is in a spot (Wish, Healing Wish, Future Sight, a Z-Move's healing) are in `spotCond(side)`. Leech Seed heals the spot it came from.
   - Infatuation, binding, Block and Lock-On remember who caused them and end when that one leaves (`forget`).
-- **Actions:** `turn({ p: action, p2: action })`, one for each of your Pokémon that can fight, or `{ type: 'run' }` / `{ type: 'forfeit' }` for both. A move can have a `target` spot; `targetChoices(side, move)` lists the ones to choose from (empty: there's nothing to choose). `moveHint(idx, gimmick, side, target)` gives the effectiveness on each.
+- **Actions:** `turn({ p: action, p2: action })`, one for each of your Pokémon that can fight, or `{ type: 'run' }` / `{ type: 'forfeit' }` for both. A move can have a `target` spot; `targetChoices(side, move)` lists the ones to choose from (empty: there's nothing to choose). Z-Moves and Max Moves can't go to the partner, because their scenes show one Pokémon from each side. `moveHint(idx, gimmick, side, target)` gives the effectiveness on each.
 - **Turn order:** worked out again after every move, so Tailwind or a slowed foe counts at once.
 - **Targets** (`aim`):
   - Spread moves hit both foes (`spread: true`) or the partner as well (`spread: 'all'`: Earthquake, Surf, Explosion...), each for 75% while there's more than one target. Each target has its own accuracy check, Protect and critical hit. Life Orb takes its price once. Max Moves and Z-Moves hit one.
@@ -999,7 +1004,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   | Houndoom | Solar Power |
   | Tyranitar | Sand Stream |
 
-- **Boss abilities** (`BOSS_ABILITY`, by species): gym leaders, the Elite Four and the Champion always use these, e.g. Gyarados has Intimidate, Alakazam Magic Guard, Gengar Cursed Body, Dragonite Multiscale and Cloyster Skill Link. The engine test checks that every entry is legal for its species. `LATER_BOSS_ABILITY` holds Kanto's Pokémon that only have one from Johto on (such as Pidgeotto and Magneton): in the main list they would change Kanto's bosses and Tower. `bossAbility(id, gen)` looks in both.
+- **Boss abilities** (`BOSS_ABILITY`, by species): gym leaders, the Elite Four and the Champion always use these, e.g. Gyarados has Intimidate, Alakazam Magic Guard, Gengar Cursed Body, Dragonite Multiscale and Cloyster Skill Link. The engine test checks that every entry is legal for its species. `LATER_BOSS_ABILITY` holds, by the number of a region, older Pokémon that only have one from that region on (2: Kanto's, such as Pidgeotto and Magneton). In the main list they would change the bosses and the Tower of finished regions. `bossAbility(id, gen)` looks in the main list and in those up to `gen`.
 - **Gender:** the female share is stored in eighths, and genderless is −1. It is rolled when the Pokémon is created.
 - **Display:** the gender sign shows in battle and on the Party card, with the ability name, a "Hidden" tag and a description.
 
@@ -1344,6 +1349,12 @@ Players can sign up with an email and a password to continue on other devices. I
   - Platforms slide in at the start.
   - Trainer battles show the trainer sprite.
   - Pokémon come out of Poké Balls, and text is typed out like a typewriter.
+- **Double battles** (`.battle.double`):
+  - **Spots:** each Pokémon has a pad of its own (`pad-p`, `pad-p2`, `pad-e`, `pad-e2`), so floating, crystals, Dynamax and shadows work for each. The second pad lies over the first and has no platform. Pokémon are a little smaller (`--fpx`, `--bpx`), and a foe's Dynamax grows less.
+  - **HP boxes** are flatter and in pairs (`.info-pair`): types beside the name (not on phones), status in place of the "HP" tag, HP beside the bar. A name row that is too long shrinks to fit (`fitName`). Gold (`.now`) is the one choosing, red (`.aim`) the target pointed at.
+  - **Choosing:** `ui.battle.spot` is whose turn it is to choose and `ui.battle.acts` what was chosen. `choose` goes on to the next Pokémon, or starts the turn. Pokémon that have no choice are skipped. The second one has BACK in place of RUN or FORFEIT, and can't use the first one's gimmick, last item or Pokémon to switch to.
+  - **Moves** show their effectiveness on each foe by name, and the info says "Hits both foes" for spread moves. If there's a choice, the target comes next (menu `aim`).
+  - In new code for this screen use `isMine(side)`, never `side === 'p'`, and go over `b.spots`.
 - **Stages** are pixel art in the style of Black/White, painted by code when the battle starts (`mountStage`).
   - **Pixels:** one pixel of the stage is about one pixel of the foe's sprite, in whole pixels of the screen (`--fpx`). A stage is about 400×190 on a computer, 235×295 on an upright phone and 290×235 on a sideways one. It is painted to fit, never stretched.
   - **A stage** is `{ paint({ W, H, hy, K }), pad(px, side) }`. `hy` is where the ground begins (40% of the height) and `K` is the size of things. `paint` returns layers from back to front: pictures, and functions `(ctx, t)` for what moves. `pad` paints a platform.
@@ -1463,6 +1474,7 @@ Players can sign up with an email and a password to continue on other devices. I
 - **Two versions of each tool:** `kit.js` has simple ones for browsers without WebGL 2 (`Fx.gpu()` is null). `kit-rich.js` puts better ones with the same names in their place, so every script works with both. A new tool needs both.
 - **A script** is a function that gets the show (`f`) and puts tools from `kit.js` in order, such as `f.stream('fire')` or `f.dash().hit({ s: 0.9 })`. Elements (fire, water, thunder…) and shapes (fist, fang, sword…) are in `art.js`.
 - **Results:** the engine's `attack` cue says how the move ended (`result`), and the animation follows it. `hit`: the target reacts. `miss`: it steps aside and the attack flies past. `blocked`: a shield stops it. `none`: the target doesn't react. `fail`: no animation.
+- **Double battles:** `targetsOf` (`battle-ui.js`) says who a move goes for. `target` is the first one hit and `also` the others: all of them react, and the attack goes to the middle of them. `shielded` are those behind Protect. A move on the own partner turns around. In Z- and Max scenes only the user and its target are there (`.pad.away`).
 - **Moves that hit several times** play once per hit, with small differences (`f.i`, `f.n`). Two-turn moves have a first-turn animation in `Fx.CHARGE` (the `chargeup` cue). Weather Ball follows the weather (`f.wx`).
 - **Z-Moves** (`rich-z.js`, and `rich.js` for Fire; the simple ones are in `scenes-z.js`) are full scenes of 7 to 12 seconds, after Ultra Sun and Ultra Moon: Z-Power flows into the Pokémon (`zpower-X`), it poses with the move's name, then the move plays in a place of its own. Your Pokémon is seen from the front there (`.cine`). HP boxes, platforms and weather are hidden meanwhile (`.arena.cinema`).
 - **Max and G-Max Moves** (`scenes-max.js`) take about 3 seconds and stay on the battlefield.
@@ -1531,7 +1543,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/data/sprite-sizes.js` | `SPRITE_SIZES`: official heights and measured sprite sizes. Made by `node tools/sprite-sizes.js` |
 | `js/data/moves.js` | `MOVES` (515 moves, every field documented in its header) |
 | `js/data/move-desc.js` | `MOVE_DESC` (the English description of each move), `MOVE_FULL` (the full text of the vague ones), `moveDesc` (the text shown to the player, short or full), `conditionInfo`, `fieldInfo` (what each active effect does), `itemDesc` |
-| `js/data/learnsets.js` | `LEARNSETS`, `learnsetOf`, `evolutionMoves`, `evoMoveLevel`, `TM_LIST`, `TM_COMPAT`, `tmNumbersOf`, `tmId`, `TM_MOVE`, `canLearnTm` |
+| `js/data/learnsets.js` | `LEARNSETS`, `learnsetOf`, `evolutionMoves`, `evoMoveLevel`, `TM_LIST`, `LAST_TMS`, `tmsUpTo`, `TM_COMPAT`, `tmNumbersOf`, `tmId`, `TM_MOVE`, `canLearnTm` |
 | `js/data/gimmicks.js` | `MEGA_FORMS`, `STARTER_STONES`, the Z-Move tables (`Z_MOVE_NAMES`, `Z_CRYSTAL_OF_TYPE`, `Z_EXCLUSIVE`, `zPower`, `Z_STATUS_EFFECTS`), `MAX_MOVES`, `maxPower`, `DYNAMAX_TURNS`, `GMAX_FORMS`, `gmaxOf`, `WEATHER`, `TERRAIN`, `FIELD_TURNS`, `GIMMICK_KEY`, `teraTypeOf` |
 | `js/data/abilities.js` | `ABILITIES`, `SPECIES_ABILITIES`, `MEGA_ABILITY`, `BREAKABLE`, `UNTRACEABLE`, `HIDDEN_ABILITY_PCT`, `abilityOf`, `rollAbilitySlot`, `rollGender`, `BOSS_ABILITY`, `LATER_BOSS_ABILITY`, `bossAbility`, `abilitySlotFor` |
 | `js/data/world.js` | `LOCATIONS`, `TRAINER_NAMES`, `GYMS`, `ELITE_FOUR`, `championTeam`, `CHAMPION_GIMMICK`, `ITEMS`, `BERRY_LIST`, `BATTLE_ITEMS`, `BRIDGE_TRAINERS`, `bridgePrize`, `TRAINING_ITEMS`, `isTraining`, `GYM_TMS`, `tmPrice`, `SHOP_ORDER`, `shopOrder`, `rewardItems`, `CHALLENGES`, `LEGENDS`, `oakFoe`, `legendFoes`, `TRAINER_SPRITES` |
@@ -1570,7 +1582,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/fx/form-powers.js` | `Fx.POWERS`: what is special about each Mega, Tera type and Gigantamax form in its scene |
 | `js/fx/play.js` | `Fx.perform`: finds the script for a move and runs it |
 | `js/fx/forms.js` | `Fx.FORMS`: the scenes for Mega Evolution, Terastallization, Dynamax and Gigantamax. Loads after `play.js` |
-| `js/ui/battle-ui.js` | `startBattle`, battle sprites (`battleSpriteUrl`, `fitSprite`, `FLOATING_IDS`), the balls (`ballPic`), loading pictures (`preload`) and catch animation, event playback (`play`), animations, the list of active effects (`activeEffects`, `effectsModal`), the controls, `finishBattle` (catching, money, Pickup, evolution) |
+| `js/ui/battle-ui.js` | `startBattle`, choosing in double battles (`nextChoice`, `choose`), battle sprites (`battleSpriteUrl`, `fitSprite`, `FLOATING_IDS`), the balls (`ballPic`), loading pictures (`preload`) and catch animation, event playback (`play`), animations, the list of active effects (`activeEffects`, `effectsModal`), the controls, `finishBattle` (catching, money, Pickup, evolution) |
 | `js/ui/bridge.js` | the Nugget Bridge Challenge's page, battles and prize |
 | `js/ui/contest.js` | the Bug-Catching Contest's page, its run through the park and the judging |
 | `js/ui/tower.js` | the Battle Tower's page, shop, battles and prizes |
@@ -1624,7 +1636,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   - smarter AI: thinking never changes the real battle, hidden information never changes a choice, random battles with every move, item and gimmick, and obvious choices
   - the Battle Tower, with one and with two finished regions: every opponent follows the rules, has a gimmick that works and is the same each time; points, prizes and prices; who may enter; and your real Pokémon never change
   - move mechanics: bad poison, Outrage, Hyper Beam, Fly, U-turn, Stealth Rock, Substitute, Protect, Taunt, Encore, Baton Pass, Leech Seed, snow, variable power, Pay Day and the crit rate
-  - double battles: who is hit and how hard, targets that change, every move and ability with a partner, empty spots and replacements, wild pairs, events, and that trainers spare their partner
+  - double battles (also in `region-test.js`: how often a region has them): who is hit and how hard, targets that change, every move and ability with a partner, empty spots and replacements, wild pairs, events, and that trainers spare their partner
   - easy mode: the offer after a trainer's Pokémon faints, staying, switching, Intimidate, and no offer when it's off or nobody can switch
   - stat change events: the right stages, also after Haze
   - catching: official rates, every factor of the formula, critical captures, the Master Ball, the ball a Pokémon keeps, trainers' balls, the real chance over 40,000 throws, and the number of shakes
@@ -1753,7 +1765,7 @@ Go through this list every time a region is added. The user already decided how 
 - [ ] **Locations:** add `LOCATIONS` entries (id, name, badges, levels, types or species, cap, minBst, extra, desc, trainers).
   - Keep the level ranges rising smoothly between gyms (§5 table).
   - Paint a battle stage of its own for each one, under its id in `STAGES` (§17).
-- [ ] **Gyms:** 8 `GYMS`-style entries with teams, badge names, rewards and gimmicks. Add `BOSS_ABILITY` entries for every new boss species, and `LATER_BOSS_ABILITY` ones for older species without one (§13); the test checks they're there and legal.
+- [ ] **Gyms:** 8 `GYMS`-style entries with teams, badge names, rewards and gimmicks. Add `BOSS_ABILITY` entries for every new boss species, and `LATER_BOSS_ABILITY` ones, under the region's number, for older species without one (§13); the test checks they're there and legal.
   - Keep gym aces near the targets in §19, and use strong IVs from gym 5 on.
   - Paint a stage for each gym and each League room (§17). The keys `gym0`–`gym7` and `league0`–`league3` are Kanto's, so new ones need other names (`stageKey`).
 - [ ] **Elite Four and Champion:** teams, rewards and gimmicks, and the Champion's counter-starter logic if the region has new starters.
@@ -1773,7 +1785,8 @@ Go through this list every time a region is added. The user already decided how 
 - [ ] Give every new place its `region`. Place ids must be new, because `S.beaten` and the stages go by them. Challenges and legendaries belong to the region of their place.
 - [ ] Badges in `img/badges` as `johto-1.png` and so on (`badgeUrl`), stages as `johto-gym0`, `johto-league0` and `johto-league` (`stageKey`).
 - [ ] **Still only about Kanto,** to change when a new region needs it: `stoneSource` for stones the Mart sells, Blue's team in `towerFoe`, and the loops up to 151 in `engine-test.js`.
-- [ ] **Still "Kanto or anything later",** to limit by region before Hoenn's data goes in, or Johto changes: the TMs in `JOHTO_SHOP` (`johto.js`), the TMs in the Pokédex (`screens.js`) and those the smarter AI expects (`likelyMoves`), which only know `KANTO_TMS`, and `LATER_BOSS_ABILITY` (`bossAbility`). `region-test.js` only notices the Mart.
+- [ ] **TMs:** add the number of the region's last TM to `LAST_TMS` (`learnsets.js`), and use `tmsUpTo` with the region's number in its Mart list. The engine test fails without the entry.
+- [ ] **Double battles** (§9): `doubles: { wild: 10, trainers: 20 }` in `addRegion`, and `double: true` on the gyms that are double battles in the official games. Say in the player guide how they work. **With Hoenn also** the Battle Tower's double mode (§21).
 
 ### Testing
 
@@ -1831,7 +1844,10 @@ The user chose these. Keep to them, and ask before changing one. The numbers are
 - **Selling** (December 2026, §8): in the Mart, for half the price, treasure for all of it. Key items, Mega Stones, Z-Crystals and TMs can't be sold.
 - **Your own Pokémon's weaknesses and resistances** (December 2026, §17) show everywhere in battle: behind your HP box and on the card of every party Pokémon. Not on the Party page.
 - **Johto's Bug-Catching Contest** (December 2026, §5) is the real one: Park Balls, the park's Bug Pokémon, a score from rarity, level and HP left, three rivals to beat, the real prizes (Sun Stone, Everstone, a berry), and you keep your best catch.
-- **Double battles** (December 2026) come to every region from Hoenn on, and Kanto and Johto stay as they are. They appear in the official gym battles (such as Tate and Liza), with some route trainers, sometimes in the wild, and in the Battle Tower as a mode of its own with its own streak. Two healthy Pokémon are needed to start one; if only one is left during the battle, it fights on alone. They are built before Hoenn, on the branch `double-battles`. The user has approved the sample pictures of the battle screen (December 2026): two Pokémon a side on one wider platform and a little smaller, flatter HP boxes, the box of the one choosing glows gold and the target's red. You choose for the first Pokémon, then the second: action, move (with its effectiveness on each foe by name), then the target from four buttons. Rules and AI are done (§9, §15); the battle screen comes next. Still to ask: how often wild pairs appear, and how the Battle Tower's double mode works.
+- **Double battles** (December 2026) come to every region from Hoenn on, and Kanto and Johto stay as they are. They appear in the official gym battles (such as Tate and Liza), with some route trainers, sometimes in the wild, and in the Battle Tower as a mode of its own with its own streak. Two healthy Pokémon are needed to start one; if only one is left during the battle, it fights on alone. They are built before Hoenn, on the branch `double-battles`. The user has approved the look of the battle screen (December 2026): two Pokémon a side on one wider platform and a little smaller, flatter HP boxes, the box of the one choosing glows gold and the target's red. You choose for the first Pokémon, then the second: action, move (with its effectiveness on each foe by name), then the target from four buttons. Rules, AI and screen are done (§9, §15, §17).
+  - Two wild Pokémon appear about 1 time in 10, in every place.
+  - Any route trainer can have a double battle, 1 in 5 of them.
+  - The Battle Tower's double mode is 4 against 4. It gives the same one-time prizes again (7 Leftovers, 21 Gold Bottle Cap, 35 Master Ball, 49 Ability Patch, once in each mode). The title Tower Master can come from either mode, and Battle Points are shared. It isn't built yet: it comes with Hoenn.
 - One shared Battle Tower, a Pokédex page for each region, and the same things to do after the Champion as in Kanto.
 
 **The look**
@@ -1871,7 +1887,7 @@ The user planned this once for every region. When they type "build johto" (or an
 ### What to do when the user says it
 
 1. **Find where the build stands.** If the branch `region-<name>` exists (`git branch --list "region-*"`), switch to it, read its progress list below, and go on with the first part that isn't done. The list on `main` doesn't show unfinished work.
-2. **If it's new,** check that the region before it is finished (the table below gives the order). If not, tell the user and ask which one to build. Then create the branch from `main`.
+2. **If it's new,** check that the region before it is finished (the table below gives the order). If not, tell the user and ask which one to build. Then create the branch from `main`. Hoenn needs the double battles from the branch `double-battles`: check that it's merged into `main` first, and ask if not.
 3. **Show the start page and wait for an OK.** This is the only stop. It's one page with:
    - the places in order, with badges, levels and which Pokémon live there
    - the 8 gyms, the Elite Four and the Champion, with teams, levels, rewards, gym TMs and gimmicks
@@ -1945,9 +1961,9 @@ Copy this list under "Progress" for each new region. Texts, descriptions and Chi
 5. **Animations** of the new moves.
 6. **Sprites:** files, sizes, floating Pokémon, jewel positions, flashing.
 7. **Megas and other forms,** with their animations.
-8. **Places:** pools, route trainers, challenges, the region's signature place (§5) with its item, items and the Mart.
+8. **Places:** pools, route trainers, double battles (§9), challenges, the region's signature place (§5) with its item, items and the Mart.
 9. **Stages** for every place, the signature place, gym and League room.
-10. **Gyms and League:** teams, rewards, badges, rematches, Tower bosses.
+10. **Gyms and League:** teams, rewards, badges, rematches, double gyms, Tower bosses. With Hoenn also the Tower's double mode (§21).
 11. **After the Champion:** legendaries, their trainers, the champion-only place.
 12. **Balance:** adapt and run `balance-sim.js`, and tune the new region to the targets in §19. Never change a finished region for it.
 13. **Last check:** the whole region in the browser on a computer and a phone, in both languages, an old save, a full journey from the confirmation to the joining, the player guide (`js/ui/guide.js`, by hand, in both languages), `README.md` and this file.

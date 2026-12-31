@@ -260,15 +260,14 @@ for (const [n, id] of TM_LIST) {
     desc: `Teaches ${mv.name}, a ${mv.type}-type ${CAT_NAME[mv.cat]} move.${stats}` };
 }
 
-// What Kanto's Mart sells: of the TMs, only those that came with Kanto (up to KANTO_TMS).
-const KANTO_TMS = 462;
+// What Kanto's Mart sells: of the TMs, only those that came with Kanto.
 const SHOP_ORDER = ['pokeball', 'greatball', 'ultraball', 'potion', 'superpotion', 'hyperpotion', 'fullheal', 'revive',
   'expshare', 'luckyegg',
   'firestone', 'waterstone', 'thunderstone', 'leafstone', 'moonstone', 'normaliumz', 'maxsoup', 'terashard',
   'venusaurite', 'charizarditex', 'charizarditey', 'blastoisinite', 'abilitycapsule', 'abilitypatch',
   ...TRAINING_ITEMS, ...BATTLE_ITEMS,
   ...BERRY_LIST.map((b) => b[0]),
-  ...TM_LIST.filter(([n]) => n <= KANTO_TMS).map(([n]) => tmId(n)).filter((k) => !GYM_TMS.includes(k))];
+  ...tmsUpTo(1).map(([n]) => tmId(n)).filter((k) => !GYM_TMS.includes(k))];
 // Your own starter's Mega Stones come from the second gym, so the Mart only sells the other starters' stones.
 function shopOrder(starterId, region = 'kanto') {
   const own = STARTER_STONES[starterId] || [];

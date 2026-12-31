@@ -473,7 +473,7 @@ Object.assign(Fx.Show.prototype, (() => {
     // Runs into the target and comes back. Moves the clock on to contact.
     dash(o = {}) {
       this.note('dash', [o]);
-      const { t = 0, d = 190, reach = 0.62, stay = 130, back = 260, hop = 0, spin = 0, wind = 90, trail = null, snd = 'whoosh', p: pitch = 1 } = o, u = this.u, X = ((this.T.x - this.U.x) * reach) / u, Y = ((this.T.y - this.U.y) * reach) / u, far = this.U.side === 'p' ? 0.76 : 1.2, dir = this.U.dir, all = wind + d + stay + back;
+      const { t = 0, d = 190, reach = 0.62, stay = 130, back = 260, hop = 0, spin = 0, wind = 90, trail = null, snd = 'whoosh', p: pitch = 1 } = o, u = this.u, X = ((this.T.x - this.U.x) * reach) / u, Y = ((this.T.y - this.U.y) * reach) / u, far = this.U.side[0] === this.T.side[0] ? 1 : this.U.side[0] === 'p' ? 0.76 : 1.2, dir = this.U.dir, all = wind + d + stay + back;
       this.motion('U', t, all, (k) => {
         const ms = k * all; if (ms < wind) { const q = smooth(ms / wind); return { x: -dir * 1.6 * q, r: -dir * 3 * q }; }
         const go = ms < wind + d ? easeIn((ms - wind) / d) * 0.5 + ((ms - wind) / d) * 0.5 : ms < wind + d + stay ? 1 : 1 - smooth((ms - wind - d - stay) / back);

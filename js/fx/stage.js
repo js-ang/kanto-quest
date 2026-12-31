@@ -47,9 +47,10 @@ const Fx = (() => {
 
   // Where a side's Pokémon is, in pixels of the scene. In a Z-Move scene yours is shown from the front: a picture of its
   // own (class `cine`, added by play.js). scene: true, or 'next' for the look a Pokémon changes to (class `next`).
+  // side: a spot of the battle ('p', 'e', and in double battles 'p2', 'e2').
   function anchor(side, scene = false) {
     const a = st.arena.getBoundingClientRect(), pad = document.getElementById('pad-' + side), img = (scene && pad.querySelector(scene === 'next' ? '.cine.next' : '.cine:not(.next)')) || document.getElementById('spr-' + side);
-    const wrap = pad.querySelector('.spr-wrap').getBoundingClientRect(), dir = side === 'p' ? 1 : -1, u = st.u;
+    const wrap = pad.querySelector('.spr-wrap').getBoundingClientRect(), dir = side[0] === 'p' ? 1 : -1, u = st.u;
     let r = img.getBoundingClientRect();
     if (r.width < 4) r = { left: wrap.left + wrap.width / 2 - 8 * u, right: wrap.left + wrap.width / 2 + 8 * u, top: wrap.bottom - 16 * u, bottom: wrap.bottom, width: 16 * u };
     const whole = scene && pad.querySelector('.cine.next'); // in a change of form, also what sticks out of the scene counts
@@ -60,8 +61,14 @@ const Fx = (() => {
       mouth: { x: x + dir * Math.min(w * 0.24, 9 * u), y: top + h * 0.34 } };
   }
 
+  // One place for all targets of a move that hits several: the middle between them.
+  function middle(list) {
+    const mean = (f) => list.reduce((n, A) => n + f(A), 0) / list.length;
+    return { ...list[0], x: mean((A) => A.x), y: mean((A) => A.y), top: Math.min(...list.map((A) => A.top)), foot: Math.max(...list.map((A) => A.foot)), mouth: { x: mean((A) => A.mouth.x), y: mean((A) => A.mouth.y) } };
+  }
+
   class Show {
-    // o: { user, target (sides), el (the move's element), name, i / n (which hit of how many),
+    // o: { user, target (sides; also: the other targets of a move that hits several), el (the move's element), name, i / n (which hit of how many),
     //      result: 'hit' | 'miss' (the target dodges) | 'blocked' (it's shielded) | 'none' (it doesn't react) }
     constructor(o) {
       this.st = st; this.u = st.u; this.w = st.w; this.h = st.h;
@@ -69,6 +76,12 @@ const Fx = (() => {
       Object.assign(this, { el: 'normal', name: '', i: 0, n: 1, result: 'hit' }, o);
       this.U = anchor(o.user); this.T = anchor(o.target);
       this.self = o.user === o.target;
+      this.shaken = [this.T, ...(this.also || []).map((s) => anchor(s))]; // who moves when the target does
+      if (this.shaken.length > 1) { const foes = this.shaken.filter((A) => A.side[0] !== o.user[0]); this.T = middle(foes.length ? foes : this.shaken); }
+      if (!this.self && o.user[0] === o.target[0]) { // at its own partner: it turns that way
+        const dir = Math.sign(this.T.x - this.U.x) || 1;
+        this.U = { ...this.U, dir, mouth: { x: this.U.x + dir * Math.abs(this.U.mouth.x - this.U.x), y: this.U.mouth.y } };
+      }
       this.c = 0; this.len = 0; this.layers = []; this.motions = []; this.sounds = []; this.log = [];
       if (this.result === 'miss' && !this.self) { // the attack goes past, over the target's shoulder
         const far = { x: this.U.dir * 13 * this.u, y: -7 * this.u };
@@ -94,7 +107,7 @@ const Fx = (() => {
       if (who === 'T' && this.still && !this.self) return this;
       t = Math.max(0, t + this.c);
       const A = who === 'T' ? this.T : this.U;
-      this.motions.push({ side: A.side, u: this.u, o: A.o, t, d, at, on: this.now() });
+      for (const B of who === 'T' && this.shaken.length > 1 ? this.shaken : [A]) this.motions.push({ side: B.side, u: this.u, o: B.o, t, d, at, on: this.now() });
       this.len = Math.max(this.len, t + d);
       return this;
     }
@@ -174,7 +187,7 @@ const Fx = (() => {
     pose(sum);
   }
   function pose(sum) {
-    for (const side of ['p', 'e']) {
+    for (const side of ['p', 'e', 'p2', 'e2']) {
       const pad = document.getElementById('pad-' + side), v = sum[side];
       const wrap = pad && pad.querySelector('.spr-wrap'), box = pad && pad.querySelector('.float-box');
       if (!wrap || (!v && !wrap._posed)) continue;

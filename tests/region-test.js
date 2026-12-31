@@ -134,6 +134,19 @@ if (at > 0 && !LAST_TM[write]) {
   is('(markCaught(41), markCaught(1), [S.dex.caught[41], S.regions.test.dex.caught[41], S.regions.test.dex.caught[1]])', [1, 1, undefined], 'both Pokédex pages');
   is('(S.party.push(S.pc[0]), levelEvolution(S.party[1]) === C)', true, 'the new evolution in Kanto once its region is finished');
   is('(goTo("test"), [S.region, S.starter === B, Object.keys(S.regions)])', ['test', true, ['kanto']], 'and there again');
+  // Double battles: only in a region that has them (doubles), and for a gym that is one.
+  run('matchMedia = () => ({ matches: false, addEventListener() {} }); window = globalThis;');
+  run(fs.readFileSync(path.join(root, 'js/ui/screens.js'), 'utf8').replace(/applyLang\(\);\s*startAccount\(\);\s*render\(\);\s*$/, '')); // without starting the page
+  run(`fights = []; startBattle = (o) => fights.push(o); render = saveGame = toast = () => {};
+    explore = (n) => { fights = []; S.party.forEach((m) => { m.hp = m.stats.hp; }); for (let i = 0; i < n; i++) ACT.explore(); return fights; };
+    trainers = () => { let all = 0, two = 0; for (let i = 0; i < 1500; i++) for (const t of locationTrainers({ ...Test.places[0], id: 'try' + i, badges: 5 })) { all++; if (t.double) two++; } return two / all; };
+    S.party = [createPokemon(41, 20), createPokemon(B, 20)]; ui.loc = null;`);
+  is('[explore(400).some((o) => o.double || o.enemy.length > 1), trainers()]', [false, 0], 'no double battles without doubles');
+  run('Test.doubles = { wild: 10, trainers: 20 };');
+  const share = run('(() => { const f = explore(6000), two = f.filter((o) => o.double); return [two.length / f.length, two.every((o) => o.enemy.length === 2) && f.every((o) => o.double || o.enemy.length === 1), trainers()]; })()');
+  check(share[0] > 0.08 && share[0] < 0.12 && share[1] && share[2] > 0.17 && share[2] < 0.23, 'how often there are double battles: ' + JSON.stringify(share));
+  is('(() => { S.party[1].hp = 0; fights = []; for (let i = 0; i < 400; i++) ACT.explore(); return fights.some((o) => o.double); })()', false, 'two wild Pokémon against one');
+  is('(() => { fights = []; Test.gyms = [{ ...Test.gyms[0], double: true }, ...Test.gyms.slice(1)]; S.badges = 0; ACT.gym({ idx: 0 }); S.badges = 8; gymRematch(0); gymRematch(1); return fights.map((o) => !!o.double); })()', [true, true, false], 'a gym with a double battle');
   // The Tower: opponents from later regions only once they're finished.
   is('(() => { const ids = (gen) => { const all = new Set(); for (let s = 0; s < 40; s++) for (let w = 7; w < 13; w++) towerFoe(w, "x" + s, 4, gen).team.forEach((m) => all.add(m.id)); return all.has(C); }; return [ids(1), ids(2)]; })()', [false, true], 'Tower opponents');
   console.log(failures ? failures + ' PROBLEMS' : 'All region checks passed');

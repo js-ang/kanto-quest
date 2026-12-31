@@ -555,8 +555,8 @@ const result = run(`(() => {
       if (!b.canGimmick('e', gim.type)) no("can't use " + gim.type);
     }
   });
-  // Boss abilities that only count from Johto on don't touch Kanto's.
-  for (const [id, a] of Object.entries(LATER_BOSS_ABILITY)) if (abilitySlotFor(+id, a) === null || BOSS_ABILITY[id] || bossAbility(+id) || bossAbility(+id, 2) !== a) out.problems.push('later boss ability of ' + POKEMON[id].name);
+  // Boss abilities that only count from a later region on don't touch those before it.
+  for (const [g, list] of Object.entries(LATER_BOSS_ABILITY)) for (const [id, a] of Object.entries(list)) if (POKEMON[id].gen >= g || abilitySlotFor(+id, a) === null || BOSS_ABILITY[id] || bossAbility(+id, g - 1) || bossAbility(+id, +g) !== a) out.problems.push('later boss ability of ' + POKEMON[id].name);
   if ([1, 3, 4, 6, 7, 8].map((n) => rematchSmart(n, false)).join() !== 'false,false,0.5,0.5,true,true' || rematchSmart(8, true) !== true) out.problems.push('rematchSmart');
   {
     const n = 4000, count = (smart) => { const b = new Battle({ kind: 'trainer', playerParty: [createPokemon(25, 20)], enemyParty: [createPokemon(74, 20)], trainer: { title: 'T', smart }, bag: {}, keys: {} }); let c = 0; for (let i = 0; i < n; i++) c += b.thinksAhead(); return c / n; };
@@ -936,12 +936,14 @@ const result = run(`(() => {
     // what an older Pokémon learns from the older TMs (a finished region doesn't change).
     for (const [n, m] of TM_LIST.slice(OFFICIAL_TMS)) for (const p of POKEMON.slice(1)) {
       if (learnsetOf(p.id).some(([, x]) => x === m) && !tmNumbersOf(p.id).has(n)) out.problems.push(p.name + ' learns ' + m + ' but not from its TM');
-      if (p.preEvo && (n > KANTO_TMS || preEvoOf(p, p.gen)) && tmNumbersOf(p.preEvo.id).has(n) && !tmNumbersOf(p.id).has(n)) out.problems.push(p.name + ' lost ' + m + ' when evolving');
+      if (p.preEvo && (n > LAST_TMS[0] || preEvoOf(p, p.gen)) && tmNumbersOf(p.preEvo.id).has(n) && !tmNumbersOf(p.id).has(n)) out.problems.push(p.name + ' lost ' + m + ' when evolving');
     }
+    // Every region has its own last TM, so a new region's TMs can't show up in a finished one.
+    eq(LAST_TMS.length === Object.keys(REGIONS).length && LAST_TMS.at(-1) === TM_LIST.length, true, 'the last TM of each region');
     const shop = new Set(shopOrder(1));
     for (const tm of GYM_TMS) if (shop.has(tm)) out.problems.push(tm + ' is a gym TM but sold in the Mart');
     GYMS.forEach((g, i) => { if (!g.rewards.includes(GYM_TMS[i])) out.problems.push(g.leader + ' does not give ' + GYM_TMS[i]); });
-    for (const [n] of TM_LIST) if (n <= KANTO_TMS) { const k = tmId(n); if (!shop.has(k) && !GYM_TMS.includes(k)) out.problems.push('no way to get ' + k); }
+    for (const [n] of tmsUpTo(1)) { const k = tmId(n); if (!shop.has(k) && !GYM_TMS.includes(k)) out.problems.push('no way to get ' + k); }
     const can = (id, tm) => canLearnTm(createPokemon(id, 50), tm);
     eq(can(6, 'tm141'), true, 'Charizard learns Fire Blast'); eq(can(25, 'tm048'), true, 'Pikachu learns Volt Switch'); eq(can(129, 'tm149'), false, "Magikarp can't learn Earthquake");
     eq(ITEMS.tm001.price, 6000, 'Take Down (power 90) TM price'); eq(ITEMS.tm002.price, 3000, 'Charm (status) TM price'); eq(ITEMS.tm141.badges, 6, 'Fire Blast TM needs 6 badges');
@@ -1825,7 +1827,7 @@ let itemCheck;
     { const b = fight([mk(135, ['tackle']), idle()], [idle(), idle()], { battle: { kind: 'wild', trainer: null } }); b.active('p').stats.spe = 999; b.turn({ type: 'run' }); is('running away', [b.state, b.result], ['over', 'run']); }
 
     // The target menu.
-    { const b = fight([mk(143, ['tackle', 'rockslide', 'splash', 'acupressure']), idle()], [idle(), idle()]); is('who you can choose', b.active('p').moves.map((m) => b.targetChoices('p', MOVES[m.id])), [['e', 'e2', 'p2'], [], [], ['p', 'p2']]); is('a Max Move has one target', b.targetChoices('p', b.moveFor('p', 1, 'dmax')), ['e', 'e2', 'p2']); }
+    { const b = fight([mk(143, ['tackle', 'rockslide', 'splash', 'acupressure']), idle()], [idle(), idle()]); is('who you can choose', b.active('p').moves.map((m) => b.targetChoices('p', MOVES[m.id])), [['e', 'e2', 'p2'], [], [], ['p', 'p2']]); is('a Max Move has one target, a foe', b.targetChoices('p', b.moveFor('p', 1, 'dmax')), ['e', 'e2']); }
     { const b = fight([mk(26, ['thunderbolt']), mk(130, ['splash'])], [mk(28, ['splash']), mk(9, ['splash'])]); is('how well it works on each', ['e', 'e2', 'p2'].map((s) => b.moveHint(0, null, 'p', s)), [0, 2, 4]); }
 
     // What the events carry.

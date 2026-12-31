@@ -844,5 +844,8 @@ function tmNumbersOf(id) {
   return _tmCompatCache[id];
 }
 const tmId = (n) => 'tm' + String(n).padStart(3, '0');
+// The last TM each region came with, in the order of the regions. A finished region's Mart and Pokédex leave out the later ones.
+const LAST_TMS = [462, 495];
+const tmsUpTo = (gen) => TM_LIST.filter(([n]) => n <= (LAST_TMS[gen - 1] || Infinity));
 const TM_MOVE = Object.fromEntries(TM_LIST.map(([n, m]) => [tmId(n), m]));
 function canLearnTm(mon, itemId) { const n = +itemId.slice(2); return tmNumbersOf(mon.id).has(n); }

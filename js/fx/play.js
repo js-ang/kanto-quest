@@ -32,12 +32,17 @@ Object.assign(Fx, (() => {
     return img;
   }
 
-  // Sets up a show. o: { user, target, e (the cue), i, n, result, weather }
+  // Sets up a show. o: { user, target, e (the cue), i, n, result, weather }. In double battles also: its other targets that
+  // react, and shielded: those that are protected.
   function build(script, o) {
     const e = o.e || {}, scene = isScene(e, script), result = scene && o.result && o.result !== 'hit' ? 'none' : o.result || 'hit';
-    const show = new Fx.Show({ user: o.user, target: o.target, el: ELEMENT[e.mtype] || 'normal', name: e.name || '', i: o.i || 0, n: o.n || 1, result, spot: o.spot, caughtIn: o.caughtIn, wx: WEATHER_EL[o.weather] });
+    const show = new Fx.Show({ user: o.user, target: o.target, also: scene ? [] : o.also, el: ELEMENT[e.mtype] || 'normal', name: e.name || '', i: o.i || 0, n: o.n || 1, result, spot: o.spot, caughtIn: o.caughtIn, wx: WEATHER_EL[o.weather] });
     script(show);
     if (result === 'blocked') { show.c = Math.max(0, (show.contact ?? show.len * 0.5) - 220); show.shield('T', e.big ? 'max' : 'light', { d: 900, style: e.big ? 'hex' : 'dome' }); }
+    for (const s of (!scene && result !== 'blocked' && o.shielded) || []) { // next to a target that is hit
+      const c = show.c; show.c = Math.max(0, (show.contact ?? show.len * 0.5) - 220);
+      show.with([show.u, show.U, Fx.anchor(s)], () => show.shield('T', 'light', { d: 900, style: 'dome' })); show.c = c;
+    }
     if (!scene && show.dim) show.dim.d = Math.max(show.dim.d, show.len - show.dim.t);
     else if (!scene && !show.log.some((x) => x.startsWith('sky'))) { // light shows better when the scene is a little darker
       show.c = 0; show.shade('#0a1030', { d: show.len, a: 0.34 }); show.layers.unshift(show.layers.pop());
@@ -49,7 +54,10 @@ Object.assign(Fx, (() => {
   // Runs one script. o: the same as above, and front (your Pokémon's picture for scenes), onShow(show). For a change of form
   // (forms.js): looks: its [old, new] picture, spot: where its Tera Jewel is in the new one, caughtIn: its ball, change(): does it on the battlefield. That is called in any case, once.
   async function perform(script, o) {
-    const e = o.e || {}, pics = await Promise.all(o.looks ? o.looks.map((url, i) => addFront(url, o.user, i > 0)) : isScene(e, script) ? [addFront(o.front)] : []);
+    const e = o.e || {}, pics = await Promise.all(o.looks ? o.looks.map((url, i) => addFront(url, o.user, i > 0)) : isScene(e, script) ? [addFront(o.front, o.frontSide)] : []);
+    // Only two Pokémon are in a scene. In double battles the others wait outside.
+    const away = isScene(e, script) || o.looks ? [...document.querySelectorAll('.battle.double .pad')].filter((pad) => ![o.user, o.target].some((s) => pad.id === 'pad-' + s)) : [];
+    for (const pad of away) pad.classList.add('away');
     let changed; const change = () => (changed = changed || Promise.resolve(o.change && o.change()));
     try {
       if (!Fx.stage() || (o.looks && !pics.every(Boolean))) return;
@@ -61,6 +69,7 @@ Object.assign(Fx, (() => {
       console.error('Animation of', e.move, err); // the battle goes on without it
     } finally {
       for (const p of pics) if (p) p.remove();
+      for (const pad of away) pad.classList.remove('away');
       await change();
     }
   }
