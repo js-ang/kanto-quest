@@ -1679,6 +1679,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/ui/stages.js` | `STAGES`: what moves on a stage (`flames`, `misting`, `falling`…), the first four stages, and `mountStage` |
 | `js/ui/stages-wild.js`, `stages-gyms.js`, `stages-league.js` | the other stages: places, gyms, Elite Four |
 | `js/ui/stages-johto-wild.js`, `stages-johto-gyms.js`, `stages-johto-league.js` | Johto's stages |
+| `js/ui/stages-hoenn-wild.js`, `stages-hoenn-gyms.js`, `stages-hoenn-league.js` | Hoenn's stages and the Battle Tent's |
 | `js/ui/tera-sprite.js` | the crystal sprites with a jewel for Terastallized Pokémon (§17): `TERA_JEWEL_ART`, `HEAD_BACK`, `HEAD_FRONT`, reading and writing GIFs, `teraSpriteUrl` |
 | `js/fx/stage.js` | `Fx`: the canvases, `Fx.anchor` (where a Pokémon stands), `Fx.Show` (plays one animation). The files in `js/fx` load in this order |
 | `js/fx/sound.js` | `Snd`: the sounds of the moves and the mute setting |
@@ -2224,7 +2225,7 @@ Branch `region-hoenn`. Tick a part in the same commit that finishes it.
 - [x] 6. Sprites
 - [x] 7. Megas and other forms (until part 8, 10 or 11 gives a stone, `stoneSource` has no answer for it, so a Hoenn Pokémon's Mega tab only works from then on)
 - [x] 8. Places. The gyms' and League's first teams, rewards, gimmicks, rematches and boss abilities are in `hoenn.js` and `abilities.js` too, because the level cap, the Mart and the tests need them. Until part 11, `coming` in `engine-test.js` lists the ten legendaries without trainers
-- [ ] 9. Stages
+- [x] 9. Stages, after the maps of Ruby, Sapphire and Emerald. The five League rooms share pylons, a double door and a sign on the floor (`paintPylons`, `paintDoors`, `paintLeagueSign`); Drake's ship has a dragon's head in place of the door
 - [ ] 10. Gyms and League, and the Tower's double mode
 - [ ] 11. After the Champion
 - [ ] 12. Balance
