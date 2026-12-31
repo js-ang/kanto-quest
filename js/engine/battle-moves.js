@@ -111,6 +111,7 @@ Object.assign(Battle.prototype, {
     vol.moved = true;
     vol.moveActions++;
     if (q.recharge) { vol.recharge = false; vol.truant = false; this.msg(T`${this.label(side)} must recharge!`); return; }
+    if (q.dazed) { vol.lastFailed = true; this.msg(T`${this.label(side)} appears incapable of using its power!`); return; } // Battle Tent (tent.js)
     const cont = q.forced ? (vol.charging || vol.lock) : null;
     const idx = cont ? cont.idx : q.idx;
     const base = cont ? MOVES[cont.id] : idx < 0 ? MOVES.struggle : MOVES[this.movesOf(side)[idx].id];

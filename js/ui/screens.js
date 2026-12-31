@@ -49,6 +49,9 @@ const STARTER_BLURB = {
   152: 'The leaf on its head gives off a sweet, calming scent. Gentle and steady.',
   155: 'Flames burst from its back when it is startled. Shy but quick.',
   158: 'It bites anything that moves, just for fun. Strong and full of energy.',
+  252: 'It climbs walls with the tiny hooks on its feet and never loses its cool. Quick and calm.',
+  255: 'A flame burns deep inside it, so a hug from it is very warm. Lively and brave.',
+  258: 'The fin on its head feels the slightest movement of water and air. Strong and dependable.',
 };
 // For a new game, or for a journey to the region in ui.journey.
 function starterScreen() {
@@ -115,7 +118,7 @@ function hubScreen() {
 // ----- Explore
 const placeNow = () => here().places.find((l) => l.id === ui.loc) || here().places[0];
 // The page of each region's signature place, by its id (SIGNATURE_PLACES).
-const SIGNATURE_PAGES = { nuggetbridge: () => bridgeDetail(), 'johto-contest': () => contestDetail() };
+const SIGNATURE_PAGES = { nuggetbridge: () => bridgeDetail(), 'johto-contest': () => contestDetail(), 'hoenn-tent': () => tentDetail() };
 const placeDetail = () => (ui.loc === 'training' ? trainingDetail() : ui.loc === 'battletower' ? towerDetail()
   : SIGNATURE_PAGES[ui.loc] ? SIGNATURE_PAGES[ui.loc]() : locationDetail(placeNow()));
 function exploreTab() {
@@ -238,20 +241,22 @@ function legendsHtml(loc) {
 }
 
 // Special challenges: one-time battles for a Mega Stone or Z-Crystal.
+// Why one can't be fought yet ('' if it can).
+const challengeLock = (c) => (c.champion && !S.champion ? T('🔒 Become the Champion first') : ownsItem(c.needs) ? '' : T`🔒 Needs the ${ITEMS[c.needs].name}`);
 function challengesHtml(loc) {
   const list = CHALLENGES.filter((c) => c.loc === loc.id);
   if (!list.length) return '';
   return `<h3>${T('✦ Challenges')}</h3>
     <p class="muted">${T('Tough trainers who each hold a rare item. Beat them once to win it.')}</p>
     <div class="trainer-list">${list.map((c) => {
-      const done = S.beaten[c.key], ready = ownsItem(c.needs);
+      const done = S.beaten[c.key], lock = challengeLock(c);
       const lv = c.team.map((x) => x[1]);
       return `<div class="trainer-card challenge ${done ? 'beaten' : ''}">
         <div><b>${trainerName(c)}</b><small>${T`${c.team.length} Pokémon · Lv ${Math.min(...lv)}–${Math.max(...lv)}`}</small>
           <small class="reward">${T`Holds: <b>${ITEMS[c.reward].name}</b>`}</small></div>
         ${done ? T('<span class="earned-tag">Won ✓</span>')
-          : ready ? `<button class="btn primary" data-act="challenge" data-key="${c.key}">${T('Challenge')}</button>`
-          : `<span class="muted">${T`🔒 Needs the ${ITEMS[c.needs].name}`}</span>`}</div>`;
+          : !lock ? `<button class="btn primary" data-act="challenge" data-key="${c.key}">${T('Challenge')}</button>`
+          : `<span class="muted">${lock}</span>`}</div>`;
     }).join('')}</div>`;
 }
 
@@ -695,6 +700,7 @@ const ACT = {
   },
   bridge() { if (teamReady()) bridgeBattle(0, bridgeLevel()); },
   contest() { contestEnter(); },
+  tent() { tentEnter(); },
   tower() { towerNext(); },
   towerbuy(d) { towerBuy(d.item, +d.q); },
   lang() { setLang(LANG === 'zh' ? 'en' : 'zh'); render(); },
@@ -754,7 +760,7 @@ const ACT = {
 
   challenge(d) {
     const c = CHALLENGES.find((x) => x.key === d.key);
-    if (!c || S.beaten[c.key] || !ownsItem(c.needs)) return;
+    if (!c || S.beaten[c.key] || challengeLock(c)) return;
     if (!teamReady()) return;
     const title = trainerName(c);
     startBattle({

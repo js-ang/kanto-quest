@@ -4,7 +4,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ctx = vm.createContext({ console, Math, Date, JSON, Set, Map });
-for (const f of ['i18n/lang.js', 'i18n/zh-text.js', 'i18n/zh-names.js', 'i18n/zh-moves.js', 'data/types.js', 'data/pokemon.js', 'data/sprite-sizes.js', 'data/moves.js', 'data/move-desc.js', 'data/learnsets.js', 'data/gimmicks.js', 'data/abilities.js', 'data/world.js', 'data/regions.js', 'data/johto.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'engine/battle-smart.js', 'engine/battle-double.js', 'engine/tower.js', 'i18n/zh-data.js', 'ui/tera-sprite.js']) {
+for (const f of ['i18n/lang.js', 'i18n/zh-text.js', 'i18n/zh-names.js', 'i18n/zh-moves.js', 'data/types.js', 'data/pokemon.js', 'data/sprite-sizes.js', 'data/moves.js', 'data/move-desc.js', 'data/learnsets.js', 'data/gimmicks.js', 'data/abilities.js', 'data/world.js', 'data/regions.js', 'data/johto.js', 'data/hoenn.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'engine/battle-smart.js', 'engine/battle-double.js', 'engine/tower.js', 'engine/tent.js', 'i18n/zh-data.js', 'ui/tera-sprite.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
 }
 const run = (code) => vm.runInContext(code, ctx);
@@ -35,7 +35,7 @@ const result = run(`(() => {
   // Evolved ones can be had by evolving. In the wild they're only where a place has "evolved" set, and never the Very Rare ones.
   for (const p of POKEMON.slice(1)) if (p.preEvo && obtainable.has(p.preEvo.id)) obtainable.add(p.id);
   for (const l of LOCATIONS) for (const p of wildPool(l)) if (preEvoOf(p, regionOf(l).gen) && (!l.evolved || rarityTier(p, regionOf(l).gen) >= 3)) out.problems.push(p.name + ' should not live at ' + l.name);
-  out.missing = POKEMON.slice(1).filter(p => p.gen <= newest && !obtainable.has(p.id)).map(p => p.name);
+  out.missing = POKEMON.slice(1).filter(p => p.gen <= newest && !obtainable.has(p.id) && !(p.gen === 3 && p.legendary)).map(p => p.name);
 
   // 3. Encounter distribution on Route 1 and Cerulean Cave
   const dist = (loc, n) => { const c = {}; for (let i = 0; i < n; i++) { const m = rollEncounter(loc); c[POKEMON[m.id].name] = (c[POKEMON[m.id].name] || 0) + 1; } return Object.entries(c).sort((a,b)=>b[1]-a[1]); };
@@ -65,7 +65,8 @@ const result = run(`(() => {
     }
     if (!solo && (gims.length !== 3 || new Set(gims).size !== 3)) bad('gimmicks: ' + gims.join());
   }
-  if (LEGENDS.map((l) => l.id).sort().join() !== LEGENDARY_IDS.filter((id) => genOf(id) <= newest).join()) out.problems.push('legendaries without a challenge');
+  const coming = [377, 378, 379, 380, 381, 382, 383, 384, 385, 386]; // Hoenn's get their trainers next (GAME_DESIGN.md §22, part 11)
+  if (LEGENDS.map((l) => l.id).sort().join() !== LEGENDARY_IDS.filter((id) => genOf(id) <= newest && !coming.includes(id)).join()) out.problems.push('legendaries without a challenge');
   for (const l of LEGENDS) for (const id of [l.id, ...l.needs]) if (!belongsTo(id, regionOf(LOCATIONS.find((x) => x.id === l.loc)).id)) out.problems.push(l.key + ': ' + POKEMON[id].name + ' is from another region');
   if (LEGENDS.map((l) => l.key + ' ' + l.needs.length).filter((x) => !x.endsWith(' 0')).join() !== 'lg-mewtwo 3,lg-mew 150,lg-hooh 3,lg-celebi 130') out.problems.push('what the legendaries need');
 
@@ -314,14 +315,40 @@ const result = run(`(() => {
     }
     j.gyms.forEach((g) => { if (ITEMS[g.rewards[0]].kind !== 'tm' || j.shop.includes(g.rewards[0])) out.problems.push(g.leader + "'s TM"); });
   }
+  // Hoenn: the same for its 138 species.
+  {
+    const h = REGIONS.hoenn, got = new Set(h.places.flatMap(wildPool).map((p) => p.id)), dex = regionSpecies('hoenn');
+    for (let k = 0; k < 3; k++) for (const p of dex) if ((preEvoOf(p, 3) && got.has(p.preEvo.id)) || (p.id === 292 && got.has(290))) got.add(p.id); // Shedinja comes with Ninjask
+    const left = dex.filter((p) => !p.legendary && !got.has(p.id)).map((p) => p.name);
+    if (dex.length !== 138 || h.places.length !== 17 || left.length) out.problems.push('Hoenn: ' + dex.length + ' species, ' + h.places.length + ' places, missing ' + left);
+    for (const l of h.places) {
+      if (l.wild && wildPool(l).map((p) => p.id).join() !== l.wild.join()) out.problems.push('wild Pokémon of ' + l.name);
+      if (Math.abs([...wildChances(l).values()].reduce((a, b) => a + b) - 100) > 0.01) out.problems.push('chances of ' + l.name);
+      for (const t of locationTrainers(l)) for (const [id, lv] of t.team) if (!belongsTo(id, 'hoenn') || id === 360 || POKEMON[id].legendary || fitLevel(POKEMON[id], lv, 3) !== lv || lv > l.levels[1] + 6) out.problems.push(t.key + ' has ' + POKEMON[id].name + ' ' + lv);
+    }
+    if (wildChances(h.places[16]).get(POKEMON[360]) !== 10) out.problems.push('Wynaut on Mirage Island');
+    for (const c of CHALLENGES.filter((x) => isIn(x, 'hoenn'))) for (const [id, lv] of c.team) if ((!belongsTo(id, 'hoenn') && !(id === 169 || id === 184)) || fitLevel(POKEMON[id], lv, 3) !== lv) out.problems.push(c.key + ' has ' + POKEMON[id].name + ' ' + lv);
+    if (CHALLENGES.filter((c) => c.champion).map((c) => c.reward).join() !== 'redorb,blueorb') out.problems.push('challenges for the Champion');
+    if ([0, 1, 2, 3, 4, 5, 6, 7, 8].map((b) => levelCap(b, false, 252, 'hoenn')).join() !== '15,22,26,31,40,42,49,52,65') out.problems.push('level caps of Hoenn');
+    for (const s of h.starters) {
+      const has = new Set([...CHALLENGES.filter((c) => isIn(c, 'hoenn')).map((c) => c.reward), ...[...h.gyms, ...h.four].flatMap((g) => rewardItems(g.rewards, s)), ...shopOrder(s, 'hoenn')]);
+      const need = Object.keys(ITEMS).filter((k) => { const it = ITEMS[k]; return (it.kind === 'key' && it.use !== 'deoxys') || (it.kind === 'tm' && +k.slice(2) <= LAST_TMS[2]) || (it.kind === 'stone' && dex.some((p) => evolutionsOf(p.id, 3).some((e) => e.item && stoneId(e.item) === k))) || (it.kind === 'zcrystal' && Object.values(Z_CRYSTAL_OF_TYPE).includes(k)) || (it.kind === 'mega' && MEGA_FORMS[k] && belongsTo(MEGA_FORMS[k].species, 'hoenn')); });
+      const none = need.filter((k) => !has.has(k)), free = shopOrder(s, 'hoenn').filter((k) => !ITEMS[k] || !ITEMS[k].price);
+      if (none.length || free.length || new Set(h.shop).size !== h.shop.length) out.problems.push('Hoenn with ' + POKEMON[s].name + ': no source for ' + none + ', no price for ' + free);
+      if (STARTER_STONES[s].some((k) => shopOrder(s, 'hoenn').includes(k))) out.problems.push('the Mart sells the stone of ' + POKEMON[s].name);
+    }
+    h.gyms.forEach((g) => { if (ITEMS[g.rewards[0]].kind !== 'tm' || h.shop.includes(g.rewards[0])) out.problems.push(g.leader + "'s TM"); });
+    for (const g of [...h.gyms, ...h.four, h.champion]) if (!TRAINER_SPRITES[g.leader] || !ZH_NAMES.people[g.leader] || (g.city && !ZH_NAMES.cities[g.city]) || (g.badge && !ZH_NAMES.badges[g.badge])) out.problems.push('picture or Chinese name of ' + g.leader);
+    for (const c of CHALLENGES.filter((x) => isIn(x, 'hoenn'))) if (!TRAINER_SPRITES[c.cls] || !ZH_NAMES.people[c.name] || !ZH_NAMES.classes[c.cls]) out.problems.push('picture or Chinese name of ' + c.name);
+  }
   for (const c of CHALLENGES) {
     if (!ITEMS[c.reward]) out.problems.push('challenge reward missing ' + c.reward);
     if (!LOCATIONS.find(l => l.id === c.loc)) out.problems.push('challenge location missing ' + c.loc);
     if (!ITEMS[c.needs]) out.problems.push('challenge needs unknown ' + c.needs);
     for (const [id] of c.team) if (!POKEMON[id]) out.problems.push('challenge bad id ' + id);
   }
-  const rewarded = new Set([...CHALLENGES.map(c => c.reward), ...leaders.flatMap(g => rewardItems(g.rewards, 4)), ...shopOrder(4), ...shopOrder(155, 'johto'), ...STARTER_STONES[155], ...STARTER_STONES[1], ...STARTER_STONES[7]]);
-  const later = (k) => genOf(MEGA_FORMS[k] ? MEGA_FORMS[k].species : ITEMS[k] && ITEMS[k].use === 'deoxys' ? DEOXYS : 1) > newest; // the stones, and the Meteorite, of a region that isn't in the game yet
+  const rewarded = new Set([...CHALLENGES.map(c => c.reward), ...leaders.flatMap(g => rewardItems(g.rewards, 4)), ...shopOrder(4), ...shopOrder(155, 'johto'), ...STARTER_STONES[155], ...shopOrder(252, 'hoenn'), ...STARTER_STONES[252], ...STARTER_STONES[1], ...STARTER_STONES[7]]);
+  const later = (k) => coming.includes(MEGA_FORMS[k] ? MEGA_FORMS[k].species : ITEMS[k] && ITEMS[k].use === 'deoxys' ? DEOXYS : 0) || genOf(MEGA_FORMS[k] ? MEGA_FORMS[k].species : ITEMS[k] && ITEMS[k].use === 'deoxys' ? DEOXYS : 1) > newest; // the stones, and the Meteorite, of a region that isn't in the game yet
   for (const k of Object.keys(ITEMS)) if (!later(k) && ['mega', 'zcrystal', 'key'].includes(ITEMS[k].kind) && !rewarded.has(k)) out.problems.push('no way to get ' + ITEMS[k].name);
   for (const z of Object.values(Z_EXCLUSIVE)) if (!learnsetOf(z.species).some(([, m]) => m === z.from)) out.problems.push(POKEMON[z.species].name + " can't learn " + z.from);
 
@@ -501,9 +528,9 @@ const result = run(`(() => {
   }
   // Encounter chances: 100% in every place, 1% for each Very Rare one, 60 / 30 / 9 for the rest, and the wild follows them.
   for (const l of LOCATIONS) {
-    const c = [...wildChances(l)], tier = (p) => rarityTier(p, regionOf(l).gen), sum = (f) => c.filter(([p]) => f(p)).reduce((s, [, x]) => s + x, 0), v = sum((p) => tier(p) >= 3), near = (a, b) => Math.abs(a - b) < 1e-9;
+    const own = l.also || {}, c = [...wildChances(l)].filter(([p]) => !own[p.id]), left = 100 - Object.values(own).reduce((a, b) => a + b, 0), tier = (p) => rarityTier(p, regionOf(l).gen), sum = (f) => c.filter(([p]) => f(p)).reduce((s, [, x]) => s + x, 0), v = sum((p) => tier(p) >= 3), near = (a, b) => Math.abs(a - b) < 1e-9;
     const rares = c.filter(([p]) => tier(p) === 2), has = [0, 1, 2].map((t) => c.some(([p]) => tier(p) === t));
-    if (!near(sum(() => true), 100) || c.some(([p, x]) => tier(p) >= 3 && x !== 1) || (rares.length && !near(sum((p) => tier(p) === 2) / (100 - v), (l.rares || 9) / 99))) out.problems.push('chances at ' + l.name);
+    if (!near(sum(() => true), left) || c.some(([p, x]) => tier(p) >= 3 && x !== 1) || (rares.length && !near(sum((p) => tier(p) === 2) / (left - v), (l.rares || 9) / 99))) out.problems.push('chances at ' + l.name);
     if (has.every(Boolean) && !near(sum((p) => tier(p) === 0), 2 * sum((p) => tier(p) === 1))) out.problems.push('Common and Uncommon at ' + l.name);
     if (v && rares.some(([, x]) => x <= 1)) out.problems.push('a Rare is harder to find than a Very Rare at ' + l.name);
     const n = 20000, met = {};
@@ -1605,6 +1632,82 @@ let contestCheck;
     return JSON.stringify([...new Set(bad)]);
   })()`);
 }
+// Battle Tent: Hoenn's signature place. Its tents always let the player in, whole battles by its rules end, and they keep to those rules.
+{
+  const bad = JSON.parse(run(`JSON.stringify((() => {
+    const bad = [], ok = (v, what) => { if (!v) bad.push(what); };
+    ok(signatureOf('hoenn').id === TENT.id && ITEMS[TENT.prize] && TENT.pay <= 300, 'the signature place and its prize');
+    ok(Object.keys(PALACE_NATURES).sort().join() === Object.keys(NATURES).sort().join() && Object.values(PALACE_NATURES).every(([a, d, b, e]) => a + d <= 100 && b + e <= 100), 'every nature has its taste');
+    for (const t of Object.values(TENT.tents)) ok(ZH_NAMES.cities[t.town], 'Chinese name of ' + t.town);
+    const lone = [createPokemon(252, 5)], three = [252, 255, 258].map((id) => createPokemon(id, 5)), twins = [252, 252, 382].map((id) => createPokemon(id, 50));
+    for (let n = 0; n < 40; n++) ok(TENT.tents[rollTent(lone)].rental && TENT.tents[rollTent(twins)].rental, 'too few Pokemon get rentals');
+    ok(new Set(Array.from({ length: 80 }, () => rollTent(three))).size === 3, 'all three tents come up');
+    for (const lv of [2, 5, 12, 25, 40, 70, 100]) {
+      const six = tentMons(TENT.rentals, lv, [], true), foe = tentFoe(null, lv, six);
+      ok(six.length === 6 && foe.team.length === 3 && new Set([...six, ...foe.team].map((m) => m.id)).size === 9, 'nine different Pokemon at Lv ' + lv);
+      for (const m of [...six, ...foe.team]) ok(m.level === lv && belongsTo(m.id, 'hoenn') && !POKEMON[m.id].legendary && m.moves.some((x) => MOVES[x.id].pow > 0), POKEMON[m.id].name + ' in the tent at Lv ' + lv);
+    }
+    const kinds = new Battle({ kind: 'trainer', playerParty: three, enemyParty: twins, trainer: { title: 'X' }, bag: {}, keys: {}, rules: 'palace' });
+    for (const [id, kind] of [['tackle', 'attack'], ['swordsdance', 'defense'], ['toxic', 'support'], ['counter', 'support'], ['spikes', 'support'], ['recover', 'defense'], ['raindance', 'defense']]) ok(kinds.palaceKind(MOVES[id]) === kind, id + ' is ' + kind);
+    // A nature that nearly always attacks does, and one move of the wrong kind leaves it dazed about half of the time.
+    const pick = (nature, moves, n = 600) => { const m = createPokemon(289, 50); m.nature = nature; m.moves = moves.map((id) => ({ id, pp: 10 })); const b = new Battle({ kind: 'trainer', playerParty: [m], enemyParty: [createPokemon(306, 50)], trainer: { title: 'X' }, bag: {}, keys: {}, rules: 'palace' }); return Array.from({ length: n }, () => b.palaceAction('p')); };
+    const sassy = pick('sassy', ['tackle', 'swordsdance', 'toxic']).filter((a) => a.idx === 0 && !a.dazed).length / 600;
+    ok(sassy > 0.82 && sassy < 0.94, 'a Sassy Pokemon attacks 88%: ' + sassy);
+    const idle = pick('sassy', ['swordsdance']).filter((a) => a.dazed).length / 600;
+    ok(idle > 0.38 && idle < 0.56, 'the wrong kind of move leaves it dazed: ' + idle);
+    for (const rules of ['palace', 'arena']) for (let n = 0; n < 150; n++) {
+      const lv = RNG.pick([5, 30, 60]), me = tentMons(3, lv, [], true), foe = tentFoe(null, lv, me).team, order = me.map((m) => m.uid);
+      const b = new Battle({ kind: 'trainer', playerParty: me, enemyParty: foe, trainer: { title: 'X' }, bag: {}, keys: {}, xp: { none: true }, rules });
+      b.start();
+      let turns = 0, at = 0, since = 0;
+      while (b.state !== 'over' && turns++ < 300) {
+        const u = b.usableMoves('p');
+        const a = b.state !== 'choose' ? { type: 'switch', idx: b.benched('p')[0] } : rules === 'arena' && n % 3 === 0 ? { type: 'switch', idx: (b.sides.p.active + 1) % 3 } : { type: 'move', idx: u.length ? RNG.pick(u) : -1 };
+        const out = b.active('p').uid + b.active('e').uid, told = b.turn(a);
+        if (rules !== 'arena') continue;
+        ok(b.state === 'choose' || b.state === 'over', 'the arena never asks who comes in');
+        ok(b.sides.p.active >= at, 'the arena keeps the order'); at = b.sides.p.active;
+        since = b.state === 'over' || out !== b.active('p').uid + b.active('e').uid ? 0 : since + 1;
+        ok(since < 3, 'three turns are the most a round has');
+        for (const e of told.filter((x) => x.t === 'judge')) ok(e.p + e.e === 6 && e.rows.length === 3, 'the judge gives six points');
+      }
+      ok(b.state === 'over' && turns < 300, rules + ' battles end');
+    }
+    return [...new Set(bad)].slice(0, 10);
+  })())`));
+  for (const x of bad) check(false, 'Battle Tent: ' + x);
+}
+let tentCheck;
+// Whole visits with a stand-in for the screens: your own Pokémon stay as they were, and only three wins pay.
+{
+  const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'ui', 'tent.js'), 'utf8');
+  tentCheck = run(`(async () => {
+    const bad = [], ok = (v, what) => { if (!v) bad.push(what); };
+    for (let n = 0; n < 90; n++) {
+      const S = { party: [252, 255, 258, 261].slice(0, 1 + (n % 4)).map((id) => createPokemon(id, 30)), bag: {}, money: 0 }, ui = {}, runs = [];
+      S.party[0].hp = 3;
+      const before = JSON.stringify(S.party), T = (s, ...v) => (typeof s === 'string' ? s : String.raw(s, ...v)), money = String, esc = String;
+      const trainerName = (t) => t.name, trainerSpriteUrl = () => '', saveGame = () => {}, render = () => {}, itemPic = () => '', toast = () => {}, partySprite = () => '', typeBadges = () => '', monCard = () => '';
+      const alertModal = async () => {}, confirmModal = async () => true, document = { querySelector: () => ({ addEventListener() {} }) };
+      const modal = async (o) => { const can = o.buttons.filter((b) => b.value !== null && (b.value !== 'leave' || RNG.chance(10))); return can.length ? RNG.pick(can).value : null; };
+      let done = null;
+      const startBattle = (o) => {
+        runs.push(o);
+        ok(o.party.length === 3 && o.enemy.length === 3 && o.tower && o.party.every((m) => !S.party.includes(m) && m.hp === m.stats.hp), 'three healed copies fight');
+        for (const m of o.party) m.hp = 0;
+        done = o.onEnd(RNG.chance(75) ? 'win' : 'lose');
+      };
+      ${source.replace('return answer.then((ok) => (ok ? chosen : null));', 'return [0, 1, 2];')}
+      await tentEnter();
+      for (let last = null; last !== done;) { last = done; await last; }
+      const all = S.money > 0;
+      ok(tentRun === null && runs.length >= 1 && runs.length <= 3, 'the visit ends');
+      ok(JSON.stringify(S.party) === before, 'your own Pokemon changed');
+      ok(all ? runs.length === 3 && S.money === 9000 && S.bag.lavacookie === 3 : !S.bag.lavacookie, 'the prize');
+    }
+    return JSON.stringify([...new Set(bad)]);
+  })()`);
+}
 // Items between the Bag, the party and the PC, through the real buttons of the Party page and the PC (screens.js) with a
 // stand-in for the page: whatever is tapped, also in between saves, no item is lost or doubled.
 let itemCheck;
@@ -1939,7 +2042,8 @@ let itemCheck;
 }
 check(result.missing.length === 0, 'not obtainable: ' + result.missing.join(', '));
 console.log(JSON.stringify(result, null, 1).slice(0, 4000));
-contestCheck.then((bad) => { for (const x of JSON.parse(bad)) check(false, 'Contest run: ' + x); }, (e) => check(false, 'Contest run: ' + e.stack))
+tentCheck.then((bad) => { for (const x of JSON.parse(bad)) check(false, 'Battle Tent visit: ' + x); }, (e) => check(false, 'Battle Tent visit: ' + e.stack))
+  .then(() => contestCheck).then((bad) => { for (const x of JSON.parse(bad)) check(false, 'Contest run: ' + x); }, (e) => check(false, 'Contest run: ' + e.stack))
   .then(() => itemCheck).then((bad) => { for (const x of JSON.parse(bad)) check(false, 'Held items: ' + x); }, (e) => check(false, 'Held items: ' + e.stack)).then(() => {
   console.log(failures ? `\n${failures} problem(s)` : '\nAll checks passed');
   process.exit(failures ? 1 : 0);

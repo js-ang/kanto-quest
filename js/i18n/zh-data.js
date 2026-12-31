@@ -41,6 +41,24 @@ const ZH_LOCATIONS = {
   belltower: ['铃铛塔', '由古老木材建成的九层高塔，铃声清澈。据说彩虹色的宝可梦会降落在塔顶。'],
   route45: ['４５号道路', '陡峭的山路，挑战宝可梦联盟前的最后考验。'],
   mtsilver: ['白银山', '只有冠军才能攀登。城都最强的野生宝可梦栖息在这里。'],
+  // Hoenn
+  route102: ['１０２号道路', '古辰镇和橙华市之间的一条短路，路边有小小的池塘。'],
+  petalburgwoods: ['橙华森林', '到处都是虫宝可梦的茂密森林。懒人獭在树梢上打盹。'],
+  granitecave: ['石之洞窟', '武斗镇附近海边的昏暗洞窟，墙上留有古老的壁画。'],
+  route116: ['１１６号道路', '从卡那兹市通往卡绿隧道的山路。'],
+  route117: ['１１７号道路', '位于紫堇市和绿荫镇之间，有花圃和宝可梦培育屋。'],
+  route110: ['１１０号道路', '自行车道大桥下的草丛和大海。'],
+  jaggedpass: ['凹凸山道', '沿着烟囱山山坡而下的陡峭山路。火山的灰烬和热气不断升起。'],
+  route111: ['１１１号道路沙漠', '沙暴在这里从不停歇。沙子下面埋藏着遗迹和化石。'],
+  meteorfalls: ['流星瀑布', '很久以前有陨石坠落的瀑布洞窟。'],
+  fortree: ['茵郁市郊外', '树上城市周围的１１９号和１２０号道路：高高的草丛、宽阔的河流和雨水。'],
+  mtpyre: ['送神山', '宝可梦长眠的山。山顶的墓碑笼罩在雾中。'],
+  lilycovesea: ['水静市海域', '水静市和绿岭市之间，１２４号水路的广阔海面。'],
+  shoalcave: ['浅滩洞穴', '潮水在这个洞穴里涨涨落落。最深处的房间终年结冰。'],
+  seafloor: ['海底洞窟', '海底深处的洞窟，据说有古代的宝可梦在这里沉睡。'],
+  evergrande: ['冠军之路', '彩幽市的洞窟。只有最强的训练家才能到达尽头的宝可梦联盟。'],
+  skypillar: ['天空之柱', '矗立在海上的古塔。塔顶高耸在云层之上。'],
+  mirageisland: ['幻之岛', '很少有人见过的岛屿。它只在冠军面前现身。'],
 };
 
 // The texts of each region (regions.js).
@@ -55,6 +73,11 @@ const ZH_REGIONS = {
     championIntro: '阿渡就是冠军！“我就知道你能走到这里。让我们以训练家的身份全力一战吧！”',
     afterwards: '空木博士送给你一个<b>大师球</b>。<b>白银山</b>现在已经开放，精英训练家们正在传说的宝可梦藏身的地方等着你。',
   },
+  hoenn: {
+    name: '丰缘', professor: '小田卷博士', offer: '小田卷博士拿出了三个精灵球……',
+    championIntro: '米可利就是冠军！“让我看看你和宝可梦们的力量吧。来一场优雅的对战！”',
+    afterwards: '小田卷博士送给你一个<b>大师球</b>。<b>幻之岛</b>现在已经开放，精英训练家们正在传说的宝可梦藏身的地方等着你。',
+  },
 };
 
 const ZH_ITEM_DESC = {
@@ -67,7 +90,7 @@ const ZH_ITEM_DESC = {
   teraorb: '让宝可梦太晶化，变成自己的太晶属性。', maxsoup: '让拥有超极巨化样子的宝可梦从此可以超极巨化。', terashard: '将宝可梦的太晶属性改变成你选择的属性。',
   expshare: '开启后，未参加对战的宝可梦也能获得全部经验值，而不是一半。', luckyegg: '携带后，该宝可梦获得的经验值变成1.5倍。',
   nugget: '纯金做成的金珠。可以在包包里以₽5,000卖掉。', bignugget: '纯金做成的大金珠。可以在包包里以₽20,000卖掉。',
-  parkball: '只能在捕虫大赛中使用的球。捉获率与超级球相同。', everstone: '让宝可梦携带后，该宝可梦将不会进化。',
+  parkball: '只能在捕虫大赛中使用的球。捉获率与超级球相同。', everstone: '让宝可梦携带后，该宝可梦将不会进化。', lavacookie: '釜炎镇的著名特产。能治愈所有异常状态和混乱。',
   leftovers: '携带后，每回合结束时回复最大HP的1/16。', lifeorb: '携带后，攻击招式的威力变成1.3倍，但每次攻击都会损失最大HP的1/10。',
   focussash: 'HP全满时携带，受到会陷入濒死的攻击时，能以1点HP撑过去。用过1次就会消失。',
   choiceband: '携带后，攻击变成1.5倍，但在替换下场前只能使用最先使出的招式。', choicespecs: '携带后，特攻变成1.5倍，但在替换下场前只能使用最先使出的招式。',
@@ -192,6 +215,7 @@ const ZH_TERRAIN = {
     for (const [id, texts] of Object.entries(zh)) for (const [k, text] of Object.entries(texts)) localize(table[id], k, text);
   }
   for (const l of LOCATIONS) { localize(l, 'name', ZH_LOCATIONS[l.id][0]); localize(l, 'desc', ZH_LOCATIONS[l.id][1]); }
+  for (const t of Object.values(TENT.tents)) localize(t, 'town', N.cities[t.town]);
   for (const [id, r] of Object.entries(REGIONS)) {
     for (const [k, text] of Object.entries(ZH_REGIONS[id] || {})) localize(r, k, text);
     for (const g of r.gyms) { localize(g, 'city', N.cities[g.city]); localize(g, 'badge', N.badges[g.badge]); }

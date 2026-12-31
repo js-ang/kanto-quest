@@ -343,19 +343,21 @@ const BOSS_ABILITY = {
   // Hoenn
   254: 'overgrow', 257: 'speedboost', 260: 'torrent', 262: 'intimidate', 264: 'pickup', 267: 'swarm', 269: 'shielddust', 272: 'swiftswim',
   274: 'chlorophyll', 275: 'chlorophyll', 277: 'guts', 279: 'drizzle', 280: 'trace', 281: 'trace', 282: 'trace', 284: 'intimidate',
-  286: 'effectspore', 291: 'speedboost', 295: 'scrappy', 296: 'thickfat', 297: 'thickfat', 299: 'sturdy', 301: 'cutecharm', 302: 'prankster',
-  303: 'intimidate', 305: 'sturdy', 306: 'sturdy', 308: 'purepower', 310: 'lightningrod', 311: 'plus', 312: 'minus', 313: 'swarm',
+  286: 'effectspore', 288: 'vitalspirit', 289: 'truant', 291: 'speedboost', 295: 'scrappy', 296: 'thickfat', 297: 'thickfat', 299: 'sturdy', 301: 'cutecharm', 302: 'prankster',
+  303: 'intimidate', 305: 'sturdy', 306: 'sturdy', 307: 'purepower', 308: 'purepower', 309: 'lightningrod', 310: 'lightningrod', 311: 'plus', 312: 'minus', 313: 'swarm',
   314: 'tintedlens', 315: 'naturalcure', 317: 'liquidooze', 319: 'roughskin', 320: 'waterveil', 321: 'waterveil', 322: 'simple', 323: 'solidrock',
-  324: 'drought', 326: 'thickfat', 327: 'owntempo', 328: 'arenatrap', 332: 'waterabsorb', 334: 'naturalcure', 335: 'toxicboost', 336: 'shedskin',
-  339: 'oblivious', 340: 'oblivious', 342: 'adaptability', 346: 'stormdrain', 348: 'battlearmor', 350: 'marvelscale', 352: 'protean', 354: 'insomnia',
-  356: 'pressure', 357: 'harvest', 359: 'superluck', 361: 'innerfocus', 362: 'innerfocus', 363: 'thickfat', 364: 'thickfat', 365: 'thickfat',
-  367: 'swiftswim', 368: 'swiftswim', 369: 'rockhead', 372: 'rockhead', 373: 'intimidate', 375: 'clearbody', 376: 'clearbody',
+  324: 'drought', 326: 'thickfat', 327: 'owntempo', 328: 'arenatrap', 330: 'levitate', 332: 'waterabsorb', 333: 'naturalcure', 334: 'naturalcure', 335: 'toxicboost', 336: 'shedskin', 337: 'levitate', 338: 'levitate',
+  339: 'oblivious', 340: 'oblivious', 342: 'adaptability', 344: 'levitate', 346: 'stormdrain', 348: 'battlearmor', 350: 'marvelscale', 352: 'protean', 354: 'insomnia',
+  356: 'pressure', 357: 'harvest', 358: 'levitate', 359: 'superluck', 361: 'innerfocus', 362: 'innerfocus', 363: 'thickfat', 364: 'thickfat', 365: 'thickfat',
+  367: 'swiftswim', 368: 'swiftswim', 369: 'rockhead', 370: 'swiftswim', 372: 'rockhead', 373: 'intimidate', 375: 'clearbody', 376: 'clearbody',
 };
 // Older Pokémon that only have a fixed ability from a later region on, by that region's number. In the list above they would
 // change the bosses and the Tower of the regions before it.
 const LATER_BOSS_ABILITY = { 2: {
   11: 'shedskin', 12: 'tintedlens', 14: 'shedskin', 15: 'swarm', 16: 'keeneye', 17: 'keeneye', 22: 'keeneye', 35: 'magicguard', 40: 'competitive',
   57: 'defiant', 81: 'sturdy', 82: 'sturdy', 86: 'thickfat', 92: 'levitate', 108: 'cloudnine',
+}, 3: {
+  28: 'sandveil', 38: 'drought', 53: 'technician', 66: 'noguard', 85: 'earlybird', 99: 'sheerforce', 160: 'sheerforce', 218: 'flamebody', 224: 'sniper',
 } };
 // gen: the region's number (regions.js). null: the ability is rolled like a wild Pokémon's.
 const bossAbility = (id, gen = 1) => BOSS_ABILITY[id] || Object.keys(LATER_BOSS_ABILITY).filter((g) => g <= gen).map((g) => LATER_BOSS_ABILITY[g][id]).find(Boolean) || null;

@@ -16,11 +16,11 @@ function game() {
   return (code) => vm.runInContext(code, ctx);
 }
 // A new region with a new species of each kind: a baby for one Pokémon and an evolution for another. instead: it takes Johto's
-// place, so Johto and its Pokémon are taken out first.
+// place, so Johto, every region after it and their Pokémon are taken out first.
 const addPretend = (baby, grows, instead) => `(() => {
   if (${instead}) {
-  delete REGIONS.johto; REGION_DEX.length = 1; POKEMON.length = 152;
-  LOCATIONS.splice(0, LOCATIONS.length, ...LOCATIONS.filter((l) => l.region !== 'johto')); CHALLENGES.splice(0, CHALLENGES.length, ...CHALLENGES.filter((c) => LOCATIONS.some((l) => l.id === c.loc)));
+  for (const r of Object.keys(REGIONS)) if (r !== 'kanto') delete REGIONS[r]; REGION_DEX.length = 1; POKEMON.length = 152;
+  LOCATIONS.splice(0, LOCATIONS.length, ...LOCATIONS.filter((l) => !l.region)); CHALLENGES.splice(0, CHALLENGES.length, ...CHALLENGES.filter((c) => LOCATIONS.some((l) => l.id === c.loc)));
   for (const list of [VERY_RARE_LINES, RARE_LINES, RARE_IDS, LEGENDARY_IDS]) list.splice(0, list.length, ...list.filter((id) => id <= 151));
   for (const p of POKEMON.slice(1)) { p.evolutions = p.evolutions.filter((e) => e.to <= 151); if (p.preEvo && p.preEvo.id > 151) p.preEvo = null; }
   }

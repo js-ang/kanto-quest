@@ -97,7 +97,9 @@ class Battle {
   // xp: { mult, share, cap }: an XP multiplier (Fast XP, Training Grounds), the Exp. Share
   // (benched Pokémon get full XP) and the level cap, or none: no XP and EVs at all (Battle Tower). easy: easy mode, see state 'offer'.
   // double: two against two. Both teams need two Pokémon that can fight, otherwise it's a single battle.
-  constructor({ kind, playerParty, enemyParty, trainer, bag, keys, xp, easy, catching, double }) {
+  // rules: null, or 'palace' or 'arena' for the Battle Tent's own rules (tent.js).
+  constructor({ kind, playerParty, enemyParty, trainer, bag, keys, xp, easy, catching, double, rules }) {
+    this.rules = rules || null;
     this.catching = catching || {}; // { badges, caught }: for how easy wild Pokémon are to catch
     this.kind = kind; // 'wild' | 'trainer'
     this.easy = !!easy && kind === 'trainer';
@@ -150,6 +152,7 @@ class Battle {
     this.foeShown = new Set(); // what you have seen of the foe's abilities this battle: 'uid:ability'
     this.trainerItem = (trainer && trainer.item) || null;
     this.aiSwitched = false; // the trainer switched last turn (it won't switch twice in a row)
+    if (this.rules === 'arena') this.arenaStart();
   }
 
   // Effects on the active Pokémon that end when it leaves the field.
@@ -214,6 +217,7 @@ class Battle {
   fieldEvent() { this.push({ t: 'field', weather: this.field.primal || this.field.weather, terrain: this.field.terrain }); }
   fail() { this.msg(T('But it failed!')); }
   benched(side) {
+    if (this.rules === 'arena' && this.up(side)) return []; // nobody leaves before it's out
     const s = this.sides[side], other = this.double ? this.sides[SPOT_PARTNER[side]].active : -1;
     return s.party.map((m, i) => i).filter((i) => i !== s.active && i !== other && s.party[i].hp > 0);
   }
@@ -340,6 +344,7 @@ class Battle {
 
   // Is `side` kept from switching out or fleeing? (Ingrain, binding moves, Block / Mean Look, trapping abilities.)
   trapped(side) {
+    if (this.rules === 'arena') return true;
     const v = this.sides[side].vol;
     if (v.ingrain) return true;
     if (this.types(side).includes('Ghost')) return false;
@@ -972,10 +977,10 @@ class Battle {
     if (this.double) { this.doubleTurn(action); return this.events; }
     const pForced = this.forcedAction('p');
     if (pForced) action = pForced;
-    else if (action.type === 'move') action = this.checkChoice('p', action);
+    else if (action.type === 'move') action = this.rules === 'palace' ? this.palaceAction('p') : this.checkChoice('p', action);
     const eForced = this.forcedAction('e');
     let enemyAction = eForced || this.chooseEnemyAction();
-    if (!enemyAction.type) enemyAction = this.checkChoice('e', { type: 'move', ...enemyAction });
+    if (!enemyAction.type) enemyAction = this.rules === 'palace' ? this.palaceAction('e') : this.checkChoice('e', { type: 'move', ...enemyAction });
 
     // Non-move player actions happen first.
     if (action.type === 'run') {
@@ -1036,12 +1041,12 @@ class Battle {
     return a;
   }
   queueEntry(side, a, gimmick) {
-    return { side, uid: this.active(side).uid, idx: a.idx, z: gimmick === 'z', recharge: !!a.recharge, forced: !!a.forced };
+    return { side, uid: this.active(side).uid, idx: a.idx, z: gimmick === 'z', recharge: !!a.recharge, forced: !!a.forced, ...(a.dazed ? { dazed: true } : {}) };
   }
-  // The move a queued action will use (for turn order), or null for recharging.
+  // The move a queued action will use (for turn order), or null for recharging and doing nothing.
   entryMove(q) {
     const v = this.sides[q.side].vol;
-    if (q.recharge) return null;
+    if (q.recharge || q.dazed) return null;
     if (q.forced) { const c = v.charging || v.lock; return c ? MOVES[c.id] : null; }
     return this.moveFor(q.side, q.idx, q.z ? 'z' : null);
   }
@@ -1054,7 +1059,9 @@ class Battle {
     if (this.runQueue() !== 'done') return;
     this.endOfTurn();
     this.faintCheck();
+    if (this.rules === 'arena' && this.state !== 'over') this.arenaTurn();
     if (this.state === 'over') return;
+    if (this.rules === 'palace') this.palaceMoods();
     this.replacements();
   }
   runQueue() {
@@ -1067,7 +1074,9 @@ class Battle {
       const mv = this.entryMove(q);
       if (mv && this.targetsFoe(mv) && this.active(this.foe(q.side)).hp <= 0 && !(this.double && q.target === this.ally(q.side) && this.up(q.target))) continue; // nothing to hit
       this.moldBreaking = this.ab(q.side) === 'moldbreaker' ? q.side : null;
+      const told = this.events.length;
       try { this.useMove(q.side, q); } finally { this.moldBreaking = null; this.flingItem = null; }
+      if (this.rules === 'arena') this.arenaNote(q.side, this.events.slice(told));
       this.faintCheck();
       if (this.state === 'over') return 'over';
       this.checkPrimal(); this.updateForms();
@@ -1103,6 +1112,13 @@ class Battle {
   replacements() {
     if (this.double) { this.fillSpots(); return; }
     const pDown = this.active('p').hp <= 0, eDown = this.active('e').hp <= 0;
+    if (this.rules === 'arena' && (pDown || eDown)) { // the next in line comes in, without asking
+      if (pDown) this.switchIn('p', this.benched('p')[0]);
+      if (eDown) this.switchIn('e', this.benched('e')[0]);
+      this.afterSwitchIns();
+      this.arenaStart();
+      return;
+    }
     if (pDown) { this.state = 'forceSwitch'; this.pendingEnemy = eDown; return; }
     // Easy mode: you may switch first. The trainer has already made up its mind, so it can't react to your choice.
     if (eDown && this.easy && this.benched('p').length) { this.nextFoe = this.pickSendOut(); this.state = 'offer'; return; }
@@ -1587,6 +1603,7 @@ class Battle {
       this.msg(T`${monName(mon)} recovered ${mon.hp - before} HP.`);
     } else if (item.kind === 'cure') {
       mon.status = null; mon.slp = 0;
+      if (item.confusion) for (const s of this.teamSpots('p')) if (mon === this.active(s)) this.sides[s].vol.confused = 0;
       this.msg(T`${monName(mon)} is cured!`);
     } else if (item.kind === 'revive') {
       mon.hp = Math.floor(mon.stats.hp / 2);

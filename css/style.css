@@ -723,6 +723,19 @@ canvas:is(.backdrop, .platform) { image-rendering: pixelated; }
 .contest-board li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 3px 8px; border-radius: 8px; }
 .contest-board li > span { min-width: 0; display: inline-flex; align-items: center; gap: 6px; }
 .contest-board li.me { background: rgba(255,210,90,.16); outline: 1px solid rgba(255,210,90,.5); font-weight: 700; }
+/* The Battle Tent: choosing three Pokémon, and the judge's board. */
+.tent-pick { display: flex; gap: 6px; align-items: center; } .tent-pick .pick { flex: 1; min-width: 0; }
+.pick.on { border-color: #d8a21e; box-shadow: 0 0 0 1px #d8a21e; }
+.tent-no { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 700 14px var(--body); }
+.pick.on .tent-no { background: #ffd25a; color: #2a2208; }
+.judge-board { position: absolute; z-index: 30; left: 50%; top: 50%; translate: -50% -50%; min-width: 46%; padding: 2.2cqw 3cqw; border-radius: 1.6cqw; background: rgba(16,20,38,.93); border: .4cqw solid #ffd25a; color: #fff; font: 700 clamp(13px, 2.6cqw, 24px) var(--body); display: grid; gap: .8cqw; }
+.judge-board > div { display: grid; grid-template-columns: 1fr auto 1fr; gap: 2cqw; align-items: center; text-align: center; }
+.judge-board i { font-style: normal; color: #ffd25a; min-width: 12cqw; }
+.judge-board .row { animation: judgeRow .35s calc(var(--i) * .5s + .2s) backwards; }
+.judge-board .sum { border-top: .3cqw solid rgba(255,255,255,.3); padding-top: .8cqw; font-size: 1.3em; }
+.judge-board .row:not(.sum) b { font-size: 1.5em; line-height: 1; }
+.judge-board .j2 { color: #7ee08a; } .judge-board .j1 { color: #ffd25a; } .judge-board .j0 { color: #ff8078; }
+@keyframes judgeRow { from { opacity: 0; scale: .8; } }
 .type-list { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-bottom: 14px; } .type-list span { display: inline-flex; align-items: center; } .type-list b { margin-left: 5px; }
 .mc-types h3 { font-size: 14px; margin: 0 0 4px; } .mc-types .type-list { margin-bottom: 8px; gap: 5px 10px; } .mc-types p { margin: 0 0 8px; }
 .tower-dots { display: flex; gap: 5px; margin-top: 6px; }

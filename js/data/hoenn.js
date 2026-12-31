@@ -1,0 +1,145 @@
+// Hoenn, the third region (GAME_DESIGN.md §22): its places, challenges, gyms, League, Mart and Battle Tent. Loads after johto.js.
+// Places work as in johto.js. also: who lives there besides the pool, with what chance in % (Wynaut), but isn't in the trainers' teams.
+LOCATIONS.push(...[
+  { id: 'route102', name: 'Route 102', badges: 0, levels: [2, 5], wild: [261, 263, 265, 270, 273, 280],
+    desc: 'A short road with small ponds, between Oldale Town and Petalburg City.', trainers: ['Youngster', 'Lass'] },
+  { id: 'petalburgwoods', name: 'Petalburg Woods', badges: 0, levels: [3, 8], wild: [265, 285, 287, 276, 278],
+    desc: 'A thick forest full of Bug Pokémon. Slakoth doze in its treetops.', trainers: ['Bug Catcher', 'Bug Catcher', 'Lass'] },
+  { id: 'granitecave', name: 'Granite Cave', badges: 1, levels: [8, 13], wild: [296, 304, 299, 302, 303],
+    desc: 'A dark cave by the sea near Dewford Town, with old drawings on its walls.', trainers: ['Hiker', 'Camper', 'Picnicker'] },
+  { id: 'route116', name: 'Route 116', badges: 1, levels: [10, 16], wild: [293, 290, 300, 276, 261],
+    desc: 'A mountain road that leads from Rustboro City to the Rusturf Tunnel.', trainers: ['Hiker', 'Youngster', 'Lass', 'Bug Catcher'] },
+  { id: 'route117', name: 'Route 117', badges: 2, levels: [15, 21], wild: [315, 313, 314, 283, 298, 252],
+    desc: 'Flower beds and the Pokémon Day Care, between Mauville City and Verdanturf Town.', trainers: ['Picnicker', 'Bug Catcher', 'Lass'] },
+  { id: 'route110', name: 'Route 110', badges: 2, levels: [18, 25], wild: [309, 311, 312, 316, 278, 307],
+    desc: 'Grass and sea under the bridge of the Cycling Road.', trainers: ['Biker', 'Fisherman', 'Youngster'] },
+  { id: 'jaggedpass', name: 'Jagged Pass', badges: 3, levels: [20, 28], wild: [322, 325, 327, 324, 296, 255],
+    desc: 'A steep path of ledges down the side of Mt. Chimney. Ash and heat rise from the volcano.', trainers: ['Hiker', 'Camper', 'Picnicker', 'Black Belt'] },
+  { id: 'route111', name: 'Route 111 Desert', badges: 4, levels: [24, 32], wild: [328, 331, 343, 345, 347],
+    desc: 'A sandstorm never stops blowing here. Ruins and fossils lie under the sand.', trainers: ['Hiker', 'Camper', 'Picnicker'] },
+  { id: 'meteorfalls', name: 'Meteor Falls', badges: 4, levels: [24, 32], wild: [333, 339, 335, 336, 337, 338, 371],
+    desc: 'A cave of waterfalls where a meteorite once fell from the sky.', trainers: ['Hiker', 'Psychic', 'Cool Trainer'] },
+  { id: 'fortree', name: 'Fortree Outskirts', badges: 5, levels: [25, 35], wild: [357, 352, 351, 359, 349, 318, 273, 258],
+    desc: 'Routes 119 and 120 around the city in the trees: tall grass, a wide river and rain.', trainers: ['Bird Keeper', 'Bug Catcher', 'Fisherman'] },
+  { id: 'mtpyre', name: 'Mt. Pyre', badges: 6, levels: [30, 40], wild: [353, 355, 358, 307],
+    desc: 'The mountain where Pokémon are laid to rest. Mist covers the graves on its top.', trainers: ['Channeler', 'Psychic', 'Black Belt'] },
+  { id: 'lilycovesea', name: 'Lilycove Sea', badges: 6, levels: [30, 40], wild: [320, 341, 278, 370, 318],
+    desc: 'The open sea of Route 124, between Lilycove City and Mossdeep City.', trainers: ['Swimmer', 'Sailor', 'Fisherman'] },
+  { id: 'shoalcave', name: 'Shoal Cave', badges: 7, levels: [32, 42], minBst: 300, wild: [361, 363],
+    desc: 'The tide comes and goes in this cave. Its deepest room is always frozen.', trainers: ['Sailor', 'Cool Trainer', 'Hiker'] },
+  { id: 'seafloor', name: 'Seafloor Cavern', badges: 7, levels: [32, 42], minBst: 300, wild: [366, 369, 370, 320],
+    desc: 'A cavern at the bottom of the sea, where an ancient Pokémon is said to sleep.', trainers: ['Swimmer', 'Cool Trainer', 'Scientist'] },
+  { id: 'evergrande', name: 'Victory Road', badges: 8, levels: [44, 54], evolved: true, minBst: 380, wild: [296, 297, 304, 305, 294, 262, 307, 308, 374],
+    desc: 'The cave on Ever Grande Island. Only the strongest reach the Pokémon League at its end.', trainers: ['Cool Trainer', 'Black Belt', 'Hiker', 'Cool Trainer'] },
+  { id: 'skypillar', name: 'Sky Pillar', badges: 8, levels: [44, 54], evolved: true, minBst: 380, wild: [334, 354, 356, 302, 303, 344, 329],
+    desc: 'An ancient tower in the sea. It is so high that its top stands above the clouds.', trainers: ['Cool Trainer', 'Psychic', 'Bird Keeper', 'Channeler'] },
+  { id: 'mirageisland', name: 'Mirage Island', badges: 8, champion: true, levels: [50, 65], evolved: true, types: null, cap: 999, minBst: 420, also: { 360: 10 },
+    desc: 'An island that few have ever seen. It shows itself only to the Champion.', trainers: ['Cool Trainer', 'Cool Trainer', 'Black Belt'] },
+].map((l) => ({ ...l, region: 'hoenn' })));
+
+// champion: only for the Champion. Maxie and Archie have their official teams, so they bring a Crobat.
+CHALLENGES.push(...[
+  // Mega Stones (need the Mega Bracelet from Brawly)
+  ['granitecave', 'Hiker', 'Arlo', 'megabracelet', 'sablenite', [[304, 25], [299, 26], [302, 28]]],
+  ['granitecave', 'Picnicker', 'Tessa', 'megabracelet', 'mawilite', [[300, 25], [184, 26], [303, 28]]],
+  ['route110', 'Juggler', 'Corwin', 'megabracelet', 'manectite', [[311, 25], [312, 26], [310, 28]]],
+  ['route117', 'Lass', 'Wanda', 'megabracelet', 'gardevoirite', [[315, 27], [281, 28], [282, 30]]],
+  ['jaggedpass', 'Hiker', 'Orson', 'megabracelet', 'cameruptite', [[324, 31], [327, 32], [323, 34]]],
+  ['meteorfalls', 'Bird Keeper', 'Celeste', 'megabracelet', 'altarianite', [[277, 33], [338, 34], [334, 36]]],
+  ['fortree', 'Fisherman', 'Barney', 'megabracelet', 'sharpedonite', [[279, 34], [340, 35], [319, 37]]],
+  ['fortree', 'Cool Trainer', 'Rowena', 'megabracelet', 'absolite', [[352, 35], [357, 36], [359, 38]]],
+  ['mtpyre', 'Black Belt', 'Koji', 'megabracelet', 'medichamite', [[297, 37], [286, 38], [308, 40]]],
+  ['mtpyre', 'Channeler', 'Lenore', 'megabracelet', 'banettite', [[302, 37], [356, 38], [354, 40]]],
+  ['mtpyre', 'Psychic', 'Sybil', 'megabracelet', 'chimechite', [[326, 37], [344, 38], [358, 40]]],
+  ['shoalcave', 'Sailor', 'Magnar', 'megabracelet', 'glalitite', [[364, 40], [342, 41], [362, 43]]],
+  ['evergrande', 'Hiker', 'Bertil', 'megabracelet', 'aggronite', [[348, 50], [297, 51], [306, 54]]],
+  ['evergrande', 'Super Nerd', 'Edgar', 'megabracelet', 'metagrossite', [[295, 50], [344, 51], [376, 54]]],
+  ['skypillar', 'Cool Trainer', 'Drew', 'megabracelet', 'salamencite', [[330, 50], [334, 51], [373, 54]]],
+  ['skypillar', 'Channeler', 'Morgana', 'megabracelet', 'absolitez', [[354, 50], [356, 51], [359, 54]]],
+  ['mirageisland', 'Cool Trainer', 'Livia', 'megabracelet', 'latiasite', [[350, 62], [282, 62], [330, 65]]],
+  ['mirageisland', 'Cool Trainer', 'Evander', 'megabracelet', 'latiosite', [[376, 62], [289, 62], [373, 65]]],
+  // Z-Crystals (need the Z-Ring from Flannery)
+  ['route117', 'Bug Catcher', 'Lyle', 'zring', 'buginiumz', [[269, 30], [267, 31], [284, 33]]],
+  ['route110', 'Biker', 'Jacob', 'zring', 'poisoniumz', [[269, 30], [336, 31], [317, 33]]],
+  ['route111', 'Camper', 'Beau', 'zring', 'groundiumz', [[332, 33], [344, 36], [340, 37]]],
+  ['petalburgwoods', 'Lass', 'Sylvie', 'zring', 'grassiumz', [[271, 30], [274, 31], [286, 33]]],
+  ['route116', 'Lass', 'Marin', 'zring', 'fairiumz', [[184, 31], [303, 32], [282, 34]]],
+  ['granitecave', 'Hiker', 'Clark', 'zring', 'steeliumz', [[303, 33], [299, 34], [305, 36]]],
+].map(([loc, cls, name, needs, reward, team]) => ({ key: 'hoenn-ch-' + reward, loc, cls, name, needs, reward, team })));
+CHALLENGES.push(...[
+  // The orbs of Primal Reversion
+  ['jaggedpass', 'Magma Leader', 'Maxie', 'redorb', [[262, 62], [169, 63], [323, 65]]],
+  ['seafloor', 'Aqua Leader', 'Archie', 'blueorb', [[262, 62], [169, 63], [319, 65]]],
+].map(([loc, cls, name, reward, team]) => ({ key: 'hoenn-ch-' + reward, loc, cls, name, needs: 'megabracelet', champion: true, reward, team })));
+
+// Emerald's teams. Gym TMs: Rock Tomb, Bulk Up, Shock Wave, Overheat, Facade, Aerial Ace, Calm Mind and Water Pulse.
+const HOENN_GYMS = [
+  { leader: 'Roxanne', city: 'Rustboro City', type: 'Rock', badge: 'Stone Badge', team: [[74, 11], [74, 11], [299, 13]], rewards: ['tm036'] },
+  { leader: 'Brawly', city: 'Dewford Town', type: 'Fighting', badge: 'Knuckle Badge', team: [[66, 17], [307, 17], [296, 20]],
+    rewards: ['tm064', 'megabracelet', 'starterstone'] },
+  { leader: 'Wattson', city: 'Mauville City', type: 'Electric', badge: 'Dynamo Badge', team: [[100, 21], [309, 21], [82, 23], [310, 24]],
+    rewards: ['tm340'], gimmick: { type: 'mega', slot: 3, item: 'manectite' } },
+  { leader: 'Flannery', city: 'Lavaridge Town', type: 'Fire', badge: 'Heat Badge', team: [[322, 26], [218, 26], [323, 27], [324, 29]],
+    rewards: ['tm157', 'zring', 'firiumz', 'rockiumz', 'fightiniumz', 'electriumz'], gimmick: { type: 'mega', slot: 2, item: 'cameruptite' } },
+  { leader: 'Norman', city: 'Petalburg City', type: 'Normal', badge: 'Balance Badge', team: [[327, 34], [288, 35], [264, 36], [289, 38]],
+    rewards: ['tm025', 'normaliumz'], gimmick: { type: 'z', slot: 3, item: 'normaliumz' } },
+  { leader: 'Winona', city: 'Fortree City', type: 'Flying', badge: 'Feather Badge', team: [[333, 36], [357, 37], [279, 37], [227, 38], [334, 40]],
+    rewards: ['tm027', 'dynamaxband', 'flyiniumz'], gimmick: { type: 'mega', slot: 4, item: 'altarianite' } },
+  { leader: 'Tate & Liza', city: 'Mossdeep City', type: 'Psychic', badge: 'Mind Badge', double: true, team: [[344, 44], [178, 44], [337, 46], [338, 47]],
+    rewards: ['tm129', 'psychiumz'], gimmick: { type: 'z', slot: 3, item: 'psychiumz' } },
+  { leader: 'Juan', city: 'Sootopolis City', type: 'Water', badge: 'Rain Badge', team: [[370, 43], [340, 44], [364, 45], [342, 46], [230, 50]],
+    rewards: ['tm011', 'teraorb', 'wateriumz'], gimmick: { type: 'dmax', slot: 4 } },
+];
+const HOENN_FOUR = [
+  { leader: 'Sidney', type: 'Dark', team: [[262, 50], [275, 50], [332, 50], [342, 51], [359, 53]], rewards: ['darkiniumz'], gimmick: { type: 'mega', slot: 4, item: 'absolite' } },
+  { leader: 'Phoebe', type: 'Ghost', team: [[356, 51], [354, 52], [302, 52], [354, 53], [356, 55]], rewards: ['ghostiumz'], gimmick: { type: 'z', slot: 4, item: 'ghostiumz' } },
+  { leader: 'Glacia', type: 'Ice', team: [[364, 52], [362, 53], [364, 53], [362, 54], [365, 57]], rewards: ['iciumz'], gimmick: { type: 'dmax', slot: 4 } },
+  { leader: 'Drake', type: 'Dragon', team: [[372, 53], [334, 55], [230, 54], [330, 55], [373, 58]], rewards: ['dragoniumz'], gimmick: { type: 'mega', slot: 4, item: 'salamencite' } },
+];
+
+// Rematches: before you're the Champion (the ace first, then in the order they join) and after (Lv 90, the ace last). See world.js.
+const HOENN_REMATCH = [
+  [299, 76, 338, 346, 348, 142], [297, 68, 308, 286, 237, 106],
+  [310, 82, 101, 181, 26, 135], [323, 324, 219, 38, 229, 59],
+  [289, 264, 327, 295, 335, 277], [334, 279, 357, 227, 277, 18],
+  [338, 337, 344, 178, 282, 326], [230, 340, 365, 342, 370, 350],
+];
+const HOENN_LV90 = [
+  [323, 254, 142, 348, 346, 299], [306, 68, 308, 359, 286, 297],
+  [357, 350, 101, 181, 82, 310], [254, 310, 219, 324, 229, 323],
+  [282, 264, 354, 295, 335, 289], [260, 376, 279, 357, 227, 334],
+  [229, 297, 344, 178, 337, 338], [330, 257, 340, 350, 342, 230],
+];
+
+// The Mart sells what Kanto's does, plus Hoenn's evolution items, starter stones and new TMs. It leaves out what nobody in
+// Hoenn can use (Max Soup) and what the gyms give (Normalium Z and their TMs).
+const HOENN_ITEMS = ['prismscale', 'deepseatooth', 'deepseascale'];
+const HOENN_GYM_TMS = HOENN_GYMS.map((g) => g.rewards[0]);
+const HOENN_SHOP = [
+  ...SHOP_ORDER.filter((k) => ITEMS[k].kind !== 'tm' && !['maxsoup', 'normaliumz'].includes(k)).flatMap((k) => (k === 'moonstone' ? [k, ...HOENN_ITEMS]
+    : k === 'venusaurite' ? [252, 255, 258].flatMap((id) => STARTER_STONES[id]) : ITEMS[k].kind === 'mega' ? [] : [k])),
+  ...tmsUpTo(3).map(([n]) => tmId(n)).filter((k) => !HOENN_GYM_TMS.includes(k))];
+
+addRegion('hoenn', {
+  name: 'Hoenn', professor: 'Professor Birch', offer: 'Professor Birch holds out three Poké Balls…', starters: [252, 255, 258],
+  gyms: HOENN_GYMS, rematch: HOENN_REMATCH, champions: HOENN_LV90, four: HOENN_FOUR, shop: HOENN_SHOP,
+  doubles: { wild: 10, trainers: 20 },
+  champion: { leader: 'Wallace', team: () => [[321, 57], [73, 56], [272, 57], [340, 57], [130, 58], [350, 63]], gimmick: { type: 'tera', slot: 5, tera: 'Water' } },
+  championIntro: 'Wallace is the Champion! "Show me the power you and your Pokémon wield. Let our battle be a graceful one!"',
+  afterwards: 'Professor Birch gives you a <b>Master Ball</b>. <b>Mirage Island</b> is now open, and Ace Trainers are waiting at the places where legendary Pokémon hide.',
+});
+
+// ---------- Battle Tent: Hoenn's signature place (GAME_DESIGN.md section 5) ----------
+// Three battles in a row with three Pokémon, by the rules of one of Emerald's three tents. The rules of battle are in
+// js/engine/tent.js, the visit is in js/ui/tent.js.
+// rental: the Pokémon come from the tent. rules: how it battles (Battle's `rules`).
+const TENT = {
+  id: 'hoenn-tent', region: 'hoenn', team: 3, battles: 3, rentals: 6,
+  pay: 300, prize: 'lavacookie', prizes: 3, // money: times the level of the visit, as much as a whole Nugget Bridge run
+  tents: {
+    slateport: { town: 'Slateport City', rental: true },
+    verdanturf: { town: 'Verdanturf Town', rules: 'palace' },
+    fallarbor: { town: 'Fallarbor Town', rules: 'arena' },
+  },
+};
+SIGNATURE_PLACES.hoenn = { id: TENT.id, name: 'Battle Tent', blurb: 'Three battles, three rules' };

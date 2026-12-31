@@ -215,8 +215,9 @@ Contents:
 | Cerulean Cave | Champion | 50–65 | every type (min BST 420) | 999 | Mewtwo |
 
 - **Johto's places** and their wild Pokémon are in §22. They use `wild`: exactly who lives there, evolved or not. Their route trainers have the whole families of those Pokémon (`familyPool`), without the ones that only exist above the place's highest level, and without those under `minBst`: 300 in the Ice Path, 380 in the Bell Tower and on Route 45, so late trainers don't bring a Lv 59 Zubat. Mt. Silver works like Cerulean Cave (every Johto Pokémon from 420).
+- **Hoenn's places** (§22) work the same way: `minBst` is 300 in Shoal Cave and Seafloor Cavern, 380 on Victory Road and in the Sky Pillar. Mirage Island is like Mt. Silver, and `also: { 360: 10 }` adds Wynaut there with a fixed chance of 10%, for the wild only (as a Common one it would take 60% of the island).
 - **Pool:** `wild` (above), `species` (a fixed list) or every non-legendary of the region that has one of `types`, with `minBst ≤ BST ≤ cap`. `extra` adds species on top.
-- **Battle stage:** every location has a stage of its own, under its id in `STAGES` (§17). So do the Training Grounds (`training`), each region's signature place (`nuggetbridge`, `johto-contest`) and the Battle Tower (`battletower`), each gym (`gym0` to `gym7`, in gym order), each of the Elite Four (`league0` to `league3`) and the Champion (`league`). Later regions put their name before those of gyms and League rooms (`johto-gym0`, `stageKey`).
+- **Battle stage:** every location has a stage of its own, under its id in `STAGES` (§17). So do the Training Grounds (`training`), each region's signature place (`nuggetbridge`, `johto-contest`, `hoenn-tent`) and the Battle Tower (`battletower`), each gym (`gym0` to `gym7`, in gym order), each of the Elite Four (`league0` to `league3`) and the Champion (`league`). Later regions put their name before those of gyms and League rooms (`johto-gym0`, `stageKey`).
 
 ### Training Grounds (`trainingTeam`, `ACT.training`)
 
@@ -276,7 +277,7 @@ Contents:
   - **No Exp. Points and no EVs** (`noXp`), and losing or forfeiting costs no money (`noLoss`). The reward is the point, not training.
   - **Reward:** money, at most `level × 300` a run (as much as all five bridge trainers), **plus one item only this place gives**, with its own 30×30 picture in `img/items` (§17). Nothing pays more, so no region out-earns another and §19's targets hold everywhere. The item must exist in the real games and have a picture in the PokeAPI sprite repository; if it doesn't, pick another official item of that region. What it does is decided in that region's build, and it must be worth about as much as the money.
   - **One twist no other region has.** That is the reason it exists. It comes out of the official games, never out of thin air.
-- **The regions** (Kanto's and Johto's are built; the rest are planned):
+- **The regions** (Kanto's, Johto's and Hoenn's are built; the rest are planned):
 
   | Region | Signature place | The twist | Its item |
   |---|---|---|---|
@@ -291,6 +292,25 @@ Contents:
   | Paldea | **Titan Pokémon** | Two phases: at half HP it runs to its den and comes back Terastallized and stronger | Herba Mystica |
 
 - **Unova, Kalos and Alola** need almost nothing the engine doesn't already do. **Sinnoh's dig** (a dig screen) and **Galar's raid** (raid HP and a shield) need new code; they are built in part 8 of their own region's build, not before.
+
+### The Battle Tent: Hoenn's signature place (`TENT`, `js/engine/tent.js`, `js/ui/tent.js`)
+
+- **A visit:** three battles in a row with **three Pokémon**, by the rules of one of Emerald's three tents, rolled anew for every visit. Leaving the window doesn't roll again. With fewer than three different Pokémon that may enter, it is always Slateport's, so the tent is open from the start of the journey.
+- **In every tent:** three against three, no Bag, no gimmicks (`opts.tent`, no keys), no Exp. Points or EVs, no money for a single battle and none lost. The team is healed after every win. Only copies fight, so your own Pokémon and their items stay as they are. No legendaries and no two of the same Pokémon.
+- **Slateport** (rental): the tent offers 6 Pokémon, you take 3, and after a win you may trade one of yours for one of the beaten trainer's.
+- **Verdanturf** (`rules: 'palace'`, Emerald's Battle Palace): Pokémon pick their own moves. A move is an **attack**, a **defense** (the Pokémon uses it on itself) or **support** (it works on the foe without damage; Counter, Mirror Coat, hazards and moves that call others count here too). Each of the 25 natures has its own chance of each kind, and another one below half HP (`PALACE_NATURES`, Emerald's own table). Of the attacks it takes a strong one, of the others any that can work. Without a move of the kind it wants, it takes any move or, half of the time, does nothing. FIGHT starts the turn at once, and the player only switches. The choice of three shows each one's percentages.
+- **Fallarbor** (`rules: 'arena'`, Emerald's Battle Arena): nobody can switch, and the next one comes in by itself, in the order chosen. After **3 turns** between the same two Pokémon the judge gives points:
+
+  | | Points | |
+  |---|---|---|
+  | Mind | +1 for each attack, −1 for Protect, Detect, Endure or Fake Out | status moves, Counter and Mirror Coat give none |
+  | Skill | +1 for a move that works, +2 if it is super effective, −1 if not very effective, −2 if it misses or fails, −3 if an Ability stops it | nothing if the foe protected itself |
+  | Body | the share of the HP it had when the round began | |
+
+  In each of the three the better one gets 2, or both get 1. The higher sum wins and the other one faints. If the sums are equal, both faint; if those were the last two, it is your loss.
+- **Who fights** (`tentPool`): Hoenn's Pokémon, never a legendary, each as evolved as the level allows and at least as strong as `teamFloor`, with planned moves from Lv 40 and a berry. A trainer has none of the species you use. In Slateport everyone is at your party's average level. In the other two the trainers are at that level or at that of your strongest of the three, whichever is higher.
+- **Prize for all three wins:** average level × 300 and **3 Lava Cookies**. Nothing after one or two wins.
+- The visit is only in memory: closing the game drops it, and nothing is lost.
 
 ### The Bug-Catching Contest: Johto's signature place (`CONTEST`, `js/ui/contest.js`)
 
@@ -349,7 +369,7 @@ Contents:
 - **IVs and abilities:** normal IVs, and abilities roll like wild Pokémon (2% hidden).
 - **Reward:** `maxLevel × 30`, halved for a rematch. Trainers can be rematched any number of times.
 - **Balls** (`trainerBall`): what a trainer's Pokémon come out of depends on how many badges you need to get to them: Poké Balls below 2, Great Balls from 2, Ultra Balls from 5. Gym leaders and challenges follow the same rule, the League uses Ultra Balls, and the Training Grounds go by the badges you have.
-- **Names:** from `TRAINER_NAMES`. Sprites are Showdown's trainer sprites (`TRAINER_SPRITES`): Gen 3 for Kanto and the trainer classes, HeartGold and SoulSilver for Johto's leaders. Koga, Bruno and Lance have one for each region (`sprite` in `johto.js`).
+- **Names:** from `TRAINER_NAMES`. Sprites are Showdown's trainer sprites (`TRAINER_SPRITES`): Gen 3 for Kanto, Hoenn and the trainer classes, HeartGold and SoulSilver for Johto's leaders. Koga, Bruno and Lance have one for each region (`sprite` in `johto.js`).
 
 ### Gyms (`GYMS`): one at a time, in order
 
@@ -407,6 +427,19 @@ Contents:
 | Clair | Kingdra, Dragonite, Gyarados, Dragonair, Charizard, Ampharos | Dragonite, Kingdra | Steelix, Aerodactyl, Charizard, Gyarados |
 
   - Only two fully evolved Ghosts and two Dragons exist up to Johto, so Morty and Clair have two of their type and four others.
+- **Hoenn's leaders** (`HOENN_REMATCH`, `HOENN_LV90`) follow the same rules. Tate & Liza's rematches are double battles too:
+
+| Leader | Joining before you're the Champion (ace first) | Lv 90: the leader's type (ace last) | Lv 90: the others |
+|---|---|---|---|
+| Roxanne | Nosepass, Golem, Solrock, Cradily, Armaldo, Aerodactyl | Aerodactyl, Armaldo, Cradily, Nosepass | Camerupt, Sceptile |
+| Brawly | Hariyama, Machamp, Medicham, Breloom, Hitmontop, Hitmonlee | Machamp, Medicham, Breloom, Hariyama | Aggron, Absol |
+| Wattson | Manectric, Magneton, Electrode, Ampharos, Raichu, Jolteon | Electrode, Ampharos, Magneton, Manectric | Tropius, Milotic |
+| Flannery | Camerupt, Torkoal, Magcargo, Ninetales, Houndoom, Arcanine | Magcargo, Torkoal, Houndoom, Camerupt | Sceptile, Manectric |
+| Norman | Slaking, Linoone, Spinda, Exploud, Zangoose, Swellow | Linoone, Exploud, Zangoose, Slaking | Gardevoir, Banette |
+| Winona | Altaria, Pelipper, Tropius, Skarmory, Swellow, Pidgeot | Pelipper, Tropius, Skarmory, Altaria | Swampert, Metagross |
+| Tate & Liza | Solrock, Lunatone, Claydol, Xatu, Gardevoir, Grumpig | Claydol, Xatu, Lunatone, Solrock | Houndoom, Hariyama |
+| Juan | Kingdra, Whiscash, Walrein, Crawdaunt, Luvdisc, Milotic | Whiscash, Milotic, Crawdaunt, Kingdra | Flygon, Blaziken |
+
 - No species appears twice. The ace is sent out last and uses the leader's gimmick (Brock, Misty, Falkner, Bugsy and Whitney have none).
 - **Prize:** `highest level × 100`, plus normal XP and EVs. No badge, TM or item again.
 - The gym card shows the size and top level of the team, and how many rematches you've won (`S.gyms`).
@@ -472,6 +505,7 @@ Contents:
   | Flyinium Z | Seafoam | Skye |
   | Mewnium Z | Cinnabar | Fuji |
 
+- **Hoenn's challenges** (`hoenn.js`, keys `hoenn-ch-...`) are listed in §22. Maxie (Red Orb, Jagged Pass) and Archie (Blue Orb, Seafloor Cavern) only battle the Champion (`champion: true`, `challengeLock`), with their official teams: Mightyena 62, Crobat 63 and Camerupt or Sharpedo 65.
 - **Johto's challenges** (`johto.js`, keys `johto-ch-...`):
 
   | Reward | Location | Trainer | Team |
@@ -600,6 +634,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 | Berries | see §14 | | |
 | Nugget / Big Nugget | sells for 5,000 / 20,000 | | **Treasure:** the Mart doesn't sell them. Crossing the Nugget Bridge gives one (§5); the Bag and the Mart turn it into money |
 | Everstone | — | | Held: the Pokémon doesn't evolve (§3). Only the Bug-Catching Contest gives it (§5); the Mart doesn't sell it |
+| Lava Cookie | — | | Cures any status problem and confusion, on the active Pokémon too. Only the Battle Tent gives it (§5); it sells for ₽175 |
 | Park Ball | — | | Catching ×1.5, only inside the Bug-Catching Contest, which hands out five a run. Never in the Bag (§5) |
 | TMs (status moves, or power ≤ 70) | 3,000 | 0 | Teaches the move. Never used up |
 | TMs (power 75–95, or power that varies) | 6,000 | 3 | |
@@ -656,6 +691,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   | Pay Day (your own) | 5 × user's level per use, picked up after the battle unless you lose |
   | Nugget Bridge Challenge | Lv × 20, 40, 60, 80 and 100 for the 1st to 5th win in a row: Lv × 300 for a whole run, plus a Nugget (§5) |
   | Bug-Catching Contest | Lv × 300, 200 or 100 for 1st, 2nd or 3rd place, plus the prize item (§5) |
+  | Battle Tent, all three wins | Lv × 300, plus 3 Lava Cookies (§5) |
   | Selling an item | half its price; treasure all of it |
   | Losing a battle | − highest level × 8–120, by badges; nothing in the Battle Tower, in a signature place and in rematches with gym leaders and the League (§1) |
 
@@ -1625,7 +1661,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/data/abilities.js` | `ABILITIES`, `SPECIES_ABILITIES`, `MEGA_ABILITY`, `BREAKABLE`, `UNTRACEABLE`, `HIDDEN_ABILITY_PCT`, `abilityOf`, `rollAbilitySlot`, `rollGender`, `BOSS_ABILITY`, `LATER_BOSS_ABILITY`, `bossAbility`, `abilitySlotFor` |
 | `js/data/world.js` | `LOCATIONS`, `TRAINER_NAMES`, `GYMS`, `ELITE_FOUR`, `championTeam`, `CHAMPION_GIMMICK`, `ITEMS`, `BERRY_LIST`, `BATTLE_ITEMS`, `BRIDGE_TRAINERS`, `bridgePrize`, `TRAINING_ITEMS`, `isTraining`, `GYM_TMS`, `tmPrice`, `SHOP_ORDER`, `shopOrder`, `rewardItems`, `CHALLENGES`, `LEGENDS`, `oakFoe`, `legendFoes`, `TRAINER_SPRITES` |
 | `js/data/regions.js` | `REGIONS`, `addRegion`, `regionOf`, `regionSpecies`, `belongsTo`, `stageKey` |
-| `js/data/johto.js` | Johto: its places, challenges, gyms, Elite Four, Champion and Mart |
+| `js/data/johto.js`, `hoenn.js` | Johto and Hoenn: their places, challenges, gyms, Elite Four, Champion, Mart and signature place |
 | `js/data/cloud-config.js` | `FIREBASE`: which project keeps the accounts (§16) |
 | `js/engine/core.js` | `RNG`, `seededRng`, `withRng`, natures, IVs and EVs (`natureEffect`, `ivOf`, `addEvs`, `gainEvs`, `updateStats`, `trainBoss`), `calcStats`, `createPokemon`, XP, evolution, the encounter functions (`locationPool`, `familyPool`, `wildPool`, `wildChances`, `fitLevel`, `rollEncounter`, `MAGNET_TYPE`), `locationTrainers`, `buildTeam`, `tryCatch` |
 | `js/engine/battle.js` | `class Battle`: state, turn order, damage and power (`calcDamage`, `movePower`, `fixedDamage`), switching, hazards, end of turn, items, status and stat changes (§9–14) |
@@ -1634,6 +1670,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/engine/battle-smart.js` | adds the smarter AI to `Battle` (§15): `TryBattle`, `likelyMoves`, `smartMix`, `smartAction`, `smartSendOut` |
 | `js/engine/battle-double.js` | what only happens in double battles (§9, §15): `doubleTurn`, `aim`, `targetChoices`, `fillSpots`, the moves with a partner, and how pairs choose (`trainerPlan`, `smartPlan`) |
 | `js/engine/tower.js` | the Battle Tower's rules, opponents, bosses, prizes and prices (§6) |
+| `js/engine/tent.js` | the Battle Tent's rules of battle, added to `Battle` (nature picks, the judge), and who fights there (§5) |
 | `js/i18n/zh-data.js` | the Chinese descriptions (items, abilities, locations, weather, terrain), and the getters that put Chinese on the data tables. Loads after the data and the engine |
 | `js/ui/common.js` | the save state `S`, save/load and migration, `ownsItem`/`giveItem`, `holdItem`/`swapHeld`/`takeHeld`, `pickupPool`, HTML helpers, modals, the learn-move and evolution flows |
 | `js/ui/journey.js` | regions for the player: `enterGame`, a new game's state, the Pokédex pages, starting and ending a journey, travelling, the region tabs |
@@ -1662,6 +1699,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/ui/battle-ui.js` | `startBattle`, choosing in double battles (`nextChoice`, `choose`), battle sprites (`battleSpriteUrl`, `fitSprite`, `FLOATING_IDS`), the balls (`ballPic`), loading pictures (`preload`) and catch animation, event playback (`play`), animations, the list of active effects (`activeEffects`, `effectsModal`), the controls, `finishBattle` (catching, money, Pickup, evolution) |
 | `js/ui/bridge.js` | the Nugget Bridge Challenge's page, battles and prize |
 | `js/ui/contest.js` | the Bug-Catching Contest's page, its run through the park and the judging |
+| `js/ui/tent.js` | the Battle Tent's page, choosing and trading Pokémon, the three battles and the judge's board |
 | `js/ui/tower.js` | the Battle Tower's page, shop, battles and prizes |
 | `js/ui/guide.js` | the player guide (§17): its topics, window and button |
 | `js/ui/screens.js` | title, starter and hub tabs, `ACT` (every hub action: explore, trainer, gym, league, challenge, give, use item, teach a TM, buy…), `bossTeam`, `leagueBattle` |
@@ -1701,6 +1739,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   - the Nugget Bridge Challenge: that its Pokémon are evolved and get stronger with the level, its trainers, the prize that grows with every win in a row, the levels that climb to the cap, the Nugget for crossing, and its teams in every region
   - selling: every item's price, what can't be sold, and that no item sells for more than half (except treasure)
   - held items, with the real buttons of the Party page and the PC: giving, moving, trading and taking, the search, the PC's filter, and that nothing is lost or doubled in 40 random runs with saving and loading in between
+  - the Battle Tent: 300 whole battles by the rules of Verdanturf and Fallarbor, how often a nature picks what, who gets rentals, and 90 visits with a stand-in for the screens (only copies fight, only three wins pay)
   - whole contests with a stand-in for the screens: no Park Ball is left or reaches the Bag, and only the best catch is kept
   - the Bug-Catching Contest: one signature place per region, Johto's own Bug Pokémon, its rivals and prizes, and that a rarer, higher or healthier catch always scores more
   - the weaknesses, resistances and immunities of the foe, of your Pokémon and of a benched one, and that the events always tell who is confused
@@ -1841,7 +1880,7 @@ Go through this list every time a region is added. The user already decided how 
 
 ### World
 
-- [ ] **Locations:** add `LOCATIONS` entries (id, name, badges, levels, types or species, cap, minBst, extra, desc, trainers).
+- [ ] **Locations:** add `LOCATIONS` entries (id, name, badges, levels, types, species or wild, cap, minBst, extra, also, desc, trainers).
   - Keep the level ranges rising smoothly between gyms (§5 table).
   - Paint a battle stage of its own for each one, under its id in `STAGES` (§17).
 - [ ] **Gyms:** 8 `GYMS`-style entries with teams, badge names, rewards and gimmicks. Add `BOSS_ABILITY` entries for every new boss species, and `LATER_BOSS_ABILITY` ones, under the region's number, for older species without one (§13); the test checks they're there and legal.
@@ -2184,7 +2223,7 @@ Branch `region-hoenn`. Tick a part in the same commit that finishes it.
 - [x] 5. Animations
 - [x] 6. Sprites
 - [x] 7. Megas and other forms (until part 8, 10 or 11 gives a stone, `stoneSource` has no answer for it, so a Hoenn Pokémon's Mega tab only works from then on)
-- [ ] 8. Places
+- [x] 8. Places. The gyms' and League's first teams, rewards, gimmicks, rematches and boss abilities are in `hoenn.js` and `abilities.js` too, because the level cap, the Mart and the tests need them. Until part 11, `coming` in `engine-test.js` lists the ten legendaries without trainers
 - [ ] 9. Stages
 - [ ] 10. Gyms and League, and the Tower's double mode
 - [ ] 11. After the Champion

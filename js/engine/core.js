@@ -242,20 +242,21 @@ function locationPool(loc) {
 
 // The Pokémon you can meet in the wild there: locationPool without the evolved ones. Places with `evolved` keep them,
 // but never those of a Very Rare family, Omastar, Kabutops or Eevee's. A place with `wild` lists them itself.
-const wildPool = (loc) => { if (loc.wild) return loc.wild.map((id) => POKEMON[id]); const { gen } = regionOf(loc); return locationPool(loc).filter((p) => !preEvoOf(p, gen) || (loc.evolved && rarityTier(p, gen) < 3)); };
+// also: who else lives there with what chance in % ({ 360: 10 }). They aren't in the trainers' teams.
+const wildPool = (loc) => { if (loc.wild) return loc.wild.map((id) => POKEMON[id]); const { gen } = regionOf(loc); return [...Object.keys(loc.also || {}).map((id) => POKEMON[id]), ...locationPool(loc).filter((p) => !preEvoOf(p, gen) || (loc.evolved && rarityTier(p, gen) < 3))]; };
 const _chanceCache = {};
 // Each one's chance in %, as a Map. A place without one of the first three rarities gives its share to its most common one.
 function wildChances(loc) {
   if (_chanceCache[loc.id]) return _chanceCache[loc.id];
-  const tier = (p) => rarityTier(p, regionOf(loc).gen);
-  const pool = wildPool(loc), count = RARITY_SHARE.map((_, t) => pool.filter((p) => tier(p) === t).length);
+  const tier = (p) => rarityTier(p, regionOf(loc).gen), fixed = (p) => (loc.also ? loc.also[p.id] : 0);
+  const everyone = wildPool(loc), pool = everyone.filter((p) => !fixed(p)), count = RARITY_SHARE.map((_, t) => pool.filter((p) => tier(p) === t).length);
   const share = [...RARITY_SHARE];
   if (loc.rares) for (const t of [0, 1]) share[t] -= ((loc.rares - share[2]) * RARITY_SHARE[t]) / (RARITY_SHARE[0] + RARITY_SHARE[1]);
   if (loc.rares) share[2] = loc.rares;
   const all = share.reduce((s, x) => s + x), have = share.map((x, t) => (count[t] ? x : 0)), first = count.findIndex((n) => n);
   have[first] += all - have.reduce((s, x) => s + x);
-  const rest = 100 - VERY_RARE_CHANCE * pool.filter((p) => tier(p) >= 3).length;
-  return (_chanceCache[loc.id] = new Map(pool.map((p) => [p, tier(p) >= 3 ? VERY_RARE_CHANCE : ((have[tier(p)] / all) * rest) / count[tier(p)]])));
+  const rest = 100 - VERY_RARE_CHANCE * pool.filter((p) => tier(p) >= 3).length - everyone.reduce((s, p) => s + (fixed(p) || 0), 0);
+  return (_chanceCache[loc.id] = new Map(everyone.map((p) => [p, fixed(p) ? fixed(p) : tier(p) >= 3 ? VERY_RARE_CHANCE : ((have[tier(p)] / all) * rest) / count[tier(p)]])));
 }
 
 // Raise the level of an evolved Pokémon so it isn't below the level its pre-evolution evolves at.

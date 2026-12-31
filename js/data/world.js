@@ -147,6 +147,8 @@ const ITEMS = {
   // Johto's Bug-Catching Contest: the Park Ball is only used inside the contest, the Everstone is one of its prizes.
   parkball:     { name: 'Park Ball', kind: 'ball', ball: 1.5, contestOnly: true, desc: 'A ball used only in the Bug-Catching Contest. It catches as well as a Great Ball.' },
   everstone:    { name: 'Everstone', price: 3000, kind: 'hold', noEvolve: true, desc: 'Held by a Pok\u00e9mon, it stops that Pok\u00e9mon from evolving.' },
+  // Hoenn's Battle Tent gives these.
+  lavacookie:   { name: 'Lava Cookie', price: 350, kind: 'cure', confusion: true, desc: "Lavaridge Town's famous cookie. Cures any status problem and confusion." },
   // Optional XP boosts.
   expshare:     { name: 'Exp. Share', price: 3000, kind: 'key', toggle: 'expShare', unique: true, desc: 'While it is on, Pokémon that sit out a battle get full Exp. Points instead of half.' },
   luckyegg:     { name: 'Lucky Egg', price: 20000, badges: 2, kind: 'hold', xpBoost: 1.5, desc: 'Held by a Pokémon, it gives that Pokémon 1.5× Exp. Points.' },
@@ -392,8 +394,8 @@ function oakFoe(starterId) {
 }
 const legendFoes = (l, starterId) => (l.oak ? [oakFoe(starterId)] : l.foes);
 
-// Trainer sprites (Pokémon Showdown's sprite set, copied to img/trainers), by trainer class or leader name: Gen 3 for Kanto,
-// HeartGold and SoulSilver for Johto. Who is in both regions has a second one ('Johto Koga', a leader's `sprite` in johto.js).
+// Trainer sprites (Pokémon Showdown's sprite set, copied to img/trainers), by trainer class or leader name: Gen 3 for Kanto
+// and Hoenn, HeartGold and SoulSilver for Johto. Who is in both regions has a second one ('Johto Koga', a leader's `sprite` in johto.js).
 const TRAINER_SPRITES = {
   'Youngster': 'youngster-gen3', 'Lass': 'lass-gen3', 'Bug Catcher': 'bugcatcher-gen3', 'Hiker': 'hiker-gen3',
   'Super Nerd': 'supernerd-gen3', 'Camper': 'camper-gen3', 'Picnicker': 'picnicker-gen3', 'Black Belt': 'blackbelt-gen3',
@@ -406,6 +408,9 @@ const TRAINER_SPRITES = {
   'Bruno': 'bruno-gen3', 'Agatha': 'agatha-gen3', 'Lance': 'lance-gen3', 'Blue': 'blue-gen3',
   'Falkner': 'falkner', 'Bugsy': 'bugsy', 'Whitney': 'whitney', 'Morty': 'morty', 'Chuck': 'chuck', 'Jasmine': 'jasmine', 'Pryce': 'pryce',
   'Clair': 'clair', 'Will': 'will', 'Johto Koga': 'koga', 'Johto Bruno': 'bruno', 'Karen': 'karen', 'Johto Lance': 'lance', 'Red': 'red',
+  'Roxanne': 'roxanne-gen3', 'Brawly': 'brawly-gen3', 'Wattson': 'wattson-gen3', 'Flannery': 'flannery-gen3', 'Norman': 'norman-gen3',
+  'Winona': 'winona-gen3', 'Tate & Liza': 'tateandliza-gen3', 'Juan': 'juan-gen3', 'Sidney': 'sidney-gen3', 'Phoebe': 'phoebe-gen3', 'Glacia': 'glacia-gen3',
+  'Drake': 'drake-gen3', 'Wallace': 'wallace-gen3', 'Steven': 'steven-gen3', 'Magma Leader': 'maxie-gen3', 'Aqua Leader': 'archie-gen3',
 };
 function trainerSpriteUrl(key) {
   const f = TRAINER_SPRITES[key];
