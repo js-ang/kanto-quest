@@ -564,11 +564,15 @@ Contents:
 An endless streak of battles for the Champion, in sets of 7. The 7th battle of each set is a boss.
 
 - **Your team:** 6 Pokémon, no legendaries, no two of the same species, no two of the same held item (`towerProblems`). They all fight at Lv 50 (`towerCopy`), also those below it. The Tower only uses copies, so your real party keeps its HP, items and levels.
+- **Double battles** are a streak of their own (`S.tower.double`, `TOWER_TEAM`), chosen with the two buttons at the top of the page. They are there once the player has finished a region with double battles, so from Hoenn on (`towerHasDoubles`). 4 Pokémon against 4, two at a time.
+  - Before a set you choose four of your party in order, by the same rules (`towerHasFour`, `towerClash`). The first two start.
+  - Opponents follow the same table. Bosses bring the last four of their team, so the gimmick is there too, and Tate and Liza have the four of their gym.
+  - Its record and its one-time prizes are separate, and it gives the same prizes again. Battle Points and the title Tower Master are shared: either streak can give it.
 - **During a set** the team is locked. You can change it after the boss.
 - **Battles:** no Bag, one gimmick per battle, full healing and used-up items back before each one. No XP, EVs, money, Pickup or Pay Day.
 - **Stopping:** after any battle, to continue later. If the game is closed during a battle, that battle starts over against the same opponent: everything about it comes from the streak's seed and the number of wins (`towerFoe`).
 - **Losing or forfeiting** ends the streak. It costs no money.
-- **Opponents** (`TOWER_SETS`): six species with six different first types and six different items, never one without a normal attack (Wobbuffet). EVs are in each of two stats.
+- **Opponents** (`TOWER_SETS`): six species with six different first types and six different items, never one without a normal attack (Wobbuffet). If the newest four level-up moves are all status moves (Medicham), the newest attack takes the place of one, here and for gym leaders (`ensureAttack`). EVs are in each of two stats.
 
   | Set | Pokémon | Level | EVs | IVs | Items | Moves | AI | Gimmick | Boss | Points (win / boss) |
   |---|---|---|---|---|---|---|---|---|---|---|
@@ -582,7 +586,7 @@ An endless streak of battles for the Champion, in sets of 7. The 7th battle of e
   | 8+ | same | +1 per set, up to 60 | 252 | best | battle items | planned | smarter | everyone | everyone in turn | 5 / 25 |
 
 - **Planned moves** (`plannedMoves`): the best attack of each of its types, a status move that suits it, then its other strongest attacks of new types, mostly from its better attacking stat. (Gym leaders' Lv 90 teams also prefer attacks that are super effective against types the others don't hit, with `cover`. The Tower doesn't use it.) Only attacks with a Choice item or Assault Vest.
-- **Bosses** (`TOWER_BOSSES`): their best-known Pokémon plus partners that cover their weakness. There are 13 with Kanto only and 23 with Johto (`towerBosses`). Who is in several regions is there once, as in the newest finished one: with Johto, Koga is of the Elite Four and Lance a Champion. Blue has his Champion team. The gimmick is always the last Pokémon's. The order is random for each streak, and never the same boss twice in a row.
+- **Bosses** (`TOWER_BOSSES`): their best-known Pokémon plus partners that cover their weakness. There are 13 with Kanto only, 23 with Johto and 36 with Hoenn (`towerBosses`). Who is in several regions is there once, as in the newest finished one: with Johto, Koga is of the Elite Four and Lance a Champion. Blue has his Champion team. The gimmick is always the last Pokémon's. The order is random for each streak, and never the same boss twice in a row.
 - **Shop** (`TOWER_SHOP`), paid with Battle Points (BP): vitamins 2, Mints 15, Ability Capsule 15, Bottle Cap 20, each battle item 25, Ability Patch 40, Gold Bottle Cap 80.
 - **Prizes** (`TOWER_PRIZES`), once each, for wins in a row: 7 Leftovers, 21 Gold Bottle Cap, 35 Master Ball, 49 Ability Patch and the title **Tower Master**, which replaces "Champion" in the top bar.
 - **Record:** the best streak and the team that reached it.
@@ -1417,7 +1421,7 @@ Every trainer except the Training Grounds coach carries one healing item, set fr
   - `gyms` (rematches won against each leader, by gym index; missing means none)
   - `fastXp`, `easyMode` and `expShare` (switches; missing means off, so older saves need no migration)
   - `autoHeal` (switch; if it's missing, loading switches it on and heals the party)
-  - `tower` (missing until the Tower is first opened): `points`, `best` (`streak` and `team`, a list of species), `prizes` (the wins already rewarded) and `run`, the streak in progress or null: `won`, `seed`, `gen` (missing means 1) and `team` (copies of your six, or null between sets)
+  - `tower` (missing until the Tower is first opened): `points`, `best` (`streak` and `team`, a list of species), `prizes` (the wins already rewarded) and `run`, the streak in progress or null: `won`, `seed`, `gen` (missing means 1) and `team` (copies of your six, or null between sets). `double` has `best`, `prizes` and `run` once more, for the streak of double battles (missing until its page is first opened)
   - `playedAt` (when it was last saved, shown when the player picks between two saves; may be missing)
 - **Each Pokémon stores:**
   - `uid`, `id`, `level`, `xp`, `ivs`, `evs`, `nature`, and optionally `mint` (a nature) and `hyper` (the stats a Bottle Cap was used on)
@@ -1905,7 +1909,7 @@ Go through this list every time a region is added. The user already decided how 
 - [ ] Badges in `img/badges` as `johto-1.png` and so on (`badgeUrl`), stages as `johto-gym0`, `johto-league0` and `johto-league` (`stageKey`).
 - [ ] **Still only about Kanto,** to change when a new region needs it: `stoneSource` for stones the Mart sells, Blue's team in `towerFoe`, and the loops up to 151 in `engine-test.js`.
 - [ ] **TMs:** add the number of the region's last TM to `LAST_TMS` (`learnsets.js`), and use `tmsUpTo` with the region's number in its Mart list. The engine test fails without the entry.
-- [ ] **Double battles** (§9): `doubles: { wild: 10, trainers: 20 }` in `addRegion`, and `double: true` on the gyms that are double battles in the official games. Say in the player guide how they work. **With Hoenn also** the Battle Tower's double mode (§21).
+- [ ] **Double battles** (§9): `doubles: { wild: 10, trainers: 20 }` in `addRegion`, and `double: true` on the gyms that are double battles in the official games. The player guide has a topic about them.
 
 ### Testing
 
@@ -1966,7 +1970,7 @@ The user chose these. Keep to them, and ask before changing one. The numbers are
 - **Double battles** (December 2026) come to every region from Hoenn on, and Kanto and Johto stay as they are. They appear in the official gym battles (such as Tate and Liza), with some route trainers, sometimes in the wild, and in the Battle Tower as a mode of its own with its own streak. Two healthy Pokémon are needed to start one; if only one is left during the battle, it fights on alone. They are built before Hoenn, on the branch `double-battles`. The user has approved the look of the battle screen (December 2026): two Pokémon a side on one wider platform and a little smaller, flatter HP boxes, the box of the one choosing glows gold and the target's red. You choose for the first Pokémon, then the second: action, move (with its effectiveness on each foe by name), then the target from four buttons. Rules, AI and screen are done (§9, §15, §17).
   - Two wild Pokémon appear about 1 time in 10, in every place.
   - Any route trainer can have a double battle, 1 in 5 of them.
-  - The Battle Tower's double mode is 4 against 4. It gives the same one-time prizes again (7 Leftovers, 21 Gold Bottle Cap, 35 Master Ball, 49 Ability Patch, once in each mode). The title Tower Master can come from either mode, and Battle Points are shared. It isn't built yet: it comes with Hoenn.
+  - The Battle Tower's double mode is 4 against 4. It gives the same one-time prizes again (7 Leftovers, 21 Gold Bottle Cap, 35 Master Ball, 49 Ability Patch, once in each mode). The title Tower Master can come from either mode, and Battle Points are shared (§6).
 - One shared Battle Tower, a Pokédex page for each region, and the same things to do after the Champion as in Kanto.
 
 - **Hoenn** (December 2026, §22): Emerald's teams with Wallace as the Champion and Steven before Jirachi, the Battle Tent with the real rules of its three tents, Primal Reversion as in the real games (by itself, without using up the gimmick), and Deoxys's forms by the Meteorite.
@@ -2226,7 +2230,7 @@ Branch `region-hoenn`. Tick a part in the same commit that finishes it.
 - [x] 7. Megas and other forms (until part 8, 10 or 11 gives a stone, `stoneSource` has no answer for it, so a Hoenn Pokémon's Mega tab only works from then on)
 - [x] 8. Places. The gyms' and League's first teams, rewards, gimmicks, rematches and boss abilities are in `hoenn.js` and `abilities.js` too, because the level cap, the Mart and the tests need them. Until part 11, `coming` in `engine-test.js` lists the ten legendaries without trainers
 - [x] 9. Stages, after the maps of Ruby, Sapphire and Emerald. The five League rooms share pylons, a double door and a sign on the floor (`paintPylons`, `paintDoors`, `paintLeagueSign`); Drake's ship has a dragon's head in place of the door
-- [ ] 10. Gyms and League, and the Tower's double mode
+- [x] 10. Gyms and League, and the Tower's double mode
 - [ ] 11. After the Champion
 - [ ] 12. Balance
 - [ ] 13. Last check

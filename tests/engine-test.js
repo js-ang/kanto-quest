@@ -1268,21 +1268,22 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
 {
   const bad = run(`(() => {
     const bad = [], ok = (c, m) => { if (!c) bad.push(m); }, dup = (l) => new Set(l).size !== l.length;
-    const met = { 1: new Set(), 2: new Set() };
-    for (const gen of [1, 2]) for (let s = 0; s < 6; s++) for (let won = 0; won < 7 * (gen === 1 ? 22 : 32); won++) {
-      const foeAt = () => towerFoe(won, 's' + s, [1, 4, 7][s % 3], gen), boss = (n) => towerBossName(n, 's' + s, gen);
-      const set = towerSetOf(won), r = towerRules(set), f = foeAt(), at = gen + ' regions, seed ' + s + ' battle ' + (won + 1) + ': ';
+    const met = { 1: new Set(), 2: new Set(), 3: new Set() };
+    // size: 6, or 4 for the streak of double battles.
+    for (const [gen, sets, size] of [[1, 22, 6], [2, 32, 6], [3, 45, 6], [3, 45, 4]]) for (let s = 0; s < (gen === 3 ? 4 : 6); s++) for (let won = 0; won < 7 * sets; won++) {
+      const foeAt = () => towerFoe(won, 's' + s, [1, 4, 7][s % 3], gen, size), boss = (n) => towerBossName(n, 's' + s, gen);
+      const set = towerSetOf(won), r = towerRules(set), f = foeAt(), at = gen + ' regions, ' + size + ' each, seed ' + s + ' battle ' + (won + 1) + ': ';
       if (f.boss) met[gen].add(f.name);
       ok(f.team.every((m) => POKEMON[m.id].gen <= gen), at + 'a Pokémon from a region that is not finished');
-      ok(f.team.length === 6 && !dup(f.team.map((m) => m.id)) && !dup(f.team.map((m) => m.item)) && !f.team.some((m) => POKEMON[m.id].legendary), at + 'breaks the Tower rules');
+      ok(f.team.length === size && (!f.gimmick || f.gimmick.slot === size - 1) && !dup(f.team.map((m) => m.id)) && !dup(f.team.map((m) => m.item)) && !f.team.some((m) => POKEMON[m.id].legendary), at + 'breaks the Tower rules');
       ok(f.team.every((m) => m.item && ITEMS[m.item] && m.level === r.level && m.moves.length && !dup(m.moves.map((x) => x.id)) && m.moves.some((x) => MOVES[x.id].cat !== 'X')), at + 'level, item or moves');
       ok(f.team.every((m) => evTotal(m) === 2 * r.evs && m.hp === m.stats.hp), at + 'EVs or HP');
       ok(!f.team.some((m) => (ITEMS[m.item].choice || ITEMS[m.item].noStatus) && m.moves.some((x) => MOVES[x.id].cat === 'X')), at + 'a status move with a Choice item or Assault Vest');
       ok(f.boss === (won % 7 === 6) && (!f.boss || f.role === (set <= 4 ? 'gym' : set <= 6 ? 'four' : set === 7 ? 'champion' : f.role)), at + 'boss ' + f.name);
       ok(!!f.gimmick === (f.boss || set >= 4) && f.smart === (set >= 4) && TRAINER_SPRITES[f.sprite], at + 'gimmick, AI or picture');
       if (f.gimmick) {
-        const b = new Battle({ kind: 'trainer', playerParty: [createPokemon(143, 50)], enemyParty: [f.team[5]], trainer: { title: 'T', gimmick: { ...f.gimmick, slot: 0 } }, bag: {}, keys: { mega: 1, z: 1, dmax: 1, tera: 1 } });
-        ok(b.canGimmick('e', f.gimmick.type), at + f.name + ' cannot use ' + f.gimmick.type + ' with ' + POKEMON[f.team[5].id].name);
+        const b = new Battle({ kind: 'trainer', playerParty: [createPokemon(143, 50)], enemyParty: [f.team[size - 1]], trainer: { title: 'T', gimmick: { ...f.gimmick, slot: 0 } }, bag: {}, keys: { mega: 1, z: 1, dmax: 1, tera: 1 } });
+        ok(b.canGimmick('e', f.gimmick.type), at + f.name + ' cannot use ' + f.gimmick.type + ' with ' + POKEMON[f.team[size - 1].id].name);
       }
       const plain = (x) => JSON.stringify({ ...x, team: x.team.map((m) => ({ ...m, uid: 0 })) });
       if (won % 5 === 0) ok(plain(f) === plain(foeAt()), at + 'another opponent the second time');
@@ -1291,6 +1292,8 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
     const roles = (gen, role) => Object.entries(towerBosses(gen)).filter(([, b]) => b.role === role).map(([n]) => n).join();
     ok([...met[1]].sort().join() === [...GYMS, ...ELITE_FOUR, { leader: 'Blue' }].map((x) => x.leader).sort().join(), 'bosses with Kanto only: ' + [...met[1]]);
     ok(met[2].size === 23, 'bosses with Johto: ' + [...met[2]]);
+    ok(met[3].size === 36 && HOENN_GYMS.concat(HOENN_FOUR, { leader: 'Wallace' }).every((x) => met[3].has(x.leader)), 'bosses with Hoenn: ' + [...met[3]]);
+    ok(roles(3, 'champion') === 'Lance,Blue,Wallace' || roles(3, 'champion').split(',').sort().join() === 'Blue,Lance,Wallace', 'Champions with Hoenn: ' + roles(3, 'champion'));
     ok(roles(2, 'champion') === 'Lance,Blue' && roles(2, 'four') === 'Koga,Lorelei,Bruno,Agatha,Will,Karen' && roles(2, 'gym').split(',').length === 15, 'who is what with Johto');
     ok([0, 6, 7, 13, 21, 27, 28, 34, 48, 60].map(towerPoints).join() === '1,5,2,10,4,20,5,25,25,5', 'points');
     ok([1, 7, 8, 17, 30].map((s) => towerRules(s).level).join() === '50,50,51,60,60', 'levels');
@@ -1320,6 +1323,24 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
       ok(b.state === 'over' && !b.pendingLearn.length && mine.every((m, k) => m.level === 50 && m.xp === party[k].xp && evTotal(m) === evTotal(party[k])), 'XP or EVs in the Tower');
     }
     ok(JSON.stringify(party) === before, 'the real Pokémon changed');
+    // Double battles: who can go together, and four against four to the end.
+    const four = (ids, items = []) => ids.map((id, i) => Object.assign(createPokemon(id, 60), { item: items[i] || null }));
+    ok(!towerHasDoubles(1) && !towerHasDoubles(2) && towerHasDoubles(3), 'when double battles open');
+    ok(towerHasFour(four([3, 6, 9, 65])) && towerHasFour(four([3, 3, 6, 9, 65, 150])) && !towerHasFour(four([3, 6, 9])) && !towerHasFour(four([3, 6, 9, 150])) && !towerHasFour(four([3, 6, 9, 9, 3])), 'four that can enter');
+    ok(!towerHasFour(four([3, 6, 9, 65], ['lumberry', 'lumberry'])) && towerHasFour(four([3, 6, 9, 65, 94], ['lumberry', 'lumberry'])), 'four with different items');
+    for (let i = 0; i < 12; i++) {
+      const mine = party.slice(0, 4).map(towerCopy), f = towerFoe(i * 4 + 2, 'd', 1, 3, 4);
+      const b = new Battle({ kind: 'trainer', playerParty: mine, enemyParty: f.team, trainer: { title: 'T', gimmick: f.gimmick, smart: f.smart }, bag: {}, keys: { mega: 1, z: 1, dmax: 1, tera: 1 }, xp: { none: true }, double: true });
+      b.start();
+      ok(b.double, 'the Tower did not start a double battle');
+      let n = 0;
+      while (b.state !== 'over' && n++ < 300) {
+        if (b.state === 'forceSwitch' || b.state === 'pivot') { b.turn({ type: 'switch', idx: b.benched('p')[0] }); continue; }
+        const act = {}; for (const s of ['p', 'p2']) if (b.up(s)) { const u = b.usableMoves(s); act[s] = b.forcedAction(s) || { type: 'move', idx: u.length ? RNG.pick(u) : -1 }; }
+        b.turn(act);
+      }
+      ok(b.state === 'over', 'a double battle in the Tower that never ends');
+    }
     return bad;
   })()`);
   for (const p of bad.slice(0, 15)) check(false, 'tower: ' + p);

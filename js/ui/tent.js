@@ -40,8 +40,8 @@ function palaceTaste(mon) {
   const [a, d, a2, d2] = PALACE_NATURES[mon.nature], say = (x, y) => T`attack ${x}%, defense ${y}%, support ${100 - x - y}%`;
   return `${T`${NATURES[mon.nature].name}: ${say(a, d)}`}${a === a2 && d === d2 ? '' : `<br>${T`Below half HP: ${say(a2, d2)}`}`}`;
 }
-// Asks for three of a list, in order. Resolves with their places in the list, or null.
-function tentPick(mons, title, text, info) {
+// Asks for some of a list, in order. clash: which two can't go together. Resolves with their places in the list, or null.
+function tentPick(mons, title, text, info, count = TENT.team, clash = (a, b) => a.id === b.id) {
   const chosen = [], rows = mons.map((m, i) => `<div class="tent-pick"><button class="pick" data-tent="${i}" aria-pressed="false">
       ${partySprite(m, 'mini')}<span><b>${monName(m)}</b> Lv${m.level} ${typeBadges(POKEMON[m.id].types)}<br><small>${info(m)}</small></span><i class="tent-no" aria-hidden="true"></i></button>
       <button class="btn small ghost" data-tentinfo="${i}" aria-label="${T('Details')} ${esc(monName(m))}">${T('Details')}</button></div>`).join('');
@@ -53,16 +53,16 @@ function tentPick(mons, title, text, info) {
     if (more) { modal({ body: monCard(mons[+more.dataset.tentinfo], -1, true), dismissable: true, pinned: true }); return; }
     if (!btn || btn.disabled) return;
     const i = +btn.dataset.tent, at = chosen.indexOf(i);
-    if (at >= 0) chosen.splice(at, 1); else if (chosen.length < TENT.team) chosen.push(i);
+    if (at >= 0) chosen.splice(at, 1); else if (chosen.length < count) chosen.push(i);
     for (const b of wrap.querySelectorAll('[data-tent]')) {
       const k = +b.dataset.tent, no = chosen.indexOf(k);
       b.setAttribute('aria-pressed', no >= 0);
       b.classList.toggle('on', no >= 0);
       b.querySelector('.tent-no').textContent = no >= 0 ? no + 1 : '';
-      b.disabled = no < 0 && (chosen.length === TENT.team || chosen.some((x) => mons[x].id === mons[k].id));
+      b.disabled = no < 0 && (chosen.length === count || chosen.some((x) => clash(mons[x], mons[k])));
       b.classList.toggle('disabled', b.disabled);
     }
-    wrap.querySelector('[data-mi="0"]').disabled = chosen.length !== TENT.team;
+    wrap.querySelector('[data-mi="0"]').disabled = chosen.length !== count;
   });
   return answer.then((ok) => (ok ? chosen : null));
 }

@@ -350,13 +350,21 @@ function gymRematchTeam(i, badges, champion, starterId, region = 'kanto') {
 // How a leader thinks in a rematch (trainer.smart): the normal AI, the smarter one on about half of the turns, or always.
 const rematchSmart = (badges, champion) => (champion || badges >= 7 ? true : badges >= 4 ? 0.5 : false);
 
+// The newest four level-up moves can all be status moves (Medicham at Lv 47-52). A boss and an opponent in the Tower then
+// get the newest attack they have learned in place of the oldest of the four.
+function ensureAttack(mon) {
+  if (mon.moves.some((m) => MOVES[m.id].cat !== 'X')) return;
+  const own = learnsetOf(mon.id).filter(([lv, m]) => lv <= mon.level && MOVES[m].cat !== 'X' && MOVES[m].pow).sort((x, y) => x[0] - y[0]).pop();
+  if (own) mon.moves[0] = { id: own[1], pp: MOVES[own[1]].pp };
+}
+
 // boss: gym leaders, the League, Ace Trainers and Professor Oak use the abilities in BOSS_ABILITY and trained Pokémon (trainBoss).
 // badges: how many you need to get to this trainer. evs: in each of the two stats a boss trains. gen: the boss's region.
 function buildTeam(spec, strong, boss = false, badges = 0, evs = bossEvs(badges), gen = 1) {
   return spec.map(([id, lv]) => {
     const slot = boss && bossAbility(id, gen) ? abilitySlotFor(id, bossAbility(id, gen)) : null;
     const mon = createPokemon(id, lv, { strong, ability: slot });
-    if (boss) trainBoss(mon, evs);
+    if (boss) { ensureAttack(mon); trainBoss(mon, evs); }
     mon.ball = trainerBall(badges);
     return mon;
   });

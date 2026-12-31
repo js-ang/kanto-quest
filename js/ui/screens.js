@@ -131,7 +131,7 @@ function exploreTab() {
     <button class="loc ${bridge ? 'active' : ''}" data-act="loc" data-id="${sig.id}">
       <b>${T(sig.name)}</b><small>${T(sig.blurb)}</small></button>
     <button class="loc ${tower ? 'active' : ''} ${S.champion ? '' : 'locked'}" data-act="loc" data-id="battletower">
-      <b>${S.champion ? '' : '🔒 '}${T('Battle Tower')}</b><small>${!S.champion ? T('Champion only') : S.tower && S.tower.run ? T`Streak: ${S.tower.run.won}` : T('Win battles in a row')}</small></button>`;
+      <b>${S.champion ? '' : '🔒 '}${T('Battle Tower')}</b><small>${!S.champion ? T('Champion only') : towerStreaks() ? T`Streak: ${towerStreaks()}` : T('Win battles in a row')}</small></button>`;
   const list = here().places.map((l) => {
     const open = locUnlocked(l);
     const req = l.champion ? T('Champion only') : T`${l.badges} badge${l.badges === 1 ? '' : 's'}`;
@@ -702,6 +702,7 @@ const ACT = {
   contest() { contestEnter(); },
   tent() { tentEnter(); },
   tower() { towerNext(); },
+  towermode(d) { ui.towerTwo = !!d.two; render(); },
   towerbuy(d) { towerBuy(d.item, +d.q); },
   lang() { setLang(LANG === 'zh' ? 'en' : 'zh'); render(); },
   async save() {
