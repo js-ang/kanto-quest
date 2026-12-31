@@ -56,7 +56,7 @@ const guideTopics = () => [
   ]],
   ['champion', T('After you become Champion'), [
     T('The level cap is gone, and one more place opens in the region.'),
-    T('Legendary Pokémon can now be earned. For most of them you beat three Ace Trainers in a row without healing in between, and then you get one chance to catch it.'),
+    T('Legendary Pokémon can now be earned. For most of them you beat three Ace Trainers in a row, with your team healed in between, and then you get one chance to catch it.'),
     T('The Battle Tower opens in Explore. Win as many battles in a row as you can and buy rare items with the points.'),
     T('Once you are the Champion of Hoenn, the Battle Tower also has double battles, with a streak and prizes of their own.'),
     T('If there is a region you have not been to yet, you can start a journey there with its tab at the top of Explore. You begin again with a new partner, and everything you own is put away until you are the Champion there.'),

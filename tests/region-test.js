@@ -55,6 +55,7 @@ const regionNow = (run, region) => JSON.parse(run(`(() => {
     add('training teams', b, seeded('t' + b, () => [2, 7, 16, 25, 40, 70, 100].map((lv) => [trainingTeam(b, false, lv, region), trainingTeam(b, b === 8, lv, region)])));
     for (let i = 0; i < b; i++) add('gym rematches', i + ' with ' + b, starters.map((s) => [gymRematchTeam(i, b, false, s, region), gymRematchTeam(i, b, true, s, region)]));
   }
+  for (let i = 0; i < 5; i++) add('League rematches', i, starters.map((s) => leagueRematchTeam(i, s, region)));
   R.gyms.forEach((g, i) => add('gyms', g.leader, [g, R.rematch[i], R.champions[i], g.rewards.find((k) => ITEMS[k] && ITEMS[k].kind === 'tm'), badgeUrl(i, region), rewardItems(g.rewards, starters[1])]));
   R.four.forEach((g) => add('league', g.leader, g));
   for (const s of starters) { add('league', 'champion ' + s, [R.champion.team(s), R.champion.gimmick]); add('mart', s, shopOrder(s, region).map((k) => [k, ITEMS[k].price, ITEMS[k].badges])); }
@@ -149,8 +150,19 @@ if (at > 0 && !LAST_TM[write]) {
   check(share[0] > 0.08 && share[0] < 0.12 && share[1] && share[2] > 0.17 && share[2] < 0.23, 'how often there are double battles: ' + JSON.stringify(share));
   is('(() => { S.party[1].hp = 0; fights = []; for (let i = 0; i < 400; i++) ACT.explore(); return fights.some((o) => o.double); })()', false, 'two wild Pokémon against one');
   is('(() => { fights = []; Test.gyms = [{ ...Test.gyms[0], double: true }, ...Test.gyms.slice(1)]; S.badges = 0; ACT.gym({ idx: 0 }); S.badges = 8; gymRematch(0); gymRematch(1); return fights.map((o) => !!o.double); })()', [true, true, false], 'a gym with a double battle');
+  // The League: its first teams until you're the Champion, then six at Lv 90 with items and the smarter AI.
+  is(`(() => { const all = [false, true].map((c) => { S.champion = c; fights = []; for (let i = 0; i < 5; i++) leagueBattle(i);
+    return fights.map((o, i) => [o.enemy.length, o.enemy.every((m) => m.level === 90), o.enemy.every((m) => m.item), !!o.trainer.smart, o.trainer.gimmick.slot === o.enemy.length - 1, o.trainer.reward === Math.max(...o.enemy.map((m) => m.level)) * (i === 4 ? 200 : 120)].join()); });
+    return [[...new Set(all[0])], [...new Set(all[1])]]; })()`, [['5,false,false,false,true,true', '6,false,false,false,true,true'], ['6,true,true,true,true,true']], 'the League before and after');
+  // The Ace Trainers: the team is healed after each of them, also with Auto heal off, and also when both last Pokémon fainted together.
+  run(`l = LEGENDS.find((x) => x.key === 'lg-zapdos'); S.autoHeal = false; S.beaten = {}; S.dex.caught = {}; modal = async () => true;
+    hurt = () => S.party.forEach((m) => { m.hp = 0; m.status = 'psn'; m.moves[0].pp = 0; }); fit = () => S.party.every((m) => m.hp === m.stats.hp && !m.status && m.moves[0].pp > 0);
+    fights = []; legendBattle(l, 0); healed = []; done = (async () => { for (let i = 0; i < 3; i++) { hurt(); await fights[i].onEnd('win'); healed.push(fit()); } })();`);
   // The Tower: opponents from later regions only once they're finished.
   is('(() => { const ids = (gen) => { const all = new Set(); for (let s = 0; s < 40; s++) for (let w = 7; w < 13; w++) towerFoe(w, "x" + s, 4, gen).team.forEach((m) => all.add(m.id)); return all.has(C); }; return [ids(1), ids(2)]; })()', [false, true], 'Tower opponents');
-  console.log(failures ? failures + ' PROBLEMS' : 'All region checks passed');
-  process.exit(failures ? 1 : 0);
+  run('done').catch((e) => check(false, 'the Ace Trainers: ' + e.stack)).then(() => {
+    is('[healed, fights.map((o) => o.kind), S.beaten]', [[true, true, true], ['trainer', 'trainer', 'trainer', 'wild'], { 'lg-zapdos': 1 }], 'healing between the Ace Trainers');
+    console.log(failures ? failures + ' PROBLEMS' : 'All region checks passed');
+    process.exit(failures ? 1 : 0);
+  });
 }

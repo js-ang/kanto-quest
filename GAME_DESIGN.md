@@ -51,11 +51,11 @@ Contents:
    - **Explore** also lists the **Training Grounds** and the region's **signature place** (both §5) and the **Battle Tower** (§6) first.
    - The top bar has **Fast XP** (an on/off switch, §3), **Easy mode** (an on/off switch, §9), **Auto heal** (an on/off switch, see below), **Save**, the account button (§16), **Guide** (§17) and the **English / 中文** button. It also shows the current **level cap**.
    - **Auto heal** (`S.autoHeal`, `ACT.autoheal`) replaced the Pokémon Center. It starts on, also for older saves.
-     - **On:** the team is fully healed (HP, PP and status) after every battle, and so is a Pokémon you catch. The exception is a run against the Ace Trainers: no healing between those battles. `teamReady` also heals before a battle, for hurt Pokémon taken from the PC.
+     - **On:** the team is fully healed (HP, PP and status) after every battle, and so is a Pokémon you catch. `teamReady` also heals before a battle, for hurt Pokémon taken from the PC.
      - **Off:** only items heal, plus the heals that come with losing a battle, the League and the legendaries.
      - Switching it on always heals the team right away.
 4. **Progress.** Each badge unlocks new locations, Mart items and Pickup items. Gym rewards hand out the gimmick key items.
-5. **The Pokémon League** opens at 8 badges: the Elite Four plus the Champion, 5 battles in a row. Your team is fully healed between battles, and one loss sends you back to the start. After a win you can "Defend your title" again.
+5. **The Pokémon League** opens at 8 badges: the Elite Four plus the Champion, 5 battles in a row. Your team is fully healed between battles, and one loss sends you back to the start. After a win you can "Defend your title" again, against Lv 90 teams (§6).
 6. **After the Champion.** The first win gives a **Master Ball** and opens **Cerulean Cave** (champion-only). The Ace Trainers who guard the legendaries can be challenged from then on, and Professor Oak once the other 150 are caught. In Johto the same goes for **Mt. Silver**, its Ace Trainers, and Red once the other 130 are caught. The **Battle Tower** opens too (§6).
 7. **Journeys** (`js/ui/journey.js`, rules in §22). The Champion of the newest region can start a journey in the next one. While the game has only one region, nothing of this shows.
    - **Region tabs** (`regionTabs`) are at the top of Explore's side bar. The gold one is where you are. Tapping a finished region travels there at once, so the list, badges and Pokédex change with it. The one you can start a journey in is marked "New". A locked one only says why (`regionLock`) and doesn't show its places.
@@ -461,6 +461,26 @@ Contents:
 - **Levels** were lowered by 2 when trainers got smarter (§15), to keep the League's attempts about the same.
 - **Reward money:** `maxLevel × 120` for the Elite Four and `× 200` for the Champion.
 - **Between battles:** the team is fully healed, and a loss ends the run.
+- **Once you're the Champion** ("Defend your title", `leagueRematchTeam`, December 2026) the League of every region is like the gym leaders' rematches: six Pokémon each at **Lv 90** (`REMATCH_LEVEL`), always with the smarter AI (§15), strong IVs, 144 EVs in two stats, battle items and planned moves (`gearTeam`). The money follows the same formula, so a whole run pays 61,200 (Kanto's first one: 39,960).
+  - The teams are `league` in `regions.js` (`KANTO_LEAGUE_LV90`, `JOHTO_LEAGUE_LV90`, `HOENN_LEAGUE_LV90`). Everyone from the first battle is there, as evolved as the region allows and nobody twice. The places left go to others, so that each type that beats theirs is hit super effectively by the type of at least one of them. The ace is last and uses the same gimmick as before.
+
+| Region | Who | From the first battle (ace last) | New |
+|---|---|---|---|
+| Kanto | Lorelei | Dewgong, Cloyster, Slowbro, Jynx, Lapras | Rhydon |
+| | Bruno | Onix, Hitmonlee, Hitmonchan, Machamp | Nidoking, Pinsir |
+| | Agatha | Golbat, Arbok, Gengar | Weezing, Hypno, Clefable |
+| | Lance | Gyarados, Aerodactyl, Dragonite | Seadra, Nidoking, Charizard |
+| | Blue | his whole team, with the starter that beats yours | |
+| Johto | Will | Jynx, Exeggutor, Slowbro, Xatu | Granbull, Gengar |
+| | Koga | Ariados, Venomoth, Muk, Forretress, Crobat | Tentacruel |
+| | Bruno | Hitmontop, Hitmonlee, Hitmonchan, Steelix, Machamp | Tyranitar |
+| | Karen | Umbreon, Vileplume, Murkrow, Gengar, Houndoom | Sneasel |
+| | Lance | Gyarados, Aerodactyl, Charizard, Dragonite | Steelix, Kingdra |
+| Hoenn | Sidney | Mightyena, Shiftry, Cacturne, Crawdaunt, Absol | Skarmory |
+| | Phoebe | Sableye, Banette, Dusclops | Exploud, Gardevoir, Gengar |
+| | Glacia | Glalie, Walrein | Jynx, Lapras, Claydol, Swampert |
+| | Drake | Altaria, Flygon, Kingdra, Salamence | Skarmory, Blaziken |
+| | Wallace | his whole team (Whiscash goes first, because few battle items suit it and the first one chooses first) | |
 
 ### Boss gimmicks
 
@@ -535,7 +555,7 @@ Contents:
 
 - **Levels:** every Ace Trainer has Pokémon at Lv 88–90 and Oak at Lv 93–98, because there's no level cap anymore by then. The legendaries stay at Lv 70 and 80.
 - **When:** only for the Champion. Mewtwo also needs all three birds caught, and Mew the other 150 species. In Johto, Ho-Oh needs the three beasts, Celebi the other 130, and Lugia only the Champion. In Hoenn, Rayquaza needs Groudon and Kyogre, Deoxys needs Rayquaza, and Jirachi the other 137. Oak's card on Route 1, Red's in Ilex Forest and Steven's in Meteor Falls are hidden until you're the Champion; the others show what is missing.
-- **The run:** three Ace Trainers in a row with **no healing in between**: HP, PP, status and used-up items carry over. Items work during a battle, not between battles. Losing, forfeiting or leaving the game ends the run, and it starts over. A loss costs the usual money (§1), like any other. If both sides' last Pokémon faint together you win the battle, but the run ends (not after the last one).
+- **The run:** three Ace Trainers in a row. **The team is fully healed after each one** (HP, PP and status), also with Auto heal off; until December 2026 it wasn't. Losing, forfeiting or leaving the game ends the run, and it starts over. A loss costs the usual money (§1), like any other. If both sides' last Pokémon faint together you win the battle, and the run goes on.
 - **The legendary:** after the last Ace your team is fully healed and the legendary appears, with strong IVs. There is **one chance**: if it faints, you run or you lose, only the last Ace (or Oak) has to be beaten again. `S.beaten[key]` is set just before it appears, so closing the game there counts the same.
 - **After catching it** the whole run can be repeated for practice, with the same rewards, but the legendary doesn't come back. This also goes for legendaries caught in the grass before this system. They stay with the player.
 - **The trainers:** six Pokémon each with strong IVs, abilities from `BOSS_ABILITY`, trained like the League (144 EVs in two stats; Oak, Red and Steven 252), a Full Restore and the smarter AI (§15). No type repeats within an Ace's team, and the three Aces of a legendary each use a different gimmick (always on the last Pokémon). They hold nothing but their Mega Stone or Z-Crystal, and know the last 4 level-up moves, like everyone else.
@@ -1325,7 +1345,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 ## 15. Enemy AI (`chooseEnemyAction`, in `js/engine/battle-ai.js`)
 
 - **Wild Pokémon** pick a random usable move.
-- **Trainers** (route trainers, challenges, gyms and the League all use the same AI) look at the situation every turn. Trainers with `smart: true` use the smarter AI at the end of this section: the Ace Trainers, Professor Oak, the Battle Tower from set 4 on, and gym leaders in rematches from 7 badges on. `smart` can also be a number: how often they use it (`thinksAhead`), like 0.5 for rematches with 4–6 badges. A trainer that is recharging or locked into a move skips the choice (`forcedAction`), like you.
+- **Trainers** (route trainers, challenges, gyms and the first League run all use the same AI) look at the situation every turn. Trainers with `smart: true` use the smarter AI at the end of this section: the Ace Trainers, Professor Oak, the Battle Tower from set 4 on, gym leaders in rematches from 7 badges on, and the League once you're the Champion. `smart` can also be a number: how often they use it (`thinksAhead`), like 0.5 for rematches with 4–6 badges. A trainer that is recharging or locked into a move skips the choice (`forcedAction`), like you.
 
 ### What a trainer knows (`foeView`)
 
@@ -1739,6 +1759,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   - encounter rarity: the tiers, that evolutions are rarer, that no legendary lives in the grass, where evolved Pokémon may live, and the chances in every place, also over 20,000 encounters each
   - every region's leaders: pictures, Chinese names, boss abilities and gimmicks that work
   - gym rematches: every leader of every region with every number of badges, the Lv 90 teams (types, coverage, moves, items), and how often each AI is used
+  - the League's Lv 90 teams: everyone from the first battle, coverage, moves, items and a gimmick that works
   - Mega forms: each has an ability, stats and a real source for its stone (a form of a region that isn't in the game yet needs none)
   - Primal Reversion, Rayquaza with and without a Z-Crystal, and Deoxys's forms
   - the legendaries' trainers, in every region: full teams, no repeated type, gimmicks that work, EVs, pictures and Chinese names, and which Pokémon each legendary needs first
@@ -1771,7 +1792,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   - learnsets and TMs: every TM exists and can be got, every move but the signature ones has one, whoever learns a move by level-up can use its new TM, gym TMs aren't sold, sample compatibility and prices, the Z-Crystal and Metal Claw extras, and default moves for every species
   - descriptions: every move, and every Max Move, G-Max Move and Z-Move made from it, has a short and a full one in English and Chinese, and the numbers in the full ones are what the battle really does
   - Chinese: every text, name and description has a translation, and 1,500 random battles in Chinese show no English
-- **`node tests/region-test.js`** must print "All region checks passed". It compares everything in Kanto, Johto and Hoenn (places, chances, trainers, gyms, League, Tower, Mart, species) with `kanto-snapshot.json`, `johto-snapshot.json` and `hoenn-snapshot.json`, once as they are and once with a made-up region that adds a baby and a new evolution to them. Then it plays a journey to that region: an old save, who can start, what is put away, the locks, the Pokédex pages, what joins at the end, and travelling. Run it with `--write hoenn` (or `johto`, `kanto`) only for a newly finished region, or after a change to that region the user asked for.
+- **`node tests/region-test.js`** must print "All region checks passed". It compares everything in Kanto, Johto and Hoenn (places, chances, trainers, gyms, League, Tower, Mart, species) with `kanto-snapshot.json`, `johto-snapshot.json` and `hoenn-snapshot.json`, once as they are and once with a made-up region that adds a baby and a new evolution to them. Then it plays a journey to that region: an old save, who can start, what is put away, the locks, the Pokédex pages, what joins at the end, and travelling. It also checks the League before and after you're the Champion, and that the team is healed between the Ace Trainers. Run it with `--write hoenn` (or `johto`, `kanto`) only for a newly finished region, or after a change to that region the user asked for.
 - **`node tests/fx-test.js`** must print "All animation checks passed". It covers: every move, Z-Move, Max and G-Max Move and first turn has an animation of its own; each can be built and drawn from both sides, for a hit, a miss, a block and no effect; how long they take; how often they light up the scene; the `Fx.RICH` ones too, and that each has a simple one to fall back on; that every Mega, Tera type and Gigantamax form has a scene of the right length; and that every sound exists.
 - **`node tests/balance-sim.js [runs] [region or starter]`** simulates greedy playthroughs for each starter of a region (Kanto if none is given, or only for one starter by its id) and prints wild battles, attempts and levels for each stage. The runs are shared out over several workers: 48 for each starter take about 45 seconds. The sim plays without the optional boosts, but with the level cap (ace + 2). The latest numbers (48 runs for each starter, lowest to highest of the three):
 
@@ -1834,6 +1855,23 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   | A gym leader's Lv 90 team (average of eight) | Simple, Lv 100 | 66% | 64% | 64% |
 
   - Hoenn is in line with the others, so its approved teams stayed. Tate & Liza were measured as a single battle here.
+
+- **The League's Lv 90 teams, and the Ace Trainers with healing** (December 2026). The tables above are from before the team was healed between the Aces. This one has the players of the last table, but the gym leaders also have their battle items and planned moves here (16 runs for each challenge, so compare only within this table):
+
+  | Challenge | Player | Kanto | Johto | Hoenn |
+  |---|---|---|---|---|
+  | One battle of the League (average of five) | Prepared, Lv 90 | 15% | 24% | 34% |
+  | One battle of the League (average of five) | Prepared, Lv 100 | 51% | 59% | 75% |
+  | One battle of the League (average of five) | Simple, Lv 100 | 34% | 23% | 29% |
+  | A gym leader's Lv 90 team (average of eight) | Prepared, Lv 90 | 20% | 33% | 35% |
+  | A gym leader's Lv 90 team (average of eight) | Prepared, Lv 100 | 55% | 71% | 72% |
+  | A gym leader's Lv 90 team (average of eight) | Simple, Lv 100 | 22% | 37% | 27% |
+  | Three Aces, healed in between | Prepared, Lv 90 | 21% | 30% | 43% |
+  | Three Aces, healed in between | Prepared, Lv 100 | 67% | 86% | 84% |
+  | Three Aces, healed in between | Simple, Lv 100 | 14% | 26% | 33% |
+  | Three Aces, not healed (as before) | Prepared, Lv 100 | 6% | 6% | 21% |
+
+  - A battle of the League is about as hard as a gym rematch. A whole run needs five wins in a row: about 2% in Kanto, 6% in Johto and 22% in Hoenn for the prepared player at Lv 100, worked out from the single battles. These players never switch on their own, so a good player does better.
 
 - **Difficulty of the Battle Tower**, measured with a scratch script: chance to win one battle, for a simulated player with six random fully evolved Pokémon, 252 EVs in two stats, battle items and planned moves (50–60 runs each, so ± 10–15 points). A streak needs all of them in a row, so late sets are rare for it. A real player can also build a team that works together.
 
@@ -1910,7 +1948,7 @@ Go through this list every time a region is added. The user already decided how 
 - [ ] **Gyms:** 8 `GYMS`-style entries with teams, badge names, rewards and gimmicks. Add `BOSS_ABILITY` entries for every new boss species, and `LATER_BOSS_ABILITY` ones, under the region's number, for older species without one (§13); the test checks they're there and legal.
   - Keep gym aces near the targets in §19, and use strong IVs from gym 5 on.
   - Paint a stage for each gym and each League room (§17). The keys `gym0`–`gym7` and `league0`–`league3` are Kanto's, so new ones need other names (`stageKey`).
-- [ ] **Elite Four and Champion:** teams, rewards and gimmicks, and the Champion's counter-starter logic if the region has new starters.
+- [ ] **Elite Four and Champion:** teams, rewards and gimmicks, the Lv 90 teams for rematches (`league`, §6), and the Champion's counter-starter logic if the region has new starters.
 - [ ] **Challenges** for the region's Mega Stones and Z-Crystals.
 - [ ] **The signature place** (§5): add its entry to `SIGNATURE_PLACES` in the region's own data file, and its page to `SIGNATURE_PAGES` in `screens.js`. Its rules, its page in Explore, its stage, its texts and Chinese, and the one item it gives (`ITEMS`, a picture in `img/items`). Check the money against `level × 300` a run, and that it gives no XP and costs nothing to lose. Kanto's bridge and Johto's contest are the two to copy.
 - [ ] **The player guide** (`js/ui/guide.js`): add the region's signature place to the point that names them, and check that the other points are true there.
@@ -1956,8 +1994,8 @@ The user chose these. Keep to them, and ask before changing one. The numbers are
 - It runs in the browser with plain HTML, CSS and JavaScript, and has menus instead of a map to walk on.
 - Rules follow the real games, from the latest one that has the Pokémon or the move. Exceptions the user wanted: Metal Claw for the Charmander line, Volt Tackle at 30 for Pikachu, Psychic at 50 for Mew, and shorter ways to evolve trade evolutions.
 - One gimmick per battle, once. Bosses use them only after the player has unlocked them. Only Lorelei and Bruno use Gigantamax.
-- Trainers up to the League all play equally smart and carry one healing item. Ace Trainers, Professor Oak and the later Battle Tower sets use the smarter AI, and gym leaders in rematches grow into it with the player's badges. All of them know only what they've seen.
-- Legendaries are earned, never met at random: three Ace Trainers in a row without healing, only for the Champion, then one chance to catch it. After a failed catch only the last one has to be beaten again. Mewtwo needs the three birds, and Mew needs the other 150 and a win against Professor Oak. Ace teams are mixed, each Ace uses a gimmick, they give XP, EVs and money but no items, and they can be battled again for practice.
+- Trainers up to the League all play equally smart and carry one healing item. Ace Trainers, Professor Oak and the later Battle Tower sets use the smarter AI, gym leaders in rematches grow into it with the player's badges, and the League uses it once you're the Champion. All of them know only what they've seen.
+- Legendaries are earned, never met at random: three Ace Trainers in a row, only for the Champion, with the team healed after each one (the user changed that in December 2026; before, there was no healing in between), then one chance to catch it. After a failed catch only the last one has to be beaten again. Mewtwo needs the three birds, and Mew needs the other 150 and a win against Professor Oak. Ace teams are mixed, each Ace uses a gimmick, they give XP, EVs and money but no items, and they can be battled again for practice.
 - The Battle Tower is for the Champion: sets of 7 with a boss, everyone at Lv 50, no Bag, no legendaries, no money lost. The team can change between sets, a closed game restarts the battle, and only bosses use gimmicks in the first three sets. It climbs gently: smarter opponents from set 4, full training in set 7, higher levels from set 8. The battle items are sold there and, from 8 badges on, for a high price in the Mart (the user asked for that in December 2026).
 - Natures, IVs and EVs work as in the real games. EVs come from battles and from items (vitamins, EV-lowering berries, Power items), and Mints and Bottle Caps change natures and IVs. All gym leaders and the League are trained too, adjusted so the game stays about as hard as before. IVs show as numbers. In battle you see your own stats, never the foe's.
 - Leveling faster is optional. The gyms stay a challenge through the level cap. XP Candies were removed on purpose, and so were the wild Chansey swarms and the items of the Training Grounds trainer. Coach Rowan's Pokémon at the Training Grounds are evolved and get stronger with the level, like those on the Nugget Bridge (December 2026).
@@ -1965,6 +2003,7 @@ The user chose these. Keep to them, and ask before changing one. The numbers are
 - Losing costs what it does in the real games, by highest level and badges, instead of half your money. Rematches with gym leaders and the League cost nothing, and no screen says so: the user had those messages removed.
 - The Nugget Bridge Challenge is the place to earn money: five trainers in a row, open from the start, with the team healed after every win. After each win you take the money or risk all of it for more. No XP there. **December 2026:** the prize grows with every win in a row (level × 20, 40, 60, 80, 100, still level × 300 in all), each trainer is stronger than the last up to the level cap, their Pokémon are evolved and stronger the higher the level (the user asked for that again in December 2026, because only the levels had grown), and crossing the whole bridge gives a Nugget, or a Big Nugget with 8 badges or as the Champion.
 - Gym leaders can be battled again: a way to earn money. Their strength follows the level cap, not the number of wins. For the Champion they're all at Lv 90, fully evolved, with four Pokémon of their type and two against its weaknesses.
+- The League gets the same treatment when the Champion defends the title (December 2026): Lv 90, the smarter AI, six Pokémon with battle items and planned moves, the official ones first and evolved. Its prize money grows with the level.
 - Ace Trainers are around Lv 90 and Oak at Lv 93–98. The legendaries they guard stay at Lv 70 and 80.
 - There's no Pokémon Center button. Auto heal is a switch that starts on; switching it on heals right away.
 - Every Very Rare Pokémon (the starters and Dratini) has a 1% chance wherever it lives. Common, Uncommon and Rare share the rest 60 / 30 / 9.
@@ -2088,7 +2127,7 @@ The user planned this once for every region. When they type "build johto" (or an
 **The world**
 - **New for each region:** places with their own battle stage, 8 gyms, the Elite Four and the Champion, each with a stage of its own (§17).
 - **A signature place** of its own (§5): one per region, repeatable and open from the start, in Explore between the Training Grounds and the Battle Tower, built on what the region is famous for. It has its own stage, pays at most as much as a whole bridge run, and gives one item only it gives. The slot shows only the place of the region the player is in.
-- **After the Champion,** the same as Kanto: a champion-only place, legendaries behind three Ace Trainers each, a last trainer before the mythical one (like Oak before Mew), Lv 90 gym rematches, and challenge trainers for Mega Stones and Z-Crystals.
+- **After the Champion,** the same as Kanto: a champion-only place, legendaries behind three Ace Trainers each, a last trainer before the mythical one (like Oak before Mew), Lv 90 rematches with the gyms and the League, and challenge trainers for Mega Stones and Z-Crystals.
 - **Battle Tower:** one for all regions, with one record and one count of points. It's closed during a journey. After it, the player can use Pokémon from every finished region, and opponents and bosses come from those regions too.
 
 **The screen**

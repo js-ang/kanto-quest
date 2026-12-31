@@ -583,6 +583,25 @@ const result = run(`(() => {
       if (!b.canGimmick('e', gim.type)) no("can't use " + gim.type);
     }
   });
+  // The League when you defend your title: everyone of the first battle, fully evolved, in a team of six at Lv 90 that has an answer
+  // to everything that beats the type, with a battle item each and a gimmick that works.
+  for (const { id: region, gen, four, champion, starters, name: regionName } of everyRegion) for (const s of starters) [...four, { ...champion, team: champion.team(s) }].forEach((f, stage) => {
+    const bad = (m) => out.problems.push(regionName + ': ' + f.leader + "'s Lv 90 team " + m), gim = { ...f.gimmick, slot: 5 };
+    const grown = (id) => { const e = evolutionsUpTo(POKEMON[id], gen); return e.length ? grown(e[0].to) : id; };
+    const t = leagueRematchTeam(stage, s, region), ids = t.map((x) => x[0]), types = ids.map((id) => POKEMON[id].types);
+    if (new Set(ids).size !== 6 || t.some((x) => x[1] !== 90) || ids.some((id) => grown(id) !== id || POKEMON[id].legendary || POKEMON[id].gen > gen)) bad('is ' + ids);
+    if (f.team.some(([id]) => !ids.includes(grown(id))) || ids[5] !== grown(f.team[f.team.length - 1][0])) bad('lacks someone of the first battle: ' + ids);
+    if (f.type) for (const w of Object.keys(TYPE_CHART).filter((x) => typeEffectiveness(x, [f.type]) > 1)) if (!types.some((x) => x.some((y) => TYPE_CHART[y].x2.includes(w)))) bad('has nothing against ' + w);
+    const team = buildTeam(t, true, true, 8, bossEvs(8), gen);
+    if (gim.item) team[5].item = gim.item;
+    if (gim.gmax) team[5].gmax = true;
+    gearTeam(team, bossEvs(8));
+    if (new Set(team.map((m) => m.item)).size !== 6 || team.some((m) => !m.item)) bad('items: ' + team.map((m) => m.item));
+    for (const m of team) if (m.moves.length !== 4 || new Set(m.moves.map((x) => MOVES[x.id]).filter((x) => x.cat !== 'X').map((x) => x.type)).size < 3 || evTotal(m) !== 2 * bossEvs(8)) bad(POKEMON[m.id].name + ': ' + m.moves.map((x) => x.id));
+    if (gim.type === 'z' && !team[5].moves.some((x) => MOVES[x.id].type === ITEMS[gim.item].ztype)) bad('has no move for its Z-Crystal');
+    const b = new Battle({ kind: 'trainer', playerParty: [createPokemon(143, 90)], enemyParty: [team[5]], trainer: { title: 'T', smart: true, gimmick: { ...gim, slot: 0 } }, bag: {}, keys: { mega: 1, z: 1, dmax: 1, tera: 1 } });
+    if (!b.canGimmick('e', gim.type)) bad("can't use " + gim.type);
+  });
   // Boss abilities that only count from a later region on don't touch those before it.
   for (const [g, list] of Object.entries(LATER_BOSS_ABILITY)) for (const [id, a] of Object.entries(list)) if (POKEMON[id].gen >= g || abilitySlotFor(+id, a) === null || BOSS_ABILITY[id] || bossAbility(+id, g - 1) || bossAbility(+id, +g) !== a) out.problems.push('later boss ability of ' + POKEMON[id].name);
   if ([1, 3, 4, 6, 7, 8].map((n) => rematchSmart(n, false)).join() !== 'false,false,0.5,0.5,true,true' || rematchSmart(8, true) !== true) out.problems.push('rematchSmart');

@@ -1,6 +1,6 @@
 // The regions, in order. Each one is a journey of its own (GAME_DESIGN.md §22); common.js keeps the player's progress in each.
 // starters: the three to choose from. gyms, rematch, champions: the leaders, their rematch teams before and after you're the
-// Champion. four: the Elite Four. shop: what the Mart sells. The texts are in English here and in Chinese in zh-data.js.
+// Champion. four: the Elite Four. league: the League's teams once you're the Champion. shop: what the Mart sells. The texts are in English here and in Chinese in zh-data.js.
 // Kanto's data is in world.js, that of later regions in files of their own (johto.js), which load after this one.
 // Places, challenges and legendaries of all regions are in LOCATIONS, CHALLENGES and LEGENDS; a place knows its region.
 const REGIONS = {};
@@ -12,7 +12,7 @@ function addRegion(id, data) {
 }
 addRegion('kanto', {
   name: 'Kanto', professor: 'Professor Oak', offer: 'Professor Oak holds out three Poké Balls…', starters: [1, 4, 7],
-  gyms: GYMS, rematch: GYM_REMATCH, champions: GYM_CHAMPION, four: ELITE_FOUR, shop: SHOP_ORDER,
+  gyms: GYMS, rematch: GYM_REMATCH, champions: GYM_CHAMPION, four: ELITE_FOUR, league: KANTO_LEAGUE_LV90, shop: SHOP_ORDER,
   champion: { leader: 'Blue', team: championTeam, gimmick: CHAMPION_GIMMICK },
   championIntro: 'Your rival Blue is the Champion! "I\'ve been waiting for you. Let\'s settle this!"',
   afterwards: 'Professor Oak gives you a <b>Master Ball</b>. <b>Cerulean Cave</b> is now open, and Ace Trainers are waiting at the places where legendary Pokémon hide.',

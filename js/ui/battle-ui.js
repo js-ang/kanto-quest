@@ -1266,8 +1266,7 @@ async function finishBattle() {
       if (to) await evolveFlow(mon, to);
     }
   }
-  // Auto heal, but not in the middle of a run against the Ace Trainers.
-  if (S.autoHeal && !opts.tower && !opts.contest && !(opts.run && result === 'win')) S.party.forEach(healMon);
+  if (S.autoHeal && !opts.tower && !opts.contest) S.party.forEach(healMon);
   const battle = ui.battle;
   ui.battle = null;
   saveGame();

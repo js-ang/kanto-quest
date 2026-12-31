@@ -110,6 +110,9 @@ const HOENN_LV90 = [
   [282, 264, 354, 295, 335, 289], [260, 376, 279, 357, 227, 334],
   [229, 297, 344, 178, 337, 338], [330, 257, 340, 350, 342, 230],
 ];
+// The League's: Sidney, Phoebe, Glacia, Drake and Wallace. Wallace keeps his team, with Whiscash first: few battle items suit it,
+// and the first one chooses first.
+const HOENN_LEAGUE_LV90 = [[262, 275, 332, 227, 342, 359], [302, 295, 354, 282, 94, 356], [362, 124, 131, 344, 260, 365], [334, 227, 330, 257, 230, 373], [340, 321, 73, 272, 130, 350]];
 
 // The Mart sells what Kanto's does, plus Hoenn's evolution items, starter stones and new TMs. It leaves out what nobody in
 // Hoenn can use (Max Soup) and what the gyms give (Normalium Z and their TMs).
@@ -122,7 +125,7 @@ const HOENN_SHOP = [
 
 addRegion('hoenn', {
   name: 'Hoenn', professor: 'Professor Birch', offer: 'Professor Birch holds out three Poké Balls…', starters: [252, 255, 258],
-  gyms: HOENN_GYMS, rematch: HOENN_REMATCH, champions: HOENN_LV90, four: HOENN_FOUR, shop: HOENN_SHOP,
+  gyms: HOENN_GYMS, rematch: HOENN_REMATCH, champions: HOENN_LV90, four: HOENN_FOUR, league: HOENN_LEAGUE_LV90, shop: HOENN_SHOP,
   doubles: { wild: 10, trainers: 20 },
   champion: { leader: 'Wallace', team: () => [[321, 55], [73, 54], [272, 55], [340, 55], [130, 56], [350, 63]], gimmick: { type: 'tera', slot: 5, tera: 'Water' } },
   championIntro: 'Wallace is the Champion! "Show me the power you and your Pokémon wield. Let our battle be a graceful one!"',

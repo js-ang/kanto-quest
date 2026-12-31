@@ -234,7 +234,7 @@ function legendsHtml(loc) {
   const list = LEGENDS.filter((l) => l.loc === loc.id && (S.champion || !lastTrainer(l)));
   if (!list.length) return '';
   const hints = [...new Set(list.map((l) => (lastTrainer(l) ? lastTrainer(l).hint
-    : T('Three Ace Trainers battle you one after another, with no healing in between. Beat them all to meet this Pokémon and try to catch it.'))))];
+    : T('Three Ace Trainers battle you one after another, and your team is healed in between. Beat them all to meet this Pokémon and try to catch it.'))))];
   return `<h3>${T('✦ Legendary Pokémon')}</h3>
     ${hints.map((x) => `<p class="muted">${x}</p>`).join('')}
     <div class="trainer-list">${list.map(legendCard).join('')}</div>`;
@@ -298,7 +298,7 @@ function gymsTab() {
     </div>`;
   }).join('');
   const leagueOpen = S.badges >= 8;
-  return `${S.badges ? `<p class="muted">${S.champion ? T("You can battle gym leaders again as often as you like. There's no level cap anymore, so all six of their Pokémon are Lv 90, and they plan every move.")
+  return `${S.badges ? `<p class="muted">${S.champion ? T("You can battle gym leaders and the League again as often as you like. There's no level cap anymore, so all six of their Pokémon are Lv 90, and they plan every move.")
     : T('You can battle gym leaders again as often as you like. Their team grows with your level cap, and they get smarter the more badges you have.')}</p>` : ''}
     <div class="gyms">${gyms}</div>
     <div class="league-card ${leagueOpen ? 'open' : ''}">
@@ -792,7 +792,7 @@ const ACT = {
     const from = S.beaten[l.key] && !caught ? last : 0; // it got away: only the last trainer has to be beaten again
     const one = from === last;
     const ok = await confirmModal(one ? T`Battle ${legendTitle(l, foes[last])}?` : T('Challenge the Ace Trainers?'),
-      `${one ? '' : T('<p>You will face three Ace Trainers in a row. Your team is <b>not</b> healed in between, and you can only use items during a battle. If you lose, you start over.</p>')}
+      `${one ? '' : T('<p>You will face three Ace Trainers in a row. Your team is healed between battles, but one loss and you start over.</p>')}
       ${caught ? T('<p>You already caught this legendary Pokémon, so this is only for practice.</p>') : T('<p>If you win, your team is fully healed and the legendary Pokémon appears.</p>')}`, T('Let\'s go!'), T('Not yet'));
     if (ok) legendBattle(l, from);
   },
@@ -1157,15 +1157,18 @@ const GIMMICK_HELP = {
   tera: "Choose TERASTALLIZE before picking a move. Your Pokémon turns into its Tera type. Tera Shards change it.",
 };
 
-// The League: Elite Four in order, then the Champion.
+// The League: Elite Four in order, then the Champion. Once you're the Champion they are like the gym leaders in a rematch:
+// six at Lv 90 (leagueRematchTeam) with battle items and planned moves, and the smarter AI.
 function leagueBattle(stage) {
-  const { four, champion } = here(), isChamp = stage === four.length;
-  const foe = isChamp ? { ...champion, team: champion.team(S.starter) } : four[stage];
-  const maxLv = Math.max(...foe.team.map((x) => x[1]));
+  const { four, champion } = here(), isChamp = stage === four.length, foe = isChamp ? champion : four[stage];
+  const team = S.champion ? leagueRematchTeam(stage, S.starter, S.region) : isChamp ? champion.team(S.starter) : foe.team;
+  const gimmick = { ...foe.gimmick, slot: team.length - 1 }, enemy = bossTeam(team, gimmick, S.champion, 8);
+  if (S.champion) gearTeam(enemy, bossEvs(8));
+  const maxLv = Math.max(...team.map((x) => x[1]));
   startBattle({
-    kind: 'trainer', enemy: bossTeam(foe.team, foe.gimmick, false, 8), bg: stageKey(isChamp ? 'league' : `league${stage}`, S.region), noLoss: S.champion,
+    kind: 'trainer', enemy, bg: stageKey(isChamp ? 'league' : `league${stage}`, S.region), noLoss: S.champion,
     trainer: {
-      gimmick: foe.gimmick,
+      gimmick, smart: S.champion,
       item: trainerHealItem('league'),
       title: isChamp ? T`Champion ${personName(foe.leader)}` : T`Elite Four ${personName(foe.leader)}`,
       sprite: trainerSpriteUrl(foe.sprite || foe.leader),
@@ -1204,7 +1207,7 @@ function leagueBattle(stage) {
   });
 }
 
-// The trainers of a legendary (LEGENDS), from number i on, with no healing in between. Then the legendary itself.
+// The trainers of a legendary (LEGENDS), from number i on, healed after each one. Then the legendary itself.
 function legendBattle(l, i) {
   const foes = legendFoes(l, S.starter), foe = foes[i], title = legendTitle(l, foe), solo = lastTrainer(l);
   const caught = S.dex.caught[l.id];
@@ -1216,21 +1219,15 @@ function legendBattle(l, i) {
     async onEnd(result) {
       if (result !== 'win') return false;
       const last = i === foes.length - 1;
-      if (last && !caught) { // saved now, so leaving the game here also means only the last trainer again
-        S.beaten[l.key] = 1;
-        S.party.forEach(healMon);
-        saveGame();
-      }
+      if (last && !caught) S.beaten[l.key] = 1; // saved now, so leaving the game here also means only the last trainer again
+      if (!last || !caught) { S.party.forEach(healMon); saveGame(); }
       ui.screen = 'hub'; render();
       if (last) {
         await alertModal(T`${title} defeated!`, caught ? `<p>${solo ? solo.beaten : T('You beat all three Ace Trainers!')}</p>`
           : `<p>${T('Your team rests and is fully healed.')}</p><p>${T('Something is coming… Get ready to catch it!')}</p>`);
         if (!caught) legendEncounter(l);
-      } else if (firstAlive() < 0) { // both sides' last Pokémon fainted together
-        if (S.autoHeal) { S.party.forEach(healMon); saveGame(); }
-        await alertModal(T`${title} defeated!`, `<p>${T('But none of your Pokémon can go on, so your run ends here.')}</p>`);
       } else {
-        await modal({ title: T`${title} defeated!`, body: `<p>${T('There is no time to rest.')}</p><p>${T`Next up: <b>${legendTitle(l, foes[i + 1])}</b>.`}</p>`,
+        await modal({ title: T`${title} defeated!`, body: `<p>${T('Your team rests and is fully healed.')}</p><p>${T`Next up: <b>${legendTitle(l, foes[i + 1])}</b>.`}</p>`,
           buttons: [{ label: T('Continue'), value: true, cls: 'primary' }] });
         legendBattle(l, i + 1);
       }

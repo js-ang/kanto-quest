@@ -92,6 +92,8 @@ const JOHTO_LV90 = [
   [164, 227, 232, 157, 178, 18], [186, 181, 127, 15, 214, 212], [36, 196, 203, 40, 108, 241], [164, 97, 210, 197, 200, 94],
   [82, 215, 57, 68, 214, 62], [181, 171, 82, 227, 205, 208], [87, 199, 68, 131, 215, 221], [208, 142, 6, 130, 149, 230],
 ];
+// The League's: Will, Koga, Bruno, Karen and Lance, who had three Dragonite.
+const JOHTO_LEAGUE_LV90 = [[124, 103, 80, 210, 94, 178], [168, 49, 89, 205, 73, 169], [237, 106, 107, 208, 248, 68], [197, 45, 198, 94, 215, 229], [130, 142, 6, 208, 230, 149]];
 
 // The Mart sells what Kanto's does, plus Johto's evolution items, starter stones and new TMs. The gyms' own TMs aren't sold.
 const JOHTO_ITEMS = ['sunstone', 'kingsrock', 'metalcoat', 'dragonscale', 'upgrade'];
@@ -103,7 +105,7 @@ const JOHTO_SHOP = [
 
 addRegion('johto', {
   name: 'Johto', professor: 'Professor Elm', offer: 'Professor Elm holds out three Poké Balls…', starters: [152, 155, 158],
-  gyms: JOHTO_GYMS, rematch: JOHTO_REMATCH, champions: JOHTO_LV90, four: JOHTO_FOUR, shop: JOHTO_SHOP,
+  gyms: JOHTO_GYMS, rematch: JOHTO_REMATCH, champions: JOHTO_LV90, four: JOHTO_FOUR, league: JOHTO_LEAGUE_LV90, shop: JOHTO_SHOP,
   champion: { leader: 'Lance', sprite: 'Johto Lance', team: () => [[130, 55], [149, 56], [149, 56], [142, 55], [6, 55], [149, 63]], gimmick: { type: 'tera', slot: 5, tera: 'Dragon' } },
   championIntro: 'Lance is the Champion! "I knew you would get this far. Let\'s battle as Trainers, with all we have!"',
   afterwards: 'Professor Elm gives you a <b>Master Ball</b>. <b>Mt. Silver</b> is now open, and Ace Trainers are waiting at the places where legendary Pokémon hide.',

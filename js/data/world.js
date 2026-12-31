@@ -88,6 +88,11 @@ const ELITE_FOUR = [
     rewards: ['dragoniumz'], gimmick: { type: 'mega', slot: 4, item: 'dragoninite' } },
 ];
 
+// The Elite Four once you're the Champion, all at REMATCH_LEVEL (leagueRematchTeam in core.js): their first team, fully evolved
+// and nobody twice, then others that beat what their type is weak to. The ace is last. A fifth team is the Champion's; without
+// one it's the team of the first battle.
+const KANTO_LEAGUE_LV90 = [[87, 91, 80, 124, 112, 131], [95, 34, 127, 106, 107, 68], [42, 24, 110, 97, 36, 94], [130, 142, 117, 34, 6, 149]];
+
 // The Champion (your rival) picks the starter that beats yours.
 function championTeam(starterId) {
   const counter = { 1: 6, 4: 9, 7: 3 }[starterId] || 6;
@@ -359,7 +364,7 @@ const CHALLENGES = [
 ];
 
 // Legendaries never appear in the grass. Once you're the Champion, you meet each one by beating its trainers in a row,
-// with no healing in between (legendBattle in screens.js). They all use the smarter AI.
+// healed after each one (legendBattle in screens.js). They all use the smarter AI.
 // needs: the species you must have caught first. knows: a move it has when you meet it. gift: an item that comes with it. foes: { name, sprite, team, gimmick, evs? }; no two types repeat within a team.
 // The mythical ones have a single last trainer instead (oak here, Red in johto.js, Steven in hoenn.js); their texts are in LAST_TRAINER in screens.js.
 const ACE = (name, sprite, team, gimmick) => ({ name, sprite, team, gimmick });

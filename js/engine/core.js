@@ -347,6 +347,12 @@ function gymRematchTeam(i, badges, champion, starterId, region = 'kanto') {
   }).reverse();
 }
 
+// The team of the Elite Four (stage 0-3) or the Champion (4) when you defend your title: like the gym leaders', six at Lv 90.
+function leagueRematchTeam(stage, starterId, region = 'kanto') {
+  const { league, champion } = REGIONS[region];
+  return (league[stage] || champion.team(starterId).map(([id]) => id)).map((id) => [id, REMATCH_LEVEL]);
+}
+
 // How a leader thinks in a rematch (trainer.smart): the normal AI, the smarter one on about half of the turns, or always.
 const rematchSmart = (badges, champion) => (champion || badges >= 7 ? true : badges >= 4 ? 0.5 : false);
 
