@@ -340,13 +340,13 @@ Fx.POWERS = (() => {
       for (let i = 0; i < 4; i++) { const s = i % 2 ? 1 : -1, y = N.top + N.h * (0.08 + 0.24 * i); f.ribbon({ e: GOLD, t: T + 60 + i * 170, d: 1150, run: 620, path: [{ x: N.x - s * N.w * 0.9, y: y + 8 * f.u }, { x: N.x - s * N.w * 0.3, y: y - 5 * f.u }, { x: N.x + s * N.w * 0.4, y: y + 5 * f.u }, { x: N.x + s * N.w, y: y - 9 * f.u }], w: [0.4, 1.5], wave: 2.2, gain: 1.15, back: i % 2 > 0 }); }
       hoops(f, T + 100, N, JADE, { n: 3, w: [0.7, 2], r: 0.7 }); fount(f, T + 40, G, 'dragon', W * 0.7, { n: 110 }); f.streaks({ t: T + 80, d: 1650, n: 24, a: -90, e: 'fly', len: 22 }); motes(f, T, G, GOLD, W, { n: 160, v: [22, 74] }); f.shock({ e: JADE, t: T + 240, d: 1000, at: C, r: 78, w: 2, trail: 1, back: true }).snd('wind', { t: T, d: 1800, p: 0.6 }).snd('roar', { t: T + 200, d: 1300, p: 0.5 });
     } },
-    // Primal Reversion (forms.js). stone: the orb (glass, core, light), e: the element that floods the scene, mark: the sign on the orb.
-    10077: { primal: true, stone: ['#4263ef', '#31297b', '#a5b5f7'], e: 'sea', mark: 'alpha', power(f, T, N) { // Kyogre: the sea rises, and heavy rain falls
+    // Primal Reversion (forms.js). e: the element that floods the scene, mark: the sign on the orb.
+    10077: { primal: true, e: 'sea', mark: 'alpha', power(f, T, N) { // Kyogre: the sea rises, and heavy rain falls
       const G = at(N), W = wide(f, N), DEEP = ['#f4ffff', '#8ce0ff', '#2070f0', '#081c70'];
       for (const s of [-1, 1]) for (const [x, h, w] of [[0.62, 44, 3.8], [0.98, 30, 2.8]]) geyser(f, T + 60 + (s + 1) * 50 + (x > 0.9 ? 150 : 0), { x: G.x + s * W * x * f.u, y: G.y }, { e: 'sea', h, w, lean: s * 7 });
       rain(f, T + 40, 'water', 'drop', { n: 110, vy: 100, vx: -12, s: 1.8, sway: 0, spin: 0, d: 1800 }); hoops(f, T + 80, N, DEEP, { n: 3, w: [1, 2.8], r: 0.68 }); strike(f, T + 420, G, [-40, 42], { gap: 560, w: 1 }); motes(f, T, G, 'gold', W * 0.8, { n: 90 }); halo(f, T, G, DEEP, 50, { flat: 0.4 }).snd('water', { t: T, d: 1800, p: 0.4 });
     } },
-    10078: { primal: true, stone: ['#d63a4a', '#7b2131', '#ef9ca5'], e: 'lava', mark: 'omega', power(f, T, N) { // Groudon: magma breaks out of the land, under a burning sun
+    10078: { primal: true, e: 'lava', mark: 'omega', power(f, T, N) { // Groudon: magma breaks out of the land, under a burning sun
       const G = at(N), W = wide(f, N), S = f.pt(0.82, 0.13);
       f.light({ kind: 'flare', e: pal('light'), t: T + 60, d: 1800, at: S, s: 34, alpha: (k) => 0.6 * swell(k, 0.3, 0.25), back: true }).light({ kind: 'rays', e: pal('fire'), t: T + 60, d: 1800, at: S, s: 70, alpha: (k) => 0.55 * swell(k, 0.3, 0.25), back: true }).crater('lava', { t: T + 20, d: 1900, at: G, r: 1.25, w: 2.8 }).shake(T + 20, 900, 2.2);
       for (const s of [-1, 1]) { f.puffs({ e: 'fire', t: T + 80 + (s + 1) * 60, n: 130, from: { x: G.x + s * W * 0.74 * f.u, y: G.y }, area: [2.5, 1], spawn: 1050, life: [420, 700], dir: -90 + s * 6, spread: 9, v: [44, 96], g: [0, 40], size: [5, 1.8], back: true }); f.splash({ x: G.x + s * W * 0.6 * f.u, y: G.y }, 'lava', { t: T + 260 + (s + 1) * 100, s: 1, d: 950 }); }

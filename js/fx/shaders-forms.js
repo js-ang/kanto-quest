@@ -12,7 +12,51 @@ vec3 hue(float h) { return .58 + .42 * cos(TAU * (h + vec3(0., .67, .33))); }
 float h1(float x) { return fract(sin(x * 91.7 + 3.1) * 4375.85); }
 vec2 h2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.55); }
 `;
+    // The Blue and the Red Orb are cut gems: every facet is a plane [x, y, z, how far from the middle]. y is up, z toward you.
+    const unit = ([x, y, z], d) => { const l = Math.hypot(x, y, z); return [x / l, y / l, z / l, d]; }, G5 = (1 + Math.sqrt(5)) / 2, FLIP = [-1, 1];
+    // Blue: 12 five-sided and 20 six-sided facets, turned so that a six-sided one looks at you.
+    const lean = Math.atan(G5 * G5), face = ([x, y, z, d]) => [x, y * Math.cos(lean) - z * Math.sin(lean), y * Math.sin(lean) + z * Math.cos(lean), d];
+    const BLUE = [...FLIP.flatMap((a) => FLIP.flatMap((b) => [[0, a, b * G5], [a, b * G5, 0], [b * G5, 0, a]].map((v) => unit(v, 0.95)))),
+      ...FLIP.flatMap((a) => FLIP.flatMap((b) => [...FLIP.map((c) => [a, b, c]), [a / G5, 0, b * G5], [0, b * G5, a / G5], [b * G5, a / G5, 0]].map((v) => unit(v, 0.93))))].map(face);
+    // Red: a drop with a point on top. Five rings of six facets: how far each leans out, up, its distance, and whether one looks at you.
+    const RED = [[0.615, 0.788, 0.788, 1], [0.821, 0.571, 0.755, 0], [1, 0, 0.78, 1], [0.73, -0.683, 0.88, 0], [0.42, -0.907, 0.916, 1]].flatMap(([r, y, d, on]) => Array.from({ length: 6 }, (_, i) => { const a = ((i + on / 2) / 6) * Math.PI * 2, z = (Math.sin(a) * r) / 0.86, l = Math.hypot(Math.cos(a) * r, y, z); return [(Math.cos(a) * r) / l, y / l, z / l, d / l]; }));
+    const list = (P) => `vec4[${P.length}](${P.map((p) => `vec4(${p.map((v) => v.toFixed(4)).join()})`).join()})`;
     return Object.assign(others(parts), {
+      // The Blue Orb (uKind 0) and the Red Orb (1), with alpha and omega (uSym) inside. uLit: 0 to 1, how much they glow. uOnly: just the sign, of which uShow is there.
+      primalorb: [QUAD, `${HEAD}${LIB}${MORE}
+const vec4 BLUE[${BLUE.length}] = ${list(BLUE)}, RED[${RED.length}] = ${list(RED)};
+in vec2 vQ; uniform int uKind; uniform vec2 uTurn; uniform sampler2D uSym; uniform float uLit, uOnly, uShow;
+// Where a ray goes in (x) and out (y), how near the next facet is at the way in (z), and the facets' normals.
+vec3 cut(vec3 ro, vec3 rd, out vec3 n0, out vec3 n1) {
+  float t0 = -9., t1 = 9., next = -9.; n0 = n1 = vec3(0., 0., 1.); int N = uKind == 0 ? ${BLUE.length} : ${RED.length};
+  for (int i = 0; i < N; i++) { vec4 p = uKind == 0 ? BLUE[i] : RED[i]; float s = dot(p.xyz, rd), t = (p.w - dot(p.xyz, ro)) / (abs(s) < 1e-4 ? 1e-4 : s); if (s < 0.) { if (t > t0) { next = t0; t0 = t; n0 = p.xyz; } else next = max(next, t); } else if (t < t1) { t1 = t; n1 = p.xyz; } }
+  return vec3(t0, t1, t0 - next);
+}
+float facet(vec3 n) { return fract(sin(dot(n, vec3(12.9, 78.2, 37.7))) * 437.5); }
+void main() {
+  bool blue = uKind == 0; vec2 q = vec2(vQ.x, -vQ.y) * 1.12;
+  vec3 deep = blue ? vec3(.005, .09, .36) : vec3(.36, .0, .03), mid = blue ? vec3(.05, .24, .8) : vec3(.8, .05, .03), pale = blue ? vec3(.42, .54, .96) : vec3(.96, .4, .34);
+  vec3 ink = blue ? vec3(.5, .86, 1.) : vec3(1., .82, .2), hot = blue ? vec3(.84, .985, 1.) : vec3(1., .965, .68), line = blue ? vec3(.03, .6, .95) : vec3(.96, .47, .0);
+  if (uOnly > .5) {
+    vec2 uv = vec2(q.x * .25 + .5, .5 - q.y * .5); float in1 = step(max(abs(uv.x - .5), abs(uv.y - .5)), .5), k = texture(uSym, uv).a * in1, wide = ss(.05, .2, textureLod(uSym, clamp(uv, 0., 1.), 3.3).a) * in1, halo = textureLod(uSym, clamp(uv, 0., 1.), 4.6).a * ss(1.12, .6, length(q)), on = ss(0., .25, uShow * 1.3 - uv.y);
+    vec3 c = mix(line, mix(ink, hot, ss(.7, -.6, q.x - q.y)), k); float a = max(wide, halo * .5) * on * uAlpha; o = vec4((c * wide * 1.08 + line * halo * .45 * (1. - wide)) * on * uAlpha * uGain, a); return;
+  }
+  mat2 A = rot(uTurn.x), B = rot(uTurn.y); vec3 ro = vec3(q, 3.), rd = vec3(0., 0., -1.); ro.yz = B * ro.yz; rd.yz = B * rd.yz; ro.xz = A * ro.xz; rd.xz = A * rd.xz;
+  vec3 n, m, n2, m2, T = cut(ro, rd, n, m); float thick = T.y - T.x, a = clamp(thick / (fwidth(thick) + 1e-3) + .3, 0., 1.); if (a <= 0.) discard;
+  // The light is where you are, not on the gem.
+  vec3 v = n; v.xz = v.xz * A; v.yz = v.yz * B; float dif = dot(v, LAMP), f1 = facet(floor(n * 50. + .5));
+  vec3 p = ro + rd * T.x, rr = refract(rd, n, .66), I = cut(p - rr * 3., rr, n2, m2); float back = facet(floor(m2 * 50. + .5)), deepIn = clamp((I.y - 3.) * .5, 0., 1.);
+  float l = .3 + .56 * dif + (f1 - .5) * .42 + (back - .5) * .46; vec3 c = mix(deep, mid, ss(.02, .52, l)); c = mix(c, pale, ss(.56, 1.02, l));
+  c += mid * back * .14 * (1. - deepIn * .5) + mid * uLit * (.06 + .2 * exp(-dot(q, q) * 2.6));
+  // The sign lies under the front facets, and each of them tints it a little.
+  float zs = blue ? .72 : .5; vec3 s = ro + rd * ((zs - ro.z) / rd.z); vec2 uv = vec2(s.x, -s.y) / (blue ? .76 : .66); uv = vec2(uv.x * .25 + .5, uv.y * .5 + .5);
+  float in1 = step(max(abs(uv.x - .5), abs(uv.y - .5)), .5), k = texture(uSym, uv).a * in1, wide = ss(.05, .2, textureLod(uSym, clamp(uv, 0., 1.), 3.3).a) * in1, halo = textureLod(uSym, clamp(uv, 0., 1.), 4.8).a;
+  c += line * halo * uLit * .45 * (1. - wide); c = mix(c, line * (.85 + .4 * uLit), wide); c = mix(c, mix(ink, hot, ss(.35, .75, l + (back - .5) * .5 + uLit * .22)) * (.94 + .16 * uLit), k);
+  // Bright edges, one white facet toward the light, and a soft rim.
+  float w = fwidth(T.z) * .9 + .012, edge = ss(w * 1.9, w * .5, T.z); c = mix(c, pale * 1.05, edge * (blue ? .5 : .42) * (1. - k * .75));
+  float white = ss(.93, .975, dot(v, normalize(vec3(-.6, .56, .57)))); c = mix(c, vec3(1.), white * .92 * (1. - k * .7)); c += pow(max(dot(v, SHINE), 0.), 40.) * .3 + pale * pow(1. - clamp(v.z, 0., 1.), 3.) * .3;
+  a *= uAlpha; o = vec4(max(c, 0.) * uGain * a, a);
+}`],
       // A ball. uKind 0: a Mega Stone, glass with a twist of two colors (uInk, uGlint) inside; 1: a Key Stone, pearl with the
       // symbol of Mega Evolution (uSym); 2: a Poké Ball. uLit: 0 to 1, how much it glows. The balls: 0 Poké Ball, 1 Great Ball,
       // 2 Ultra Ball, 3 Master Ball, 4 Premier Ball. uBall: which one it is, and which one it turns into, from its button on (uMix, 0 to 1).

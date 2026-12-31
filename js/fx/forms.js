@@ -13,6 +13,13 @@ Object.assign(Fx.Show.prototype, (() => {
   const px = (n) => ((n - 366) / 5.9 + 50).toFixed(1), path = (s) => s.replace(/\d+/g, px);
   const SIGIL = path('M412 92C330 95 250 140 190 195C155 230 142 265 142 300C142 370 190 410 245 448C310 492 345 530 352 620Q354 640 372 640C440 636 510 595 555 540C580 510 591 480 591 440C591 380 550 330 495 292C440 255 395 215 402 160C405 135 415 120 424 104Q426 92 412 92ZM340 168L270 200L355 237Q343 205 340 168ZM225 235L204 268Q330 350 510 390Q470 345 418 312Q310 285 225 235ZM206 330Q220 395 290 430Q390 480 517 500Q535 475 532 447Q340 420 206 330ZM381 514L472 540L397 578Q392 545 381 514Z');
 
+  // The signs on the Blue Orb (alpha) and the Red Orb (omega), after the official pictures.
+  const grid = (s) => { let i = 0; return s.replace(/-?[\d.]+/g, (v) => { const x = i++ % 2; return ((v - (x ? 40.4 : 39.5)) * 2 + 50).toFixed(1); }); }, round = (r) => `A${r} ${r} 0 1 `;
+  const SIGNS = {
+    alpha: `${grid('M48.2 50.6')}${round(33.2)}1 ${grid('48.6 30.2 Q47.4 27.8 48.4 26.2 Q51.2 22.4 51.4 20.4 Q54.6 17.4 57.4 20.4 Q61 24 57.4 26.6 Q54.6 28 53.6 29.2 Q55 31 53.4 33.6 L50.8 37 Q51.6 40.5 50.6 44 L53.6 47.6 Q55 50 53.6 52.2 Q55.6 53.6 57.6 55.2 Q61 58 57.4 61 Q54.4 63 51.6 60.6 Q50.6 57.4 48.4 54.8 Q47.2 53 48.2 50.6Z M45 40.4')}${round(19.6)}0 ${grid('25.4 40.4')}${round(19.6)}0 ${grid('45 40.4')}Z`,
+    omega: `${grid('M37.7 48.6')}${round(21.6)}1 ${grid('41.3 48.6 Q46.6 51.6 50 58.2 Q56 52.8 67 52 Q60 49.6 56.2 47.2')}${round(36.4)}0 ${grid('22.8 47.2 Q19 49.6 12 52 Q23 52.8 29 58.2 Q32.4 51.6 37.7 48.6Z')}`,
+  };
+
   return {
     // The Pokémon that changes, in this shot. was, is: spots [x, y (its feet), its height] from 0 to 1 of the scene, or a list of
     // them to move through; at: when it changes, in ms after the start of the shot. move: false if the script moves it itself. The shot has U: false.
@@ -48,11 +55,13 @@ Object.assign(Fx.Show.prototype, (() => {
     },
     item(kind, { e = this.el, ...o } = {}) { this.note('item', [kind, o.t, o.d]); return this.orbit3d('item', { uKind: { i: ITEM[kind] } }, e, o); },
     // The same with the symbol of Mega Evolution on it: that is a picture on the graphics card, so it is asked for when it is drawn.
-    marked(shader, vals, e, { t = 0, d = 1000, at = 'mid', s = 8, spin = 0, tip = 0, lit = 0, alpha = 1, gain = 1, show }) {
-      const q = rnd(40); return this.gpuLayer(t, d, false, (G, k, ms) => { const p = this.at(V(at, k, ms)), S = V(s, k, ms) * this.u, a = V(alpha, k, ms); if (S > 0.3 && a > 0.002) G.quad(shader, { pal: Fx.el(e).pal, seed: q, gain, alpha: a }, ms, [p.x, p.y, S, S], { ...vals, uTurn: [V(spin, k, ms) * RAD, V(tip, k, ms) * RAD], uLit: V(lit, k, ms), uShow: V(show ?? 1, k, ms), uSym: G.mark(SIGIL) }); });
+    marked(shader, vals, e, { t = 0, d = 1000, at = 'mid', s = 8, spin = 0, tip = 0, lit = 0, alpha = 1, gain = 1, show, sym = SIGIL }) {
+      const q = rnd(40); return this.gpuLayer(t, d, false, (G, k, ms) => { const p = this.at(V(at, k, ms)), S = V(s, k, ms) * this.u, a = V(alpha, k, ms); if (S > 0.3 && a > 0.002) G.quad(shader, { pal: Fx.el(e).pal, seed: q, gain, alpha: a }, ms, [p.x, p.y, S, S], { ...vals, uTurn: [V(spin, k, ms) * RAD, V(tip, k, ms) * RAD], uLit: V(lit, k, ms), uShow: V(show ?? 1, k, ms), uSym: G.mark(sym) }); });
     },
     // Its symbol, made of light.
     sigil({ t = 0, d = 900, at = 'mid', s = 6, show = 1, alpha = 1, gain = 1.2 } = {}) { this.note('sigil', [t, d]); return this.marked('sigil', {}, 'light', { t, d, at, s, alpha, gain, show }); },
+    // The Blue Orb (alpha) or the Red Orb (omega): a cut gem with its sign inside. s*: half its height. only: just the sign, made of light; show*: 0 to 1, how much of it.
+    primalOrb(mark, { only = false, ...o } = {}) { this.note('primalorb', [mark, only, o.t, o.d]); return this.marked('primalorb', { uKind: { i: mark === 'alpha' ? 0 : 1 }, uOnly: only ? 1 : 0 }, 'light', { ...o, sym: SIGNS[mark] }); },
     // The shell a Pokémon Mega Evolves in. r*: its radius in units.
     shell({ t = 0, d = 1000, at = 'U', r = 20, crack = 0, gone = 0, alpha = 1, gain = 1 } = {}) {
       this.note('shell', [t, d]);
@@ -133,22 +142,15 @@ Fx.FORMS = (() => {
 
   // Primal Reversion. No stones and no bracelet: the orb glows with its sign, the power of nature floods in and closes over the
   // Pokémon, and it comes out as it was in the old days. e: the element; mark: alpha (Kyogre) or omega (Groudon).
-  const SIGNS = {
-    alpha: [Array.from({ length: 61 }, (_, i) => { const t = 1.23 - (i / 60) * 2.46; return [-0.82 + t * t, (t ** 3 - t) * 1.4]; })],
-    omega: [[...Array.from({ length: 7 }, (_, i) => [-0.84 + i * 0.075, 0.74]), ...Array.from({ length: 49 }, (_, i) => { const a = Math.PI * 0.68 + (i / 48) * Math.PI * 1.64; return [Math.cos(a) * 0.68, -0.1 + Math.sin(a) * 0.68]; }), ...Array.from({ length: 7 }, (_, i) => [0.39 + i * 0.075, 0.74])]],
-  };
-  // The sign, drawn with light. show: 0 to 1, how much of it is there.
-  const sign = (f, mark, e, { t, d, at, s, show = () => 1, alpha = () => 1 }) => f.lines(e, 0, t, d, (k, ms) => { const P = typeof at === 'function' ? at(k, ms) : at, S = (typeof s === 'function' ? s(k, ms) : s) * f.u, m = show(k, ms); return SIGNS[mark].map((pts, i) => ({ pts: pts.slice(0, Math.max(2, Math.ceil(pts.length * m))).map(([x, y]) => [P.x + x * S, P.y + y * S]), i, w: S * 0.12, a: m > 0.02 ? alpha(k, ms) : 0 })); });
-  const primal = ({ stone, roar, e, mark }) => (f) => {
+  const primal = ({ roar, e, mark }) => (f) => {
     f.el = e; f.scene();
     const A = 1550, B = 3700, u = f.u, sea = e === 'sea', HOT = sea ? ['#f4ffff', '#8ce0ff', '#2070f0', '#081c70'] : ['#fffbe0', '#ffc45c', '#f04c1c', '#5c0c08'], LIGHT = ['#ffffff', '#ffffff', HOT[1], HOT[2]], RAGE = sea ? 'water' : 'fire';
     // The orb
     f.shot(A, { place: { scape: 'storm', on: (k, ms) => 0.15 + 0.7 * run(ms, 450, 1300), go: 0.12, horizon: 1.2, focus: [0.5, 0.48] }, wipe: false });
     const C = f.pt(0.5, 0.48), O = (ms) => ({ x: C.x, y: C.y - 0.01 * f.h * Math.sin(ms / 260) }), size = (ms) => 15 * run(ms, 0, 420, 0.3, 1, easeOut) + 5 * run(ms, 1000, A, 0, 1, easeIn);
     f.light({ e: HOT, d: A, at: C, s: (k, ms) => 24 + 24 * run(ms, 300, 1300), alpha: (k, ms) => 0.25 + 0.3 * run(ms, 300, 1000), back: true }).light({ kind: 'rays', e: HOT, t: 300, d: A - 300, at: C, s: 58, alpha: (k) => 0.65 * swell(k, 0.5, 0.05), back: true })
-      .stone('mega', { colors: [stone[0], stone[1], stone[0]], e, d: A, at: (k, ms) => O(ms), s: (k, ms) => size(ms), spin: (k, ms) => 30 + ms * 0.05, tip: 10, lit: (k, ms) => run(ms, 420, 1000), alpha: (k, ms) => clamp(ms / 160) })
+      .primalOrb(mark, { d: A, at: (k, ms) => O(ms), s: (k, ms) => size(ms), spin: (k, ms) => 15 * Math.sin(ms / 430 - 1.9), tip: (k, ms) => 6 * Math.sin(ms / 610), lit: (k, ms) => run(ms, 380, 1050), alpha: (k, ms) => clamp(ms / 160) })
       .puffs({ kind: 'ember', e: HOT, t: 150, n: 220, from: C, area: [58, 38], shape: 'ring', spawn: 1050, life: [320, 600], to: C, bend: 1.7, swirl: 0.5, size: [0.6, 0.25], stretch: 0.022, gain: 2 });
-    sign(f, mark, LIGHT, { t: 380, d: A - 380, at: (k, ms) => O(ms + 380), s: (k, ms) => size(ms + 380) * 0.5, show: (k, ms) => run(ms, 0, 480), alpha: (k, ms) => clamp(ms / 120) });
     for (const [i, t] of [560, 900, 1200].entries()) f.shock({ e: HOT, t, d: 620, at: C, r0: 14, r: 52 + i * 8, w: 1.4, trail: 0.9, alpha: 0.7, back: true });
     f.snd('charge', { t: 100, d: 1450, p: 0.55 }).snd('chime', { t: 380, p: 0.5 }).snd('quake', { t: 500, d: 1100, v: 0.8 });
 
@@ -177,8 +179,8 @@ Fx.FORMS = (() => {
     const U = f.U; f.U = N;
     f.motion('U', TURN, B + 30 - TURN, (k, ms) => { const q = ms + TURN - T, r = run(q, 300, 520) * (1 - run(q, 1350, 1750)); return { b: 1 + 0.9 * (1 - run(q, 0, 520)), s: 1 + 0.05 * r, x: Math.sin(ms / 17) * 0.45 * r }; });
     roar(f, T, N); f.U = U;
-    const S = f.pt(0.5, 0.115);
-    sign(f, mark, LIGHT, { t: T + 420, d: B - T - 390, at: S, s: (k, ms) => 6 * run(ms, 0, 320, 1.7, 1, easeOut), show: (k, ms) => run(ms, 0, 420), alpha: (k, ms) => clamp(ms / 160) }); f.light({ e: HOT, t: T + 420, d: B - T - 390, at: S, s: 17, alpha: (k) => 0.4 * swell(k, 0.3, 0.05), back: true });
+    const S = f.pt(0.5, 0.125);
+    f.primalOrb(mark, { only: true, t: T + 420, d: B - T - 390, at: S, s: (k, ms) => 6 * run(ms, 0, 320, 1.7, 1, easeOut), show: (k, ms) => run(ms, 0, 420), alpha: (k, ms) => clamp(ms / 160) }); f.light({ e: HOT, t: T + 420, d: B - T - 390, at: S, s: 17, alpha: (k) => 0.4 * swell(k, 0.3, 0.05), back: true });
     f.shotEnd(); f.leave();
     f.puffs({ kind: 'ember', e: HOT, n: 100, from: 'U', area: [f.U.r / f.u, f.U.r / f.u], spawn: 200, life: [250, 420], dir: -90, spread: 60, v: [6, 26], size: [0.5, 0.2], curl: 6, gain: 2 }).shock({ e: HOT, t: 0, d: 600, at: 'U', r: 32, w: 1.6, trail: 0.7 });
   };
