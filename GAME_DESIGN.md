@@ -658,7 +658,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 
 ---
 
-## 9. The battle engine (`js/engine/battle.js`, `battle-moves.js`, `battle-ai.js`)
+## 9. The battle engine (`js/engine/battle.js`, `battle-moves.js`, `battle-ai.js`, `battle-double.js`)
 
 ### Flow
 
@@ -763,10 +763,35 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   - **Power Split, Guard Split and Power Trick** change the stats themselves (`vol.raw`, `rawStats`), before stat stages.
   - **Autotomize:** +2 Speed and 100 kg lighter each time. **Torment:** never the same move twice in a row.
   - **Defog:** −1 evasion, and it clears the target's screens, the hazards of both sides and the terrain.
-  - **Quash** always fails: it only matters in double battles.
+  - **Quash** and the moves for a partner always fail in single battles (see "Double battles" below).
 - **Transform** copies the target's species, types, stats (not HP), moves (5 PP each), stat stages and ability.
 - **Powder moves** fail on Grass types.
 - **Thunder Wave** fails on Ground types.
+
+### Double battles (`battle-double.js`)
+
+`new Battle({ ..., double: true })`. For regions from Hoenn on (§21). The rules and the AI are done; **the battle screen (`battle-ui.js`) can't show them yet**, so nothing in the game starts one. Rules are the official ones of the latest games.
+
+- **Starting one** needs two Pokémon that can fight on both sides. Otherwise `double` is ignored and it's a single battle (`battle.double` says which).
+- **Spots:** `p` and `p2` are yours, `e` and `e2` the foe's. `side` in the engine's code means a spot. The two spots of a team share the party and the side's effects (`cond`), and each has its own Pokémon (`active`) and effects on it (`vol`).
+  - In new code, ask `team(side) === 'p'` for "is it yours?", never `side === 'p'`. Go over `this.spots` for everyone, `foes(side)`, `ally(side)` (null in single battles) and `up(side)` for who is standing.
+  - Effects that wait for whoever is in a spot (Wish, Healing Wish, Future Sight, a Z-Move's healing) are in `spotCond(side)`. Leech Seed heals the spot it came from.
+  - Infatuation, binding, Block and Lock-On remember who caused them and end when that one leaves (`forget`).
+- **Actions:** `turn({ p: action, p2: action })`, one for each of your Pokémon that can fight, or `{ type: 'run' }` / `{ type: 'forfeit' }` for both. A move can have a `target` spot; `targetChoices(side, move)` lists the ones to choose from (empty: there's nothing to choose). `moveHint(idx, gimmick, side, target)` gives the effectiveness on each.
+- **Turn order:** worked out again after every move, so Tailwind or a slowed foe counts at once.
+- **Targets** (`aim`):
+  - Spread moves hit both foes (`spread: true`) or the partner as well (`spread: 'all'`: Earthquake, Surf, Explosion...), each for 75% while there's more than one target. Each target has its own accuracy check, Protect and critical hit. Life Orb takes its price once. Max Moves and Z-Moves hit one.
+  - Is the chosen foe down already, the move goes for the other one.
+  - Outrage, Thrash, Petal Dance, Uproar, Struggle, a Ghost's Curse and moves called by Metronome and the like pick a foe at random. Counter, Mirror Coat and Comeuppance go for whoever hit last.
+  - Follow Me and Rage Powder draw in the foes' moves with one target (Rage Powder not from Grass types and Overcoat), and Lightning Rod every such Electric move, also the partner's. Stalwart ignores all of it.
+- **Moves with a partner:** Helping Hand (×1.5), Coaching, Dragon Cheer (+1 critical-hit stage, +2 for Dragon types), Magnetic Flux, After You, Quash, Ally Switch (fails more often in a row, like Protect). Heal Pulse and Pollen Puff can heal the partner, Acupressure can go to it, and Howl and Life Dew work on both.
+- **Abilities:** Friend Guard (the partner takes 25% less), Telepathy, Healer (30% a turn), Plus (Sp. Atk ×1.5 next to Plus or Minus). Intimidate and Frisk work on both foes, Download adds up their defenses, Trace picks one, and Imposter copies the one across.
+- **Screens** take a third off instead of half.
+- **Max Moves** lower the stats of both foes and raise the partner's too, and G-Max effects hit both foes. **One gimmick for each side**, as in single battles.
+- **Replacements** come one at a time (state `forceSwitch`, `choosing` is the spot), yours before the trainer's. Is nobody left, the spot stays empty (`active` −1, `NOBODY`) and the other Pokémon fights on alone. A Pokémon you revive fills it at the end of the turn. Easy mode makes no offer in double battles.
+- **Two wild Pokémon:** no Poké Balls until one is down (`canThrow`). Running away takes both of yours, by the fastest on each side.
+- **Exp. Points:** both of your Pokémon that are out fought, so both get the full amount.
+- **Events:** `side` can be any spot, `stages` and `refresh` carry all four, `attack` also `target` (a list) and `results` (by spot), `catch` has `side`, and `{ t: 'swap', side, with }` is Ally Switch.
 
 ---
 
@@ -1125,9 +1150,9 @@ The Poké Mart sells every item below with a price. An item with a badge count s
     - 6+ badges add the five pinch berries.
   - **Honey Gather** works for any party member that holds nothing: 5% for every ten levels (rounded up) after a battle you didn't lose. The Honey is sold at once for ₽450 (`HONEY_PRICE`).
 - **Infiltrator:** its moves go past Substitute, Reflect, Light Screen, Aurora Veil, Safeguard and Mist.
-- **Stalwart:** its moves go past Substitute (since Pokémon Champions' update of December 2026; `pastSub` covers it and Infiltrator). Its other effect, ignoring moves that draw attacks, only matters in double battles.
+- **Stalwart:** its moves go past Substitute (since Pokémon Champions' update of December 2026; `pastSub` covers it and Infiltrator). Its other effect, ignoring moves and abilities that draw attacks, only matters in double battles.
 - **Mega Sol** (`moveWeather(side)`): for its own moves the weather is always sun. Fire ×1.5 and Water ×0.5, Solar Beam without charging and at full power, Weather Ball is Fire, Synthesis and its kind heal ⅔, and Thunder and Hurricane have 50% accuracy. The real weather doesn't change, so the foe's moves and other abilities don't notice it. The banner shows for the moves in `SUN_MOVES` when it isn't really sunny.
-- **No effect in this game:** Friend Guard, Healer, Plus and Telepathy (they only matter in double battles).
+- **Only in double battles** (§9): Friend Guard, Healer, Plus and Telepathy.
 
 ---
 
@@ -1235,6 +1260,15 @@ Every score gets a random ×0.85–1.15. Z options also get ×1.5.
 - **Strength:** with equal random teams at Lv 60, it beats the normal AI about 7 times in 10 (73% if only the smarter one has a gimmick; the normal AI gets 66% that way). Against a player who only attacks it wins 77%, and the normal AI 59%.
 - **Time:** about 30 ms per choice on a computer, rarely over 150 ms. The UI shows your tap before it starts thinking (`doAction`).
 - A new move, item or effect needs nothing extra here if the engine handles it. A new effect in `freshVol` that is an object must go into `NESTED`, or trying things out would change the real battle.
+
+### In double battles (`chooseEnemyActions`, `battle-double.js`)
+
+- **Wild Pokémon** pick a random usable move and one of your Pokémon at random.
+- **Trainers** rate everything each Pokémon could do (`spotOptions`: every move on every target, a switch, the healing item), then the pairs (`pairValue`). Knocking something out together is worth more, and both knocking out the same one is a waste. What a spread move does to the partner counts against it. One switch or item a turn.
+  - The functions for single battles do the comparing: `duel(me, you, fn)` sets `aiMe` and `aiYou`, the two spots they look at.
+- **The smarter AI** (`smartPlan`) plays its 10 best pairs out for one turn against your 5 most likely ones (`PAIR_LIMITS`). It learns speed and strength as in single battles. The first impression still counts a little (`trust`), so it doesn't sacrifice its partner on a guess.
+- **Strength:** with equal random teams of four at Lv 50, the normal AI beats a player who picks at random in 86% of 300 battles. The smarter AI beats the normal one in only about 55% (54–56% of 400 each, ±2.5), less than the 7 in 10 of single battles. More plans, other weights and a second turn of looking ahead didn't change that.
+- **Time:** up to about 0.2 seconds per turn on a computer.
 
 ### Trainer items (`trainerHealItem(rank, badges)`, `TRAINER_HEALS`)
 
@@ -1509,6 +1543,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/engine/battle-moves.js` | adds move use to `Battle`: `useMove`, `executeMove`, accuracy, `doDamage`, added effects, `afterDamage` (moves with item and other side effects) and `STATUS_MOVES` (status moves with their own rules) |
 | `js/engine/battle-ai.js` | adds the trainer AI to `Battle` (§15) |
 | `js/engine/battle-smart.js` | adds the smarter AI to `Battle` (§15): `TryBattle`, `likelyMoves`, `smartMix`, `smartAction`, `smartSendOut` |
+| `js/engine/battle-double.js` | what only happens in double battles (§9, §15): `doubleTurn`, `aim`, `targetChoices`, `fillSpots`, the moves with a partner, and how pairs choose (`trainerPlan`, `smartPlan`) |
 | `js/engine/tower.js` | the Battle Tower's rules, opponents, bosses, prizes and prices (§6) |
 | `js/i18n/zh-data.js` | the Chinese descriptions (items, abilities, locations, weather, terrain), and the getters that put Chinese on the data tables. Loads after the data and the engine |
 | `js/ui/common.js` | the save state `S`, save/load and migration, `ownsItem`/`giveItem`, `holdItem`/`swapHeld`/`takeHeld`, `pickupPool`, HTML helpers, modals, the learn-move and evolution flows |
@@ -1589,6 +1624,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   - smarter AI: thinking never changes the real battle, hidden information never changes a choice, random battles with every move, item and gimmick, and obvious choices
   - the Battle Tower, with one and with two finished regions: every opponent follows the rules, has a gimmick that works and is the same each time; points, prizes and prices; who may enter; and your real Pokémon never change
   - move mechanics: bad poison, Outrage, Hyper Beam, Fly, U-turn, Stealth Rock, Substitute, Protect, Taunt, Encore, Baton Pass, Leech Seed, snow, variable power, Pay Day and the crit rate
+  - double battles: who is hit and how hard, targets that change, every move and ability with a partner, empty spots and replacements, wild pairs, events, and that trainers spare their partner
   - easy mode: the offer after a trainer's Pokémon faints, staying, switching, Intimidate, and no offer when it's off or nobody can switch
   - stat change events: the right stages, also after Haze
   - catching: official rates, every factor of the formula, critical captures, the Master Ball, the ball a Pokémon keeps, trainers' balls, the real chance over 40,000 throws, and the number of shakes
@@ -1737,6 +1773,7 @@ Go through this list every time a region is added. The user already decided how 
 - [ ] Give every new place its `region`. Place ids must be new, because `S.beaten` and the stages go by them. Challenges and legendaries belong to the region of their place.
 - [ ] Badges in `img/badges` as `johto-1.png` and so on (`badgeUrl`), stages as `johto-gym0`, `johto-league0` and `johto-league` (`stageKey`).
 - [ ] **Still only about Kanto,** to change when a new region needs it: `stoneSource` for stones the Mart sells, Blue's team in `towerFoe`, and the loops up to 151 in `engine-test.js`.
+- [ ] **Still "Kanto or anything later",** to limit by region before Hoenn's data goes in, or Johto changes: the TMs in `JOHTO_SHOP` (`johto.js`), the TMs in the Pokédex (`screens.js`) and those the smarter AI expects (`likelyMoves`), which only know `KANTO_TMS`, and `LATER_BOSS_ABILITY` (`bossAbility`). `region-test.js` only notices the Mart.
 
 ### Testing
 
@@ -1794,6 +1831,7 @@ The user chose these. Keep to them, and ask before changing one. The numbers are
 - **Selling** (December 2026, §8): in the Mart, for half the price, treasure for all of it. Key items, Mega Stones, Z-Crystals and TMs can't be sold.
 - **Your own Pokémon's weaknesses and resistances** (December 2026, §17) show everywhere in battle: behind your HP box and on the card of every party Pokémon. Not on the Party page.
 - **Johto's Bug-Catching Contest** (December 2026, §5) is the real one: Park Balls, the park's Bug Pokémon, a score from rarity, level and HP left, three rivals to beat, the real prizes (Sun Stone, Everstone, a berry), and you keep your best catch.
+- **Double battles** (December 2026) come to every region from Hoenn on, and Kanto and Johto stay as they are. They appear in the official gym battles (such as Tate and Liza), with some route trainers, sometimes in the wild, and in the Battle Tower as a mode of its own with its own streak. Two healthy Pokémon are needed to start one; if only one is left during the battle, it fights on alone. They are built before Hoenn, on the branch `double-battles`. The user has approved the sample pictures of the battle screen (December 2026): two Pokémon a side on one wider platform and a little smaller, flatter HP boxes, the box of the one choosing glows gold and the target's red. You choose for the first Pokémon, then the second: action, move (with its effectiveness on each foe by name), then the target from four buttons. Rules and AI are done (§9, §15); the battle screen comes next. Still to ask: how often wild pairs appear, and how the Battle Tower's double mode works.
 - One shared Battle Tower, a Pokédex page for each region, and the same things to do after the Champion as in Kanto.
 
 **The look**
@@ -1809,7 +1847,7 @@ The user chose these. Keep to them, and ask before changing one. The numbers are
 - The Bag, the battle Bag and the Mart have categories that open with a tap, and a search.
 - The details of a Pokémon in the PC are only for looking.
 - **Held items** (December 2026, §8): Give and Move are on the Party page only, moving an item to a Pokémon that holds one trades the two, Take item in the PC sits beside Details, and the PC's filter for Pokémon that hold an item is an on/off button.
-- **The player guide** (December 2026, §17) opens from the title screen and the top bar, has topics that open with a tap, and keeps to short essentials. A new player gets one line about it after picking the starter; it never opens by itself.
+- **The player guide** (December 2026, §17) opens from the title screen and the top bar, has topics that open with a tap, and keeps to short essentials. A new player gets one line about it after picking the starter; it never opens by itself. It's written by hand and updated with every region that is added (§20, §22 part 13).
 
 **Animations**
 - Like the 3D games: detailed and glowing, never plain shapes. Items (Z-Crystals, Mega Stones, balls, jewels) must look like the official ones, so look up the official art first.
@@ -1912,7 +1950,7 @@ Copy this list under "Progress" for each new region. Texts, descriptions and Chi
 10. **Gyms and League:** teams, rewards, badges, rematches, Tower bosses.
 11. **After the Champion:** legendaries, their trainers, the champion-only place.
 12. **Balance:** adapt and run `balance-sim.js`, and tune the new region to the targets in §19. Never change a finished region for it.
-13. **Last check:** the whole region in the browser on a computer and a phone, in both languages, an old save, a full journey from the confirmation to the joining, `README.md` and this file.
+13. **Last check:** the whole region in the browser on a computer and a phone, in both languages, an old save, a full journey from the confirmation to the joining, the player guide (`js/ui/guide.js`, by hand, in both languages), `README.md` and this file.
 
 ### What the foundation changed (part 2 of Johto)
 

@@ -57,7 +57,7 @@ Or open `index.html` in a browser. Opened as a file, it needs an internet connec
 
 ## Code layout
 - `js/data/`: type chart, Pokémon, moves and their descriptions, learnsets and TMs, gimmicks (Mega forms, Z-Moves, Max Moves, weather, terrain), abilities and genders, world data (regions, locations, gyms, challenges, items; Johto has a file of its own)
-- `js/engine/`: core helpers (stats, XP, encounters, catching) and the battle engine (`battle.js`, with move effects in `battle-moves.js` and the trainer AI in `battle-ai.js` and `battle-smart.js`), and the Battle Tower's rules and opponents (`tower.js`)
+- `js/engine/`: core helpers (stats, XP, encounters, catching) and the battle engine (`battle.js`, with move effects in `battle-moves.js` and the trainer AI in `battle-ai.js` and `battle-smart.js`, and double battles in `battle-double.js`), and the Battle Tower's rules and opponents (`tower.js`)
 - `js/i18n/`: the language switch, and the Chinese texts, names and descriptions
 - `js/fx/`: the animations of moves and changes of form, and their sounds
 - `js/ui/`: shared UI and modals, accounts, battle screen, hub screens, journeys between regions, the Nugget Bridge Challenge, the Bug-Catching Contest, the Battle Tower, the player guide

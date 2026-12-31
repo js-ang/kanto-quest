@@ -66,6 +66,10 @@ const ZH_TEXT = {
   '{0} put in a substitute!': '{0}的替身出现了！', 'The substitute took damage for {0}!': '替身代替{0}承受了攻击！', "{0}'s substitute faded!": '{0}的替身消失了……', '{0} is protected by its substitute!': '{0}受到了替身的保护！',
   "{0}'s perish count fell to {1}.": '{0}的终焉倒计时变成{1}了！', '{0} is afflicted by the curse!': '{0}正受到诅咒！',
   'The healing wish came true for {0}!': '治愈之愿在{0}身上实现了！', '{0} became the center of attention!': '{0}变得万众瞩目了！',
+  // Double battles
+  '{0} is ready to help {1}!': '{0}摆出了帮助{1}的架势！', '{0} took the kind offer!': '{0}接受了好意！', "{0}'s move was postponed!": '{0}的行动被延后了！',
+  '{0} and {1} switched places!': '{0}和{1}交换了位置！', "It's no good! It's impossible to aim when there are two Pokémon!": '不行！宝可梦有2只，没办法瞄准！',
+
 
   // ---------- Battle: status conditions ----------
   '{0} was burned!': '{0}被灼伤了！', '{0} was poisoned!': '{0}中毒了！', '{0} was badly poisoned!': '{0}中了剧毒！',

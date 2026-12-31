@@ -44,9 +44,10 @@ const TryBattle = Object.assign(Object.create(Battle.prototype), {
   end(result) { this.result = result; this.state = 'over'; this.queue = []; },
   replacements() { this.state = this.active('p').hp <= 0 || this.active('e').hp <= 0 ? 'fainted' : 'choose'; },
   chooseEnemyAction() { return this.simAction; },
+  chooseEnemyActions() { return this.simAction; }, // double battles
   hits(side) { return this.simHit[side]; },
-  pickSendOut() { return this.benchOrder.find((i) => i !== this.sides.e.active && this.sides.e.party[i].hp > 0) ?? -1; },
-  startPivot(side, pass) { return side === 'p' ? true : Battle.prototype.startPivot.call(this, side, pass); },
+  pickSendOut() { const can = this.benched('e'); return this.benchOrder.find((i) => can.includes(i)) ?? -1; },
+  startPivot(side, pass) { return this.team(side) === 'p' ? true : Battle.prototype.startPivot.call(this, side, pass); },
   // Your Pokémon's ability stays unknown until it has shown, unless its species has only one.
   rawAbility(side) {
     const mon = this.active(side);
@@ -54,7 +55,7 @@ const TryBattle = Object.assign(Object.create(Battle.prototype), {
     return Battle.prototype.rawAbility.call(this, side);
   },
   foeMoves() {
-    const mon = this.active('p'), list = this.movesOf('p').map((m) => MOVES[m.id]);
+    const mon = this.active(this.aiYou), list = this.movesOf(this.aiYou).map((m) => MOVES[m.id]);
     return mon._dmax ? list.map((m) => this.maxMove(m, mon)) : list;
   },
   placeIn(side, idx, carry, dragged) {
@@ -68,10 +69,15 @@ const TryBattle = Object.assign(Object.create(Battle.prototype), {
     const side = (x) => {
       const c = { party: x.party.map((m) => (m._dmax ? { ...m, _dmax: { ...m._dmax } } : { ...m })), active: x.active, vol: copyVol(x.vol), cond: { ...x.cond, future: x.cond.future && { ...x.cond.future }, lash: x.cond.lash && { ...x.cond.lash }, wish: x.cond.wish && { ...x.cond.wish } } };
       const m = c.party[c.active];
-      m.moves = m.moves.map((v) => ({ ...v })); // only the one that's out uses PP
+      if (m) m.moves = m.moves.map((v) => ({ ...v })); // only the one that's out uses PP
       return c;
     };
     s.sides = { p: side(this.sides.p), e: side(this.sides.e) };
+    if (this.double) for (const [a, b] of [['p', 'p2'], ['e', 'e2']]) {
+      const x = this.sides[b], { party, cond } = s.sides[a], m = party[x.active], { future, wish } = x.spot;
+      s.sides[b] = { party, cond, active: x.active, vol: copyVol(x.vol), spot: { ...x.spot, future: future && { ...future }, wish: wish && { ...wish } } };
+      if (m) m.moves = m.moves.map((v) => ({ ...v }));
+    }
     s.used = { ...this.used };
     s.field = { ...this.field, echo: { ...this.field.echo } };
     s.participants = new Set(); s.ateBerry = new Set(this.ateBerry); s.consumed = new Set(); s.events = []; s.queue = [];
@@ -84,6 +90,7 @@ const TryBattle = Object.assign(Object.create(Battle.prototype), {
     return 0.4 + 0.6 * (mon.hp / mon.stats.hp) - (SMART_STATUS[mon.status] || 0) + (mon._dmax ? SMART_WEIGHTS.dmax * (mon.hp / mon.stats.hp) : 0);
   },
   evaluate() {
+    if (this.double) return this.evaluatePair();
     const { p, e } = this.sides, me = this.active('e'), foe = this.active('p');
     let v = 0;
     for (const m of e.party) v += this.monValue(m);
@@ -158,7 +165,7 @@ const TryBattle = Object.assign(Object.create(Battle.prototype), {
   // ----- Playing turns out -----
   hitChance(side, a) {
     if (a.type !== 'move' || a.idx < 0 || this.forcedAction(side)) return 1;
-    const acc = this.accuracy(side, this.moveFor(side, a.idx, ['z', 'dmax'].includes(a.gimmick) ? a.gimmick : null));
+    const acc = this.accuracy(side, this.moveFor(side, a.idx, ['z', 'dmax'].includes(a.gimmick) ? a.gimmick : null), a.target || undefined);
     return acc ? Math.min(1, acc / 100) : 1;
   },
   after(mine, yours, hitE, hitP) {
@@ -219,34 +226,39 @@ function smartMix(table) {
 
 Object.assign(Battle.prototype, {
   // ----- Learning from what happens, as a good player would -----
-  seenStats() {
-    const mon = this.active('p'), key = mon.uid + (mon._mega || '');
+  // spot: which of yours, in double battles.
+  seenStats(spot = 'p') {
+    const mon = this.active(spot), key = mon.uid + (mon._mega || '');
     if (!this.seen.stats.has(key)) this.seen.stats.set(key, {});
     return this.seen.stats.get(key);
   },
   // Who moved first tells how fast your Pokémon is, or at least how fast it must be.
   noteOrder(queue) {
-    if (!this.trainer || !this.trainer.smart || queue.length < 2 || this.entryPrio(queue[0]) !== this.entryPrio(queue[1])) return;
-    const mon = this.active('p'), s = this.seenStats();
-    const seen = (this.stat('p', 'spe') / mon.stats.spe) * (this.sides.p.cond.tailwind ? 2 : 1); // stat changes, paralysis and Tailwind are plain to see
-    const limit = this.speed('e') / seen;
-    if ((queue[0].side === 'p') !== !!this.field.trickroom) s.min = Math.max(s.min || 0, limit); else s.max = Math.min(s.max || Infinity, limit);
+    if (!this.trainer || !this.trainer.smart) return;
+    queue.forEach((a, i) => queue.slice(i + 1).forEach((b) => { // a moves before b
+      if (this.team(a.side) === this.team(b.side) || this.entryPrio(a) !== this.entryPrio(b)) return;
+      const first = this.team(a.side) === 'p', p = first ? a.side : b.side, mon = this.active(p), s = this.seenStats(p);
+      const seen = (this.stat(p, 'spe') / mon.stats.spe) * (this.sides[p].cond.tailwind ? 2 : 1); // stat changes, paralysis and Tailwind are plain to see
+      const limit = this.speed(first ? b.side : a.side) / seen;
+      if (first !== !!this.field.trickroom) s.min = Math.max(s.min || 0, limit); else s.max = Math.min(s.max || Infinity, limit);
+    }));
   },
   // How much a hit did tells how strong the attacker is, or how sturdy the target. The luck of the damage roll stays in it.
   noteHit(side, tSide, move, dmg, opts) {
-    if (!this.trainer || !this.trainer.smart || move.foeAtk || move.atkStat || this.sides.p.vol.tf) return;
-    const mon = this.active('p'), s = this.seenStats(), luck = dmg / this.calcDamage(side, tSide, move, { ...opts, roll: 0.925 }).dmg;
+    const attacks = this.team(side) === 'p', p = attacks ? side : tSide; // yours of the two
+    if (!this.trainer || !this.trainer.smart || move.foeAtk || move.atkStat || this.team(side) === this.team(tSide) || this.sides[p].vol.tf) return;
+    const mon = this.active(p), s = this.seenStats(p), luck = dmg / this.calcDamage(side, tSide, move, { ...opts, roll: 0.925 }).dmg;
     if (!(luck > 0)) return;
-    const attacks = side === 'p', key = attacks ? (move.cat === 'P' ? 'atk' : 'spa') : move.cat === 'P' || move.defStat === 'def' ? 'def' : 'spd';
-    const item = this.itemMul('p', key) * (attacks && mon.item === 'lifeorb' ? 1.3 : 1);
+    const key = attacks ? (move.cat === 'P' ? 'atk' : 'spa') : move.cat === 'P' || move.defStat === 'def' ? 'def' : 'spd';
+    const item = this.itemMul(p, key) * (attacks && mon.item === 'lifeorb' ? 1.3 : 1);
     const old = s[key] || { value: 0, n: 0 }, value = attacks ? mon.stats[key] * luck : mon.stats[key] / luck;
-    s[key] = { value: (old.value * old.n + value) / (old.n + 1), n: old.n + 1, item, hp: this.baseMax('p') };
+    s[key] = { value: (old.value * old.n + value) / (old.n + 1), n: old.n + 1, item, hp: this.baseMax(p) };
   },
   // What the trainer believes about one of your Pokémon.
   smartGuess(real) {
     const known = this.seen.out.has(real.uid);
     if (!known) { // a stand-in with a full HP bar, like the one that's out
-      const g = this.smartGuess({ ...this.active('p'), _dmax: null, _mega: null, _tera: null });
+      const g = this.smartGuess({ ...this.active(this.double && this.sides.p.active < 0 ? 'p2' : 'p'), _dmax: null, _mega: null, _tera: null });
       return { ...g, uid: real.uid, hp: real.hp > 0 ? g.stats.hp : 0, status: null, _unknown: true };
     }
     const ivs = {};
@@ -278,9 +290,10 @@ Object.assign(Battle.prototype, {
     Object.assign(s, { moldBreaking: null, state: 'choose', pivot: null, pendingEnemy: false }); // it may be asked in the middle of a turn
     s.seen = { moves: new Map(), abilities: new Set(), items: new Map(), stats: new Map(), out: new Set() }; // what happens in a try-out isn't seen
     s.sides = { p: { ...this.sides.p, party: this.sides.p.party.map((m) => this.smartGuess(m)) }, e: { ...this.sides.e } };
+    if (this.double) { s.sides.p2 = { ...this.sides.p2, party: s.sides.p.party }; s.sides.e2 = this.sides.e2; }
     s.benchOrder = this.sides.e.party.map((_, i) => i);
     const v = s.fork();
-    v.sides.p.vol.moves = null;
+    for (const side of this.teamSpots('p')) v.sides[side].vol.moves = null;
     // Nobody can see how long a Pokémon will sleep.
     for (const side of ['p', 'e']) for (const m of v.sides[side].party) if (m.status === 'slp') m.slp = 2;
     if (v.active('p').hp > 0) {

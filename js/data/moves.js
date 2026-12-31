@@ -4,8 +4,8 @@
 // pow 0 on a damaging move means its power is worked out in battle (see movePower in battle.js).
 // Optional fields:
 //   prio        priority bracket (Quick Attack = 1)
-//   target      who it affects when not the foe: 'self', 'side' (your side), 'foeSide', 'field', 'ally' (fails in singles)
-//   spread      hits all foes in doubles (Wide Guard blocks it)
+//   target      who it affects when not the foe: 'self', 'side' (your side), 'foeSide', 'field', 'ally' (fails in single battles)
+//   spread      true: hits both foes in double battles. 'all': the partner as well. (Wide Guard blocks both.)
 //   status      { s: 'brn'|'psn'|'tox'|'par'|'slp'|'frz', chance }   (chance 100 for pure status moves)
 //   confuse / flinch   percent chance
 //   stat        { who: 'foe'|'self', ch: { atk: -1, ... }, chance }   stat stages (acc = accuracy, eva = evasion)
@@ -61,7 +61,7 @@ M('echoedvoice', 'Echoed Voice', 'Normal', 'S', 40, 100, 15, { sound: true, bypa
 M('encore', 'Encore', 'Normal', 'X', 0, 100, 5, { bypassSub: true, bounce: true, noEncore: true });
 M('endeavor', 'Endeavor', 'Normal', 'P', 0, 100, 5, { contact: true, zpow: 160, maxpow: 130 });
 M('endure', 'Endure', 'Normal', 'X', 0, 0, 10, { prio: 4, target: 'self', stall: true, noMirror: true, noMetronome: true, noCopycat: true });
-M('explosion', 'Explosion', 'Normal', 'P', 250, 100, 5, { spread: true, selfdestruct: 'always' });
+M('explosion', 'Explosion', 'Normal', 'P', 250, 100, 5, { spread: 'all', selfdestruct: 'always' });
 M('extremespeed', 'Extreme Speed', 'Normal', 'P', 80, 100, 5, { prio: 2, contact: true });
 M('facade', 'Facade', 'Normal', 'P', 70, 100, 20, { contact: true });
 M('fakeout', 'Fake Out', 'Normal', 'P', 40, 100, 10, { prio: 3, flinch: 100, sec: true, contact: true });
@@ -118,7 +118,7 @@ M('safeguard', 'Safeguard', 'Normal', 'X', 0, 0, 25, { target: 'side', side: 'sa
 M('scaryface', 'Scary Face', 'Normal', 'X', 0, 100, 10, { stat: { who: 'foe', ch: { spe: -2 }, chance: 100 }, bounce: true });
 M('scratch', 'Scratch', 'Normal', 'P', 40, 100, 35, { contact: true });
 M('screech', 'Screech', 'Normal', 'X', 0, 85, 40, { stat: { who: 'foe', ch: { def: -2 }, chance: 100 }, sound: true, bypassSub: true, bounce: true });
-M('selfdestruct', 'Self-Destruct', 'Normal', 'P', 200, 100, 5, { spread: true, selfdestruct: 'always' });
+M('selfdestruct', 'Self-Destruct', 'Normal', 'P', 200, 100, 5, { spread: 'all', selfdestruct: 'always' });
 M('shellsmash', 'Shell Smash', 'Normal', 'X', 0, 0, 15, { target: 'self', stat: { who: 'self', ch: { def: -1, spd: -1, atk: 2, spa: 2, spe: 2 }, chance: 100 }, noMirror: true });
 M('sing', 'Sing', 'Normal', 'X', 0, 55, 15, { status: { s: 'slp', chance: 100 }, sound: true, bypassSub: true, bounce: true });
 M('slackoff', 'Slack Off', 'Normal', 'X', 0, 0, 5, { target: 'self', heal: 0.5, healMove: true, noMirror: true });
@@ -145,7 +145,7 @@ M('swordsdance', 'Swords Dance', 'Normal', 'X', 0, 0, 20, { target: 'self', stat
 M('tackle', 'Tackle', 'Normal', 'P', 40, 100, 35, { contact: true });
 M('tailwhip', 'Tail Whip', 'Normal', 'X', 0, 100, 30, { spread: true, stat: { who: 'foe', ch: { def: -1 }, chance: 100 }, bounce: true });
 M('takedown', 'Take Down', 'Normal', 'P', 90, 85, 20, { recoil: 0.25, contact: true });
-M('teeterdance', 'Teeter Dance', 'Normal', 'X', 0, 100, 20, { spread: true, confuse: 100 });
+M('teeterdance', 'Teeter Dance', 'Normal', 'X', 0, 100, 20, { spread: 'all', confuse: 100 });
 M('terablast', 'Tera Blast', 'Normal', 'S', 80, 100, 10);
 M('thrash', 'Thrash', 'Normal', 'P', 120, 100, 10, { lock: 'rampage', contact: true });
 M('tickle', 'Tickle', 'Normal', 'X', 0, 100, 20, { stat: { who: 'foe', ch: { atk: -1, def: -1 }, chance: 100 }, bounce: true });
@@ -188,7 +188,7 @@ M('heatcrash', 'Heat Crash', 'Fire', 'P', 0, 100, 10, { contact: true, zpow: 160
 M('heatwave', 'Heat Wave', 'Fire', 'S', 95, 90, 10, { spread: true, status: { s: 'brn', chance: 10 }, sec: true });
 M('incinerate', 'Incinerate', 'Fire', 'S', 60, 100, 15, { spread: true });
 M('inferno', 'Inferno', 'Fire', 'S', 100, 50, 5, { status: { s: 'brn', chance: 100 }, sec: true });
-M('lavaplume', 'Lava Plume', 'Fire', 'S', 80, 100, 15, { spread: true, status: { s: 'brn', chance: 30 }, sec: true });
+M('lavaplume', 'Lava Plume', 'Fire', 'S', 80, 100, 15, { spread: 'all', status: { s: 'brn', chance: 30 }, sec: true });
 M('overheat', 'Overheat', 'Fire', 'S', 130, 90, 5, { stat: { who: 'self', ch: { spa: -2 }, chance: 100 } });
 M('sunnyday', 'Sunny Day', 'Fire', 'X', 0, 0, 5, { target: 'field', weather: 'sun', noMirror: true });
 M('temperflare', 'Temper Flare', 'Fire', 'P', 75, 100, 10, { contact: true });
@@ -214,7 +214,7 @@ M('raindance', 'Rain Dance', 'Water', 'X', 0, 0, 5, { target: 'field', weather: 
 M('razorshell', 'Razor Shell', 'Water', 'P', 75, 95, 10, { stat: { who: 'foe', ch: { def: -1 }, chance: 50 }, sec: true, contact: true });
 M('scald', 'Scald', 'Water', 'S', 80, 100, 15, { status: { s: 'brn', chance: 30 }, sec: true, thaw: true, defrost: true });
 M('soak', 'Soak', 'Water', 'X', 0, 100, 20, { bounce: true });
-M('surf', 'Surf', 'Water', 'S', 90, 100, 15, { spread: true });
+M('surf', 'Surf', 'Water', 'S', 90, 100, 15, { spread: 'all' });
 M('watergun', 'Water Gun', 'Water', 'S', 40, 100, 25);
 M('waterpledge', 'Water Pledge', 'Water', 'S', 80, 100, 10);
 M('waterpulse', 'Water Pulse', 'Water', 'S', 60, 100, 20, { confuse: 20, sec: true, pulse: true });
@@ -239,7 +239,7 @@ M('leafstorm', 'Leaf Storm', 'Grass', 'S', 130, 90, 5, { stat: { who: 'self', ch
 M('leechseed', 'Leech Seed', 'Grass', 'X', 0, 90, 10, { bounce: true });
 M('magicalleaf', 'Magical Leaf', 'Grass', 'S', 60, 0, 20);
 M('megadrain', 'Mega Drain', 'Grass', 'S', 40, 100, 15, { drain: 0.5, healMove: true });
-M('petalblizzard', 'Petal Blizzard', 'Grass', 'P', 90, 100, 15, { spread: true });
+M('petalblizzard', 'Petal Blizzard', 'Grass', 'P', 90, 100, 15, { spread: 'all' });
 M('petaldance', 'Petal Dance', 'Grass', 'S', 120, 100, 10, { lock: 'rampage', contact: true });
 M('powerwhip', 'Power Whip', 'Grass', 'P', 120, 85, 10, { contact: true });
 M('razorleaf', 'Razor Leaf', 'Grass', 'P', 55, 95, 25, { spread: true, crit: 1 });
@@ -259,7 +259,7 @@ M('cottonspore', 'Cotton Spore', 'Grass', 'X', 0, 100, 40, { stat: { who: 'foe',
 // --- Electric
 M('charge', 'Charge', 'Electric', 'X', 0, 0, 20, { target: 'self', stat: { who: 'self', ch: { spd: 1 }, chance: 100 }, noMirror: true });
 M('chargebeam', 'Charge Beam', 'Electric', 'S', 50, 90, 10, { stat: { who: 'self', ch: { spa: 1 }, chance: 70 }, sec: true });
-M('discharge', 'Discharge', 'Electric', 'S', 80, 100, 15, { spread: true, status: { s: 'par', chance: 30 }, sec: true });
+M('discharge', 'Discharge', 'Electric', 'S', 80, 100, 15, { spread: 'all', status: { s: 'par', chance: 30 }, sec: true });
 M('eerieimpulse', 'Eerie Impulse', 'Electric', 'X', 0, 100, 15, { stat: { who: 'foe', ch: { spa: -2 }, chance: 100 }, bounce: true });
 M('electricterrain', 'Electric Terrain', 'Electric', 'X', 0, 0, 10, { target: 'field', terrain: 'electric', noMirror: true });
 M('electroball', 'Electro Ball', 'Electric', 'S', 0, 100, 10, { zpow: 160, maxpow: 130 });
@@ -352,7 +352,7 @@ M('poisonsting', 'Poison Sting', 'Poison', 'P', 15, 100, 35, { status: { s: 'psn
 M('poisontail', 'Poison Tail', 'Poison', 'P', 50, 100, 25, { status: { s: 'psn', chance: 10 }, sec: true, crit: 1, contact: true });
 M('sludge', 'Sludge', 'Poison', 'S', 65, 100, 20, { status: { s: 'psn', chance: 30 }, sec: true });
 M('sludgebomb', 'Sludge Bomb', 'Poison', 'S', 90, 100, 10, { status: { s: 'psn', chance: 30 }, sec: true });
-M('sludgewave', 'Sludge Wave', 'Poison', 'S', 95, 100, 10, { spread: true, status: { s: 'psn', chance: 10 }, sec: true });
+M('sludgewave', 'Sludge Wave', 'Poison', 'S', 95, 100, 10, { spread: 'all', status: { s: 'psn', chance: 10 }, sec: true });
 M('smog', 'Smog', 'Poison', 'S', 30, 70, 20, { status: { s: 'psn', chance: 40 }, sec: true });
 M('toxic', 'Toxic', 'Poison', 'X', 0, 90, 10, { status: { s: 'tox', chance: 100 }, bounce: true });
 M('toxicspikes', 'Toxic Spikes', 'Poison', 'X', 0, 0, 20, { target: 'foeSide', side: 'toxicspikes', bounce: true, noMirror: true });
@@ -362,11 +362,11 @@ M('toxicthread', 'Toxic Thread', 'Poison', 'X', 0, 100, 20, { status: { s: 'psn'
 // --- Ground
 M('bonerush', 'Bone Rush', 'Ground', 'P', 25, 90, 10, { hits: 5, zpow: 140, maxpow: 130 });
 M('bonemerang', 'Bonemerang', 'Ground', 'P', 50, 90, 10, { hits: 2, maxpow: 130 });
-M('bulldoze', 'Bulldoze', 'Ground', 'P', 60, 100, 20, { spread: true, stat: { who: 'foe', ch: { spe: -1 }, chance: 100 }, sec: true });
+M('bulldoze', 'Bulldoze', 'Ground', 'P', 60, 100, 20, { spread: 'all', stat: { who: 'foe', ch: { spe: -1 }, chance: 100 }, sec: true });
 M('dig', 'Dig', 'Ground', 'P', 80, 100, 10, { contact: true, charge: true, noSleepTalk: true });
 M('drillrun', 'Drill Run', 'Ground', 'P', 80, 95, 10, { crit: 1, contact: true });
 M('earthpower', 'Earth Power', 'Ground', 'S', 90, 100, 10, { stat: { who: 'foe', ch: { spd: -1 }, chance: 10 }, sec: true });
-M('earthquake', 'Earthquake', 'Ground', 'P', 100, 100, 10, { spread: true });
+M('earthquake', 'Earthquake', 'Ground', 'P', 100, 100, 10, { spread: 'all' });
 M('fissure', 'Fissure', 'Ground', 'P', 0, 30, 5, { ohko: true, zpow: 180, maxpow: 130 });
 M('highhorsepower', 'High Horsepower', 'Ground', 'P', 95, 95, 10, { contact: true });
 M('mudbomb', 'Mud Bomb', 'Ground', 'S', 65, 85, 10, { stat: { who: 'foe', ch: { acc: -1 }, chance: 30 }, sec: true });
@@ -564,7 +564,7 @@ M('dazzlinggleam', 'Dazzling Gleam', 'Fairy', 'S', 80, 100, 10, { spread: true }
 M('disarmingvoice', 'Disarming Voice', 'Fairy', 'S', 40, 0, 15, { spread: true, sound: true, bypassSub: true });
 M('drainingkiss', 'Draining Kiss', 'Fairy', 'S', 50, 100, 10, { drain: 0.75, contact: true, healMove: true });
 M('fairywind', 'Fairy Wind', 'Fairy', 'S', 40, 100, 30);
-M('mistyexplosion', 'Misty Explosion', 'Fairy', 'S', 100, 100, 5, { spread: true, selfdestruct: 'always' });
+M('mistyexplosion', 'Misty Explosion', 'Fairy', 'S', 100, 100, 5, { spread: 'all', selfdestruct: 'always' });
 M('mistyterrain', 'Misty Terrain', 'Fairy', 'X', 0, 0, 10, { target: 'field', terrain: 'misty', noMirror: true });
 M('moonblast', 'Moonblast', 'Fairy', 'S', 95, 100, 15, { stat: { who: 'foe', ch: { spa: -1 }, chance: 30 }, sec: true });
 M('moonlight', 'Moonlight', 'Fairy', 'X', 0, 0, 5, { target: 'self', healMove: true, noMirror: true });

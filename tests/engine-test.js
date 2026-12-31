@@ -4,7 +4,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ctx = vm.createContext({ console, Math, Date, JSON, Set, Map });
-for (const f of ['i18n/lang.js', 'i18n/zh-text.js', 'i18n/zh-names.js', 'i18n/zh-moves.js', 'data/types.js', 'data/pokemon.js', 'data/sprite-sizes.js', 'data/moves.js', 'data/move-desc.js', 'data/learnsets.js', 'data/gimmicks.js', 'data/abilities.js', 'data/world.js', 'data/regions.js', 'data/johto.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'engine/battle-smart.js', 'engine/tower.js', 'i18n/zh-data.js', 'ui/tera-sprite.js']) {
+for (const f of ['i18n/lang.js', 'i18n/zh-text.js', 'i18n/zh-names.js', 'i18n/zh-moves.js', 'data/types.js', 'data/pokemon.js', 'data/sprite-sizes.js', 'data/moves.js', 'data/move-desc.js', 'data/learnsets.js', 'data/gimmicks.js', 'data/abilities.js', 'data/world.js', 'data/regions.js', 'data/johto.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'engine/battle-smart.js', 'engine/battle-double.js', 'engine/tower.js', 'i18n/zh-data.js', 'ui/tera-sprite.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
 }
 const run = (code) => vm.runInContext(code, ctx);
@@ -231,9 +231,9 @@ const result = run(`(() => {
       if (m.confuse && !v.confused) out.problems.push(m.name + ' did not confuse');
       if (m.coins) { eq(x.b.payDay, 5000, 'Gold Rush coins'); x.f.hp = x.f.stats.hp; x.go(); eq(x.b.payDay, 15000, 'Gold Rush coins, second time'); }
       if (m.crit) eq(own.vol.critUp, 1, 'Chi Strike');
-      if (m.trap) eq(v.blocked, true, 'Terror traps');
+      if (m.trap) eq(!!v.blocked, true, 'Terror traps');
       if (m.foe) eq(v.stages.spe, -2, 'Foam Burst');
-      if (m.attract) eq(v.attract, true, 'Cuddle');
+      if (m.attract) eq(!!v.attract, true, 'Cuddle');
       if (m.veil) {
         eq(own.cond.auroraveil, FIELD_TURNS - 1, 'Aurora Veil turns');
         const hit = (mv) => x.b.calcDamage('e', 'p', MOVES[mv], { roll: 1 }).dmg;
@@ -433,7 +433,7 @@ const result = run(`(() => {
     const f = mkAb(35, 30, 'cutecharm'); f.gender = 'F';
     const m = createPokemon(19, 30); m.gender = 'M'; m.moves = [{ id: 'tackle', pp: 35 }];
     const b = duel(m, f); always(() => b.turn({ type: 'move', idx: 0 }));
-    eq(b.sides.p.vol.attract, true, 'Cute Charm infatuates the opposite gender');
+    eq(!!b.sides.p.vol.attract, true, 'Cute Charm infatuates the opposite gender');
     const m2 = createPokemon(19, 30); m2.gender = 'F'; m2.moves = [{ id: 'tackle', pp: 35 }];
     const b2 = duel(m2, f); always(() => b2.turn({ type: 'move', idx: 0 })); eq(b2.sides.p.vol.attract, false, 'Cute Charm needs opposite genders');
     const gengar = mkAb(94, 50, 'cursedbody', ['splash']); const hitter = createPokemon(143, 50); hitter.moves = [{ id: 'bite', pp: 25 }];
@@ -1294,7 +1294,7 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
 // 15. Chinese: every text in the code and every name in the data has a translation, and battles show no English.
 {
   const { textKeys } = require('./text-keys');
-  const keys = textKeys(['data/move-desc.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'engine/battle-smart.js', 'engine/tower.js', 'ui/tower.js', 'ui/bridge.js', 'ui/common.js', 'ui/journey.js', 'ui/account.js', 'ui/guide.js', 'ui/screens.js', 'ui/battle-ui.js']);
+  const keys = textKeys(['data/move-desc.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'engine/battle-smart.js', 'engine/battle-double.js', 'engine/tower.js', 'ui/tower.js', 'ui/bridge.js', 'ui/common.js', 'ui/journey.js', 'ui/account.js', 'ui/guide.js', 'ui/screens.js', 'ui/battle-ui.js']);
   check(keys.length > 500, 'text-keys.js found only ' + keys.length + ' texts');
   const zhText = run('ZH_TEXT');
   for (const { key, file } of keys) check(key in zhText, `no Chinese text in zh-text.js for "${key}" (${file})`);
@@ -1721,6 +1721,130 @@ let itemCheck;
     return bad;
   })())`));
   for (const x of bad) check(false, 'move menu: ' + x);
+}
+// Double battles (battle-double.js): who is out, who a move hits, moves and abilities with a partner, empty spots, catching, and how
+// trainers choose for a pair.
+{
+  const bad = JSON.parse(run(`(() => JSON.stringify(withRng(seededRng('doubles'), () => {
+    const bad = [], is = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) bad.push(what + ': ' + JSON.stringify(got) + ', not ' + JSON.stringify(want)); };
+    const near = (what, got, want, by = 0.03) => { if (!(Math.abs(got / want - 1) <= by)) bad.push(what + ': ' + got + ', not about ' + want); };
+    const mk = (id, moves, o = {}) => { const m = createPokemon(id, o.level || 50); Object.assign(m, { ivs: Object.fromEntries(STAT_KEYS.map((k) => [k, 15])), nature: 'hardy', gender: null, item: o.item || null, gmax: !!o.gmax, moves: moves.map((x) => ({ id: x, pp: MOVES[x].pp })) }); m.stats = calcStats(m); m.hp = m.stats.hp; return m; };
+    const idle = () => mk(143, ['splash']);
+    // acts: what the foes do. ab: abilities by spot; everyone else has one that does nothing here.
+    const fight = (mine, foes, { ab = {}, acts = {}, ...o } = {}) => {
+      const b = new Battle({ kind: 'trainer', playerParty: mine, enemyParty: foes, trainer: { title: 'T', ...o.trainer }, bag: { potion: 5, revive: 5, pokeball: 5 }, keys: { mega: 1, z: 1, dmax: 1, tera: 1 }, double: true, ...o.battle });
+      for (const s of b.spots) b.sides[s].vol.ability = ab[s] || 'pickup';
+      b.chooseEnemyActions = () => Object.fromEntries(['e', 'e2'].filter((s) => b.up(s)).map((s) => [s, { type: 'move', idx: 0, ...acts[s] }]));
+      return b;
+    };
+    const mv = (idx = 0, target = null, gimmick = null) => ({ type: 'move', idx, target, gimmick });
+    const go = (b, p, p2) => withRng(() => 0.5, () => b.turn({ p: p || mv(), p2: p2 || mv() }));
+    const lost = (b, s) => b.active(s).stats.hp - b.active(s).hp, said = (b) => b.events.filter((e) => e.t === 'msg').map((e) => e.text).join(' / ');
+    const four = (b) => ['p', 'p2', 'e', 'e2'].map((s) => lost(b, s) > 0 ? 1 : 0).join('');
+
+    // Who is out, and when it stays a single battle.
+    const down = (m) => { m.hp = 0; return m; };
+    is('one healthy Pokémon', fight([idle(), down(idle())], [idle(), idle()]).double, false);
+    is('a foe alone', fight([idle(), idle()], [idle()]).double, false);
+    { const b = fight([down(idle()), idle(), idle()], [idle(), idle()]); is('who starts', [b.double, b.sides.p.active, b.sides.p2.active, b.sides.e.active, b.sides.e2.active], [true, 1, 2, 0, 1]); }
+    { const b = new Battle({ kind: 'trainer', playerParty: [idle(), idle()], enemyParty: [idle(), idle()], trainer: { title: 'T' }, bag: {}, keys: {} }); is('single unless asked for', [b.double, b.spots, Object.keys(b.sides)], [false, ['p', 'e'], ['p', 'e']]); }
+
+    // Spread moves: whom they hit, 75% each, all of it with one target left.
+    is('Rock Slide', four((() => { const b = fight([mk(143, ['rockslide']), idle()], [idle(), idle()]); go(b); return b; })()), '0011');
+    is('Earthquake', four((() => { const b = fight([mk(143, ['earthquake']), idle()], [idle(), idle()]); go(b); return b; })()), '0111');
+    is('Tackle at the second foe', four((() => { const b = fight([mk(143, ['tackle']), idle()], [idle(), idle()]); go(b, mv(0, 'e2')); return b; })()), '0001');
+    is('Tackle at the partner', four((() => { const b = fight([mk(143, ['tackle']), idle()], [idle(), idle()]); go(b, mv(0, 'p2')); return b; })()), '0100');
+    { const hit = (foes) => { const b = fight([mk(143, ['rockslide']), idle()], [idle(), idle()]); if (foes < 2) { b.sides.e2.active = -1; } go(b); return lost(b, 'e'); }; near('spread damage', hit(2) / hit(1), 0.75); }
+    { const b = fight([mk(143, ['explosion']), idle()], [idle(), idle()]); go(b); is('Explosion', [b.active('p').hp, lost(b, 'p2') > 0, lost(b, 'e') > 0, lost(b, 'e2') > 0], [0, true, true, true]); }
+    { const b = fight([mk(143, ['growl']), idle()], [idle(), idle()]); go(b); is('Growl', ['p2', 'e', 'e2'].map((s) => b.sides[s].vol.stages.atk), [0, -1, -1]); }
+    { const b = fight([mk(143, ['rockslide'], { item: 'lifeorb' }), idle()], [idle(), idle()]); go(b); is('Life Orb once for a spread move', lost(b, 'p'), Math.floor(b.active('p').stats.hp / 10)); }
+    { const b = fight([mk(65, ['expandingforce']), idle()], [idle(), idle()]); b.setTerrain('psychic'); go(b); is('Expanding Force on Psychic Terrain', four(b), '0011'); }
+    { const b = fight([mk(143, ['rockslide']), idle()], [mk(143, ['protect']), idle()]); go(b); is('Protect covers one', four(b), '0001'); is('what the picture shows', b.events.find((e) => e.t === 'attack' && e.move === 'rockslide').results, { e: 'blocked', e2: 'hit' }); }
+    { const b = fight([mk(143, ['rockslide']), idle()], [mk(143, ['wideguard']), idle()]); go(b); is('Wide Guard covers both', four(b), '0000'); }
+    { const plain = fight([mk(143, ['tackle']), idle()], [idle(), idle()]); go(plain); const b = fight([mk(143, ['tackle']), idle()], [idle(), idle()]); b.sides.e2.cond.reflect = 5; go(b); near('Reflect takes a third off', lost(b, 'e') / lost(plain, 'e'), 2 / 3); }
+
+    // Targets that change.
+    { const weak = idle(); weak.hp = 1; const b = fight([mk(135, ['tackle']), mk(143, ['tackle'])], [weak, idle()]); go(b, mv(0, 'e'), mv(0, 'e')); is('goes on to the other foe', [b.active('e').hp, lost(b, 'e2') > 0], [0, true]); }
+    { const b = fight([mk(143, ['tackle']), mk(143, ['rockslide'])], [mk(143, ['followme']), idle()]); go(b, mv(0, 'e2'), mv()); const both = lost(b, 'e2'); const c = fight([mk(143, ['tackle']), idle()], [mk(143, ['followme']), idle()]); go(c, mv(0, 'e2')); is('Follow Me', [four(c), both > 0], ['0010', true]); }
+    { const b = fight([mk(143, ['tackle']), idle()], [mk(143, ['followme']), idle()], { ab: { p: 'stalwart' } }); go(b, mv(0, 'e2')); is('Stalwart and Follow Me', four(b), '0001'); }
+    { const run = (id) => { const b = fight([mk(id, ['tackle']), idle()], [mk(143, ['ragepowder']), idle()]); go(b, mv(0, 'e2')); return four(b); }; is('Rage Powder, and Grass types', [run(143), run(3)], ['0010', '0001']); }
+    { const b = fight([mk(143, ['thunderbolt']), idle()], [idle(), idle()], { ab: { e2: 'lightningrod' } }); go(b, mv(0, 'e')); is('Lightning Rod draws it in', [four(b), b.sides.e2.vol.stages.spa], ['0000', 1]); }
+    { const b = fight([mk(143, ['thunderbolt']), idle()], [idle(), idle()], { ab: { p2: 'lightningrod' } }); go(b, mv(0, 'e')); is("a partner's Lightning Rod too", [four(b), b.sides.p2.vol.stages.spa], ['0000', 1]); }
+    { const b = fight([mk(143, ['counter']), idle()], [idle(), mk(143, ['tackle'])], { acts: { e2: { target: 'p' } } }); go(b, mv(0, 'e')); is('Counter hits whoever hit', [lost(b, 'e'), lost(b, 'e2')], [0, 2 * lost(b, 'p')]); }
+    { const b = fight([mk(143, ['fly']), idle()], [idle(), idle()]); go(b, mv(0, 'e2')); go(b); is('Fly keeps its target', four(b), '0001'); }
+    { const b = fight([mk(143, ['tackle']), idle()], [idle(), idle()], { ab: { e: 'pressure' } }); go(b, mv(0, 'e')); const one = MOVES.tackle.pp - b.active('p').moves[0].pp; go(b, mv(0, 'e2')); is('Pressure counts for its own holder', [one, MOVES.tackle.pp - b.active('p').moves[0].pp], [2, 3]); }
+
+    // Moves with a partner.
+    { const dmg = (m) => { const b = fight([mk(143, ['tackle']), mk(143, [m])], [idle(), idle()]); go(b); return lost(b, 'e'); }; near('Helping Hand', dmg('helpinghand') / dmg('splash'), 1.5, 0.05); }
+    { const b = fight([mk(143, ['tackle']), mk(143, ['afteryou'])], [mk(135, ['tackle']), idle()], { acts: { e: { target: 'p' } } }); b.active('p2').stats.spe = 999; go(b, mv(), mv(0, 'p')); is('After You', b.events.filter((e) => e.t === 'attack').map((e) => e.side), ['p2', 'p', 'e', 'e2']); }
+    { const b = fight([mk(143, ['quash']), idle()], [mk(135, ['splash']), idle()]); b.active('p').stats.spe = 999; go(b, mv(0, 'e')); is('Quash', b.events.filter((e) => e.t === 'attack').pop().side, 'e'); }
+    { const b = fight([mk(143, ['allyswitch']), mk(94, ['splash'])], [mk(143, ['bodyslam']), idle()], { acts: { e: { target: 'p' } } }), [a, c] = b.sides.p.party; go(b); is('Ally Switch', [b.active('p') === c, b.active('p2') === a, a.hp === a.stats.hp, c.hp === c.stats.hp, b.events.some((e) => e.t === 'swap')], [true, true, true, true, true]); is('Ally Switch, the text', said(b).includes('Snorlax and Gengar switched places!'), true); }
+    { const b = fight([mk(143, ['coaching']), idle()], [idle(), idle()]); go(b); is('Coaching', [b.sides.p.vol.stages.atk, b.sides.p2.vol.stages.atk, b.sides.p2.vol.stages.def], [0, 1, 1]); }
+    { const b = fight([mk(143, ['howl']), idle()], [idle(), idle()]); go(b); is('Howl', ['p', 'p2', 'e'].map((s) => b.sides[s].vol.stages.atk), [1, 1, 0]); }
+    { const b = fight([mk(143, ['dragoncheer']), mk(149, ['splash'])], [idle(), idle()]); go(b); is('Dragon Cheer', b.sides.p2.vol.cheer, 2); }
+    { const b = fight([mk(181, ['magneticflux']), mk(181, ['splash'])], [idle(), idle()], { ab: { p2: 'plus' } }); go(b); is('Magnetic Flux', [b.sides.p.vol.stages.def, b.sides.p2.vol.stages.def], [0, 1]); }
+    for (const [m, share] of [['healpulse', 0.5], ['pollenpuff', 0.5], ['lifedew', 0.25]]) { const pal = idle(); pal.hp = 50; const b = fight([mk(113, [m]), pal], [idle(), idle()]); go(b, mv(0, 'p2')); is(m + ' on the partner', pal.hp, 50 + Math.floor(pal.stats.hp * share)); }
+    for (const id of ['helpinghand', 'coaching', 'dragoncheer', 'followme', 'ragepowder', 'afteryou', 'allyswitch', 'magneticflux', 'quash']) {
+      const s = new Battle({ kind: 'trainer', playerParty: [mk(143, [id])], enemyParty: [idle()], trainer: { title: 'T' }, bag: {}, keys: {} }); withRng(() => 0.5, () => s.turn(mv())); if (!said(s).includes('But it failed!')) bad.push(id + ' should fail in a single battle');
+      const b = fight([mk(143, [id]), idle()], [idle(), idle()]); b.sides.p2.active = -1; go(b); if (!['followme', 'ragepowder', 'quash', 'afteryou'].includes(id) && !said(b).includes('But it failed!')) bad.push(id + ' should fail without a partner');
+    }
+
+    // Abilities.
+    { const b = fight([mk(143, ['earthquake']), idle()], [idle(), idle()], { ab: { p2: 'telepathy' } }); go(b); is('Telepathy', four(b), '0011'); }
+    { const dmg = (a) => { const b = fight([mk(143, ['tackle']), idle()], [idle(), idle()], { ab: { e2: a } }); go(b); return lost(b, 'e'); }; near('Friend Guard', dmg('friendguard') / dmg('pickup'), 0.75); }
+    { const dmg = (a) => { const b = fight([mk(143, ['swift']), idle()], [idle(), idle()], { ab: { p: 'plus', p2: a } }); go(b); return lost(b, 'e'); }; near('Plus', dmg('plus') / dmg('pickup'), 1.5, 0.05); }
+    { const b = fight([idle(), idle()], [idle(), idle()], { ab: { p: 'healer' } }); b.active('p2').status = 'par'; withRng(() => 0.1, () => b.turn({ p: mv(), p2: mv() })); is('Healer', b.active('p2').status, null); }
+    { const b = fight([idle(), idle()], [idle(), idle()], { ab: { p: 'intimidate' } }); b.start(); is('Intimidate', ['p2', 'e', 'e2'].map((s) => b.sides[s].vol.stages.atk), [0, -1, -1]); }
+
+    // Effects that belong to a spot, and the Pokémon that caused them.
+    { const b = fight([mk(3, ['leechseed']), idle()], [idle(), idle()]); b.active('p').hp = 50; b.active('p2').hp = 50; go(b, mv(0, 'e2')); is('Leech Seed heals who sowed it', [b.active('p').hp > 50, b.active('p2').hp, lost(b, 'e'), lost(b, 'e2') > 0], [true, 50, 0, true]); }
+    { const b = fight([mk(65, ['futuresight', 'splash']), idle()], [idle(), idle()]); go(b, mv(0, 'e2')); go(b, mv(1)); go(b, mv(1)); is('Future Sight', four(b), '0001'); }
+    { const b = fight([mk(113, ['wish', 'splash']), idle()], [idle(), idle()]); b.active('p').hp = 10; b.active('p2').hp = 10; go(b); go(b, mv(1)); is('Wish', [b.active('p').hp > 10, b.active('p2').hp], [true, 10]); }
+    { const b = fight([mk(143, ['block']), idle(), idle()], [idle(), idle()]); go(b, mv(0, 'e')); const held = [b.trapped('e'), b.trapped('e2')]; go(b, mv(), { type: 'switch', idx: 2 }); held.push(b.trapped('e')); go(b, { type: 'switch', idx: 1 }); held.push(b.trapped('e')); is('Block ends with who used it', held, [true, false, true, false]); }
+    { const b = fight([mk(143, ['reflect']), idle()], [idle(), idle()]); for (let i = 0; i < 4; i++) go(b, i ? mv(0) : mv()); is('screens count down once a turn', b.sides.p2.cond.reflect, 1); }
+
+    // One gimmick for each side, and Max Moves work on everyone of a team.
+    { const b = fight([mk(143, ['tackle']), mk(143, ['tackle'])], [idle(), idle()]); go(b, mv(0, 'e', 'dmax'), mv(0, 'e2', 'dmax')); is('one gimmick', [!!b.active('p')._dmax, !!b.active('p2')._dmax], [true, false]); is('Max Strike slows both', ['e', 'e2'].map((s) => b.sides[s].vol.stages.spe), [-1, -1]); }
+    { const b = fight([mk(68, ['brickbreak']), idle()], [idle(), idle()]); go(b, mv(0, 'e', 'dmax')); is('Max Knuckle strengthens both', ['p', 'p2'].map((s) => b.sides[s].vol.stages.atk), [1, 1]); }
+
+    // Fainting: replacements one at a time, then fighting on alone, and coming back with a Revive.
+    { const a = idle(), c = idle(), d = idle(), b = fight([a, c, d], [mk(143, ['earthquake']), mk(41, ['splash'])]); a.hp = c.hp = 1; go(b);
+      is('both fainted', [b.state, b.choosing, b.benched('p')], ['forceSwitch', 'p', [2]]);
+      b.turn({ type: 'switch', idx: 2 }); is('one is left', [b.state, b.active('p') === d, b.up('p2'), b.sides.p2.active], ['choose', true, false, -1]);
+      go(b); is('it fights on alone', [b.state, lost(b, 'p') > 0], ['choose', true]);
+      withRng(() => 0.5, () => b.turn({ p: { type: 'item', item: 'revive', target: 0 } })); is('a revived Pokémon can come in', [b.state, b.choosing, b.benched('p')], ['forceSwitch', 'p2', [0]]);
+      b.turn({ type: 'switch', idx: 0 }); is('two again', [b.state, b.active('p2') === a], ['choose', true]); }
+    { const x = idle(), y = idle(), z = idle(), b = fight([mk(143, ['rockslide']), idle()], [x, y, z], { battle: { easy: true } }); x.hp = y.hp = 1; go(b); is('the trainer fills one spot, without an offer in easy mode', [b.state, [b.sides.e.active, b.sides.e2.active].sort()], ['choose', [-1, 2]]); }
+    { const x = idle(), y = idle(), b = fight([mk(143, ['rockslide']), idle()], [x, y]); x.hp = y.hp = 1; go(b); is('winning', [b.state, b.result], ['over', 'win']); }
+    { const e = [idle(), idle()], me = [mk(143, ['tackle'], { level: 20 }), mk(143, ['splash'], { level: 20 })], b = fight(me, e); e[0].hp = 1; const xp = me.map((m) => m.xp); go(b); is('XP for both', me.map((m, i) => m.xp > xp[i]), [true, true]); is('and as much', me[0].xp - xp[0], me[1].xp - xp[1]); }
+    { const b = fight([mk(143, ['uturn']), idle(), idle()], [idle(), idle()]); go(b); is('U-turn', [b.state, b.choosing, b.benched('p')], ['pivot', 'p', [2]]); b.turn({ type: 'switch', idx: 2 }); is('after U-turn', [b.state, b.sides.p.active, b.sides.p2.active], ['choose', 2, 1]); }
+    { const b = fight([idle(), mk(143, ['uturn']), idle()], [idle(), idle()]); go(b); is('U-turn from the second spot', [b.state, b.choosing], ['pivot', 'p2']); }
+
+    // Wild pairs: no Poké Balls while both are there.
+    { const w = [idle(), idle()], b = fight([mk(143, ['tackle']), idle()], w, { battle: { kind: 'wild', trainer: null } }); go(b, { type: 'ball', item: 'pokeball' }); is('two wild Pokémon', [b.bag.pokeball, b.canThrow(), said(b).includes('impossible to aim')], [5, false, true]); w[0].hp = 1; go(b, mv(0, 'e')); go(b, { type: 'ball', item: 'pokeball' }); is('one left', [b.bag.pokeball, b.events.some((e) => e.t === 'catch' && e.side === 'e2') || b.result === 'caught'], [4, true]); }
+    { const b = fight([mk(135, ['tackle']), idle()], [idle(), idle()], { battle: { kind: 'wild', trainer: null } }); b.active('p').stats.spe = 999; b.turn({ type: 'run' }); is('running away', [b.state, b.result], ['over', 'run']); }
+
+    // The target menu.
+    { const b = fight([mk(143, ['tackle', 'rockslide', 'splash', 'acupressure']), idle()], [idle(), idle()]); is('who you can choose', b.active('p').moves.map((m) => b.targetChoices('p', MOVES[m.id])), [['e', 'e2', 'p2'], [], [], ['p', 'p2']]); is('a Max Move has one target', b.targetChoices('p', b.moveFor('p', 1, 'dmax')), ['e', 'e2', 'p2']); }
+    { const b = fight([mk(26, ['thunderbolt']), mk(130, ['splash'])], [mk(28, ['splash']), mk(9, ['splash'])]); is('how well it works on each', ['e', 'e2', 'p2'].map((s) => b.moveHint(0, null, 'p', s)), [0, 2, 4]); }
+
+    // What the events carry.
+    { const b = fight([mk(143, ['growl']), idle()], [idle(), idle()]); go(b); const st = b.events.find((e) => e.t === 'stages'), at = b.events.find((e) => e.t === 'attack'); is('events', [Object.keys(st), at.target, at.results], [['t', 'p', 'e', 'p2', 'e2'], ['e', 'e2'], { e: 'hit', e2: 'hit' }]); }
+
+    // Trainers: they spare the partner, don't both waste a knockout on one foe, and never do something impossible.
+    const plan = (mine, foes, smart) => { const b = fight(mine, foes, { trainer: { smart } }); delete b.chooseEnemyActions; return [b, b.chooseEnemyActions()]; };
+    for (const smart of [false, true]) {
+      const who = smart ? 'the smarter AI' : 'a trainer';
+      let boom = 0, same = 0, n = smart ? 6 : 20;
+      for (let i = 0; i < n; i++) {
+        const [b, a] = plan([idle(), idle()], [mk(143, ['earthquake', 'bodyslam']), mk(101, ['splash'])], smart); if (b.movesOf('e')[a.e.idx].id === 'earthquake') boom++;
+        const low = [idle(), idle()]; low.forEach((m) => { m.hp = 5; }); const [, c] = plan(low, [mk(143, ['bodyslam']), mk(143, ['bodyslam'])], smart); if (!smart && c.e.target === c.e2.target) same++; // the second attack moves on to the other foe anyway, as the smarter AI knows
+      }
+      if (boom) bad.push(who + ' hit its own Electrode with Earthquake ' + boom + ' times'); if (same) bad.push(who + ' knocked the same Pokémon out twice ' + same + ' times');
+    }
+    return bad;
+  })))()`));
+  for (const x of bad) check(false, 'double battles: ' + x);
 }
 check(result.missing.length === 0, 'not obtainable: ' + result.missing.join(', '));
 console.log(JSON.stringify(result, null, 1).slice(0, 4000));

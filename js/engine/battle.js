@@ -1,6 +1,10 @@
 // Turn-based battle engine. The UI calls battle.start() once, then battle.turn(action), and plays back the returned events.
 // This file has the core rules (state, stats, damage, the turn order, switching, status). battle-moves.js adds how
-// each move works, and battle-ai.js how trainers choose.
+// each move works, battle-ai.js how trainers choose, and battle-double.js what only happens two against two.
+//
+// Spots: every Pokémon that's out has one, 'p' (yours) and 'e' (the foe's), and in double battles also 'p2' and 'e2'. The two
+// spots of a team share its party and the effects on its whole side (cond), and each has its own Pokémon and the effects on it
+// (vol). Rules that ask "yours or the foe's?" go through team(spot), never through spot === 'p'. `side` in this code is a spot.
 //
 // Event shapes:
 //   { t: 'msg', text }            a line for the text box
@@ -20,11 +24,16 @@
 //   { t: 'sub', side, on }        a substitute appears or fades
 //   { t: 'ability', side, who, name }   an ability activates (the UI shows a banner)
 //   { t: 'refresh' }              re-read level/status/xp from the live Pokémon. confused: who is
+// Double battles: `side` can be any spot, stages and refresh have all four, attack has `target` (a list of spots) and
+// `results` (what became of each), and { t: 'swap', side, with } is Ally Switch.
 // Actions: {type:'move', idx, gimmick} (idx -1 = Struggle; gimmick 'mega'|'z'|'dmax'|'tera'), {type:'switch', idx},
 //          {type:'item', item, target}, {type:'ball', item}, {type:'run'}, {type:'forfeit'} (trainer battles: counts as a loss)
+// Double battles take one for each of your Pokémon that can fight, { p: action, p2: action }, or {type:'run'} / {type:'forfeit'}
+// for both. A move also has `target`, a spot; without one it goes for the foe across.
 // States: 'choose' (pick an action), 'forceSwitch' (your Pokémon fainted: pick a replacement), 'pivot' (U-turn,
 // Volt Switch, Baton Pass...: pick who comes in, then the turn carries on), 'offer' (easy mode: the trainer's Pokémon
 // fainted, and you may switch before the next one comes: {type:'switch', idx} or {type:'stay'}), 'over'.
+// In 'forceSwitch' and 'pivot', `choosing` is the spot you pick someone for.
 // When forcedAction('p') returns an action (recharging, a two-turn move, Outrage...), the UI sends that instead.
 //
 // Gimmicks: each side may use one gimmick once per battle. `keys` says which ones the player has unlocked;
@@ -33,6 +42,14 @@
 // Abilities: ab(side) is a side's working ability (null while the foe's Neutralizing Gas is out, or after Gastro Acid).
 // tab(side) is the same, except during the other side's move when that side has Mold Breaker, which ignores
 // defensive abilities.
+
+const SPOT_TEAM = { p: 'p', p2: 'p', e: 'e', e2: 'e' };
+const SPOT_PARTNER = { p: 'p2', p2: 'p', e: 'e2', e2: 'e' };
+const SPOT_ACROSS = { p: 'e', e: 'p', p2: 'e2', e2: 'p2' };
+const SPOT_OTHERS = { p: ['e'], e: ['p'] };
+const SPOT_OTHERS_DOUBLE = { p: ['e', 'e2', 'p2'], p2: ['e2', 'e', 'p'], e: ['p', 'p2', 'e2'], e2: ['p2', 'p', 'e'] }; // foes first, the one across before the other
+// Stands in for the Pokémon of an empty spot: in a double battle, when a team has only one left.
+const NOBODY = { uid: 0, id: 0, level: 1, hp: 0, stats: { hp: 1, atk: 1, def: 1, spa: 1, spd: 1, spe: 1 }, ivs: {}, moves: [], status: null, slp: 0, item: null, gender: null, _tera: '???', _fainted: true };
 
 const PINCH_ABILITY = { overgrow: 'Grass', blaze: 'Fire', torrent: 'Water', swarm: 'Bug' };
 
@@ -68,7 +85,7 @@ const SCREEN_BREAKERS = new Set(['brickbreak', 'psychicfangs', 'ragingbull']);
 const STALL_MOVES = new Set(['protect', 'detect', 'endure', 'quickguard', 'wideguard', 'maxguard']);
 // What Baton Pass hands over to the Pokémon coming in.
 const BATON_KEYS = ['stages', 'confused', 'focusEnergy', 'sub', 'leechSeed', 'curse', 'ingrain', 'aquaRing', 'magnetRise',
-  'perish', 'blocked', 'gastroAcid', 'healBlock', 'lockOn', 'powerTrick'];
+  'perish', 'blocked', 'gastroAcid', 'healBlock', 'lockOn', 'lockAt', 'powerTrick'];
 const STATUS_NAME = { brn: 'burn', psn: 'poison', tox: 'poison', par: 'paralysis', slp: 'sleep', frz: 'freeze' };
 // Why a move can't be picked right now (Battle.moveBlock), as the move menu shows it.
 const BLOCK_TEXT = { pp: 'No PP left', disabled: 'Disabled', taunt: 'Taunted', encore: 'Encore', imprison: 'Imprisoned',
@@ -78,7 +95,8 @@ const BLOCK_TEXT = { pp: 'No PP left', disabled: 'Disabled', taunt: 'Taunted', e
 class Battle {
   // xp: { mult, share, cap }: an XP multiplier (Fast XP, Training Grounds), the Exp. Share
   // (benched Pokémon get full XP) and the level cap, or none: no XP and EVs at all (Battle Tower). easy: easy mode, see state 'offer'.
-  constructor({ kind, playerParty, enemyParty, trainer, bag, keys, xp, easy, catching }) {
+  // double: two against two. Both teams need two Pokémon that can fight, otherwise it's a single battle.
+  constructor({ kind, playerParty, enemyParty, trainer, bag, keys, xp, easy, catching, double }) {
     this.catching = catching || {}; // { badges, caught }: for how easy wild Pokémon are to catch
     this.kind = kind; // 'wild' | 'trainer'
     this.easy = !!easy && kind === 'trainer';
@@ -92,6 +110,16 @@ class Battle {
       p: { party: playerParty, active: playerParty.findIndex((m) => m.hp > 0), vol: this.freshVol(), cond: this.freshCond() },
       e: { party: enemyParty, active: 0, vol: this.freshVol(), cond: this.freshCond() },
     };
+    const fit = (party) => party.map((m, i) => i).filter((i) => party[i].hp > 0);
+    this.double = !!double && fit(playerParty).length > 1 && fit(enemyParty).length > 1;
+    this.spots = this.double ? ['p', 'e', 'p2', 'e2'] : ['p', 'e'];
+    this.choosing = 'p';
+    if (this.double) {
+      this.sides.e.active = fit(enemyParty)[0];
+      for (const [spot, team, party] of [['p2', 'p', playerParty], ['e2', 'e', enemyParty]]) {
+        this.sides[spot] = { party, active: fit(party)[1], vol: this.freshVol(), cond: this.sides[team].cond, spot: this.freshSpot() };
+      }
+    }
     this.used = { p: false, e: false }; // gimmick used this battle
     // gravity / trickroom / wonderroom: turns left. echo: Echoed Voice's chain. lastMove: for Copycat.
     this.field = { weather: null, weatherTurns: 0, terrain: null, terrainTurns: 0, gravity: 0, trickroom: 0, wonderroom: 0,
@@ -100,7 +128,7 @@ class Battle {
     this.result = null; // 'win' | 'lose' | 'run' | 'caught'
     this.runAttempts = 0;
     this.pendingLearn = []; // [{ mon, move }]
-    this.participants = new Set([this.active('p').uid]);
+    this.participants = new Set(this.teamSpots('p').map((s) => this.active(s).uid));
     this.moldBreaking = null; // the side whose Mold Breaker move is being used
     this.events = [];
     this.stagesTold = null; // the stat stages the UI knows
@@ -116,7 +144,7 @@ class Battle {
     this.kept = new Set(); // items your Pokémon stole from wild Pokémon stay
     this.lastActor = null;
     // What the trainer AI has seen of your Pokémon this battle: moves used, abilities and held items shown, and who was out.
-    this.seen = { moves: new Map(), abilities: new Set(), items: new Map(), stats: new Map(), out: new Set([this.active('p').uid]) };
+    this.seen = { moves: new Map(), abilities: new Set(), items: new Map(), stats: new Map(), out: new Set(this.participants) };
     this.foeShown = new Set(); // what you have seen of the foe's abilities this battle: 'uid:ability'
     this.trainerItem = (trainer && trainer.item) || null;
     this.aiSwitched = false; // the trainer switched last turn (it won't switch twice in a row)
@@ -135,7 +163,7 @@ class Battle {
       rage: false, furyCutter: 0, lastMove: null, lastUsed: null, lastFailed: false, prevMove: null, prevFailed: false,
       hurt: null, hurtThisTurn: false, statsRose: false, statsLowered: false, moveActions: 0, gastroAcid: false,
       imprison: false, endure: false, moves: null, toxCount: 0, focusing: false, choice: null,
-      torment: false, raw: null, powerTrick: false, lighter: 0, since: this.field ? this.field.turn : 0,
+      torment: false, raw: null, powerTrick: false, lighter: 0, lockAt: null, helped: 0, redirect: null, cheer: 0, swapChain: 0, since: this.field ? this.field.turn : 0,
     };
   }
   // Effects on a whole side: screens, hazards, Tailwind...
@@ -143,38 +171,55 @@ class Battle {
     return { reflect: 0, lightscreen: 0, auroraveil: 0, lash: null, safeguard: 0, mist: 0, tailwind: 0, spikes: 0, toxicspikes: 0, stealthrock: false, stickyweb: false, wish: null,
       quickguard: false, wideguard: false, healingwish: false, zheal: false, future: null, faintedTurn: -9 };
   }
-  active(side) { const s = this.sides[side]; return s.party[s.active]; }
-  foe(side) { return side === 'p' ? 'e' : 'p'; }
+  // Effects that wait for whoever is in a spot. For the first spot of a team they are in its cond.
+  freshSpot() { return { wish: null, healingwish: false, zheal: false, future: null }; }
+  spotCond(side) { const s = this.sides[side]; return s.spot || s.cond; }
+  active(side) { const s = this.sides[side]; return s.active < 0 ? NOBODY : s.party[s.active]; }
+  // ----- Spots -----
+  team(side) { return SPOT_TEAM[side]; }
+  teamSpots(team) { return this.double ? [team, SPOT_PARTNER[team]] : [team]; }
+  up(side) { return this.active(side).hp > 0; }
+  // The partner's spot, or null in single battles.
+  ally(side) { return this.double ? SPOT_PARTNER[side] : null; }
+  others(side) { return (this.double ? SPOT_OTHERS_DOUBLE : SPOT_OTHERS)[side]; }
+  // The foes' spots, the one across first.
+  foes(side) { const f = SPOT_ACROSS[side]; return this.double ? [f, SPOT_PARTNER[f]] : [f]; }
+  // The foe across, or the other one if that one is down.
+  foe(side) {
+    const f = SPOT_ACROSS[side];
+    return this.double && !this.up(f) && this.up(SPOT_PARTNER[f]) ? SPOT_PARTNER[f] : f;
+  }
+  each(fn) { return Object.fromEntries(this.spots.map((s) => [s, fn(s)])); }
   push(e) {
     if (e.t === 'hp' || e.t === 'send' || e.t === 'dmax') { const m = this.active(e.side); e.hp = m.hp; e.max = m.stats.hp; }
     if (e.t === 'send') e.confused = !!this.sides[e.side].vol.confused; // Baton Pass hands it on
-    if (e.t === 'refresh') { e.confused = { p: !!this.sides.p.vol.confused, e: !!this.sides.e.vol.confused }; const p = this.active('p'), f = this.active('e'); e.hp = { p: p.hp, e: f.hp }; e.max = { p: p.stats.hp, e: f.stats.hp }; }
-    const st = { p: this.sides.p.vol.stages, e: this.sides.e.vol.stages }, now = Object.values(st.p).join() + '/' + Object.values(st.e).join();
-    if (now !== (this.stagesTold || '0,0,0,0,0,0,0/0,0,0,0,0,0,0')) this.events.push({ t: 'stages', p: { ...st.p }, e: { ...st.e } });
+    if (e.t === 'refresh') { e.confused = this.each((s) => !!this.sides[s].vol.confused); e.hp = this.each((s) => this.active(s).hp); e.max = this.each((s) => this.active(s).stats.hp); }
+    const now = this.spots.map((s) => Object.values(this.sides[s].vol.stages).join()).join('/');
+    if (now !== (this.stagesTold || this.spots.map(() => '0,0,0,0,0,0,0').join('/'))) this.events.push({ t: 'stages', ...this.each((s) => ({ ...this.sides[s].vol.stages })) });
     this.stagesTold = now;
     this.events.push(e);
   }
   msg(text) { this.push({ t: 'msg', text }); }
   label(side) {
     const name = monName(this.active(side));
-    if (side === 'p') return name;
+    if (this.team(side) === 'p') return name;
     return this.kind === 'wild' ? T`The wild ${name}` : T`The foe's ${name}`;
   }
   lower(side) { return this.label(side).replace(/^The/, 'the'); }
-  sideName(side) { return side === 'p' ? T('your team') : T('the opposing team'); }
-  SideName(side) { return side === 'p' ? T('Your team') : T('The opposing team'); }
+  sideName(side) { return this.team(side) === 'p' ? T('your team') : T('the opposing team'); }
+  SideName(side) { return this.team(side) === 'p' ? T('Your team') : T('The opposing team'); }
   hpEvent(side) { this.push({ t: 'hp', side }); }
   fieldEvent() { this.push({ t: 'field', weather: this.field.weather, terrain: this.field.terrain }); }
   fail() { this.msg(T('But it failed!')); }
   benched(side) {
-    const s = this.sides[side];
-    return s.party.map((m, i) => i).filter((i) => i !== s.active && s.party[i].hp > 0);
+    const s = this.sides[side], other = this.double ? this.sides[SPOT_PARTNER[side]].active : -1;
+    return s.party.map((m, i) => i).filter((i) => i !== s.active && i !== other && s.party[i].hp > 0);
   }
 
-  // Entry abilities for both leads, faster first. The UI calls this after the send-out animation.
+  // Entry abilities for everyone who starts, faster first. The UI calls this after the send-out animation.
   start() {
     this.events = [];
-    const order = ['p', 'e'].sort((a, b) => this.speed(b) - this.speed(a));
+    const order = this.spots.slice().sort((a, b) => this.speed(b) - this.speed(a));
     for (const side of order) this.onEntry(side);
     for (const side of order) this.berryCheck(side);
     return this.events;
@@ -183,13 +228,13 @@ class Battle {
   // ----- Abilities -----
   rawAbility(side) {
     const mon = this.active(side);
-    if (!mon) return null;
+    if (!mon || mon === NOBODY) return null;
     return this.sides[side].vol.ability || abilityOf(mon);
   }
   ab(side) {
     if (this.sides[side].vol.gastroAcid) return null;
-    const a = this.rawAbility(side), f = this.foe(side);
-    if (a !== 'neutralizinggas' && this.rawAbility(f) === 'neutralizinggas' && !this.sides[f].vol.gastroAcid && this.active(f).hp > 0) return null;
+    const a = this.rawAbility(side);
+    if (a !== 'neutralizinggas' && this.others(side).some((f) => this.rawAbility(f) === 'neutralizinggas' && !this.sides[f].vol.gastroAcid && this.active(f).hp > 0)) return null;
     return a;
   }
   tab(side) {
@@ -197,27 +242,29 @@ class Battle {
     return this.moldBreaking && this.moldBreaking !== side && BREAKABLE.has(a) ? null : a;
   }
   showAbility(side, a = this.ab(side)) {
-    if (a && side === 'p' && this.active('p')) this.seen.abilities.add(this.active('p').uid);
-    if (a && side === 'e' && this.active('e')) this.foeShown.add(`${this.active('e').uid}:${a}`);
+    if (a && this.team(side) === 'p') this.seen.abilities.add(this.active(side).uid);
+    if (a && this.team(side) === 'e') this.foeShown.add(`${this.active(side).uid}:${a}`);
     if (a) this.push({ t: 'ability', side, who: monName(this.active(side)), name: ABILITIES[a].name });
   }
 
   // Abilities that act when a Pokémon comes in (or Mega Evolves).
   onEntry(side) {
-    const a = this.ab(side), f = this.foe(side), mon = this.active(side), foe = this.active(f);
+    const a = this.ab(side), mon = this.active(side);
     if (!a || mon.hp <= 0) return;
-    const foeHere = foe && foe.hp > 0;
+    const here = this.foes(side).filter((s) => this.up(s)), foeHere = here.length > 0;
     switch (a) {
       case 'intimidate': {
         if (!foeHere) return;
         this.showAbility(side);
-        const fa = this.ab(f);
-        if (['innerfocus', 'owntempo', 'oblivious', 'scrappy'].includes(fa)) {
-          this.showAbility(f, fa);
-          this.msg(T`${this.label(f)}'s Attack was not lowered!`);
-        } else if (this.sides[f].vol.sub) this.msg(T`${this.label(f)} is protected by its substitute!`);
-        else this.changeStats(f, { atk: -1 }, { by: side });
-        if (fa === 'rattled') { this.showAbility(f, fa); this.changeStats(f, { spe: 1 }); }
+        for (const f of here) {
+          const fa = this.ab(f);
+          if (['innerfocus', 'owntempo', 'oblivious', 'scrappy'].includes(fa)) {
+            this.showAbility(f, fa);
+            this.msg(T`${this.label(f)}'s Attack was not lowered!`);
+          } else if (this.sides[f].vol.sub) this.msg(T`${this.label(f)} is protected by its substitute!`);
+          else this.changeStats(f, { atk: -1 }, { by: side });
+          if (fa === 'rattled') { this.showAbility(f, fa); this.changeStats(f, { spe: 1 }); }
+        }
         break;
       }
       case 'drought':
@@ -232,9 +279,9 @@ class Battle {
         if (this.field.terrain !== 'electric') { this.showAbility(side); this.setTerrain('electric'); }
         break;
       case 'trace': {
-        if (!foeHere) return;
-        const fa = this.ab(f);
-        if (!fa || UNTRACEABLE.has(fa)) return;
+        const can = here.filter((s) => this.ab(s) && !UNTRACEABLE.has(this.ab(s)));
+        if (!can.length) return;
+        const f = can.length > 1 ? RNG.pick(can) : can[0], fa = this.ab(f);
         this.showAbility(side);
         this.sides[side].vol.ability = fa;
         this.msg(T`${this.label(side)} traced ${this.lower(f)}'s ${ABILITIES[fa].name}!`);
@@ -244,34 +291,37 @@ class Battle {
       case 'download': {
         if (!foeHere) return;
         this.showAbility(side);
-        this.changeStats(side, this.stat(f, 'def') < this.stat(f, 'spd') ? { atk: 1 } : { spa: 1 });
+        const sum = (key) => here.reduce((n, s) => n + this.stat(s, key), 0);
+        this.changeStats(side, sum('def') < sum('spd') ? { atk: 1 } : { spa: 1 });
         break;
       }
-      case 'imposter':
-        if (!foeHere || this.sides[f].vol.tf || this.sides[f].vol.sub) return;
+      case 'imposter': {
+        const f = SPOT_ACROSS[side]; // only the one across from it
+        if (!this.up(f) || this.sides[f].vol.tf || this.sides[f].vol.sub) return;
         this.showAbility(side);
         this.transform(side, f);
         break;
+      }
       case 'forewarn': {
         if (!foeHere) return;
-        const best = this.movesOf(f).map((m) => MOVES[m.id]).sort((x, y) => forewarnPower(y) - forewarnPower(x))[0];
+        const best = here.flatMap((f) => this.movesOf(f).map((m) => ({ f, mv: MOVES[m.id] }))).sort((x, y) => forewarnPower(y.mv) - forewarnPower(x.mv))[0];
         if (!best) return;
         this.showAbility(side);
-        this.msg(T`${this.label(side)} was alerted to ${this.lower(f)}'s ${best.name}!`);
+        this.msg(T`${this.label(side)} was alerted to ${this.lower(best.f)}'s ${best.mv.name}!`);
         break;
       }
       case 'anticipation': {
         if (!foeHere) return;
-        const scary = this.movesOf(f).some((m) => { const mv = MOVES[m.id]; return mv.ohko || (mv.cat !== 'X' && typeEffectiveness(mv.type, this.types(side)) > 1); });
+        const scary = here.flatMap((f) => this.movesOf(f)).some((m) => { const mv = MOVES[m.id]; return mv.ohko || (mv.cat !== 'X' && typeEffectiveness(mv.type, this.types(side)) > 1); });
         if (scary) { this.showAbility(side); this.msg(T`${this.label(side)} shuddered!`); }
         break;
       }
       case 'frisk':
-        if (foeHere && foe.item) { this.showAbility(side); this.noteItem(f); this.msg(T`${this.label(side)} frisked ${this.lower(f)} and found its ${ITEMS[foe.item].name}!`); }
+        here.filter((f) => this.active(f).item).forEach((f, i) => { if (!i) this.showAbility(side); this.noteItem(f); this.msg(T`${this.label(side)} frisked ${this.lower(f)} and found its ${ITEMS[this.active(f).item].name}!`); });
         break;
       case 'pressure': this.showAbility(side); this.msg(T`${this.label(side)} is exerting its pressure!`); break;
       case 'moldbreaker': this.showAbility(side); this.msg(T`${this.label(side)} breaks the mold!`); break;
-      case 'unnerve': this.showAbility(side); this.msg(side === 'p' ? T('The opposing team is too nervous to eat Berries!') : T('Your team is too nervous to eat Berries!')); break;
+      case 'unnerve': this.showAbility(side); this.msg(this.team(side) === 'p' ? T('The opposing team is too nervous to eat Berries!') : T('Your team is too nervous to eat Berries!')); break;
       case 'neutralizinggas': this.showAbility(side); this.msg(T('Neutralizing gas filled the area!')); break;
       case 'cloudnine':
         this.showAbility(side);
@@ -286,12 +336,14 @@ class Battle {
     if (v.ingrain) return true;
     if (this.types(side).includes('Ghost')) return false;
     if (v.bound || v.blocked) return true;
-    const f = this.foe(side), fa = this.ab(f);
-    if (!fa || this.active(f).hp <= 0) return false;
-    if (fa === 'shadowtag') return this.ab(side) !== 'shadowtag';
-    if (fa === 'arenatrap') return this.grounded(side);
-    if (fa === 'magnetpull') return this.types(side).includes('Steel');
-    return false;
+    return this.foes(side).some((f) => {
+      const fa = this.ab(f);
+      if (!fa || this.active(f).hp <= 0) return false;
+      if (fa === 'shadowtag') return this.ab(side) !== 'shadowtag';
+      if (fa === 'arenatrap') return this.grounded(side);
+      if (fa === 'magnetpull') return this.types(side).includes('Steel');
+      return false;
+    });
   }
   // Why the move in slot idx can't be picked now (a BLOCK_TEXT key), or null if it can.
   moveBlock(side, idx) {
@@ -315,8 +367,7 @@ class Battle {
     return null;
   }
   imprisoned(side, id) {
-    const f = this.foe(side);
-    return this.sides[f].vol.imprison && this.active(f).hp > 0 && this.movesOf(f).some((m) => m.id === id);
+    return this.foes(side).some((f) => this.sides[f].vol.imprison && this.active(f).hp > 0 && this.movesOf(f).some((m) => m.id === id));
   }
   isDisabled(side, idx) { return this.moveBlock(side, idx) === 'disabled'; }
   // Moves the side can pick this turn.
@@ -387,12 +438,12 @@ class Battle {
   // Max HP without Dynamax: what held items count with.
   baseMax(side) { const mon = this.active(side); return mon._dmax ? mon.stats.hp / 2 : mon.stats.hp; }
   // The held item has just shown itself, so the trainer AI knows about it.
-  noteItem(side) { if (side === 'p') { const mon = this.active('p'); this.seen.items.set(mon.uid, mon.item); } }
+  noteItem(side) { if (this.team(side) === 'p') { const mon = this.active(side); this.seen.items.set(mon.uid, mon.item); } }
   // Weather with its effects (Cloud Nine cancels them while it's out).
   weather() {
     const w = this.field.weather;
     if (!w) return null;
-    if (['p', 'e'].some((s) => this.active(s).hp > 0 && this.ab(s) === 'cloudnine')) return null;
+    if (this.spots.some((s) => this.active(s).hp > 0 && this.ab(s) === 'cloudnine')) return null;
     return w;
   }
   // The weather for the moves this side uses: always harsh sunlight with Mega Sol.
@@ -462,10 +513,10 @@ class Battle {
   }
   // Can this side use a gimmick right now?
   canGimmick(side, type) {
-    if (this.used[side] || !this.keys[type]) return false;
-    if (side === 'e') {
+    if (this.used[this.team(side)] || !this.keys[type]) return false;
+    if (this.team(side) === 'e') {
       const g = this.trainer && this.trainer.gimmick;
-      if (!g || g.type !== type || this.sides.e.active !== g.slot) return false;
+      if (!g || g.type !== type || this.sides[side].active !== g.slot) return false;
     }
     const mon = this.active(side), vol = this.sides[side].vol;
     if (!mon || mon.hp <= 0 || this.forcedAction(side)) return false;
@@ -479,10 +530,10 @@ class Battle {
 
   activate(side, type) {
     const mon = this.active(side);
-    this.used[side] = true;
+    this.used[this.team(side)] = true;
     const foe = this.trainer ? this.trainer.title : T('the foe');
     if (type === 'mega') {
-      this.msg(side === 'p' ? T`${this.label(side)}'s ${ITEMS[mon.item].name} is reacting to your Mega Bracelet!`
+      this.msg(this.team(side) === 'p' ? T`${this.label(side)}'s ${ITEMS[mon.item].name} is reacting to your Mega Bracelet!`
         : T`${this.label(side)}'s ${ITEMS[mon.item].name} is reacting to ${foe}'s Key Stone!`);
       const before = this.label(side);
       mon._mega = mon.item;
@@ -506,7 +557,7 @@ class Battle {
       this.hpEvent(side);
       this.msg(g ? T`${this.label(side)} Gigantamaxed!` : T`${this.label(side)} Dynamaxed!`);
     } else if (type === 'tera') {
-      const g = side === 'e' && this.trainer && this.trainer.gimmick;
+      const g = this.team(side) === 'e' && this.trainer && this.trainer.gimmick;
       mon._tera = (g && g.tera) || teraTypeOf(mon);
       this.push({ t: 'tera', side, type: mon._tera });
       this.msg(T`${this.label(side)} has Terastallized into the ${typeName(mon._tera)} type!`);
@@ -554,7 +605,7 @@ class Battle {
       if (f.gravity) return false;
       f.gravity = FIELD_TURNS;
       this.msg(T('Gravity intensified!'));
-      for (const s of ['p', 'e']) {
+      for (const s of this.spots) {
         const v = this.sides[s].vol;
         if (this.active(s).hp <= 0) continue;
         if (v.invuln === 'fly' || v.magnetRise) {
@@ -649,7 +700,7 @@ class Battle {
     switch (move.id) {
       case 'acrobatics': if (!atk.item) p *= 2; break;
       case 'assurance': if (dv.hurtThisTurn) p *= 2; break;
-      case 'avalanche': case 'revenge': if (av.hurt && av.hurt.by === defSide) p *= 2; break;
+      case 'avalanche': case 'revenge': if (av.hurt && (av.hurt.by === defSide || (av.hurt.others || []).includes(defSide))) p *= 2; break;
       case 'brine': if (def.hp * 2 <= def.stats.hp) p *= 2; break;
       case 'beatup': { const b = this.beatUpTeam(atkSide); p = 5 + Math.floor(POKEMON[b[Math.min(hit, b.length) - 1].id].base.atk / 10); break; }
       case 'present': p = p || 52; break; // rolled when it's used (runMove); 52 is the average for the AI
@@ -715,7 +766,8 @@ class Battle {
     }
     return null;
   }
-  calcDamage(atkSide, defSide, move, { crit = false, roll = null, resist = false, hit = 1 } = {}) {
+  // spread: the move hits several Pokémon at once, each with 75% of its power.
+  calcDamage(atkSide, defSide, move, { crit = false, roll = null, resist = false, hit = 1, spread = false } = {}) {
     const atk = this.active(atkSide), def = this.active(defSide);
     const aA = this.ab(atkSide), dA = this.tab(defSide);
     const eff = this.effectiveness(atkSide, defSide, move);
@@ -743,6 +795,7 @@ class Battle {
     if (dA === 'dryskin' && move.type === 'Fire') pm *= 1.25;
     if (move.parentalHit) pm *= 0.25;
     if (move.type === 'Electric' && this.sides[atkSide].vol.charge) pm *= 2;
+    if (this.sides[atkSide].vol.helped) pm *= 1.5 ** this.sides[atkSide].vol.helped; // Helping Hand
     pow = Math.max(1, Math.floor(pow * pm));
     // Attack and defense. Body Press uses Defense, Foul Play the target's Attack, Psyshock the target's Defense.
     // Critical hits ignore the attacker's drops and the defender's boosts; Unaware ignores stat changes.
@@ -753,6 +806,7 @@ class Battle {
     if (atkKey === 'atk' && (aA === 'hustle' || (aA === 'guts' && atk.status))) A *= 1.5;
     if (atkKey === 'atk' && aA === 'hugepower') A *= 2;
     if (atkKey === 'spa' && aA === 'solarpower' && w === 'sun') A *= 1.5;
+    if (atkKey === 'spa' && aA === 'plus' && this.pairAbility(atkSide, 'plus', 'minus')) A *= 1.5;
     if (PINCH_ABILITY[aA] === move.type && atk.hp <= atk.stats.hp / 3) A *= 1.5;
     if (move.type === 'Fire' && this.sides[atkSide].vol.flashFire && aA === 'flashfire') A *= 1.5;
     if (dA === 'thickfat' && (move.type === 'Fire' || move.type === 'Ice')) A *= 0.5;
@@ -762,6 +816,7 @@ class Battle {
     A *= this.itemMul(atkSide, atkKey); D *= this.itemMul(defSide, defKey);
     A = Math.max(1, Math.floor(A)); D = Math.max(1, Math.floor(D));
     let dmg = Math.floor(Math.floor((Math.floor((2 * atk.level) / 5 + 2) * pow * A) / D) / 50) + 2;
+    if (spread) dmg *= 0.75;
     if (mw === 'sun') dmg *= move.type === 'Fire' ? 1.5 : move.type === 'Water' ? 0.5 : 1;
     if (mw === 'rain') dmg *= move.type === 'Water' ? 1.5 : move.type === 'Fire' ? 0.5 : 1;
     if (terr && terr !== 'misty' && TERRAIN[terr].type === move.type && this.grounded(atkSide)) dmg *= 1.3;
@@ -772,21 +827,24 @@ class Battle {
     dmg *= this.stab(atkSide, move);
     dmg *= eff;
     if (phys && atk.status === 'brn' && aA !== 'guts' && move.id !== 'facade') dmg *= 0.5;
-    // Reflect, Light Screen and Aurora Veil halve damage (not critical hits; Infiltrator goes through).
+    // Reflect, Light Screen and Aurora Veil halve damage, or take a third off in double battles (not critical hits; Infiltrator goes through).
     const dc = this.sides[defSide].cond;
-    if (!crit && aA !== 'infiltrator' && (dc.auroraveil || (phys && dc.reflect) || (!phys && dc.lightscreen))) dmg *= 0.5;
+    if (!crit && aA !== 'infiltrator' && (dc.auroraveil || (phys && dc.reflect) || (!phys && dc.lightscreen))) dmg *= this.double ? 2 / 3 : 0.5;
     if (aA === 'tintedlens' && eff < 1) dmg *= 2;
     if (atk.item === 'lifeorb') dmg *= 1.3;
     if (atk.item === 'expertbelt' && eff > 1) dmg *= 1.2;
     if (dA === 'filter' && eff > 1) dmg *= 0.75;
     if (dA === 'multiscale' && def.hp >= def.stats.hp) dmg *= 0.5;
+    if (this.pairAbility(defSide, 'friendguard')) dmg *= 0.75;
     if (resist) dmg *= 0.5;
     return { dmg: Math.max(1, Math.floor(dmg)), eff };
   }
+  // Is this Pokémon's partner in battle with one of these abilities?
+  pairAbility(side, ...list) { const a = this.ally(side); return !!a && this.up(a) && list.includes(this.tab(a)); }
   rollCrit(side, tSide, move) {
     if (move.fixed || move.ohko || this.fixedDamage(side, tSide, move) != null) return false;
     if (['shellarmor', 'battlearmor'].includes(this.tab(tSide))) return false;
-    const stage = (move.crit || 0) + (this.sides[side].vol.focusEnergy ? 2 : 0) + this.sides[side].vol.critUp + (this.ab(side) === 'superluck' ? 1 : 0);
+    const stage = (move.crit || 0) + (this.sides[side].vol.focusEnergy ? 2 : 0) + this.sides[side].vol.critUp + this.sides[side].vol.cheer + (this.ab(side) === 'superluck' ? 1 : 0);
     return stage >= 3 || RNG.next() < CRIT_CHANCE[stage];
   }
 
@@ -806,7 +864,8 @@ class Battle {
       if (action.type !== 'switch' || !ok.includes(action.idx)) action = { type: 'switch', idx: ok[0] };
     }
     if (this.state === 'forceSwitch') {
-      this.switchIn('p', action.idx);
+      this.switchIn(this.choosing, action.idx);
+      if (this.double) { this.fillSpots(); return this.events; }
       if (this.pendingEnemy) { this.pendingEnemy = false; this.sendEnemyReplacement(); }
       this.afterSwitchIns();
       return this.events;
@@ -817,17 +876,18 @@ class Battle {
     }
     if (this.state === 'pivot') {
       this.state = 'choose';
-      this.doPivot('p', action.idx);
+      this.doPivot(this.choosing, action.idx);
       this.continueTurn();
       return this.events;
     }
 
     const f = this.field;
     f.turn++;
-    for (const side of ['p', 'e']) {
+    for (const side of this.spots) {
       Object.assign(this.sides[side].vol, { moved: false, flinch: false, protect: null, endure: false, hurt: null,
-        hurtThisTurn: false, statsRose: false, statsLowered: false, focusing: false });
+        hurtThisTurn: false, statsRose: false, statsLowered: false, focusing: false, helped: 0, redirect: null });
     }
+    if (this.double) { this.doubleTurn(action); return this.events; }
     const pForced = this.forcedAction('p');
     if (pForced) action = pForced;
     else if (action.type === 'move') action = this.checkChoice('p', action);
@@ -863,11 +923,15 @@ class Battle {
     if (enemyMoves && !eForced && enemyAction.gimmick && enemyAction.gimmick !== 'z' && this.canGimmick('e', enemyAction.gimmick)) this.activate('e', enemyAction.gimmick);
 
     // Moves, ordered by priority then speed (Trick Room: slowest first).
-    const queue = [];
+    const queue = []; // doubleTurn() does the same for four
     if (action.type === 'move' && this.active('p').hp > 0) queue.push(this.queueEntry('p', action, pG));
     if (enemyMoves && this.active('e').hp > 0) queue.push(this.queueEntry('e', enemyAction, enemyAction.gimmick));
     queue.sort((a, b) => this.entryPrio(b) - this.entryPrio(a) || this.speedOrder(a, b) || (RNG.next() < 0.5 ? -1 : 1));
     this.noteOrder(queue);
+    this.beginMoves(queue);
+    return this.events;
+  }
+  beginMoves(queue) {
     // Focus Punch: the user tightens its focus before anyone moves.
     for (const q of queue) {
       const mv = this.entryMove(q);
@@ -875,7 +939,6 @@ class Battle {
     }
     this.queue = queue;
     this.continueTurn();
-    return this.events;
   }
   // The player can only pick the move it's Encored into; a move it can't use falls back to one it can.
   checkChoice(side, a) {
@@ -913,11 +976,13 @@ class Battle {
   }
   runQueue() {
     while (this.queue.length) {
+      if (this.double) this.sortQueue(); // takes out who can't move any more
       const q = this.queue.shift();
+      if (!q) break;
       const mon = this.active(q.side);
       if (mon.hp <= 0 || mon.uid !== q.uid) continue; // fainted, or switched out before its turn
       const mv = this.entryMove(q);
-      if (mv && this.targetsFoe(mv) && this.active(this.foe(q.side)).hp <= 0) continue; // nothing to hit
+      if (mv && this.targetsFoe(mv) && this.active(this.foe(q.side)).hp <= 0 && !(this.double && q.target === this.ally(q.side) && this.up(q.target))) continue; // nothing to hit
       this.moldBreaking = this.ab(q.side) === 'moldbreaker' ? q.side : null;
       try { this.useMove(q.side, q); } finally { this.moldBreaking = null; this.flingItem = null; }
       this.faintCheck();
@@ -930,7 +995,7 @@ class Battle {
   // Announces fainted Pokémon (and awards XP) right away. Ends the battle when one side has no one left.
   faintCheck() {
     if (this.state === 'over') return;
-    for (const side of ['e', 'p']) {
+    for (const side of [...this.teamSpots('e'), ...this.teamSpots('p')]) {
       const mon = this.active(side);
       if (mon.hp > 0 || mon._fainted) continue;
       mon._fainted = true;
@@ -942,15 +1007,16 @@ class Battle {
       this.msg(T`${this.label(side)} fainted!`);
       this.push({ t: 'faint', side });
       this.sides[side].cond.faintedTurn = this.field.turn;
-      if (side === 'e') this.awardXp(mon);
+      if (this.team(side) === 'e') this.awardXp(mon);
     }
     const pLeft = this.sides.p.party.some((m) => m.hp > 0), eLeft = this.sides.e.party.some((m) => m.hp > 0);
-    if (!eLeft && !pLeft) this.end(this.lastActor === 'p' ? 'lose' : 'win'); // the side whose move did it loses
+    if (!eLeft && !pLeft) this.end(this.team(this.lastActor) === 'p' ? 'lose' : 'win'); // the side whose move did it loses
     else if (!eLeft) this.end('win');
     else if (!pLeft) { this.msg(T('You have no more Pokémon that can fight!')); this.end('lose'); }
   }
   // At the end of a turn: you pick a replacement first, then the trainer sends its next Pokémon.
   replacements() {
+    if (this.double) { this.fillSpots(); return; }
     const pDown = this.active('p').hp <= 0, eDown = this.active('e').hp <= 0;
     if (pDown) { this.state = 'forceSwitch'; this.pendingEnemy = eDown; return; }
     // Easy mode: you may switch first. The trainer has already made up its mind, so it can't react to your choice.
@@ -1017,11 +1083,11 @@ class Battle {
   }
 
   endOfTurn() {
-    const alive = () => ['p', 'e'].filter((s) => this.active(s).hp > 0);
+    const alive = () => this.spots.filter((s) => this.active(s).hp > 0);
     const f = this.field, w = this.weather();
     // Future Sight lands.
-    for (const side of ['p', 'e']) {
-      const c = this.sides[side].cond;
+    for (const side of this.spots) {
+      const c = this.spotCond(side);
       if (!c.future || --c.future.turns > 0) continue;
       const fu = c.future;
       c.future = null;
@@ -1069,8 +1135,8 @@ class Battle {
     }
     if (f.weather && --f.weatherTurns <= 0) { this.msg(WEATHER[f.weather].end); f.weather = null; this.fieldEvent(); }
     // Wish comes true.
-    for (const side of ['p', 'e']) {
-      const c = this.sides[side].cond;
+    for (const side of this.spots) {
+      const c = this.spotCond(side);
       if (!c.wish || --c.wish.turns > 0) continue;
       const { hp, name } = c.wish;
       c.wish = null;
@@ -1091,8 +1157,8 @@ class Battle {
       const c = this.sides[side].cond;
       if (!c.lash) continue;
       const { type, name } = c.lash;
-      if (this.active(side).hp > 0 && !this.types(side).includes(type)) {
-        this.indirect(side, this.active(side).stats.hp / 6, T`${this.label(side)} is hurt by ${name}!`);
+      for (const s of this.teamSpots(side)) {
+        if (this.active(s).hp > 0 && !this.types(s).includes(type)) this.indirect(s, this.active(s).stats.hp / 6, T`${this.label(s)} is hurt by ${name}!`);
       }
       if (--c.lash.turns <= 0) { c.lash = null; this.msg(T`${this.SideName(side)} was freed from ${name}!`); }
     }
@@ -1103,16 +1169,17 @@ class Battle {
       if (v.ingrain) this.heal(side, max / 16, T`${this.label(side)} absorbed nutrients with its roots!`);
     }
     for (const side of alive()) {
-      const o = this.foe(side);
+      const o = this.double ? this.sides[side].vol.leechSeed : this.foe(side); // whoever is in the spot it was sown from
       if (!this.sides[side].vol.leechSeed || this.active(o).hp <= 0) continue;
       const d = this.indirect(side, this.active(side).stats.hp / 8, T`${this.label(side)}'s health is sapped by Leech Seed!`);
       if (d <= 0) continue;
       if (this.ab(side) === 'liquidooze') { this.showAbility(side); this.indirect(o, d, T`${this.label(o)} sucked up the liquid ooze!`); }
       else this.heal(o, d);
     }
-    // Shed Skin and Hydration.
+    // Healer, Shed Skin and Hydration.
     for (const side of alive()) {
-      const a = this.ab(side), mon = this.active(side);
+      const a = this.ab(side), mon = this.active(side), pal = this.ally(side);
+      if (a === 'healer' && pal && this.up(pal) && this.active(pal).status && RNG.chance(30)) { this.showAbility(side); this.cureStatus(pal); }
       if (mon.status && ((a === 'shedskin' && RNG.chance(33.3)) || (a === 'hydration' && w === 'rain'))) { this.showAbility(side); this.cureStatus(side); }
     }
     // Burn and poison (bad poison hurts more each turn: 1/16, 2/16, 3/16...).
@@ -1203,10 +1270,10 @@ class Battle {
     if (f.trickroom && --f.trickroom <= 0) { f.trickroom = 0; this.msg(T('The twisted dimensions returned to normal!')); }
     if (f.wonderroom && --f.wonderroom <= 0) { f.wonderroom = 0; this.msg(T('Wonder Room wore off, and Defense and Sp. Def stats returned to normal!')); }
     if (f.terrain && --f.terrainTurns <= 0) { this.msg(TERRAIN[f.terrain].end); f.terrain = null; this.fieldEvent(); }
-    for (const side of ['p', 'e']) this.sides[side].vol.roost = false;
+    for (const side of this.spots) this.sides[side].vol.roost = false;
   }
   uproarActive() {
-    return ['p', 'e'].some((s) => this.active(s).hp > 0 && this.sides[s].vol.lock && this.sides[s].vol.lock.kind === 'uproar');
+    return this.spots.some((s) => this.active(s).hp > 0 && this.sides[s].vol.lock && this.sides[s].vol.lock.kind === 'uproar');
   }
 
   end(result) {
@@ -1279,23 +1346,23 @@ class Battle {
     if (carry) Object.assign(s.vol, carry);
     if (s.vol.powerTrick) { const { atk, def } = this.active(side).stats; s.vol.raw = { atk: def, def: atk }; } // passed on by Baton Pass
     // Infatuation, binding and Block end when the Pokémon that caused them leaves.
-    Object.assign(this.sides[this.foe(side)].vol, { attract: false, bound: null, blocked: false });
+    if (this.double) this.forget(side); else Object.assign(this.sides[this.foe(side)].vol, { attract: false, bound: null, blocked: false });
     const mon = this.active(side);
     delete mon._fainted;
     if (hadGas && this.rawAbility(side) !== 'neutralizinggas') {
       this.msg(T('The effects of the neutralizing gas wore off!'));
-      this.onEntry(this.foe(side));
+      for (const s of this.others(side)) this.onEntry(s);
     }
-    if (side === 'p') { this.participants.add(mon.uid); this.seen.out.add(mon.uid); }
+    if (this.team(side) === 'p') { this.participants.add(mon.uid); this.seen.out.add(mon.uid); }
     if (dragged) this.msg(T`${monName(mon)} was dragged out!`);
-    else if (side === 'p') this.msg(T`Go, ${monName(mon)}!`);
+    else if (this.team(side) === 'p') this.msg(T`Go, ${monName(mon)}!`);
     else this.msg(T`${this.trainer ? this.trainer.title : T('The foe')} sent out ${monName(mon)}!`);
     this.push({ t: 'send', side, mon });
     if (s.vol.sub) this.push({ t: 'sub', side, on: true });
   }
   // Healing Wish, then entry hazards, then abilities and berries.
   entryEffects(side) {
-    const c = this.sides[side].cond, mon = this.active(side);
+    const c = this.spotCond(side), mon = this.active(side);
     if (c.healingwish && (mon.hp < mon.stats.hp || mon.status)) {
       c.healingwish = false;
       mon.hp = mon.stats.hp; mon.status = null; mon.slp = 0;
@@ -1338,14 +1405,15 @@ class Battle {
   doPivot(side, idx) {
     const pass = !!(this.pivot && this.pivot.pass);
     this.pivot = null;
+    this.choosing = 'p';
     const carry = pass ? this.batonData(side) : null;
     this.leave(side);
     this.switchIn(side, idx, carry);
   }
   // The active Pokémon goes back to its ball.
   leave(side) {
-    if (side === 'p') this.msg(T`${monName(this.active('p'))}, come back!`);
-    else this.msg(T`${this.trainer ? this.trainer.title : T('The foe')} withdrew ${monName(this.active('e'))}!`);
+    if (this.team(side) === 'p') this.msg(T`${monName(this.active(side))}, come back!`);
+    else this.msg(T`${this.trainer ? this.trainer.title : T('The foe')} withdrew ${monName(this.active(side))}!`);
     this.endDynamax(side, true);
     this.switchOut(side);
     this.push({ t: 'recall', side });
@@ -1356,8 +1424,8 @@ class Battle {
     this.faintCheck();
     if (this.state === 'over') return true;
     this.pivot = { pass };
-    if (side === 'p') this.state = 'pivot';
-    else this.doPivot('e', this.pickSendOut(true));
+    if (this.team(side) === 'p') { this.state = 'pivot'; this.choosing = side; }
+    else this.doPivot(side, this.pickSendOut(true, side));
     return true;
   }
   // Roar, Whirlwind, Dragon Tail: drag a random teammate of the target in. In the wild, the battle ends.
@@ -1368,7 +1436,7 @@ class Battle {
     if (tv.ingrain) { if (statusMove) this.msg(T`${this.label(tSide)} anchored itself with its roots!`); return statusMove ? 'quiet' : true; }
     if (this.tab(tSide) === 'suctioncups') { this.showAbility(tSide, 'suctioncups'); this.msg(T`${this.label(tSide)} is anchored in place with its suction cups!`); return statusMove ? 'quiet' : true; }
     if (this.kind === 'wild') {
-      this.msg(tSide === 'e' ? T`${this.label('e')} fled!` : T`${monName(t)} was blown away! The battle ended.`);
+      this.msg(this.team(tSide) === 'e' ? T`${this.label(tSide)} fled!` : T`${monName(t)} was blown away! The battle ended.`);
       this.end('run');
       return true;
     }
@@ -1383,22 +1451,26 @@ class Battle {
 
   tryRun() {
     if (this.kind !== 'wild') return false;
-    if (this.ab('p') === 'runaway') return true;
-    if (this.trapped('p')) return false;
+    const mine = this.teamSpots('p').filter((s) => this.up(s)), theirs = this.teamSpots('e').filter((s) => this.up(s));
+    if (mine.some((s) => this.ab(s) === 'runaway')) return true;
+    if (mine.some((s) => this.trapped(s))) return false;
     this.runAttempts++;
-    const ps = this.speed('p'), es = this.speed('e');
+    const fastest = (list) => Math.max(...list.map((s) => this.speed(s))), ps = fastest(mine), es = fastest(theirs);
     if (ps >= es) return true;
     return RNG.next() * 256 < (ps * 128) / es + 30 * this.runAttempts;
   }
 
+  // You can't aim a Poké Ball while two wild Pokémon are there.
+  canThrow() { return !this.double || this.teamSpots('e').filter((s) => this.up(s)).length === 1; }
   throwBall(itemId) {
     const item = ITEMS[itemId];
+    if (!this.canThrow()) { this.msg(T("It's no good! It's impossible to aim when there are two Pokémon!")); return false; }
     this.bag[itemId]--;
-    const target = this.active('e');
+    const spot = this.teamSpots('e').find((s) => this.up(s)) || 'e', target = this.active(spot);
     this.msg(T`You threw a ${item.name}!`);
     const { caught, shakes, critical } = tryCatch(target, item.ball, this.catching);
     if (caught) target.ball = itemId; // it keeps this ball (ballOf)
-    this.push({ t: 'catch', caught, shakes, critical, ball: itemId });
+    this.push({ t: 'catch', caught, shakes, critical, ball: itemId, ...(this.double ? { side: spot } : {}) });
     if (caught) {
       this.msg(T`Gotcha! ${monName(target)} was caught!`);
       this.end('caught');
@@ -1424,7 +1496,7 @@ class Battle {
       mon.hp = Math.floor(mon.stats.hp / 2);
       this.msg(T`${monName(mon)} was revived!`);
     }
-    if (mon === this.active('p')) this.hpEvent('p');
+    for (const s of this.teamSpots('p')) if (mon === this.active(s)) this.hpEvent(s);
     this.push({ t: 'refresh' });
   }
 
@@ -1440,8 +1512,7 @@ class Battle {
     this.sides[side].vol.choice = null;
   }
   canEatBerry(side) {
-    const f = this.foe(side);
-    return !(this.ab(f) === 'unnerve' && this.active(f).hp > 0);
+    return !this.foes(side).some((f) => this.ab(f) === 'unnerve' && this.active(f).hp > 0);
   }
   eatBerry(side) {
     const mon = this.active(side);
@@ -1562,7 +1633,7 @@ class Battle {
     if (vol.attract || !a.gender || !b.gender || a.gender === b.gender) return false;
     if (this.ab(side) === 'oblivious') return false;
     if (fromAbility) this.showAbility(by);
-    vol.attract = true;
+    vol.attract = by;
     this.msg(T`${this.label(side)} fell in love!`);
     return true;
   }
@@ -1601,7 +1672,7 @@ class Battle {
       else if (d <= -2) this.msg(T`${this.label(side)}'s ${name} harshly fell!`);
       else this.msg(T`${this.label(side)}'s ${name} fell!`);
     }
-    if (lowered && fromFoe && this.active(side).hp > 0) {
+    if (lowered && fromFoe && this.team(opts.by) !== this.team(side) && this.active(side).hp > 0) {
       const own = this.ab(side);
       if (own === 'defiant') { this.showAbility(side); this.changeStats(side, { atk: 2 }); }
       if (own === 'competitive') { this.showAbility(side); this.changeStats(side, { spa: 2 }); }
