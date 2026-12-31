@@ -63,6 +63,7 @@ const ZH_ITEM_DESC = {
   firestone: '能让某些宝可梦进化。', waterstone: '能让某些宝可梦进化。', thunderstone: '能让某些宝可梦进化。', leafstone: '能让某些宝可梦进化。', moonstone: '能让某些宝可梦进化。',
   sunstone: '能让某些宝可梦进化。', kingsrock: '能让某些宝可梦进化。', metalcoat: '能让某些宝可梦进化。', dragonscale: '能让某些宝可梦进化。', upgrade: '能让某些宝可梦进化。', prismscale: '能让某些宝可梦进化。', deepseatooth: '能让某些宝可梦进化。', deepseascale: '能让某些宝可梦进化。',
   megabracelet: '让携带对应超级石的宝可梦在对战中超级进化。', zring: '让携带Ｚ纯晶的宝可梦使出Ｚ招式。', dynamaxband: '让宝可梦极巨化，持续3回合。',
+  meteorite: '陨石的碎片。可以让代欧奇希斯在四种形态之间变化。',
   teraorb: '让宝可梦太晶化，变成自己的太晶属性。', maxsoup: '让拥有超极巨化样子的宝可梦从此可以超极巨化。', terashard: '将宝可梦的太晶属性改变成你选择的属性。',
   expshare: '开启后，未参加对战的宝可梦也能获得全部经验值，而不是一半。', luckyegg: '携带后，该宝可梦获得的经验值变成1.5倍。',
   nugget: '纯金做成的金珠。可以在包包里以₽5,000卖掉。', bignugget: '纯金做成的大金珠。可以在包包里以₽20,000卖掉。',
@@ -198,7 +199,7 @@ const ZH_TERRAIN = {
 
   // Items. Mega Stones, Z-Crystals, resist berries and TMs have descriptions built from other names, as in world.js.
   const zhItemDesc = (id, it) => {
-    if (it.kind === 'mega') { const m = MEGA_FORMS[id]; return `让${zhMon(m.species)}携带后，可以超级进化成${N.mega[id]}。`; }
+    if (it.kind === 'mega') { const m = MEGA_FORMS[id]; return m.primal ? `让${zhMon(m.species)}携带后，一出场就会变成${N.mega[id]}。` : `让${zhMon(m.species)}携带后，可以超级进化成${N.mega[id]}。`; }
     if (it.zexclusive) { const z = Z_EXCLUSIVE[id]; return `让${zhMon(z.species)}携带后，可以将${N.moves[z.from]}升级成${N.zMoves[id]}。`; }
     if (it.kind === 'zcrystal') return `让宝可梦携带后，可以将${zhType(it.ztype)}属性招式升级成${N.zMoves[it.ztype]}。`;
     if (it.resist) return it.resist === 'Normal' ? '受到一般属性招式攻击时，伤害减半一次。' : `受到效果绝佳的${zhType(it.resist)}属性招式攻击时，伤害减半一次。`;

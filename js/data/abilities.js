@@ -282,6 +282,10 @@ const MEGA_ABILITY = {
   10278: 'magicbounce', 10279: 'innardsout', 10280: 'hugepower', 10281: 'multiscale', 10304: 'electricsurge', 10305: 'noguard',
   // Johto
   10282: 'megasol', 10283: 'dragonize', 10045: 'moldbreaker', 10072: 'sandforce', 10046: 'technician', 10047: 'skilllink', 10284: 'stalwart', 10048: 'solarpower', 10049: 'sandstream',
+  // Hoenn
+  10065: 'lightningrod', 10050: 'speedboost', 10064: 'swiftswim', 10051: 'pixilate', 10066: 'magicbounce', 10052: 'hugepower', 10053: 'filter', 10054: 'purepower',
+  10055: 'intimidate', 10070: 'strongjaw', 10087: 'sheerforce', 10067: 'pixilate', 10056: 'prankster', 10306: 'levitate', 10057: 'magicbounce', 10307: 'sharpness',
+  10074: 'refrigerate', 10089: 'aerilate', 10076: 'toughclaws', 10062: 'levitate', 10063: 'levitate', 10077: 'primordialsea', 10078: 'desolateland', 10079: 'deltastream',
 };
 
 // Abilities that Mold Breaker ignores (the target's defensive abilities).

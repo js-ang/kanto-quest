@@ -318,6 +318,7 @@ function monCard(m, i, look = false, extra = '') {
     <div class="mc-extra"><span class="mc-held"><span>${T`Holds: ${m.item ? `<b>${ITEMS[m.item].name}</b>` : T('<span class="muted">nothing</span>')}`}</span>${look ? ''
       : `<span>${m.item ? act('take', T('Take')) : ''}${act('giveto', T('Give item'))}${m.item && S.party.length > 1 ? act('moveitem', T('Move item')) : ''}</span>`}</span>
       ${S.bag.teraorb ? `<span>${T`Tera type: ${teraBadge(teraTypeOf(m))}`}</span>` : ''}
+      ${m.id === DEOXYS ? `<span>${T`Form: ${`<b>${T(FORME_NAMES[m.form || 'normal'])}</b>`}`}</span>` : ''}
       ${byStats ? `<span>${T`Evolves into: ${`<b>${POKEMON[byStats.to].name}</b> <small class="muted">(${statCondition(byStats)})</small>`}`}</span>` : ''}
       ${byHalf ? `<span>${T`Evolves into: ${`<b>${POKEMON[byHalf.to].name}</b>`}`}</span>` : ''}
       ${gmaxOf(m) ? `<span class="gmax-tag">${T('Can Gigantamax')}</span>` : ''}</div>
@@ -357,6 +358,7 @@ function bagBody() {
     + section('tms', T('TMs'), tms, T('Teach a move to a Pokémon that can learn it. TMs are never used up.'), (k) => row(k, `<button class="btn small" data-act="teach" data-item="${k}">${T('Teach')}</button>`))
     + section('key', T('Key items'), key, T('Only one gimmick can be used per battle.'), (k) => row(k, ITEMS[k].toggle
       ? `<button class="btn small ${S[ITEMS[k].toggle] ? 'primary' : 'ghost'}" data-act="toggle" data-item="${k}">${S[ITEMS[k].toggle] ? T('On') : T('Off')}</button>`
+      : ITEMS[k].use ? `<button class="btn small" data-act="useitem" data-item="${k}">${T('Use')}</button>`
       : T('<small class="muted">Use in battle</small>')));
 }
 
@@ -429,7 +431,8 @@ function dexInfo(id, region = S.region) {
   const tabs = caught ? [['info', T('Info'), info], ['moves', T('Moves'), dexMoves(id)], ['habitat', T('Habitat'), dexHabitat(id, region)], ['evo', T('Evolution'), dexEvolution(id, region)]]
     : [['info', T('Info'), info + hint], ['habitat', T('Habitat'), dexHabitat(id, region)]];
   const megas = caught ? Object.entries(MEGA_FORMS).filter(([, f]) => f.species === id) : [];
-  if (megas.length) tabs.push(['mega', T('Mega'), megas.map(([stone, f]) => dexMega(p, stone, f, region)).join('')]);
+  if (megas.length) tabs.push(['mega', megas[0][1].primal ? T('Primal') : T('Mega'), megas.map(([stone, f]) => dexMega(p, stone, f, region)).join('')]);
+  if (caught && id === DEOXYS) tabs.push(['forms', T('Forms'), Object.entries(DEOXYS_FORMS).map(([k, base]) => dexForm(p, { name: T(FORME_NAMES[k]), look: `${id}-${k}`, types: p.types, ability: SPECIES_ABILITIES[id][0][0], base, item: 'meteorite', source: itemDesc('meteorite') })).join('')]);
   modal({ title, wide: true, body: `<div class="tabs dex-tabs">${tabs.map(([k, label], i) => `<button class="tab ${i ? '' : 'active'}" data-dextab="${k}">${label}</button>`).join('')}</div>
     ${tabs.map(([k, , html], i) => `<div class="dex-pane" data-pane="${k}" ${i ? 'hidden' : ''}>${html}</div>`).join('')}` });
   const wrap = document.querySelector('.modal-wrap:last-child');
@@ -442,15 +445,18 @@ function dexInfo(id, region = S.region) {
 }
 
 // Mega tab: what each Mega form looks like, its types, ability and stats next to the normal ones, and where its stone comes from.
-function dexMega(p, stone, f, region) {
-  const a = ABILITIES[MEGA_ABILITY[f.form]], sum = STAT_KEYS.reduce((s, k) => s + f.base[k], 0);
+const dexMega = (p, stone, f, region) => dexForm(p, { name: f.name, look: f.form, types: f.types, ability: MEGA_ABILITY[f.form], base: f.base, ...(f.move
+  ? { source: T`${p.name} Mega Evolves without a stone. It has to know <b>${MOVES[stone].name}</b> and can't hold a Z-Crystal.` } : { item: stone, source: stoneSource(stone, region) }) });
+// A form next to the normal one. item: what it needs; source: where that comes from, or what else it needs.
+function dexForm(p, { name, look, types, ability, base, item, source }) {
+  const a = ABILITIES[ability], sum = STAT_KEYS.reduce((s, k) => s + base[k], 0);
   const row = (name, before, now, bar) => `<div class="statbar mega"><small>${name}</small>${bar}<b>${now}</b><small class="${now > before ? 'up' : now < before ? 'down' : ''}">${now === before ? '—' : `${now > before ? '▲' : '▼'} ${Math.abs(now - before)}`}</small></div>`;
-  return `<section class="dex-mega"><h3>${f.name}</h3>
-    <div class="dex-info"><div class="dex-art"><img class="sprite big" src="${spriteUrl(f.form)}" alt="${esc(f.name)}" loading="lazy" onerror="this.classList.add('broken')" style="--size:${menuScale(f.form).toFixed(3)}"></div>
-      <div><div>${typeBadges(f.types)}</div>
+  return `<section class="dex-mega"><h3>${name}</h3>
+    <div class="dex-info"><div class="dex-art"><img class="sprite big" src="${spriteUrl(look)}" alt="${esc(name)}" loading="lazy" onerror="this.classList.add('broken')" style="--size:${menuScale(look).toFixed(3)}"></div>
+      <div><div>${typeBadges(types)}</div>
         <p><b>${T`Ability: ${a.name}`}</b><br><small class="muted">${a.desc}</small></p>
-        <p class="mega-stone"><img src="${itemPicUrl(stone)}" alt=""><span><b>${ITEMS[stone].name}</b>${ownsItem(stone) ? T(' <span class="earned-tag">Owned</span>') : ''}<br><small class="muted">${stoneSource(stone, region)}</small></span></p></div></div>
-    <div class="statbars">${STAT_KEYS.map((k) => row(STAT_NAMES[k], p.base[k], f.base[k], `<div class="bar"><div class="fill" style="width:${Math.min(100, f.base[k] / 2)}%"></div></div>`)).join('')}
+        <p class="mega-stone">${item ? `<img src="${itemPicUrl(item)}" alt=""><span><b>${ITEMS[item].name}</b>${ownsItem(item) ? T(' <span class="earned-tag">Owned</span>') : ''}<br><small class="muted">${source}</small></span>` : `<small class="muted">${source}</small>`}</p></div></div>
+    <div class="statbars">${STAT_KEYS.map((k) => row(STAT_NAMES[k], p.base[k], base[k], `<div class="bar"><div class="fill" style="width:${Math.min(100, base[k] / 2)}%"></div></div>`)).join('')}
       ${row(T('Base total'), p.bst, sum, '<span></span>')}</div></section>`;
 }
 function stoneSource(stone, region) {
@@ -913,6 +919,19 @@ const ACT = {
       saveGame(); render();
       await alertModal(T('Ability changed!'), `<p>${T`${monName(mon)}'s ability changed from <b>${before}</b> to <b>${ABILITIES[abilityOf(mon)].name}</b>!`}</p>
         <p class="muted">${ABILITIES[abilityOf(mon)].desc}</p>`);
+      return;
+    }
+    if (it.use === 'deoxys') { // the Meteorite
+      const idx = await pickPartyMember(T`Use ${it.name} on…`, (m) => m.id === DEOXYS, T('Only Deoxys can be chosen.'));
+      if (idx === null) return;
+      const mon = S.party[idx], now = mon.form || 'normal', forms = Object.keys(FORME_NAMES);
+      const body = `<div class="forme-picks">${forms.map((k, i) => `<button class="forme" data-mi="${i}" ${k === now ? 'disabled' : ''}>${spriteImg(k === 'normal' ? DEOXYS : `${DEOXYS}-${k}`, { cls: 'med' })}<b>${T(FORME_NAMES[k])}</b>${k === now ? `<small class="muted">${T('Now')}</small>` : ''}</button>`).join('')}</div>`;
+      const form = await modal({ title: T`Which form should ${monName(mon)} take?`, body, wide: true, buttons: [...forms.map((k) => ({ value: k, inBody: true })), { label: T('Cancel'), value: null, cls: 'ghost' }] });
+      if (!form) return;
+      if (form === 'normal') delete mon.form; else mon.form = form;
+      mon.stats = calcStats(mon); // its HP is the same in every form
+      toast(T`${monName(mon)} changed to its ${T(FORME_NAMES[form])}!`);
+      saveGame(); render();
       return;
     }
     if (isTraining(it)) { await trainWith(id); return; }

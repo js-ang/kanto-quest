@@ -114,7 +114,7 @@ const result = run(`(() => {
   for (let i = 0; i < 800; i++) {
     const lv = 20 + Math.floor(Math.random() * 60);
     const mk = () => {
-      if (Math.random() < 0.4) { const st = megaIds[Math.floor(Math.random() * megaIds.length)]; const m = createPokemon(MEGA_FORMS[st].species, lv); m.item = st; return m; }
+      if (Math.random() < 0.4) { const st = megaIds[Math.floor(Math.random() * megaIds.length)]; const m = createPokemon(MEGA_FORMS[st].species, lv); if (MEGA_FORMS[st].move) m.moves[0] = { id: st, pp: MOVES[st].pp }; else m.item = st; return m; }
       const m = createPokemon(1 + Math.floor(Math.random() * (POKEMON.length - 1)), lv);
       if (Math.random() < 0.5) m.item = zIds[Math.floor(Math.random() * zIds.length)];
       return m;
@@ -307,7 +307,7 @@ const result = run(`(() => {
     // A journey starts from nothing, so Johto itself must give every key item, type crystal, stone of its Pokémon and TM.
     for (const s of j.starters) {
       const has = new Set([...CHALLENGES.filter((c) => isIn(c, 'johto')).map((c) => c.reward), ...[...j.gyms, ...j.four].flatMap((g) => rewardItems(g.rewards, s)), ...shopOrder(s, 'johto')]);
-      const need = Object.keys(ITEMS).filter((k) => { const it = ITEMS[k]; return it.kind === 'key' || (it.kind === 'tm' && +k.slice(2) <= LAST_TMS[1]) || (it.kind === 'stone' && POKEMON.some((p) => p && evolutionsOf(p.id, 2).some((e) => e.item && stoneId(e.item) === k))) || (it.kind === 'zcrystal' && (!it.zexclusive || belongsTo(Z_EXCLUSIVE[k].species, 'johto'))) || (it.kind === 'mega' && belongsTo(MEGA_FORMS[k].species, 'johto')); });
+      const need = Object.keys(ITEMS).filter((k) => { const it = ITEMS[k]; return (it.kind === 'key' && it.use !== 'deoxys') || (it.kind === 'tm' && +k.slice(2) <= LAST_TMS[1]) || (it.kind === 'stone' && POKEMON.some((p) => p && evolutionsOf(p.id, 2).some((e) => e.item && stoneId(e.item) === k))) || (it.kind === 'zcrystal' && (!it.zexclusive || belongsTo(Z_EXCLUSIVE[k].species, 'johto'))) || (it.kind === 'mega' && belongsTo(MEGA_FORMS[k].species, 'johto')); });
       const none = need.filter((k) => !has.has(k)), free = shopOrder(s, 'johto').filter((k) => !ITEMS[k] || !ITEMS[k].price);
       if (none.length || free.length || new Set(j.shop).size !== j.shop.length) out.problems.push('Johto with ' + POKEMON[s].name + ': no source for ' + none + ', no price for ' + free);
       if (STARTER_STONES[s].some((k) => shopOrder(s, 'johto').includes(k))) out.problems.push('the Mart sells the stone of ' + POKEMON[s].name);
@@ -321,7 +321,7 @@ const result = run(`(() => {
     for (const [id] of c.team) if (!POKEMON[id]) out.problems.push('challenge bad id ' + id);
   }
   const rewarded = new Set([...CHALLENGES.map(c => c.reward), ...leaders.flatMap(g => rewardItems(g.rewards, 4)), ...shopOrder(4), ...shopOrder(155, 'johto'), ...STARTER_STONES[155], ...STARTER_STONES[1], ...STARTER_STONES[7]]);
-  const later = (k) => MEGA_FORMS[k] && genOf(MEGA_FORMS[k].species) > newest; // the stones of a region that isn't in the game yet
+  const later = (k) => genOf(MEGA_FORMS[k] ? MEGA_FORMS[k].species : ITEMS[k] && ITEMS[k].use === 'deoxys' ? DEOXYS : 1) > newest; // the stones, and the Meteorite, of a region that isn't in the game yet
   for (const k of Object.keys(ITEMS)) if (!later(k) && ['mega', 'zcrystal', 'key'].includes(ITEMS[k].kind) && !rewarded.has(k)) out.problems.push('no way to get ' + ITEMS[k].name);
   for (const z of Object.values(Z_EXCLUSIVE)) if (!learnsetOf(z.species).some(([, m]) => m === z.from)) out.problems.push(POKEMON[z.species].name + " can't learn " + z.from);
 
@@ -754,6 +754,32 @@ const result = run(`(() => {
       const croc = made('feraligite', quiet(143, 50), ['bodyslam']).b;
       eq(croc.abilityMove('p', MOVES.bodyslam).type, 'Dragon', 'Dragonize'); eq(croc.abilityMove('p', MOVES.crunch).type, 'Dark', 'Dragonize on other moves'); same(dmg(croc, 'bodyslam'), without(croc, 'bodyslam') * 1.2 * 1.5, 'Dragonize, power');
       for (const [ability, past] of [['stalwart', true], ['keeneye', false]]) { const foe = quiet(143, 80), { b } = made('skarmorite', foe, ['drillpeck']); b.sides.p.vol.ability = ability; b.sides.e.vol.sub = 60; const was = foe.hp; withRng(() => 0.5, () => b.useMove('p', { idx: 0, uid: b.active('p').uid })); eq(foe.hp < was, past, ability + ' against a substitute'); } }
+    // Hoenn's Mega forms. Rayquaza needs no stone but the move Dragon Ascent, and a Z-Crystal keeps it from changing.
+    { const sum = (x) => STAT_KEYS.reduce((s, k) => s + x[k], 0), hoenn = Object.entries(MEGA_FORMS).filter(([, f]) => genOf(f.species) === 3);
+      const ability = { sceptilite: 'lightningrod', blazikenite: 'speedboost', swampertite: 'swiftswim', gardevoirite: 'pixilate', sablenite: 'magicbounce', mawilite: 'hugepower', aggronite: 'filter', medichamite: 'purepower', manectite: 'intimidate',
+        sharpedonite: 'strongjaw', cameruptite: 'sheerforce', altarianite: 'pixilate', banettite: 'prankster', absolite: 'magicbounce', glalitite: 'refrigerate', salamencite: 'aerilate', metagrossite: 'toughclaws', latiasite: 'levitate', latiosite: 'levitate',
+        blueorb: 'primordialsea', redorb: 'desolateland', dragonascent: 'deltastream' };
+      eq(hoenn.length, 24, "Hoenn's Mega and Primal forms");
+      for (const [key, f] of hoenn) {
+        eq(sum(f.base) - POKEMON[f.species].bst, 100, f.name + "'s base total rises by"); eq(f.base.hp, POKEMON[f.species].base.hp, f.name + "'s HP");
+        if (ability[key]) eq(MEGA_ABILITY[f.form], ability[key], f.name + "'s ability");
+        const m = createPokemon(f.species, 50), b = new Battle({ kind: 'trainer', playerParty: [m], enemyParty: [quiet(129, 50)], trainer: { title: 'T' }, bag: {}, keys: allKeys2 }), hp = m.stats.hp;
+        m.moves = ['splash', ...(f.move ? [key] : [])].map((id) => ({ id, pp: MOVES[id].pp })); m.item = f.move ? null : key; b.start();
+        eq(!!m._mega, !!f.primal, f.name + ' on entry'); eq(b.gimmicksFor('p').includes('mega'), !f.primal, f.name + ' and the Mega button');
+        if (f.primal) { eq(b.gimmicksFor('p').join(), '', f.name + "'s gimmicks"); eq(b.used.p, new Battle({ kind: 'trainer', playerParty: [createPokemon(1, 5)], enemyParty: [quiet(129, 5)], trainer: { title: 'T' }, bag: {} }).used.p, "Primal Reversion doesn't use up the gimmick"); if (b.events.filter((e) => e.t === 'mega' && e.primal && e.form === f.form).length !== 1) out.problems.push(f.name + ' has no change of form on screen'); }
+        else { if (f.move) { m.item = 'dragoniumz'; eq(megaKey(m), null, 'Rayquaza with a Z-Crystal'); m.item = 'sitrusberry'; eq(megaKey(m), key, 'Rayquaza with a berry'); } b.turn({ type: 'move', idx: 0, gimmick: 'mega' }); }
+        if (m._mega !== key || b.ab('p') !== MEGA_ABILITY[f.form] || b.types('p') !== f.types || m.stats.hp !== hp) out.problems.push(f.name + ' does not work');
+        if (f.primal || f.move) eq(b.field.primal, ability[key], f.name + "'s weather");
+      }
+      // Without the orb, or with the wrong one, nothing happens; an ally on the bench reverts when it comes in, and only once.
+      for (const [id, item] of [[382, null], [382, 'redorb'], [383, 'blueorb'], [384, 'redorb']]) { const m = createPokemon(id, 50); m.item = item; const b = new Battle({ kind: 'wild', playerParty: [m], enemyParty: [quiet(129, 50)], bag: {} }); b.start(); if (m._mega) out.problems.push(POKEMON[id].name + ' reverted with ' + item); }
+      { const k = createPokemon(382, 50), g = quiet(383, 50), first = quiet(129, 50); k.item = 'blueorb'; k.moves = [{ id: 'splash', pp: 40 }]; g.item = 'redorb'; const b = new Battle({ kind: 'trainer', playerParty: [first, k], enemyParty: [g], trainer: { title: 'T' }, bag: {}, keys: allKeys2 }); b.start();
+        eq([g._mega, b.field.primal].join(), 'redorb,desolateland', "a trainer's Primal Groudon"); let n = 0; for (const idx of [1, 0, 1]) { b.events = []; b.turn({ type: 'switch', idx }); n += b.events.filter((e) => e.t === 'mega').length; }
+        eq([k._mega, n, b.field.primal].join(), 'blueorb,1,primordialsea', 'Primal Kyogre comes in'); } }
+    // Deoxys changes its Forme for good, with its stats and its look. The total stays the same.
+    { const m = createPokemon(DEOXYS, 50), normal = { ...m.stats }; eq(lookOf(m), DEOXYS, 'Normal Forme');
+      for (const [k, base] of Object.entries(DEOXYS_FORMS)) { m.form = k; eq(STAT_KEYS.reduce((s, x) => s + base[x], 0), POKEMON[DEOXYS].bst, k + ' Forme total'); eq(lookOf(m), '386-' + k, k + ' Forme look'); const s = calcStats(m); if (STAT_KEYS.some((x) => Math.sign(s[x] - normal[x]) !== Math.sign(base[x] - POKEMON[DEOXYS].base[x]))) out.problems.push(k + ' Forme stats'); if (!FORME_NAMES[k] || !SPRITE_SIZES['386-' + k]) out.problems.push(k + ' Forme has no name or size'); }
+      const saved = JSON.parse(JSON.stringify(m)); eq(saved.form, 'speed', 'the Forme is saved'); }
     // Forfeit: ends a trainer battle as a loss; wild battles ignore it.
     { const b = new Battle({ kind: 'trainer', playerParty: [createPokemon(4, 10)], enemyParty: [createPokemon(19, 10)], trainer: { title: 'T' }, bag: {} });
       b.turn({ type: 'forfeit' });
@@ -1157,7 +1183,7 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
   const r = run(`(() => {
     const bad = [], ok = (c, m) => { if (!c) bad.push(m); };
     const all = Object.keys(MOVES).filter((k) => k !== 'struggle'), holds = Object.keys(ITEMS).filter((k) => ['mega', 'zcrystal', 'berry', 'hold'].includes(ITEMS[k].kind)), megas = Object.keys(MEGA_FORMS);
-    const any = (item) => { const st = RNG.pick(megas), mega = RNG.chance(25); const m = createPokemon(mega ? MEGA_FORMS[st].species : RNG.int(1, POKEMON.length - 1), RNG.int(45, 60)); m.moves = [0, 1, 2, 3].map(() => { const id = RNG.pick(all); return { id, pp: MOVES[id].pp }; }); m.item = mega ? st : RNG.pick(holds); m.gmax = true; return m; };
+    const any = (item) => { const st = RNG.pick(megas), mega = RNG.chance(25); const m = createPokemon(mega ? MEGA_FORMS[st].species : RNG.int(1, POKEMON.length - 1), RNG.int(45, 60)); m.moves = [0, 1, 2, 3].map(() => { const id = RNG.pick(all); return { id, pp: MOVES[id].pp }; }); m.item = mega ? st : RNG.pick(holds); if (mega && MEGA_FORMS[st].move) { m.item = null; m.moves[0] = { id: st, pp: MOVES[st].pp }; } m.gmax = true; return m; };
     const mk = (id, moves, item = null) => { const m = createPokemon(id, 50); m.item = item; m.moves = moves.map((x) => ({ id: x, pp: MOVES[x].pp })); return m; };
     const battle = (p, e, trainer = {}) => new Battle({ kind: 'trainer', playerParty: p, enemyParty: e, trainer: { title: 'T', smart: true, ...trainer }, bag: {}, keys: { mega: true, z: true, dmax: true, tera: true } });
     const plain = (b) => JSON.stringify([b.sides, b.field, b.used, b.state, b.queue, [...b.ateBerry], [...b.consumed], [...b.participants], b.trainerItem, b.pivot, b.result, [...b.seen.stats], [...b.seen.out], [...b.seen.items]], (k, v) => (v instanceof Set ? [...v] : v));
@@ -1454,7 +1480,7 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
 {
   const dir = path.join(__dirname, '..', 'img', 'sprites');
   const urls = JSON.parse(vm.runInContext(`JSON.stringify([
-    ...[...POKEMON.slice(1).map((p) => p.id), ...Object.values(MEGA_FORMS).map((f) => f.form), ...Object.values(GMAX_FORMS).map((f) => f.form), ...UNOWN_SHAPES.map((s) => UNOWN + '-' + s)].flatMap((id) => [spriteUrl(id), spriteUrl(id, true)]),
+    ...[...POKEMON.slice(1).map((p) => p.id), ...Object.values(MEGA_FORMS).map((f) => f.form), ...Object.values(GMAX_FORMS).map((f) => f.form), ...UNOWN_SHAPES.map((s) => UNOWN + '-' + s), ...['sunny', 'rainy', 'snowy'].map((s) => '351-' + s), ...Object.keys(DEOXYS_FORMS).map((s) => DEOXYS + '-' + s)].flatMap((id) => [spriteUrl(id), spriteUrl(id, true)]),
     ...Object.keys(ITEMS).map(itemPicUrl),
     ...Object.values(REGIONS).flatMap((r) => r.gyms.map((g, i) => badgeUrl(i, r.id))), ...Object.keys(TRAINER_SPRITES).map(trainerSpriteUrl)])`, ctx));
   for (const kind of ['pokeball', 'greatball', 'ultraball', 'masterball']) urls.push(`img/balls/${kind}.png`, `img/balls/${kind}-open.png`);

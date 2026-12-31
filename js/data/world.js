@@ -138,6 +138,7 @@ const ITEMS = {
   zring:        { name: 'Z-Ring', kind: 'key', gimmick: 'z', desc: 'Lets a Pokémon holding a Z-Crystal use a Z-Move.' },
   dynamaxband:  { name: 'Dynamax Band', kind: 'key', gimmick: 'dmax', desc: 'Lets a Pokémon Dynamax for three turns.' },
   teraorb:      { name: 'Tera Orb', kind: 'key', gimmick: 'tera', desc: 'Lets a Pokémon Terastallize into its Tera type.' },
+  meteorite:    { name: 'Meteorite', kind: 'key', use: 'deoxys', desc: 'A piece of a meteorite. With it, Deoxys changes between its four forms.' },
   maxsoup:      { name: 'Max Soup', price: 5000, kind: 'maxsoup', badges: 6, desc: 'Lets a Pokémon that has a Gigantamax form Gigantamax from now on.' },
   terashard:    { name: 'Tera Shard', price: 5000, kind: 'terashard', badges: 8, desc: "Changes a Pokémon's Tera type to the type you choose." },
   // Treasure: sold straight from the Bag for its price. The Nugget Bridge pays one out for crossing (bridgeNugget).
@@ -152,6 +153,7 @@ const ITEMS = {
 };
 // Mega Stones and Z-Crystals are held items: give one to a Pokémon from the Bag.
 for (const [id, m] of Object.entries(MEGA_FORMS)) {
+  if (m.move) continue;
   const pName = POKEMON[m.species].name;
   ITEMS[id] = { name: { charizarditex: 'Charizardite X', charizarditey: 'Charizardite Y', mewtwonitex: 'Mewtwonite X', mewtwonitey: 'Mewtwonite Y',
     venusaurite: 'Venusaurite', blastoisinite: 'Blastoisinite', beedrillite: 'Beedrillite', pidgeotite: 'Pidgeotite', alakazite: 'Alakazite',
@@ -159,7 +161,11 @@ for (const [id, m] of Object.entries(MEGA_FORMS)) {
     aerodactylite: 'Aerodactylite', raichunitex: 'Raichunite X', raichunitey: 'Raichunite Y', clefablite: 'Clefablite',
     victreebelite: 'Victreebelite', starminite: 'Starminite', dragoninite: 'Dragoninite',
     meganiumite: 'Meganiumite', feraligite: 'Feraligite', ampharosite: 'Ampharosite', steelixite: 'Steelixite', scizorite: 'Scizorite', heracronite: 'Heracronite',
-    skarmorite: 'Skarmorite', houndoominite: 'Houndoominite', tyranitarite: 'Tyranitarite' }[id], kind: 'mega', unique: true, desc: `Held by ${pName}, it lets ${pName} Mega Evolve into ${m.name}.` };
+    skarmorite: 'Skarmorite', houndoominite: 'Houndoominite', tyranitarite: 'Tyranitarite',
+    sceptilite: 'Sceptilite', blazikenite: 'Blazikenite', swampertite: 'Swampertite', gardevoirite: 'Gardevoirite', sablenite: 'Sablenite', mawilite: 'Mawilite',
+    aggronite: 'Aggronite', medichamite: 'Medichamite', manectite: 'Manectite', sharpedonite: 'Sharpedonite', cameruptite: 'Cameruptite', altarianite: 'Altarianite',
+    banettite: 'Banettite', chimechite: 'Chimechite', absolite: 'Absolite', absolitez: 'Absolite Z', glalitite: 'Glalitite', salamencite: 'Salamencite',
+    metagrossite: 'Metagrossite', latiasite: 'Latiasite', latiosite: 'Latiosite', blueorb: 'Blue Orb', redorb: 'Red Orb' }[id], kind: 'mega', unique: true, desc: m.primal ? `Held by ${pName}, it turns ${pName} into ${m.name} as soon as it comes out in battle.` : `Held by ${pName}, it lets ${pName} Mega Evolve into ${m.name}.` };
 }
 for (const [type, id] of Object.entries(Z_CRYSTAL_OF_TYPE)) {
   const name = { Fire: 'Firium Z', Water: 'Waterium Z', Electric: 'Electrium Z', Fighting: 'Fightinium Z', Dark: 'Darkinium Z', Psychic: 'Psychium Z',

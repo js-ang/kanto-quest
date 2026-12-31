@@ -18,7 +18,7 @@
 //   { t: 'chargeup', side, move } the first turn of a two-turn move
 //   { t: 'stages', p, e }          the stat stages of both sides, whenever they changed (before the event that shows it)
 //   { t: 'stat', side, up } / { t: 'statusfx', side, s } / { t: 'recall', side }   (trainers can recall too)
-//   { t: 'mega', side, form } / { t: 'dmax', side, on } / { t: 'tera', side, type } / { t: 'zpower', side }
+//   { t: 'mega', side, form, primal } / { t: 'dmax', side, on } / { t: 'tera', side, type } / { t: 'zpower', side }
 //   { t: 'field', weather, terrain } / { t: 'protect', side, kind }
 //   { t: 'form', side, look }     a Pokémon takes on another look (Castform in the weather)
 //   { t: 'hide', side, on }       the Pokémon vanishes (Fly, Dig, Dive, Phantom Force) or comes back
@@ -252,6 +252,7 @@ class Battle {
 
   // Abilities that act when a Pokémon comes in (or Mega Evolves).
   onEntry(side) {
+    this.primalReversion(side);
     const a = this.ab(side), mon = this.active(side);
     if (!a || mon.hp <= 0) return;
     const here = this.foes(side).filter((s) => this.up(s)), foeHere = here.length > 0;
@@ -540,7 +541,8 @@ class Battle {
     }
     const mon = this.active(side), vol = this.sides[side].vol;
     if (!mon || mon.hp <= 0 || this.forcedAction(side)) return false;
-    if (type === 'mega') { const f = MEGA_FORMS[mon.item]; return !!f && f.species === mon.id && !mon._mega && !vol.tf; }
+    if (type === 'mega') return !!megaKey(mon) && !mon._mega && !vol.tf;
+    if (mon._mega && type !== 'z') return false; // a Primal Pokémon can't Dynamax or Terastallize
     if (type === 'z') return this.movesOf(side).some((m, i) => !this.moveBlock(side, i) && !!this.zMove(side, MOVES[m.id]));
     if (type === 'dmax') return !mon._dmax;
     if (type === 'tera') return !mon._tera;
@@ -553,15 +555,12 @@ class Battle {
     this.used[this.team(side)] = true;
     const foe = this.trainer ? this.trainer.title : T('the foe');
     if (type === 'mega') {
-      this.msg(this.team(side) === 'p' ? T`${this.label(side)}'s ${ITEMS[mon.item].name} is reacting to your Mega Bracelet!`
+      const key = megaKey(mon), mine = this.team(side) === 'p';
+      if (MEGA_FORMS[key].move) this.msg(mine ? T`Your fervent wish has reached ${this.label(side)}!` : T`${foe}'s fervent wish has reached ${this.label(side)}!`);
+      else this.msg(mine ? T`${this.label(side)}'s ${ITEMS[mon.item].name} is reacting to your Mega Bracelet!`
         : T`${this.label(side)}'s ${ITEMS[mon.item].name} is reacting to ${foe}'s Key Stone!`);
       const before = this.label(side);
-      mon._mega = mon.item;
-      mon.stats = calcStats(mon);
-      mon.hp = Math.min(mon.hp, mon.stats.hp);
-      this.sides[side].vol.ability = null; // the Mega form's own ability takes over
-      this.sides[side].vol.raw = null;
-      this.push({ t: 'mega', side, form: MEGA_FORMS[mon._mega].form });
+      this.toMega(side, key);
       this.msg(T`${before} has Mega Evolved into ${MEGA_FORMS[mon._mega].name}!`);
       this.push({ t: 'refresh' });
       this.onEntry(side);
@@ -584,6 +583,24 @@ class Battle {
       this.msg(T`${this.label(side)} has Terastallized into the ${typeName(mon._tera)} type!`);
       this.push({ t: 'refresh' });
     }
+  }
+  // Takes on a Mega or Primal form, with its stats and its own ability.
+  toMega(side, key) {
+    const mon = this.active(side), v = this.sides[side].vol, f = MEGA_FORMS[key];
+    mon._mega = key;
+    mon.stats = calcStats(mon);
+    mon.hp = Math.min(mon.hp, mon.stats.hp);
+    v.ability = null; v.raw = null;
+    this.push({ t: 'mega', side, form: f.form, ...(f.primal ? { primal: true } : {}) });
+  }
+  // Primal Reversion: Kyogre and Groudon change by themselves when they come out with their orb. It doesn't use up the gimmick.
+  primalReversion(side) {
+    const mon = this.active(side), key = primalKey(mon);
+    if (!key || mon._mega || mon.hp <= 0 || this.sides[side].vol.tf) return;
+    const before = this.label(side);
+    this.toMega(side, key);
+    this.msg(T`${before}'s Primal Reversion! It reverted to its primal form!`);
+    this.push({ t: 'refresh' });
   }
   endDynamax(side, silent = false) {
     const mon = this.active(side);
@@ -763,7 +780,7 @@ class Battle {
       case 'assurance': if (dv.hurtThisTurn) p *= 2; break;
       case 'avalanche': case 'revenge': if (av.hurt && (av.hurt.by === defSide || (av.hurt.others || []).includes(defSide))) p *= 2; break;
       case 'brine': if (def.hp * 2 <= def.stats.hp) p *= 2; break;
-      case 'beatup': { const b = this.beatUpTeam(atkSide); p = 5 + Math.floor(POKEMON[b[Math.min(hit, b.length) - 1].id].base.atk / 10); break; }
+      case 'beatup': { const b = this.beatUpTeam(atkSide); p = 5 + Math.floor(speciesBase(b[Math.min(hit, b.length) - 1]).atk / 10); break; }
       case 'present': p = p || 52; break; // rolled when it's used (runMove); 52 is the average for the AI
       case 'echoedvoice': p = 40 * (1 + this.echoCount()); break;
       case 'eruption': case 'waterspout': p = Math.max(1, Math.floor((150 * atk.hp) / atk.stats.hp)); break;

@@ -36,13 +36,47 @@ const MEGA_FORMS = {
   skarmorite:    { species: 227, name: 'Mega Skarmory', types: ['Steel', 'Flying'], base: [65, 140, 110, 40, 100, 110], form: 10284, weight: 40.4 },
   houndoominite: { species: 229, name: 'Mega Houndoom', types: ['Dark', 'Fire'], base: [75, 90, 90, 140, 90, 115], form: 10048, weight: 49.5 },
   tyranitarite:  { species: 248, name: 'Mega Tyranitar', types: ['Rock', 'Dark'], base: [100, 164, 150, 95, 120, 71], form: 10049, weight: 255 },
+  // Hoenn. primal: Primal Reversion, by itself when it comes out with its orb. move: no stone; it has to know this move (Rayquaza).
+  sceptilite:    { species: 254, name: 'Mega Sceptile', types: ['Grass', 'Dragon'], base: [70, 110, 75, 145, 85, 145], form: 10065, weight: 55.2 },
+  blazikenite:   { species: 257, name: 'Mega Blaziken', types: ['Fire', 'Fighting'], base: [80, 160, 80, 130, 80, 100], form: 10050, weight: 52 },
+  swampertite:   { species: 260, name: 'Mega Swampert', types: ['Water', 'Ground'], base: [100, 150, 110, 95, 110, 70], form: 10064, weight: 102 },
+  gardevoirite:  { species: 282, name: 'Mega Gardevoir', types: ['Psychic', 'Fairy'], base: [68, 85, 65, 165, 135, 100], form: 10051, weight: 48.4 },
+  sablenite:     { species: 302, name: 'Mega Sableye', types: ['Dark', 'Ghost'], base: [50, 85, 125, 85, 115, 20], form: 10066, weight: 161 },
+  mawilite:      { species: 303, name: 'Mega Mawile', types: ['Steel', 'Fairy'], base: [50, 105, 125, 55, 95, 50], form: 10052, weight: 23.5 },
+  aggronite:     { species: 306, name: 'Mega Aggron', types: ['Steel'], base: [70, 140, 230, 60, 80, 50], form: 10053, weight: 395 },
+  medichamite:   { species: 308, name: 'Mega Medicham', types: ['Fighting', 'Psychic'], base: [60, 100, 85, 80, 85, 100], form: 10054, weight: 31.5 },
+  manectite:     { species: 310, name: 'Mega Manectric', types: ['Electric'], base: [70, 75, 80, 135, 80, 135], form: 10055, weight: 44 },
+  sharpedonite:  { species: 319, name: 'Mega Sharpedo', types: ['Water', 'Dark'], base: [70, 140, 70, 110, 65, 105], form: 10070, weight: 130.3 },
+  cameruptite:   { species: 323, name: 'Mega Camerupt', types: ['Fire', 'Ground'], base: [70, 120, 100, 145, 105, 20], form: 10087, weight: 320.5 },
+  altarianite:   { species: 334, name: 'Mega Altaria', types: ['Dragon', 'Fairy'], base: [75, 110, 110, 110, 105, 80], form: 10067, weight: 20.6 },
+  banettite:     { species: 354, name: 'Mega Banette', types: ['Ghost'], base: [64, 165, 75, 93, 83, 75], form: 10056, weight: 13 },
+  chimechite:    { species: 358, name: 'Mega Chimecho', types: ['Psychic', 'Steel'], base: [75, 50, 110, 135, 120, 65], form: 10306, weight: 8 },
+  absolite:      { species: 359, name: 'Mega Absol', types: ['Dark'], base: [65, 150, 60, 115, 60, 115], form: 10057, weight: 49 },
+  absolitez:     { species: 359, name: 'Mega Absol Z', types: ['Dark', 'Ghost'], base: [65, 154, 60, 75, 60, 151], form: 10307, weight: 49 },
+  glalitite:     { species: 362, name: 'Mega Glalie', types: ['Ice'], base: [80, 120, 80, 120, 80, 100], form: 10074, weight: 350.2 },
+  salamencite:   { species: 373, name: 'Mega Salamence', types: ['Dragon', 'Flying'], base: [95, 145, 130, 120, 90, 120], form: 10089, weight: 112.6 },
+  metagrossite:  { species: 376, name: 'Mega Metagross', types: ['Steel', 'Psychic'], base: [80, 145, 150, 105, 110, 110], form: 10076, weight: 942.9 },
+  latiasite:     { species: 380, name: 'Mega Latias', types: ['Dragon', 'Psychic'], base: [80, 100, 120, 140, 150, 110], form: 10062, weight: 52 },
+  latiosite:     { species: 381, name: 'Mega Latios', types: ['Dragon', 'Psychic'], base: [80, 130, 100, 160, 120, 110], form: 10063, weight: 70 },
+  blueorb:       { species: 382, name: 'Primal Kyogre', types: ['Water'], base: [100, 150, 90, 180, 160, 90], form: 10077, weight: 430, primal: true },
+  redorb:        { species: 383, name: 'Primal Groudon', types: ['Ground', 'Fire'], base: [100, 180, 160, 150, 90, 90], form: 10078, weight: 999.7, primal: true },
+  dragonascent:  { species: 384, name: 'Mega Rayquaza', types: ['Dragon', 'Flying'], base: [105, 180, 100, 180, 100, 115], form: 10079, weight: 392, move: true },
 };
+// What a Pokémon Mega Evolves with (a key of MEGA_FORMS), or null. A Z-Crystal keeps Rayquaza from it.
+const megaKey = (mon) => {
+  const f = MEGA_FORMS[mon.item];
+  if (f && f.species === mon.id && !f.primal) return mon.item;
+  const move = mon.moves.find((m) => MEGA_FORMS[m.id] && MEGA_FORMS[m.id].species === mon.id);
+  return move && !(mon.item && ITEMS[mon.item].kind === 'zcrystal') ? move.id : null;
+};
+// The orb that gives it its Primal form, or null.
+const primalKey = (mon) => { const f = MEGA_FORMS[mon.item]; return f && f.primal && f.species === mon.id ? mon.item : null; };
 for (const m of Object.values(MEGA_FORMS)) {
   const [hp, atk, def, spa, spd, spe] = m.base;
   m.base = { hp, atk, def, spa, spd, spe };
 }
 // The stone(s) the second gym gives for each starter: those of its final form. Typhlosion has no Mega form, so Cyndaquil gets Ampharos's.
-const STARTER_STONES = { 1: ['venusaurite'], 4: ['charizarditex', 'charizarditey'], 7: ['blastoisinite'], 152: ['meganiumite'], 155: ['ampharosite'], 158: ['feraligite'] };
+const STARTER_STONES = { 1: ['venusaurite'], 4: ['charizarditex', 'charizarditey'], 7: ['blastoisinite'], 152: ['meganiumite'], 155: ['ampharosite'], 158: ['feraligite'], 252: ['sceptilite'], 255: ['blazikenite'], 258: ['swampertite'] };
 
 // ---------- Z-Moves ----------
 const Z_MOVE_NAMES = {

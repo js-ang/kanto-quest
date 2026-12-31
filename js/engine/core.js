@@ -82,8 +82,9 @@ function trainBoss(mon, evs) {
 
 // A Mega-Evolved Pokémon (mon._mega = stone id) uses its Mega form's base stats, and a
 // Dynamaxed one (mon._dmax) has double max HP. Both last only for the battle.
+const baseOf = (mon) => (mon._mega ? MEGA_FORMS[mon._mega].base : speciesBase(mon));
 function calcStats(mon) {
-  const b = mon._mega ? MEGA_FORMS[mon._mega].base : POKEMON[mon.id].base;
+  const b = baseOf(mon);
   const L = mon.level, { up, down } = natureEffect(mon);
   const s = {};
   for (const k of STAT_KEYS) {

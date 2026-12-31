@@ -170,6 +170,7 @@ const FLOATING_IDS = new Set([
   169, 193, 249, 250,                               // flyers
   10284, // Mega Skarmory, though Skarmory stands
   // Hoenn
+  10076, 10089, // Mega Metagross and Mega Salamence, though the species stand
   269, 278, 279, 284, 291, 292, 313, 314, 329, 330, 333, 334, 337, 338, 343, 344, 351, 353, 354, 355, 358, 362, 374, 375, 380, 381, 384, 385, 386, // hoverers and flyers
 ]);
 // look: its id, or an Unown's look (lookOf). form: a Mega form's PokeAPI id.

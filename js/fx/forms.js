@@ -79,18 +79,20 @@ Fx.FORMS = (() => {
   // Mega Evolution. The Key Stone answers the Mega Stone: light runs from one to the other, wraps the Pokémon in a shell of
   // all colors, and the shell cracks open. stone: the colors of the Mega Stone (glass, dark twist, bright twist).
   // roar(f, t, p): what is special about this form when it appears, t ms into the shot.
-  const mega = ({ stone, roar }) => (f) => {
+  // wish: Rayquaza needs no Mega Stone. The Key Stone calls it alone, and jade and golden light comes down from the sky.
+  const mega = ({ stone, roar, wish }) => (f) => {
     f.el = 'psy'; f.scene();
     const A = 1550, B = 3700, u = f.u;
     // The two stones
     f.shot(A, { place: { scape: 'prism', on: (k, ms) => 0.12 + 0.75 * run(ms, 550, 1300), go: 0.12, horizon: 1.2, focus: [0.5, 0.48] }, wipe: false });
-    const near = (ms) => 0.045 * run(ms, 1050, A, 0, 1, easeIn), K = (ms) => f.pt(0.25 + near(ms), 0.5 + 0.012 * Math.sin(ms / 260)), M = (ms) => f.pt(0.75 - near(ms), 0.46 - 0.012 * Math.sin(ms / 260)), C = f.pt(0.5, 0.48);
+    const near = (ms) => 0.045 * run(ms, 1050, A, 0, 1, easeIn), K = (ms) => f.pt(wish ? 0.5 : 0.25 + near(ms), (wish ? 0.54 : 0.5) + 0.012 * Math.sin(ms / 260)), M = (ms) => (wish ? f.pt(0.5, -0.08) : f.pt(0.75 - near(ms), 0.46 - 0.012 * Math.sin(ms / 260))), C = f.pt(0.5, wish ? 0.54 : 0.48);
     for (const [P, e] of [[K, bow('#ffb0e0')], [M, bow('#8ad0ff')]]) f.light({ e, d: A, at: (k, ms) => P(ms), s: (k, ms) => 18 + 10 * run(ms, 300, 900), alpha: (k, ms) => 0.2 + 0.3 * run(ms, 300, 900), back: true }).light({ kind: 'rays', e, t: 250, d: A - 250, at: (k, ms) => P(ms + 250), s: 34, alpha: (k) => 0.6 * swell(k, 0.4, 0.1), back: true });
-    RAINBOW.forEach((c, i) => { const y = (i - 2) * 0.2, a = K(600), b = M(600); f.ribbon({ e: bow(c), t: 330 + i * 60, d: A - 330 - i * 60, run: 420, path: [i % 2 ? a : b, { x: lerp(a.x, b.x, i % 2 ? 0.33 : 0.67), y: C.y + y * f.h }, { x: lerp(a.x, b.x, i % 2 ? 0.67 : 0.33), y: C.y - y * f.h }, i % 2 ? b : a], w: [0.8, 1.3], wave: 0.9, speed: 2.2, gain: 1.15, stay: true, back: i > 2 }); });
+    if (wish) for (let i = 0; i < 6; i++) { const s = i % 2 ? 1 : -1, q = 0.12 + 0.13 * i; f.ribbon({ e: wish[i % wish.length], t: 260 + i * 70, d: A - 260 - i * 70, run: 520, path: [f.pt(0.5 + s * q, -0.06), f.pt(0.5 + s * (q + 0.1), 0.3), f.pt(0.5 + s * 0.26, 0.86 - i * 0.03), C], w: [0.7, 1.7], wave: 1.4, speed: 2.2, gain: 1.15, stay: true, back: true }); }
+    else RAINBOW.forEach((c, i) => { const y = (i - 2) * 0.2, a = K(600), b = M(600); f.ribbon({ e: bow(c), t: 330 + i * 60, d: A - 330 - i * 60, run: 420, path: [i % 2 ? a : b, { x: lerp(a.x, b.x, i % 2 ? 0.33 : 0.67), y: C.y + y * f.h }, { x: lerp(a.x, b.x, i % 2 ? 0.67 : 0.33), y: C.y - y * f.h }, i % 2 ? b : a], w: [0.8, 1.3], wave: 0.9, speed: 2.2, gain: 1.15, stay: true, back: i > 2 }); });
     confetti(f, { t: 250, n: 120, from: [K(500), C, M(500)], area: [12, 9], spawn: 1050, life: [350, 700], spread: 180, v: [4, 22], drag: 1, size: [0.5, 0.2], stretch: 0.02, curl: 8 });
-    f.stone('key', { d: A, at: (k, ms) => K(ms), s: (k, ms) => 12 * run(ms, 0, 380, 0.3, 1, easeOut), spin: (k, ms) => run(ms, 0, 650, -200, 12, easeOut), tip: 8, lit: (k, ms) => run(ms, 180, 620), alpha: (k, ms) => clamp(ms / 160) })
-      .stone('mega', { colors: stone, d: A, at: (k, ms) => M(ms), s: (k, ms) => 12 * run(ms, 60, 440, 0.3, 1, easeOut), spin: (k, ms) => run(ms, 0, 720, 210, -14, easeOut), tip: 8, lit: (k, ms) => run(ms, 420, 900), alpha: (k, ms) => clamp((ms - 60) / 160) })
-      .light({ kind: 'flare', e: bow('#ffd0f0'), t: 620, d: A - 620, at: C, s: (k) => 12 + 26 * k, alpha: (k) => 0.42 * smooth(clamp(k * 1.5)), back: true })
+    f.stone('key', { d: A, at: (k, ms) => K(ms), s: (k, ms) => (wish ? 15 : 12) * run(ms, 0, 380, 0.3, 1, easeOut), spin: (k, ms) => run(ms, 0, 650, -200, 12, easeOut), tip: 8, lit: (k, ms) => run(ms, 180, 620), alpha: (k, ms) => clamp(ms / 160) });
+    if (!wish) f.stone('mega', { colors: stone, d: A, at: (k, ms) => M(ms), s: (k, ms) => 12 * run(ms, 60, 440, 0.3, 1, easeOut), spin: (k, ms) => run(ms, 0, 720, 210, -14, easeOut), tip: 8, lit: (k, ms) => run(ms, 420, 900), alpha: (k, ms) => clamp((ms - 60) / 160) });
+    f.light({ kind: 'flare', e: bow('#ffd0f0'), t: 620, d: A - 620, at: C, s: (k) => 12 + 26 * k, alpha: (k) => 0.42 * smooth(clamp(k * 1.5)), back: true })
       .snd('chime', { t: 60, p: 0.7 }).snd('chime', { t: 420, p: 1 }).snd('charge', { t: 150, d: 1450, p: 0.9 }).snd('beam', { t: 400, d: 1100, p: 1.1, v: 0.4 });
 
     // The Pokémon in its shell, and what comes out of it
@@ -127,6 +129,58 @@ Fx.FORMS = (() => {
       .light({ e: bow('#ffe0f4'), t: T + 420, d: B - T - 390, at: S, s: 14, alpha: (k) => 0.2 * swell(k, 0.3, 0.05), back: true });
     f.shotEnd(); f.leave();
     confetti(f, { n: 90, from: 'U', area: [f.U.r / f.u, f.U.r / f.u], spawn: 200, life: [250, 420], dir: -90, spread: 60, v: [6, 24], size: [0.45, 0.2], curl: 6 }).shock({ e: bow('#ff9ad8'), t: 0, d: 600, at: 'U', r: 30, w: 1.4, trail: 0.7 });
+  };
+
+  // Primal Reversion. No stones and no bracelet: the orb glows with its sign, the power of nature floods in and closes over the
+  // Pokémon, and it comes out as it was in the old days. e: the element; mark: alpha (Kyogre) or omega (Groudon).
+  const SIGNS = {
+    alpha: [Array.from({ length: 61 }, (_, i) => { const t = 1.23 - (i / 60) * 2.46; return [-0.82 + t * t, (t ** 3 - t) * 1.4]; })],
+    omega: [[...Array.from({ length: 7 }, (_, i) => [-0.84 + i * 0.075, 0.74]), ...Array.from({ length: 49 }, (_, i) => { const a = Math.PI * 0.68 + (i / 48) * Math.PI * 1.64; return [Math.cos(a) * 0.68, -0.1 + Math.sin(a) * 0.68]; }), ...Array.from({ length: 7 }, (_, i) => [0.39 + i * 0.075, 0.74])]],
+  };
+  // The sign, drawn with light. show: 0 to 1, how much of it is there.
+  const sign = (f, mark, e, { t, d, at, s, show = () => 1, alpha = () => 1 }) => f.lines(e, 0, t, d, (k, ms) => { const P = typeof at === 'function' ? at(k, ms) : at, S = (typeof s === 'function' ? s(k, ms) : s) * f.u, m = show(k, ms); return SIGNS[mark].map((pts, i) => ({ pts: pts.slice(0, Math.max(2, Math.ceil(pts.length * m))).map(([x, y]) => [P.x + x * S, P.y + y * S]), i, w: S * 0.12, a: m > 0.02 ? alpha(k, ms) : 0 })); });
+  const primal = ({ stone, roar, e, mark }) => (f) => {
+    f.el = e; f.scene();
+    const A = 1550, B = 3700, u = f.u, sea = e === 'sea', HOT = sea ? ['#f4ffff', '#8ce0ff', '#2070f0', '#081c70'] : ['#fffbe0', '#ffc45c', '#f04c1c', '#5c0c08'], LIGHT = ['#ffffff', '#ffffff', HOT[1], HOT[2]], RAGE = sea ? 'water' : 'fire';
+    // The orb
+    f.shot(A, { place: { scape: 'storm', on: (k, ms) => 0.15 + 0.7 * run(ms, 450, 1300), go: 0.12, horizon: 1.2, focus: [0.5, 0.48] }, wipe: false });
+    const C = f.pt(0.5, 0.48), O = (ms) => ({ x: C.x, y: C.y - 0.01 * f.h * Math.sin(ms / 260) }), size = (ms) => 15 * run(ms, 0, 420, 0.3, 1, easeOut) + 5 * run(ms, 1000, A, 0, 1, easeIn);
+    f.light({ e: HOT, d: A, at: C, s: (k, ms) => 24 + 24 * run(ms, 300, 1300), alpha: (k, ms) => 0.25 + 0.3 * run(ms, 300, 1000), back: true }).light({ kind: 'rays', e: HOT, t: 300, d: A - 300, at: C, s: 58, alpha: (k) => 0.65 * swell(k, 0.5, 0.05), back: true })
+      .stone('mega', { colors: [stone[0], stone[1], stone[0]], e, d: A, at: (k, ms) => O(ms), s: (k, ms) => size(ms), spin: (k, ms) => 30 + ms * 0.05, tip: 10, lit: (k, ms) => run(ms, 420, 1000), alpha: (k, ms) => clamp(ms / 160) })
+      .puffs({ kind: 'ember', e: HOT, t: 150, n: 220, from: C, area: [58, 38], shape: 'ring', spawn: 1050, life: [320, 600], to: C, bend: 1.7, swirl: 0.5, size: [0.6, 0.25], stretch: 0.022, gain: 2 });
+    sign(f, mark, LIGHT, { t: 380, d: A - 380, at: (k, ms) => O(ms + 380), s: (k, ms) => size(ms + 380) * 0.5, show: (k, ms) => run(ms, 0, 480), alpha: (k, ms) => clamp(ms / 120) });
+    for (const [i, t] of [560, 900, 1200].entries()) f.shock({ e: HOT, t, d: 620, at: C, r0: 14, r: 52 + i * 8, w: 1.4, trail: 0.9, alpha: 0.7, back: true });
+    f.snd('charge', { t: 100, d: 1450, p: 0.55 }).snd('chime', { t: 380, p: 0.5 }).snd('quake', { t: 500, d: 1100, v: 0.8 });
+
+    // Nature takes it back
+    const SHUT = 820, OPEN = 1660, TURN = OPEN - 20;
+    f.shot(B, { U: false, place: { scape: 'storm', on: (k, ms) => 0.3 + 0.6 * run(ms, 200, 1600) - 0.3 * run(ms, OPEN + 700, 3300), go: 0.22, horizon: 0.86, focus: [0.5, 0.52] } });
+    f.become(B, { was: [[0.5, 0.9, 0.56], [0.5, 0.9, 0.6]], is: [[0.5, 0.94, 0.7], [0.5, 0.94, 0.75]], at: TURN });
+    const P = f.U, N = f.N, mid = { x: P.x, y: lerp(P.y, N.y, 0.5) }, foot = { x: P.x, y: N.foot }, R = clamp(Math.max(P.h, N.h * 0.9, P.w * 0.92) / u * 0.6, 14, 23);
+    f.light({ kind: 'shadow', d: B, at: foot, s: 20, flat: 0.2, alpha: 0.6, back: true }).motion('U', 0, TURN, (k, ms) => ({ b: 1 + 1.1 * run(ms, 300, SHUT + 300), y: -1 * run(ms, 200, SHUT), x: Math.sin(ms / 15) * 0.5 * run(ms, 500, 1500) }));
+    for (let i = 0; i < 5; i++) f.wound({ e: i % 2 ? RAGE : HOT, t: 80 + i * 170, d: 1080, run: 700, coil: { at: foot, r: R * (1.5 - i * 0.1), r2: R * 0.75, y0: 0, y1: -R * (1.1 + 0.28 * i), turns: 2, a: i * 74 }, w: [1.2, 3.4], gain: 1.05 });
+    const full = (ms) => R * (0.2 + 0.9 * easeOut(clamp(ms / 520)) + 0.12 * run(ms, 700, 1000)), veil = (ms) => clamp(ms / 220) * (1 - run(ms, OPEN - SHUT + 190, OPEN - SHUT + 330));
+    if (sea) f.ball('water', SHUT - 180, OPEN - SHUT + 340, (k, ms) => ({ x: mid.x, y: mid.y, r: full(ms) * u, a: veil(ms) })); else f.body({ e: HOT, t: SHUT - 180, d: OPEN - SHUT + 340, at: mid, r: (k, ms) => full(ms) * 1.04, rough: 0.5, grain: 0.7, flow: [0, -0.8], alpha: (k, ms) => veil(ms) });
+    f.puffs({ kind: 'ember', e: HOT, t: 120, n: 240, from: mid, area: [46, 32], shape: 'ring', spawn: 1250, life: [300, 560], to: mid, bend: 1.8, swirl: 0.5, size: [0.6, 0.25], stretch: 0.022, gain: 2 })
+      .puffs({ kind: sea ? 'smoke' : 'flame', gain: sea ? 0 : 1, e: sea ? ['#ffffff', '#dcf4ff', '#5cb0f0', '#1c4ca8'] : 'fire', t: 60, n: 170, from: foot, area: [R * 1.7, 2], shape: 'ring', spawn: 1350, life: [360, 640], dir: -90, spread: 14, v: [20, 56], size: [5, 1.8], curl: 4, alpha: sea ? 0.5 : 0.9, back: true })
+      .light({ e: HOT, t: 250, d: 1700, at: mid, s: (k) => R * (1.7 + 1.1 * k), alpha: (k) => 0.55 * swell(k, 0.6, 0.3), back: true }).crater(sea ? 'rock' : 'lava', { t: 240, d: B - 280, at: foot, r: 0.9, w: 1.8 })
+      .shake(300, OPEN - 300, 1.2, (k) => 0.3 + 0.7 * k, 24).snd(sea ? 'water' : 'fire', { d: 1700, p: 0.5 }).snd('charge', { t: 200, d: 1450, p: 0.45 });
+    // It bursts
+    f.contact = f.c + OPEN;
+    const T = OPEN;
+    f.light({ kind: 'flare', e: LIGHT, t: T - 200, d: 1100, at: mid, s: 60, alpha: (k) => 0.42 * swell(k, 0.35, 0.6) }).light({ kind: 'rays', e: HOT, t: T, d: 2000, at: mid, s: (k) => 44 + 24 * k, alpha: (k) => 0.75 * swell(k, 0.12, 0.6), back: true })
+      .puffs({ kind: 'ember', e: HOT, t: T, n: 300, from: mid, area: [R, R], spawn: 160, life: [500, 1300], spread: 180, v: [24, 104], drag: 1.7, g: [0, 26], size: [0.75, 0.25], stretch: 0.024, gain: 2 })
+      .puffs({ kind: 'rock', e: 'rock', t: T, n: 46, from: foot, area: [R, 1], shape: 'line', spawn: 140, life: [600, 1000], dir: -90, spread: 58, v: [30, 84], g: [0, 90], size: [1.3, 0.9], gain: 0.4 });
+    for (let i = 0; i < 3; i++) f.shock({ e: i === 1 ? LIGHT : HOT, t: T + i * 90, d: 860, at: mid, r: 74 - i * 8, w: 2.2, trail: 0.9, alpha: 0.8 });
+    f.shock({ e: HOT, t: T + 30, d: 1200, at: foot, r: 92, w: 5, flat: 0.2, rough: 0.7, back: true }).shake(T, 900, 2.8).snd('boom', { t: T, p: 0.55 }).snd('roar', { t: T + 300, d: 1300, p: 0.45 });
+    // The old form, and its sign above it
+    const U = f.U; f.U = N;
+    f.motion('U', TURN, B + 30 - TURN, (k, ms) => { const q = ms + TURN - T, r = run(q, 300, 520) * (1 - run(q, 1350, 1750)); return { b: 1 + 0.9 * (1 - run(q, 0, 520)), s: 1 + 0.05 * r, x: Math.sin(ms / 17) * 0.45 * r }; });
+    roar(f, T, N); f.U = U;
+    const S = f.pt(0.5, 0.115);
+    sign(f, mark, LIGHT, { t: T + 420, d: B - T - 390, at: S, s: (k, ms) => 6 * run(ms, 0, 320, 1.7, 1, easeOut), show: (k, ms) => run(ms, 0, 420), alpha: (k, ms) => clamp(ms / 160) }); f.light({ e: HOT, t: T + 420, d: B - T - 390, at: S, s: 17, alpha: (k) => 0.4 * swell(k, 0.3, 0.05), back: true });
+    f.shotEnd(); f.leave();
+    f.puffs({ kind: 'ember', e: HOT, n: 100, from: 'U', area: [f.U.r / f.u, f.U.r / f.u], spawn: 200, life: [250, 420], dir: -90, spread: 60, v: [6, 26], size: [0.5, 0.2], curl: 6, gain: 2 }).shock({ e: HOT, t: 0, d: 600, at: 'U', r: 32, w: 1.6, trail: 0.7 });
   };
 
   // Terastallizing. The Tera Orb fills with light and bursts above the Pokémon, crystals grow out of the ground and close
@@ -264,7 +318,7 @@ Fx.FORMS = (() => {
 
   // One for every form there is. What each of them shows of itself: form-powers.js
   const F = { dmax: dmax() }, P = Fx.POWERS;
-  for (const [id, m] of Object.entries(P.mega)) F['mega-' + id] = mega({ stone: m.stone, roar: m.power });
+  for (const [id, m] of Object.entries(P.mega)) F['mega-' + id] = (m.primal ? primal : mega)({ ...m, roar: m.power });
   for (const [type, t] of Object.entries(P.tera)) F['tera-' + type] = tera({ e: Fx.ELEMENT[type], ...t });
   for (const [id, giga] of Object.entries(P.gmax)) F['gmax-' + id] = dmax({ giga });
   for (const s of Object.values(F)) s.scene = s.form = true;

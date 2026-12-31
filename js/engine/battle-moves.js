@@ -508,7 +508,7 @@ Object.assign(Battle.prototype, {
     if (idx < 0) return null;
     const me = this.active(side), foe = this.active(tSide), sp = this.sides[side], se = this.sides[tSide];
     const saved = { p: sp.vol, e: se.vol, tera: me._tera, mold: this.moldBreaking };
-    if (gimmick === 'mega') sp.vol = { ...sp.vol, ability: MEGA_ABILITY[MEGA_FORMS[me.item].form] };
+    if (gimmick === 'mega') sp.vol = { ...sp.vol, ability: MEGA_ABILITY[MEGA_FORMS[megaKey(me)].form] };
     if (gimmick === 'tera') me._tera = teraTypeOf(me);
     if (this.team(tSide) === 'e' && !se.vol.ability && !this.foeShown.has(`${foe.uid}:${this.rawAbility(tSide)}`)) se.vol = { ...se.vol, ability: 'unknown' };
     this.moldBreaking = this.ab(side) === 'moldbreaker' ? side : null;

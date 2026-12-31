@@ -101,7 +101,7 @@ Object.assign(Battle.prototype, {
     const mon = this.active(this.aiYou), v = this.sides[this.aiYou].vol;
     const ids = v.tf ? v.tf.moves.map((m) => m.id) : [...(this.seen.moves.get(mon.uid) || [])];
     const list = ids.map((id) => MOVES[id]);
-    const base = mon._mega ? MEGA_FORMS[mon._mega].base : POKEMON[mon.id].base;
+    const base = baseOf(mon);
     const pow = Math.max(50, Math.min(90, 40 + mon.level));
     for (const type of this.types(this.aiYou)) {
       if (type === '???') continue;
