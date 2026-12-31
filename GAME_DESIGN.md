@@ -532,11 +532,11 @@ Contents:
 ### Legendaries: the Ace Trainers, Professor Oak and Red (`LEGENDS`, `legendBattle`, `legendEncounter`)
 
 - **Levels:** every Ace Trainer has Pokémon at Lv 88–90 and Oak at Lv 93–98, because there's no level cap anymore by then. The legendaries stay at Lv 70 and 80.
-- **When:** only for the Champion. Mewtwo also needs all three birds caught, and Mew the other 150 species. In Johto, Ho-Oh needs the three beasts, Celebi the other 130, and Lugia only the Champion. Oak's card on Route 1 and Red's in Ilex Forest are hidden until you're the Champion; the others show what is missing.
+- **When:** only for the Champion. Mewtwo also needs all three birds caught, and Mew the other 150 species. In Johto, Ho-Oh needs the three beasts, Celebi the other 130, and Lugia only the Champion. In Hoenn, Rayquaza needs Groudon and Kyogre, Deoxys needs Rayquaza, and Jirachi the other 137. Oak's card on Route 1, Red's in Ilex Forest and Steven's in Meteor Falls are hidden until you're the Champion; the others show what is missing.
 - **The run:** three Ace Trainers in a row with **no healing in between**: HP, PP, status and used-up items carry over. Items work during a battle, not between battles. Losing, forfeiting or leaving the game ends the run, and it starts over. A loss costs the usual money (§1), like any other. If both sides' last Pokémon faint together you win the battle, but the run ends (not after the last one).
 - **The legendary:** after the last Ace your team is fully healed and the legendary appears, with strong IVs. There is **one chance**: if it faints, you run or you lose, only the last Ace (or Oak) has to be beaten again. `S.beaten[key]` is set just before it appears, so closing the game there counts the same.
 - **After catching it** the whole run can be repeated for practice, with the same rewards, but the legendary doesn't come back. This also goes for legendaries caught in the grass before this system. They stay with the player.
-- **The trainers:** six Pokémon each with strong IVs, abilities from `BOSS_ABILITY`, trained like the League (144 EVs in two stats; Oak and Red 252), a Full Restore and the smarter AI (§15). No type repeats within an Ace's team, and the three Aces of a legendary each use a different gimmick (always on the last Pokémon). They hold nothing but their Mega Stone or Z-Crystal, and know the last 4 level-up moves, like everyone else.
+- **The trainers:** six Pokémon each with strong IVs, abilities from `BOSS_ABILITY`, trained like the League (144 EVs in two stats; Oak, Red and Steven 252), a Full Restore and the smarter AI (§15). No type repeats within an Ace's team, and the three Aces of a legendary each use a different gimmick (always on the last Pokémon). They hold nothing but their Mega Stone or Z-Crystal, and know the last 4 level-up moves, like everyone else.
 - **Reward money:** `maxLevel × 120` for an Ace, `× 200` for Oak, plus the usual XP and EVs.
 
 | Legendary | Ace Trainer | Team | Gimmick |
@@ -557,6 +557,9 @@ Contents:
 - **Professor Oak** (Route 1, before **Mew** Lv 80; `oakFoe`): Tauros 93, Exeggutor 94, Arcanine 95, Gyarados 96, Snorlax 97 and a starter 98 that Mega Evolves. This is his team from the unused battle in Red and Blue, plus Snorlax. The starter is the one neither you nor Blue took: Blastoise if you chose Bulbasaur, Venusaur for Charmander, Charizard (Mega Y) for Squirtle. He has 252 EVs in two stats, because with 144 he was easier than the Aces.
 - **Johto's legendaries** (end of `johto.js`) follow the same rules. Their places, Ace Trainers and teams are in §22 (the approved start page). The Z-Crystals of the Aces: Ingrid and Anton Fightinium Z, Naomi Darkinium Z, Amara Psychium Z. The three with Tera (Tobias, Odette, Julian) turn into their Pokémon's first type.
 - **Red** (Ilex Forest, before **Celebi** Lv 80): Pikachu 93, Lapras 94, Snorlax 95, Venusaur 96, Blastoise 97 and Charizard 98 (Mega X), his team from HeartGold and SoulSilver. He has 252 EVs in two stats like Oak, gives the same money (`maxLevel × 200`), and hardly says a word.
+- **Hoenn's legendaries** (`hoenn.js`) follow the same rules, with their places, Ace Trainers and teams in §22. Lilycove Sea and Sky Pillar have two each, and the page shows a card for both.
+- **Steven** (Meteor Falls, before **Jirachi** Lv 80): Claydol 93, Skarmory 94, Armaldo 95, Cradily 96, Aggron 97 and Metagross 98 (Mega), with 252 EVs in two stats and Red's money.
+- **Extras of an entry:** `knows` is a move the Pokémon has when you meet it, in place of its oldest (`legendMon`): Rayquaza has Dragon Ascent. `gift` is an item you get with the catch: the Meteorite with Deoxys.
 - **Texts of the last trainers** (title, hint, first words, words after a repeated win) are in `LAST_TRAINER` in `screens.js`, by the legendary's key. A `LEGENDS` entry with a single trainer needs one there.
 
 ### The Battle Tower (`js/engine/tower.js`, `js/ui/tower.js`)
@@ -2228,10 +2231,10 @@ Branch `region-hoenn`. Tick a part in the same commit that finishes it.
 - [x] 5. Animations
 - [x] 6. Sprites
 - [x] 7. Megas and other forms (until part 8, 10 or 11 gives a stone, `stoneSource` has no answer for it, so a Hoenn Pokémon's Mega tab only works from then on)
-- [x] 8. Places. The gyms' and League's first teams, rewards, gimmicks, rematches and boss abilities are in `hoenn.js` and `abilities.js` too, because the level cap, the Mart and the tests need them. Until part 11, `coming` in `engine-test.js` lists the ten legendaries without trainers
+- [x] 8. Places. The gyms' and League's first teams, rewards, gimmicks, rematches and boss abilities are in `hoenn.js` and `abilities.js` too, because the level cap, the Mart and the tests need them.
 - [x] 9. Stages, after the maps of Ruby, Sapphire and Emerald. The five League rooms share pylons, a double door and a sign on the floor (`paintPylons`, `paintDoors`, `paintLeagueSign`); Drake's ship has a dragon's head in place of the door
 - [x] 10. Gyms and League, and the Tower's double mode
-- [ ] 11. After the Champion
+- [x] 11. After the Champion: the ten legendaries, their 27 Ace Trainers and Steven.
 - [ ] 12. Balance
 - [ ] 13. Last check
 

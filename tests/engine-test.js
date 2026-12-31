@@ -35,7 +35,7 @@ const result = run(`(() => {
   // Evolved ones can be had by evolving. In the wild they're only where a place has "evolved" set, and never the Very Rare ones.
   for (const p of POKEMON.slice(1)) if (p.preEvo && obtainable.has(p.preEvo.id)) obtainable.add(p.id);
   for (const l of LOCATIONS) for (const p of wildPool(l)) if (preEvoOf(p, regionOf(l).gen) && (!l.evolved || rarityTier(p, regionOf(l).gen) >= 3)) out.problems.push(p.name + ' should not live at ' + l.name);
-  out.missing = POKEMON.slice(1).filter(p => p.gen <= newest && !obtainable.has(p.id) && !(p.gen === 3 && p.legendary)).map(p => p.name);
+  out.missing = POKEMON.slice(1).filter(p => p.gen <= newest && !obtainable.has(p.id)).map(p => p.name);
 
   // 3. Encounter distribution on Route 1 and Cerulean Cave
   const dist = (loc, n) => { const c = {}; for (let i = 0; i < n; i++) { const m = rollEncounter(loc); c[POKEMON[m.id].name] = (c[POKEMON[m.id].name] || 0) + 1; } return Object.entries(c).sort((a,b)=>b[1]-a[1]); };
@@ -43,7 +43,7 @@ const result = run(`(() => {
   const cave = dist(LOCATIONS.find(l => l.id === 'ceruleancave'), 20000);
   out.caveTop = cave.slice(0, 5);
   out.caveRare = cave.filter(([n]) => ['Dragonite','Snorlax','Pidgey','Caterpie'].includes(n));
-  // Legendaries: each has its trainers, with six Pokémon that share no type (except the single last trainers', Oak's and Red's), a gimmick that works, and names in Chinese.
+  // Legendaries: each has its trainers, with six Pokémon that share no type (except the single last trainers', Oak's, Red's and Steven's), a gimmick that works, and names in Chinese.
   for (const l of LEGENDS) {
     const bad = (m) => out.problems.push(l.key + ' ' + m);
     if (!POKEMON[l.id].legendary || !LOCATIONS.some((x) => x.id === l.loc)) bad('id or place');
@@ -65,10 +65,11 @@ const result = run(`(() => {
     }
     if (!solo && (gims.length !== 3 || new Set(gims).size !== 3)) bad('gimmicks: ' + gims.join());
   }
-  const coming = [377, 378, 379, 380, 381, 382, 383, 384, 385, 386]; // Hoenn's get their trainers next (GAME_DESIGN.md §22, part 11)
-  if (LEGENDS.map((l) => l.id).sort().join() !== LEGENDARY_IDS.filter((id) => genOf(id) <= newest && !coming.includes(id)).join()) out.problems.push('legendaries without a challenge');
+  if (LEGENDS.map((l) => l.id).sort().join() !== LEGENDARY_IDS.filter((id) => genOf(id) <= newest).join()) out.problems.push('legendaries without a challenge');
   for (const l of LEGENDS) for (const id of [l.id, ...l.needs]) if (!belongsTo(id, regionOf(LOCATIONS.find((x) => x.id === l.loc)).id)) out.problems.push(l.key + ': ' + POKEMON[id].name + ' is from another region');
-  if (LEGENDS.map((l) => l.key + ' ' + l.needs.length).filter((x) => !x.endsWith(' 0')).join() !== 'lg-mewtwo 3,lg-mew 150,lg-hooh 3,lg-celebi 130') out.problems.push('what the legendaries need');
+  if (LEGENDS.map((l) => l.key + ' ' + l.needs.length).filter((x) => !x.endsWith(' 0')).join() !== 'lg-mewtwo 3,lg-mew 150,lg-hooh 3,lg-celebi 130,lg-rayquaza 2,lg-deoxys 1,lg-jirachi 137') out.problems.push('what the legendaries need');
+  for (const l of LEGENDS) { const m = legendMon(l); if (m.level !== l.level || m.moves.length !== 4 || (l.knows && !m.moves.some((x) => x.id === l.knows)) || (l.gift && !ITEMS[l.gift])) out.problems.push(l.key + ': the Pokémon itself'); }
+  if (!legendMon(LEGENDS.find((l) => l.id === 384)).moves.some((m) => m.id === 'dragonascent')) out.problems.push('Rayquaza without Dragon Ascent');
 
   // 4. Random battles: no crashes, always terminate
   let turns = 0, results = {}, aiBattles = 0, aiSwitches = 0, aiItems = 0;
@@ -347,8 +348,8 @@ const result = run(`(() => {
     if (!ITEMS[c.needs]) out.problems.push('challenge needs unknown ' + c.needs);
     for (const [id] of c.team) if (!POKEMON[id]) out.problems.push('challenge bad id ' + id);
   }
-  const rewarded = new Set([...CHALLENGES.map(c => c.reward), ...leaders.flatMap(g => rewardItems(g.rewards, 4)), ...shopOrder(4), ...shopOrder(155, 'johto'), ...STARTER_STONES[155], ...shopOrder(252, 'hoenn'), ...STARTER_STONES[252], ...STARTER_STONES[1], ...STARTER_STONES[7]]);
-  const later = (k) => coming.includes(MEGA_FORMS[k] ? MEGA_FORMS[k].species : ITEMS[k] && ITEMS[k].use === 'deoxys' ? DEOXYS : 0) || genOf(MEGA_FORMS[k] ? MEGA_FORMS[k].species : ITEMS[k] && ITEMS[k].use === 'deoxys' ? DEOXYS : 1) > newest; // the stones, and the Meteorite, of a region that isn't in the game yet
+  const rewarded = new Set([...CHALLENGES.map(c => c.reward), ...leaders.flatMap(g => rewardItems(g.rewards, 4)), ...shopOrder(4), ...shopOrder(155, 'johto'), ...STARTER_STONES[155], ...shopOrder(252, 'hoenn'), ...STARTER_STONES[252], ...STARTER_STONES[1], ...STARTER_STONES[7], ...LEGENDS.map((l) => l.gift)]);
+  const later = (k) => genOf(MEGA_FORMS[k] ? MEGA_FORMS[k].species : ITEMS[k] && ITEMS[k].use === 'deoxys' ? DEOXYS : 1) > newest; // the stones, and the Meteorite, of a region that isn't in the game yet
   for (const k of Object.keys(ITEMS)) if (!later(k) && ['mega', 'zcrystal', 'key'].includes(ITEMS[k].kind) && !rewarded.has(k)) out.problems.push('no way to get ' + ITEMS[k].name);
   for (const z of Object.values(Z_EXCLUSIVE)) if (!learnsetOf(z.species).some(([, m]) => m === z.from)) out.problems.push(POKEMON[z.species].name + " can't learn " + z.from);
 
@@ -592,7 +593,7 @@ const result = run(`(() => {
   // The Pokédex tells where every Mega Stone comes from: a challenge, Misty (the starter's own) or the Mart.
   for (const [stone, f] of Object.entries(MEGA_FORMS)) {
     if (!ABILITIES[MEGA_ABILITY[f.form]] || STAT_KEYS.some((k) => !(f.base[k] > 0))) out.problems.push(f.name + ' lacks an ability or a stat');
-    if (!CHALLENGES.some((c) => c.reward === stone && LOCATIONS.some((l) => l.id === c.loc)) && !(everyRegion.some((r) => r.shop.includes(stone)) && ITEMS[stone].badges) && !later(stone)) out.problems.push('no source for ' + stone);
+    if (!CHALLENGES.some((c) => c.reward === stone && LOCATIONS.some((l) => l.id === c.loc)) && !(everyRegion.some((r) => r.shop.includes(stone)) && ITEMS[stone].badges) && !later(stone) && !MOVES[stone]) out.problems.push('no source for ' + stone);
   }
   if (!GYMS[1].rewards.includes('starterstone')) out.problems.push('Misty should give the starter its Mega Stone');
   if (LOSS_PAYOUT.length !== GYMS.length + 1) out.problems.push('LOSS_PAYOUT needs one number for each count of badges');

@@ -360,8 +360,8 @@ const CHALLENGES = [
 
 // Legendaries never appear in the grass. Once you're the Champion, you meet each one by beating its trainers in a row,
 // with no healing in between (legendBattle in screens.js). They all use the smarter AI.
-// needs: the species you must have caught first. foes: { name, sprite, team, gimmick, evs? }; no two types repeat within a team.
-// The mythical ones have a single last trainer instead (oak here, Red in johto.js); their texts are in LAST_TRAINER in screens.js.
+// needs: the species you must have caught first. knows: a move it has when you meet it. gift: an item that comes with it. foes: { name, sprite, team, gimmick, evs? }; no two types repeat within a team.
+// The mythical ones have a single last trainer instead (oak here, Red in johto.js, Steven in hoenn.js); their texts are in LAST_TRAINER in screens.js.
 const ACE = (name, sprite, team, gimmick) => ({ name, sprite, team, gimmick });
 const LEGENDS = [
   { key: 'lg-zapdos', loc: 'powerplant', id: 145, level: 70, needs: [], foes: [
@@ -393,6 +393,11 @@ function oakFoe(starterId) {
   return { name: 'Oak', sprite: 'Oak', team: [[128, 93], [103, 94], [59, 95], [130, 96], [143, 97], [id, 98]], gimmick: { type: 'mega', slot: 5, item: stone }, evs: MAX_EV };
 }
 const legendFoes = (l, starterId) => (l.oak ? [oakFoe(starterId)] : l.foes);
+function legendMon(l) {
+  const mon = createPokemon(l.id, l.level, { strong: true });
+  if (l.knows && !mon.moves.some((m) => m.id === l.knows)) mon.moves[0] = { id: l.knows, pp: MOVES[l.knows].pp };
+  return mon;
+}
 
 // Trainer sprites (Pokémon Showdown's sprite set, copied to img/trainers), by trainer class or leader name: Gen 3 for Kanto
 // and Hoenn, HeartGold and SoulSilver for Johto. Who is in both regions has a second one ('Johto Koga', a leader's `sprite` in johto.js).

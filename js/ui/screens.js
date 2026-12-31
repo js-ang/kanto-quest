@@ -209,6 +209,13 @@ const LAST_TRAINER = {
     intro: T('Pokémon Trainer Red: "……"'),
     beaten: T('Red gives you a silent nod.'),
   }),
+  'lg-jirachi': (place, lv) => ({
+    title: T`Pokémon Trainer ${personName('Steven')}`,
+    hint: T('Steven looks for rare stones deep in the cave. Beat him to meet this Pokémon and try to catch it.'),
+    where: T`Beat Pokémon Trainer Steven at ${place} to meet it at Lv ${lv}.`,
+    intro: T('Pokémon Trainer Steven: "I did not expect to meet anyone here. Show me what you and your Pokémon have learned on your travels!"'),
+    beaten: T('Steven smiles: "You are a truly noble Trainer."'),
+  }),
 };
 const placeName = (l) => LOCATIONS.find((x) => x.id === l.loc).name;
 const lastTrainer = (l) => (LAST_TRAINER[l.key] ? LAST_TRAINER[l.key](placeName(l), l.level) : null);
@@ -219,25 +226,30 @@ function legendLock(l) {
   const left = S.dex.caught[l.id] ? 0 : l.needs.filter((id) => !S.dex.caught[id]).length;
   if (!left) return '';
   if (lastTrainer(l)) return T`🔒 Catch the other ${l.needs.length} Pokémon first (${l.needs.length - left}/${l.needs.length})`;
-  return l.key === 'lg-hooh' ? T('🔒 Catch the three legendary beasts first') : T('🔒 Catch the three legendary birds first');
+  return { 'lg-mewtwo': T('🔒 Catch the three legendary birds first'), 'lg-hooh': T('🔒 Catch the three legendary beasts first'),
+    'lg-rayquaza': T('🔒 Catch Groudon and Kyogre first'), 'lg-deoxys': T('🔒 Catch Rayquaza first') }[l.key];
 }
 function legendsHtml(loc) {
-  const l = LEGENDS.find((x) => x.loc === loc.id);
-  const solo = l && lastTrainer(l);
-  if (!l || (solo && !S.champion)) return ''; // Route 1 is where a new game starts, so Oak only shows up later, and so does Red
-  const foes = legendFoes(l, S.starter), lock = legendLock(l), caught = S.dex.caught[l.id];
+  // Route 1 is where a new game starts, so Oak only shows up later, and so do Red and Steven.
+  const list = LEGENDS.filter((l) => l.loc === loc.id && (S.champion || !lastTrainer(l)));
+  if (!list.length) return '';
+  const hints = [...new Set(list.map((l) => (lastTrainer(l) ? lastTrainer(l).hint
+    : T('Three Ace Trainers battle you one after another, with no healing in between. Beat them all to meet this Pokémon and try to catch it.'))))];
+  return `<h3>${T('✦ Legendary Pokémon')}</h3>
+    ${hints.map((x) => `<p class="muted">${x}</p>`).join('')}
+    <div class="trainer-list">${list.map(legendCard).join('')}</div>`;
+}
+function legendCard(l) {
+  const solo = lastTrainer(l), foes = legendFoes(l, S.starter), lock = legendLock(l), caught = S.dex.caught[l.id];
   const lv = foes.flatMap((f) => f.team.map((x) => x[1])), levels = `Lv ${Math.min(...lv)}–${Math.max(...lv)}`;
   const again = S.beaten[l.key] && !caught;
-  return `<h3>${T('✦ Legendary Pokémon')}</h3>
-    <p class="muted">${solo ? solo.hint
-      : T('Three Ace Trainers battle you one after another, with no healing in between. Beat them all to meet this Pokémon and try to catch it.')}</p>
-    <div class="trainer-list"><div class="trainer-card challenge legend-card ${caught ? 'beaten' : ''}">${speciesIcon(l.id, true)}
+  return `<div class="trainer-card challenge legend-card ${caught ? 'beaten' : ''}">${speciesIcon(l.id, true)}
       <div><b>${S.dex.seen[l.id] ? POKEMON[l.id].name : '???'} <small>Lv ${l.level}</small></b>
         <small>${solo ? `${solo.title} · ${levels}` : T`${foes.length} Ace Trainers · ${levels}`}</small>
         ${lock ? `<small>${lock}</small>` : ''}
         ${caught ? `<small class="reward">${T('Caught ✓')}</small>`
           : again ? `<small class="reward">${T`Beat ${legendTitle(l, foes[foes.length - 1])} again for another chance.`}</small>` : ''}</div>
-      ${lock ? '' : `<button class="btn ${caught ? 'ghost' : 'primary'}" data-act="legend" data-key="${l.key}">${caught ? T('Rematch') : again ? T('Battle') : T('Challenge')}</button>`}</div></div>`;
+      ${lock ? '' : `<button class="btn ${caught ? 'ghost' : 'primary'}" data-act="legend" data-key="${l.key}">${caught ? T('Rematch') : again ? T('Battle') : T('Challenge')}</button>`}</div>`;
 }
 
 // Special challenges: one-time battles for a Mega Stone or Z-Crystal.
@@ -755,7 +767,7 @@ const ACT = {
     const one = from === last;
     const ok = await confirmModal(one ? T`Battle ${legendTitle(l, foes[last])}?` : T('Challenge the Ace Trainers?'),
       `${one ? '' : T('<p>You will face three Ace Trainers in a row. Your team is <b>not</b> healed in between, and you can only use items during a battle. If you lose, you start over.</p>')}
-      ${caught ? T('<p>You already caught the legendary Pokémon here, so this is only for practice.</p>') : T('<p>If you win, your team is fully healed and the legendary Pokémon appears.</p>')}`, T('Let\'s go!'), T('Not yet'));
+      ${caught ? T('<p>You already caught this legendary Pokémon, so this is only for practice.</p>') : T('<p>If you win, your team is fully healed and the legendary Pokémon appears.</p>')}`, T('Let\'s go!'), T('Not yet'));
     if (ok) legendBattle(l, from);
   },
 
@@ -1185,9 +1197,16 @@ function legendBattle(l, i) {
 // One chance to catch it. If it gets away or faints, the last trainer has to be beaten again.
 function legendEncounter(l) {
   startBattle({
-    kind: 'wild', enemy: [createPokemon(l.id, l.level, { strong: true })], bg: l.loc,
+    kind: 'wild', enemy: [legendMon(l)], bg: l.loc,
     async onEnd(result) {
-      if (result === 'caught') return false;
+      if (result === 'caught') {
+        if (!l.gift || S.bag[l.gift]) return false;
+        S.bag[l.gift] = 1;
+        saveGame();
+        ui.screen = 'hub'; render();
+        await alertModal(T('You found something!'), `<p>${T`${POKEMON[l.id].name} left this behind:`}</p><ul class="reward-list">${rewardHtml([l.gift])}</ul>`);
+        return true;
+      }
       const foes = legendFoes(l, S.starter);
       ui.screen = 'hub'; render();
       await alertModal(T`${POKEMON[l.id].name} got away!`, `<p>${T`Beat ${legendTitle(l, foes[foes.length - 1])} again for another chance.`}</p>`);

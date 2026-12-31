@@ -129,6 +129,60 @@ addRegion('hoenn', {
   afterwards: 'Professor Birch gives you a <b>Master Ball</b>. <b>Mirage Island</b> is now open, and Ace Trainers are waiting at the places where legendary Pokémon hide.',
 });
 
+// The legendaries and the trainers before them (see LEGENDS in world.js). Rayquaza comes to who has caught Groudon and
+// Kyogre, and Deoxys to who has caught Rayquaza.
+LEGENDS.push(...[
+  { key: 'lg-regirock', loc: 'route111', id: 377, level: 70, needs: [], foes: [
+    ACE('Rosalind', 'Ace Trainer F', [[324, 88], [337, 88], [291, 89], [36, 89], [107, 90], [260, 90]], { type: 'mega', slot: 5, item: 'swampertite' }),
+    ACE('Gideon', 'Ace Trainer', [[330, 88], [368, 88], [317, 89], [338, 89], [356, 90], [297, 90]], { type: 'z', slot: 5, item: 'fightiniumz' }),
+    ACE('Percival', 'Ace Trainer', [[344, 88], [284, 88], [234, 89], [101, 89], [136, 90], [272, 90]], { type: 'tera', slot: 5 }),
+  ] },
+  { key: 'lg-regice', loc: 'shoalcave', id: 378, level: 70, needs: [], foes: [
+    ACE('Ansel', 'Ace Trainer', [[335, 88], [369, 88], [275, 89], [65, 89], [208, 90], [257, 90]], { type: 'mega', slot: 5, item: 'blazikenite' }),
+    ACE('Greta', 'Ace Trainer F', [[326, 88], [332, 88], [279, 89], [354, 89], [221, 90], [306, 90]], { type: 'dmax', slot: 5 }),
+    ACE('Matilda', 'Ace Trainer F', [[319, 88], [127, 88], [115, 89], [358, 89], [154, 90], [310, 90]], { type: 'z', slot: 5, item: 'electriumz' }),
+  ] },
+  { key: 'lg-registeel', loc: 'fortree', id: 379, level: 70, needs: [], foes: [
+    ACE('Cedric', 'Ace Trainer', [[336, 88], [277, 88], [82, 89], [106, 89], [103, 90], [323, 90]], { type: 'z', slot: 5, item: 'groundiumz' }),
+    ACE('Ophelia', 'Ace Trainer F', [[357, 88], [321, 88], [110, 89], [135, 89], [242, 90], [308, 90]], { type: 'mega', slot: 5, item: 'medichamite' }),
+    ACE('Roland', 'Ace Trainer', [[6, 88], [89, 88], [53, 89], [358, 89], [297, 90], [365, 90]], { type: 'dmax', slot: 5 }),
+  ] },
+  { key: 'lg-latias', loc: 'lilycovesea', id: 380, level: 70, needs: [], foes: [
+    ACE('Viola', 'Ace Trainer F', [[203, 88], [49, 88], [232, 89], [275, 89], [354, 90], [350, 90]], { type: 'tera', slot: 5 }),
+    ACE('Stellan', 'Ace Trainer', [[71, 88], [80, 88], [18, 89], [323, 89], [310, 90], [362, 90]], { type: 'mega', slot: 5, item: 'glalitite' }),
+    ACE('Harriet', 'Ace Trainer F', [[367, 88], [57, 88], [217, 89], [248, 89], [334, 90], [303, 90]], { type: 'z', slot: 5, item: 'fairiumz' }),
+  ] },
+  { key: 'lg-latios', loc: 'lilycovesea', id: 381, level: 70, needs: [], foes: [
+    ACE('Lucius', 'Ace Trainer', [[91, 88], [122, 88], [85, 89], [257, 89], [356, 90], [346, 90]], { type: 'dmax', slot: 5 }),
+    ACE('Imogen', 'Ace Trainer F', [[131, 88], [241, 88], [38, 89], [332, 89], [330, 90], [282, 90]], { type: 'mega', slot: 5, item: 'gardevoirite' }),
+    ACE('August', 'Ace Trainer', [[45, 88], [229, 88], [130, 89], [376, 89], [335, 90], [348, 90]], { type: 'tera', slot: 5 }),
+  ] },
+  { key: 'lg-groudon', loc: 'jaggedpass', id: 383, level: 80, needs: [], foes: [
+    ACE('Delphine', 'Ace Trainer F', [[99, 88], [214, 88], [336, 89], [78, 89], [277, 90], [254, 90]], { type: 'mega', slot: 5, item: 'sceptilite' }),
+    ACE('Sterling', 'Ace Trainer', [[169, 88], [157, 88], [212, 89], [359, 89], [337, 90], [340, 90]], { type: 'tera', slot: 5 }),
+    ACE('Astrid', 'Ace Trainer F', [[142, 88], [24, 88], [181, 89], [295, 89], [324, 90], [342, 90]], { type: 'z', slot: 5, item: 'wateriumz' }),
+  ] },
+  { key: 'lg-kyogre', loc: 'seafloor', id: 382, level: 80, needs: [], foes: [
+    ACE('Ferdinand', 'Ace Trainer', [[164, 88], [199, 88], [59, 89], [317, 89], [362, 90], [286, 90]], { type: 'z', slot: 5, item: 'grassiumz' }),
+    ACE('Isolde', 'Ace Trainer F', [[28, 88], [121, 88], [125, 89], [254, 89], [348, 90], [334, 90]], { type: 'mega', slot: 5, item: 'altarianite' }),
+    ACE('Oswald', 'Ace Trainer', [[31, 88], [189, 88], [210, 89], [319, 89], [338, 90], [295, 90]], { type: 'dmax', slot: 5 }),
+  ] },
+  { key: 'lg-rayquaza', loc: 'skypillar', id: 384, level: 80, needs: [382, 383], knows: 'dragonascent', foes: [
+    ACE('Philippa', 'Ace Trainer F', [[94, 88], [143, 88], [346, 89], [284, 89], [237, 90], [365, 90]], { type: 'tera', slot: 5 }),
+    ACE('Leander', 'Ace Trainer', [[62, 88], [233, 88], [344, 89], [197, 89], [357, 90], [306, 90]], { type: 'mega', slot: 5, item: 'aggronite' }),
+    ACE('Cordelia', 'Ace Trainer F', [[224, 88], [286, 88], [76, 89], [149, 89], [359, 90], [282, 90]], { type: 'dmax', slot: 5 }),
+  ] },
+  { key: 'lg-deoxys', loc: 'skypillar', id: 386, level: 80, needs: [384], gift: 'meteorite', foes: [
+    ACE('Maximilian', 'Ace Trainer', [[9, 88], [295, 88], [254, 89], [169, 89], [107, 90], [376, 90]], { type: 'mega', slot: 5, item: 'metagrossite' }),
+    ACE('Rosamund', 'Ace Trainer F', [[211, 88], [124, 88], [291, 89], [143, 89], [297, 90], [359, 90]], { type: 'z', slot: 5, item: 'darkiniumz' }),
+    ACE('Valerian', 'Ace Trainer', [[126, 88], [160, 88], [182, 89], [326, 89], [356, 90], [373, 90]], { type: 'tera', slot: 5 }),
+  ] },
+  // Steven, the Champion of Ruby and Sapphire, waits in Meteor Falls as in Emerald. Like Oak and Red he has full EVs.
+  { key: 'lg-jirachi', loc: 'meteorfalls', id: 385, level: 80, needs: regionSpecies('hoenn').map((p) => p.id).filter((id) => id !== 385), foes: [
+    { name: 'Steven', sprite: 'Steven', team: [[344, 93], [227, 94], [348, 95], [346, 96], [306, 97], [376, 98]], gimmick: { type: 'mega', slot: 5, item: 'metagrossite' }, evs: 252 },
+  ] },
+]);
+
 // ---------- Battle Tent: Hoenn's signature place (GAME_DESIGN.md section 5) ----------
 // Three battles in a row with three Pokémon, by the rules of one of Emerald's three tents. The rules of battle are in
 // js/engine/tent.js, the visit is in js/ui/tent.js.
