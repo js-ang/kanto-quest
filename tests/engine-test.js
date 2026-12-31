@@ -1514,6 +1514,99 @@ let contestCheck;
     return JSON.stringify([...new Set(bad)]);
   })()`);
 }
+// Items between the Bag, the party and the PC, through the real buttons of the Party page and the PC (screens.js) with a
+// stand-in for the page: whatever is tapped, also in between saves, no item is lost or doubled.
+let itemCheck;
+{
+  const store = {}, el = () => ({ classList: { add() {}, remove() {} }, dataset: {}, style: {}, addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], remove() {}, appendChild() {} });
+  const hub = vm.createContext({ console, Math, Date, JSON, Set, Map, URLSearchParams, AbortController, setTimeout, clearTimeout,
+    localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } },
+    document: { addEventListener() {}, getElementById: el, querySelector: () => null, querySelectorAll: () => [], createElement: el, body: el(), documentElement: {} },
+    addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }), Image: function () {}, fetch: async () => { throw new TypeError('offline'); } });
+  hub.window = hub;
+  for (const [, f] of fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').matchAll(/<script src="(js\/[^?"]+)/g)) {
+    if (!/battle-ui|stage-art|stages|tera-sprite|\/fx\//.test(f)) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), hub, { filename: f });
+  }
+  itemCheck = vm.runInContext(`(async () => {
+    const bad = [], is = (what, got, want) => { got = JSON.stringify(got); want = JSON.stringify(want); if (got !== want) bad.push(what + ': ' + got + ', not ' + want); };
+    let said = '', window_ = null, answer = null; // the last message, the last window, and what the player taps in it
+    render = () => { partyTab(); pcTab(); }; toast = (t) => { said = t; };
+    modal = async (o) => { window_ = o; return answer; };
+    pickPartyMember = async (title, filter, note, info) => { window_ = { title, ok: S.party.map(filter), info: info && S.party.map(info) }; return answer; };
+    const all = () => { const n = {}; for (const [k, v] of [...Object.entries(S.bag), ...[...S.party, ...S.pc].filter((m) => m.item).map((m) => [m.item, 1])]) if (v) n[k] = (n[k] || 0) + v; return JSON.stringify(Object.entries(n).sort()); };
+    const start = () => { S = newGameState(4); ui.screen = 'hub'; ui.pcSel = null; ui.pcHeld = false;
+      S.party = [4, 25, 143].map((id) => createPokemon(id, 20)); S.pc = [1, 7, 94, 130].map((id) => createPokemon(id, 20));
+      S.bag = { pokeball: 5, potion: 1, leftovers: 1, oranberry: 2, charizarditex: 1 }; saveGame(); };
+    const held = () => S.party.map((m) => m.item), names = (html) => S.pc.filter((m, i) => html.includes('data-from="pc" data-idx="' + i + '"')).map((m) => m.id);
+    const load = () => { S = readSave(localStorage.getItem(SAVE_KEY)); };
+
+    // Give, from the Party page: only what can be held, and what it held goes back to the Bag.
+    start(); let before = all();
+    answer = 'leftovers'; await ACT.giveto({ idx: '1' });
+    is('what can be given', window_.buttons.filter((b) => b.inBody).map((b) => b.value).sort(), ['charizarditex', 'leftovers', 'oranberry']);
+    is('given', [held(), S.bag.leftovers, said], [[null, 'leftovers', null], 0, 'Pikachu is now holding the Leftovers.']);
+    const shown = (q) => { ui.search.give = q; return [...giveBody().matchAll(/data-mi="(\\d+)"/g)].map((x) => window_.buttons[x[1]].value).sort(); };
+    ui.search.give = 'x'; answer = null; await ACT.giveto({ idx: '0' });
+    is('the search starts empty', ui.search.give, '');
+    is('the search', [shown(''), shown('BERRY'), shown('char'), shown('potion')], [['charizarditex', 'oranberry'], ['oranberry'], ['charizarditex'], []]);
+    answer = 'oranberry'; await ACT.giveto({ idx: '1' });
+    is('given instead', [held(), S.bag.leftovers, S.bag.oranberry, window_.body.includes('will go back to your Bag')], [[null, 'oranberry', null], 1, 1, true]);
+    answer = null; await ACT.giveto({ idx: '1' }); is('cancelled', held(), [null, 'oranberry', null]);
+    answer = 'leftovers'; await ACT.giveto({ idx: '0' }); await ACT.giveto({ idx: '2' });
+    is('the last one is given only once', [held(), S.bag.leftovers], [['leftovers', 'oranberry', null], 0]);
+    answer = 2; await ACT.give({ item: 'charizarditex' }); is('Give from the Bag', held(), ['leftovers', 'oranberry', 'charizarditex']);
+    // Move: trades when both hold something.
+    answer = 1; await ACT.moveitem({ idx: '0' });
+    is('traded', [held(), window_.ok, said], [['oranberry', 'leftovers', 'charizarditex'], [false, true, true], 'Charmander and Pikachu traded items.']);
+    ACT.take({ idx: '1' }); answer = 1; await ACT.moveitem({ idx: '2' });
+    is('moved', [held(), window_.info[1], said], [['oranberry', 'charizarditex', null], 'No item', 'Pikachu is now holding the Charizardite X.']);
+    answer = null; await ACT.moveitem({ idx: '0' }); is('move cancelled', held(), ['oranberry', 'charizarditex', null]);
+    is('nothing lost', all(), before); load(); is('after loading', [all(), held()], [before, ['oranberry', 'charizarditex', null]]);
+    // The buttons on the cards.
+    const card = (i) => ['take', 'giveto', 'moveitem'].filter((a) => monCard(S.party[i], i).includes('data-act="' + a + '"'));
+    is('buttons', [card(0), card(2), ['take', 'giveto', 'moveitem'].some((a) => monCard(S.party[0], -1, true).includes('data-act="' + a + '"'))], [['take', 'giveto', 'moveitem'], ['giveto'], false]);
+    const rest = S.party.splice(1); is('nobody to move it to', card(0), ['take', 'giveto']); S.party.push(...rest);
+    start(); S.bag = { potion: 1, leftovers: 0 }; window_ = null; await ACT.giveto({ idx: '0' });
+    is('nothing to give', [window_, said, held()], [null, 'You have no item in your Bag that a Pokémon can hold.', [null, null, null]]);
+
+    // The PC: Take shows for a stored Pokémon that holds something, and the filter goes with the search and the type.
+    start(); S.pc[1].item = 'leftovers'; S.pc[3].item = 'oranberry'; S.party[0].item = 'lifeorb'; before = all();
+    const take = () => pcTab().includes('data-act="take"');
+    is('nobody picked', take(), false);
+    ACT.pcpick({ from: 'party', idx: '0' }); is('one of the party picked', take(), false); ACT.pcpick({ from: 'party', idx: '0' });
+    ACT.pcpick({ from: 'pc', idx: '0' }); is('one with nothing picked', take(), false); ACT.pcpick({ from: 'pc', idx: '0' });
+    is('filter off', names(pcTab()), [1, 7, 94, 130]);
+    ACT.pcheld(); is('filter on', [names(pcTab()), pcTab().includes('aria-pressed="true">Holding an item')], [[7, 130], true]);
+    ui.pcType = 'Flying'; is('with a type', names(pcTab()), [130]); ui.pcType = '';
+    ui.search.pc = 'squir'; is('with a search', names(pcTab()), [7]); ui.search.pc = '';
+    ui.pcSort = 'dex'; is('with an order', names(pcTab()), [7, 130]); ui.pcSort = 'box';
+    ACT.pcpick({ from: 'pc', idx: '1' }); is('one with an item picked', take(), true);
+    ACT.take({ from: 'pc', idx: '1' });
+    is('taken', [S.pc[1].item, S.pc[3].item, S.party[0].item, S.bag.leftovers, ui.pcSel, said, names(pcTab())], [null, 'oranberry', 'lifeorb', 2, null, 'Took the Leftovers from Squirtle.', [130]]);
+    ACT.take({ from: 'pc', idx: '1' }); is('taken once', [S.bag.leftovers, all()], [2, before]);
+    load(); is('after loading the PC', all(), before);
+    ACT.pcheld(); is('filter off again', names(pcTab()), [1, 7, 94, 130]);
+
+    // Anything in any order.
+    for (let n = 0; n < 40; n++) {
+      start(); before = all(); const p = () => String(RNG.int(0, S.party.length - 1));
+      for (let i = 0; i < 60; i++) {
+        answer = RNG.chance(15) ? null : RNG.pick(['leftovers', 'oranberry', 'charizarditex']);
+        const what = RNG.pick(['giveto', 'give', 'moveitem', 'take', 'takepc', 'swap', 'deposit', 'load']);
+        if (what === 'giveto') await ACT.giveto({ idx: p() });
+        else if (what === 'take') ACT.take({ idx: p() });
+        else if (what === 'takepc') { if (S.pc.length) ACT.take({ from: 'pc', idx: String(RNG.int(0, S.pc.length - 1)) }); }
+        else if (what === 'deposit') ACT.deposit({ idx: p() });
+        else if (what === 'load') load();
+        else if (what === 'swap') { if (S.pc.length) { ACT.pcpick({ from: 'pc', idx: String(RNG.int(0, S.pc.length - 1)) }); ACT.pcpick({ from: 'party', idx: S.party.length < 6 && RNG.chance(50) ? '-1' : p() }); } }
+        else { const id = answer, from = p(), others = S.party.map((m, k) => k).filter((k) => what === 'give' || k !== +from); answer = others.length && id ? RNG.pick(others) : null; if (what === 'give') await ACT.give({ item: id }); else await ACT.moveitem({ idx: from }); }
+        if (all() !== before) { is(what + ' in any order', all(), before); break; }
+        if (Object.values(S.bag).some((v) => !(v >= 0))) { bad.push('a count below 0 after ' + what); break; }
+      }
+    }
+    return JSON.stringify([...new Set(bad)].slice(0, 12));
+  })()`, hub);
+}
 // Selling: half the price, all of it for treasure, and nothing the player can't get back.
 {
   const bad = JSON.parse(run(`JSON.stringify((() => {
@@ -1631,7 +1724,8 @@ let contestCheck;
 }
 check(result.missing.length === 0, 'not obtainable: ' + result.missing.join(', '));
 console.log(JSON.stringify(result, null, 1).slice(0, 4000));
-contestCheck.then((bad) => { for (const x of JSON.parse(bad)) check(false, 'Contest run: ' + x); }, (e) => check(false, 'Contest run: ' + e.stack)).then(() => {
+contestCheck.then((bad) => { for (const x of JSON.parse(bad)) check(false, 'Contest run: ' + x); }, (e) => check(false, 'Contest run: ' + e.stack))
+  .then(() => itemCheck).then((bad) => { for (const x of JSON.parse(bad)) check(false, 'Held items: ' + x); }, (e) => check(false, 'Held items: ' + e.stack)).then(() => {
   console.log(failures ? `\n${failures} problem(s)` : '\nAll checks passed');
   process.exit(failures ? 1 : 0);
 });

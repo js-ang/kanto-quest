@@ -258,6 +258,7 @@ button.movechip:focus-visible, .dm-name:focus-visible { outline: 2px solid var(-
 .move-pick { display: flex; align-items: center; gap: 8px; }
 .move-pick .movechip { flex: 1; min-width: 0; }
 .move-pick .btn { flex: none; }
+.mc-held, .mc-held > span:has(.btn) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .mc-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .lead-tag { font-weight: 800; font-size: 12px; background: var(--ink); color: #fff; border-radius: 6px; padding: 3px 8px; }
 

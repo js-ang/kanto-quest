@@ -35,8 +35,8 @@ Contents:
 3. **The hub.** Everything else happens from the hub, which has these tabs:
    - **Explore**: pick an unlocked location, then walk through the grass (a wild battle or a found item), fight the route trainers, or take on the special challenges.
    - **Gyms**: the next gym (gym *n*, 0-based, needs *n* badges), and rematches with every leader you've beaten (§6).
-   - **Party**: up to 6 Pokémon. The first healthy one leads. From here you can reorder, use the Move Reminder (free), take held items, or send a Pokémon to the PC. Tap one of a Pokémon's moves to read what it does.
-   - **PC** (unlimited storage, `pcTab` and `ACT.pcpick`): the party and the box on one screen. Tap a Pokémon, then another one, and they trade places (this also reorders the party). Tap an empty party slot or "Put in the box" to just move it; tap the same one again to cancel. A held item shows as a small picture in the corner of its Pokémon (`heldPic`). The box has a search (name or Pokédex number), a type filter and an order (box or Pokédex); these only change what `pcBox` shows, never `S.pc` itself. A move that would leave no healthy Pokémon in the party is refused. The party stays in view while the box scrolls. While a Pokémon is picked, a **Details** button opens a window with everything its party card shows (`monCard` with `look`), to read only (`ACT.pcinfo`).
+   - **Party**: up to 6 Pokémon. The first healthy one leads. From here you can reorder, use the Move Reminder (free), give, move and take held items (§8), or send a Pokémon to the PC. Tap one of a Pokémon's moves to read what it does.
+   - **PC** (unlimited storage, `pcTab` and `ACT.pcpick`): the party and the box on one screen. Tap a Pokémon, then another one, and they trade places (this also reorders the party). Tap an empty party slot or "Put in the box" to just move it; tap the same one again to cancel. A held item shows as a small picture in the corner of its Pokémon (`heldPic`). The box has a search (name or Pokédex number), a type filter, an order (box or Pokédex) and a **Holding an item** button that shows only Pokémon that hold one (`ui.pcHeld`). They all work together, and only change what `pcBox` shows, never `S.pc` itself. A move that would leave no healthy Pokémon in the party is refused. The party stays in view while the box scrolls. While a Pokémon is picked, a **Details** button opens a window with everything its party card shows (`monCard` with `look`), to read only (`ACT.pcinfo`). For a Pokémon in the box that holds an item, **Take item** beside it puts the item in the Bag.
    - **Bag**, **Pokédex** (seen/caught, below), **Poké Mart**.
    - **Pokédex pages** (`dexInfo` in `screens.js`): an **unseen** Pokémon's page keeps its name and picture hidden ("???") but shows where to get it, like Habitat below. A **seen** Pokémon has two tabs: Info, with its silhouette, types, rarity, catch rate, base total and base stats, and Habitat. A **caught** Pokémon's page has four tabs, and a fifth if it can Mega Evolve:
      - **Info:** the same stats, with its sprite.
@@ -607,12 +607,16 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   - **Can't be sold:** key items, Mega Stones, Z-Crystals, TMs, and what has no price (the Master Ball, Park Balls).
   - The Bag also has a Sell button on treasure, with the same window.
   - A new kind of item that must never be lost goes in `UNSELLABLE`.
-- **Search** (`findItems`): the Poké Mart, the Bag tab and the Bag in battle each have a box that finds items by name, and TMs also by their type. Results are never folded away on phones. In battle the box is next to Back, and it starts empty each time you open the Bag.
+- **Search** (`findItems`): the Poké Mart, the Bag tab, the Bag in battle and the Give item window (`giveBody`) each have a box that finds items by name, and TMs also by their type. Results are never folded away on phones. In battle the box is next to Back, and it starts empty each time you open the Bag.
 - **TMs show their type** in the Bag and the Mart: a badge and a row in the type's color (`tmClass`, `tmColor`, `tmBadge`).
 - **Using items in battle:** balls, healing items, Full Heal and Revive. Balls only in wild battles. Using an item takes your turn.
 - **In the hub:** all of the above (except balls), plus the stones, Max Soup, Tera Shard, Capsule, Patch, vitamins, EV-lowering berries, Mints and Bottle Caps.
 - **The Mart lists** everything about natures, IVs and EVs under "Stat training" (`TRAINING_ITEMS`).
-- **Held items:** Mega Stones, Z-Crystals, berries, the Lucky Egg, the Power items and the battle items below. You give one from the Bag; if the Pokémon already holds something, it goes back to the Bag. Take it back from the Party card.
+- **Held items:** Mega Stones, Z-Crystals, berries, the Lucky Egg, the Power items and the battle items below. A Pokémon holds one.
+  - **Give:** from the Bag (`ACT.give`, asks who) or on the Party card (`ACT.giveto`, asks which item, with a search). If the Pokémon already holds something, that goes back to the Bag.
+  - **Move** (`ACT.moveitem`): on the Party card, to another Pokémon of the party. If that one holds something too, the two trade items.
+  - **Take** (`ACT.take`): on the Party card, or on the PC screen for a Pokémon in the box (§1).
+  - They all go through `holdItem`, `swapHeld` and `takeHeld` in `common.js`. Use these for anything new outside battle, so no item is lost or doubled.
 - **Battle items** (`BATTLE_ITEMS`, rules from the real games). The Mart sells them from 8 badges on, and the Battle Tower for BP, with Leftovers as its first prize (§6). Prices in the Mart: Leftovers ₽20,000, Expert Belt ₽30,000, Life Orb, Focus Sash, Assault Vest, Rocky Helmet and Eviolite ₽50,000, the three Choice items ₽100,000.
 
   | Item | Effect | Fling |
@@ -1507,7 +1511,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/engine/battle-smart.js` | adds the smarter AI to `Battle` (§15): `TryBattle`, `likelyMoves`, `smartMix`, `smartAction`, `smartSendOut` |
 | `js/engine/tower.js` | the Battle Tower's rules, opponents, bosses, prizes and prices (§6) |
 | `js/i18n/zh-data.js` | the Chinese descriptions (items, abilities, locations, weather, terrain), and the getters that put Chinese on the data tables. Loads after the data and the engine |
-| `js/ui/common.js` | the save state `S`, save/load and migration, `ownsItem`/`giveItem`, `pickupPool`, HTML helpers, modals, the learn-move and evolution flows |
+| `js/ui/common.js` | the save state `S`, save/load and migration, `ownsItem`/`giveItem`, `holdItem`/`swapHeld`/`takeHeld`, `pickupPool`, HTML helpers, modals, the learn-move and evolution flows |
 | `js/ui/journey.js` | regions for the player: `enterGame`, a new game's state, the Pokédex pages, starting and ending a journey, travelling, the region tabs |
 | `js/ui/account.js` | accounts (§16): sign up, log in, `syncSave`, `uploadSave`, `syncPlan`, the account windows |
 | `js/ui/stage-art.js` | the tools that paint pixel art: colors, noise, `Pix`, and skies, trees, rocks, caves, columns, boxes, floors and platforms |
@@ -1570,6 +1574,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   - XP rules: Fast XP, the Exp. Share, the Lucky Egg, the level cap and its values, the Training Grounds team (that it is evolved and gets stronger with the level is checked together with the Nugget Bridge), and that XP Candies are gone
   - the Nugget Bridge Challenge: that its Pokémon are evolved and get stronger with the level, its trainers, the prize that grows with every win in a row, the levels that climb to the cap, the Nugget for crossing, and its teams in every region
   - selling: every item's price, what can't be sold, and that no item sells for more than half (except treasure)
+  - held items, with the real buttons of the Party page and the PC: giving, moving, trading and taking, the search, the PC's filter, and that nothing is lost or doubled in 40 random runs with saving and loading in between
   - whole contests with a stand-in for the screens: no Park Ball is left or reaches the Bag, and only the best catch is kept
   - the Bug-Catching Contest: one signature place per region, Johto's own Bug Pokémon, its rivals and prizes, and that a rarer, higher or healthier catch always scores more
   - the weaknesses, resistances and immunities of the foe, of your Pokémon and of a benched one, and that the events always tell who is confused
@@ -1803,6 +1808,7 @@ The user chose these. Keep to them, and ask before changing one. The numbers are
 - Move texts are short in the battle panel, with a Details button for the full text. What weather, terrain, rooms, walls and hazards do is only in the list of active effects, which opens from the label in the scene and shows the turns left. What a status condition does stays in the move's full text.
 - The Bag, the battle Bag and the Mart have categories that open with a tap, and a search.
 - The details of a Pokémon in the PC are only for looking.
+- **Held items** (December 2026, §8): Give and Move are on the Party page only, moving an item to a Pokémon that holds one trades the two, Take item in the PC sits beside Details, and the PC's filter for Pokémon that hold an item is an on/off button.
 - **The player guide** (December 2026, §17) opens from the title screen and the top bar, has topics that open with a tap, and keeps to short essentials. A new player gets one line about it after picking the starter; it never opens by itself.
 
 **Animations**

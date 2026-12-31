@@ -298,6 +298,7 @@ function partyTab() {
 
 // i: its place in the party. look: only the details, for the PC's window.
 function monCard(m, i, look = false, extra = '') {
+  const act = (name, text) => `<button class="btn small ghost" data-act="${name}" data-idx="${i}">${text}</button>`;
   const p = POKEMON[m.id];
   const next = m.level >= 100 ? '—' : T`${xpForLevel(m.level + 1) - m.xp} to next level`;
   const key = 'party-' + m.uid;
@@ -313,7 +314,8 @@ function monCard(m, i, look = false, extra = '') {
     ${abilityLine(m)}
     ${statsHtml(m)}
     <div class="movegrid">${m.moves.map((slot) => moveChip(slot, 'tap')).join('')}</div>
-    <div class="mc-extra"><span>${T`Holds: ${m.item ? `<b>${ITEMS[m.item].name}</b>${look ? '' : ` <button class="btn small ghost" data-act="take" data-idx="${i}">${T('Take')}</button>`}` : T('<span class="muted">nothing</span>')}`}</span>
+    <div class="mc-extra"><span class="mc-held"><span>${T`Holds: ${m.item ? `<b>${ITEMS[m.item].name}</b>` : T('<span class="muted">nothing</span>')}`}</span>${look ? ''
+      : `<span>${m.item ? act('take', T('Take')) : ''}${act('giveto', T('Give item'))}${m.item && S.party.length > 1 ? act('moveitem', T('Move item')) : ''}</span>`}</span>
       ${S.bag.teraorb ? `<span>${T`Tera type: ${teraBadge(teraTypeOf(m))}`}</span>` : ''}
       ${byStats ? `<span>${T`Evolves into: ${`<b>${POKEMON[byStats.to].name}</b> <small class="muted">(${statCondition(byStats)})</small>`}`}</span>` : ''}
       ${gmaxOf(m) ? `<span class="gmax-tag">${T('Can Gigantamax')}</span>` : ''}</div>
@@ -370,20 +372,21 @@ function pcTab() {
   const { sel, slot, empty } = pcParts();
   const hint = sel ? T`Now tap where ${monName(S[sel.from][sel.idx])} should go. Tap it again to cancel.`
     : T('Tap a Pokémon, then tap another one, and they trade places. Tap an empty slot or the box to just move it.');
-  return `<div class="pc-party"><div class="pc-hint"><p class="muted" aria-live="polite">${hint}</p>${sel ? `<button class="btn small" data-act="pcinfo">${T('Details')}</button>` : ''}</div>
+  return `<div class="pc-party"><div class="pc-hint"><p class="muted" aria-live="polite">${hint}</p>${sel && sel.from === 'pc' && S.pc[sel.idx].item ? `<button class="btn small" data-act="take" data-from="pc" data-idx="${sel.idx}">${T('Take item')}</button>` : ''}${sel ? `<button class="btn small" data-act="pcinfo">${T('Details')}</button>` : ''}</div>
     <h3>${T('Party')} <small class="muted">${S.party.length}/6</small></h3>
     <div class="pc-slots">${S.party.map((m, i) => slot('party', m, i)).join('')}${Array.from({ length: 6 - S.party.length }, () => empty('party', T('Empty'), !!sel && sel.from === 'pc')).join('')}</div></div>
   <h3>${T('Box')} <small class="muted">${S.pc.length}</small></h3>
   ${S.pc.length ? '' : `<p class="muted">${T('Your PC box is empty. Pokémon you catch with a full party are sent here.')}</p>`}
   ${S.pc.length ? `<div class="find-row">${searchBox('pc', T('Search by name or number'))}
     <select data-pick="pcType" aria-label="${T('Type')}"><option value="">${T('All types')}</option>${TYPES.map((t) => `<option value="${t}" ${ui.pcType === t ? 'selected' : ''}>${typeName(t)}</option>`).join('')}</select>
-    <select data-pick="pcSort" aria-label="${T('Order')}"><option value="box">${T('Box order')}</option><option value="dex" ${ui.pcSort === 'dex' ? 'selected' : ''}>${T('Pokédex order')}</option></select></div>` : ''}
+    <select data-pick="pcSort" aria-label="${T('Order')}"><option value="box">${T('Box order')}</option><option value="dex" ${ui.pcSort === 'dex' ? 'selected' : ''}>${T('Pokédex order')}</option></select>
+    <button class="btn ${ui.pcHeld ? 'primary' : 'ghost'}" data-act="pcheld" aria-pressed="${ui.pcHeld}">${T('Holding an item')}</button></div>` : ''}
   <div class="pc-grid" id="pc-body">${pcBox(slot, empty)}</div>`;
 }
-// The Pokémon in the box that match the search and the type, in the order you picked. Their numbers in S.pc stay the same.
+// The Pokémon in the box that match the search, the type and "Holding an item", in the order you picked. Their numbers in S.pc stay the same.
 function pcBox(slot, empty) {
   const q = plain(ui.search.pc), sel = ui.pcSel;
-  const list = S.pc.map((m, i) => [m, i]).filter(([m]) => (!ui.pcType || POKEMON[m.id].types.includes(ui.pcType))
+  const list = S.pc.map((m, i) => [m, i]).filter(([m]) => (!ui.pcType || POKEMON[m.id].types.includes(ui.pcType)) && (!ui.pcHeld || m.item)
     && (!q || plain(monName(m)).includes(q) || (/^\d+$/.test(q) && (+q === m.id || String(m.id).padStart(3, '0').startsWith(q)))));
   if (ui.pcSort === 'dex') list.sort(([a], [b]) => a.id - b.id || b.level - a.level);
   return empty('pc', T('Put in the box'), !!sel && sel.from === 'party') + list.map(([m, i]) => slot('pc', m, i)).join('')
@@ -584,6 +587,18 @@ function martList(list) {
 }
 
 // ---------- Actions ----------
+const holdables = () => Object.keys(S.bag).filter((k) => S.bag[k] > 0 && isHoldable(k)); // in the Bag
+// The items in the window of ACT.giveto that match its search. Each keeps its place in holdables(), which is its button.
+function giveBody() {
+  const all = holdables(), found = findItems(all, ui.search.give);
+  if (!found.length) return `<p class="muted">${T('Nothing found.')}</p>`;
+  return `<div class="bag-list">${found.map((k) => `<div class="bag-row">${itemPic(k)}<div><b>${ITEMS[k].name}</b>${ITEMS[k].unique ? '' : ` <span class="muted">×${S.bag[k]}</span>`}<br><small class="muted">${itemDesc(k)}</small></div><button class="btn small" data-mi="${all.indexOf(k)}" aria-label="${T('Give')} ${esc(ITEMS[k].name)}">${T('Give')}</button></div>`).join('')}</div>`;
+}
+function giveHeld(mon, id) {
+  if (!holdItem(mon, id)) return;
+  saveGame(); render();
+  toast(T`${monName(mon)} is now holding the ${ITEMS[id].name}.`);
+}
 const ACT = {
   async continue() {
     if (syncState === 'busy') toast(syncText());
@@ -801,21 +816,40 @@ const ACT = {
     if (!(S.bag[id] > 0)) return;
     const idx = await pickPartyMember(T`Give ${ITEMS[id].name} to…`, () => true, T('If the Pokémon already holds an item, it goes back to your Bag.'));
     if (idx === null) return;
-    const mon = S.party[idx];
-    if (mon.item) S.bag[mon.item] = (S.bag[mon.item] || 0) + 1;
-    S.bag[id]--;
-    mon.item = id;
-    saveGame(); render();
-    toast(T`${monName(mon)} is now holding the ${ITEMS[id].name}.`);
+    giveHeld(S.party[idx], id);
   },
+  // The same from a party card: the Pokémon is known, and the window asks for the item.
+  async giveto(d) {
+    const mon = S.party[+d.idx], items = holdables();
+    if (!items.length) { toast(T('You have no item in your Bag that a Pokémon can hold.')); return; }
+    ui.search.give = '';
+    const body = `${mon.item ? `<p>${T`The ${ITEMS[mon.item].name} it's holding will go back to your Bag.`}</p>` : ''}
+      <div class="find-row">${searchBox('give', T('Search items'))}</div><div id="give-body">${giveBody()}</div>`;
+    const id = await modal({ title: T`Give ${monName(mon)} an item`, body, wide: true, pinned: true,
+      buttons: [...items.map((k) => ({ value: k, inBody: true })), { label: T('Cancel'), value: null, cls: 'ghost' }] });
+    if (id) giveHeld(S.party[+d.idx], id);
+  },
+  // To another Pokémon of the party. If that one holds something too, they trade.
+  async moveitem(d) {
+    const from = +d.idx, id = S.party[from].item;
+    if (!id) return;
+    const to = await pickPartyMember(T`Move ${ITEMS[id].name} to…`, (m) => m !== S.party[from], T('If that Pokémon already holds an item, they trade items.'),
+      (m) => (m.item ? ITEMS[m.item].name : T('No item')));
+    if (to === null) return;
+    const a = S.party[from], b = S.party[to], traded = !!b.item;
+    swapHeld(a, b);
+    saveGame(); render();
+    toast(traded ? T`${monName(a)} and ${monName(b)} traded items.` : T`${monName(b)} is now holding the ${ITEMS[id].name}.`);
+  },
+  // from: 'pc' for a Pokémon in the box; without it, one of the party.
   take(d) {
-    const mon = S.party[+d.idx];
-    if (!mon.item) return;
-    S.bag[mon.item] = (S.bag[mon.item] || 0) + 1;
-    toast(T`Took the ${ITEMS[mon.item].name} from ${monName(mon)}.`);
-    mon.item = null;
+    const mon = S[d.from || 'party'][+d.idx], id = takeHeld(mon);
+    if (!id) return;
+    if (d.from) ui.pcSel = null;
+    toast(T`Took the ${ITEMS[id].name} from ${monName(mon)}.`);
     saveGame(); render();
   },
+  pcheld() { ui.pcHeld = !ui.pcHeld; render(); },
 
   lead(d) { const i = +d.idx; const [m] = S.party.splice(i, 1); S.party.unshift(m); saveGame(); render(); },
   deposit(d) {
@@ -1139,6 +1173,11 @@ document.addEventListener('input', (e) => {
   if (search === 'mart') $id('mart-body').innerHTML = martBody();
   else if (search === 'bag') $id('bag-body').innerHTML = bagBody();
   else if (search === 'battle') $id('battle-bag').innerHTML = battleBag();
+  else if (search === 'give') {
+    const list = $id('give-body'), win = list.closest('.modal-body');
+    if (!win.style.height) win.style.height = win.offsetHeight + 'px'; // the window doesn't jump while you type
+    list.innerHTML = giveBody();
+  }
   else { const { slot, empty } = pcParts(); $id('pc-body').innerHTML = pcBox(slot, empty); }
 });
 document.addEventListener('click', (e) => {

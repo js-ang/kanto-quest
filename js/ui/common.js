@@ -3,7 +3,7 @@
 const SAVE_KEY = 'kanto-quest-save-v1';
 const SAVE_VERSION = 6;
 let S = null; // the saved game state; enterGame (journey.js) sets it
-const ui = { screen: 'title', tab: 'explore', loc: 'route1', battle: null, folds: {}, search: { mart: '', pc: '', bag: '', battle: '' }, pcType: '', pcSort: 'box', mart: 'buy' };
+const ui = { screen: 'title', tab: 'explore', loc: 'route1', battle: null, folds: {}, search: { mart: '', pc: '', bag: '', battle: '', give: '' }, pcType: '', pcSort: 'box', pcHeld: false, mart: 'buy' };
 
 function newGameState(starterId) {
   return { version: SAVE_VERSION, region: 'kanto', regions: {}, away: null, ...newProgress(starterId), ...newCarried(starterId), autoHeal: true };
@@ -73,6 +73,22 @@ function playerKeys() {
 function ownsItem(id) { return (S.bag[id] || 0) > 0 || [...S.party, ...S.pc].some((m) => m.item === id); }
 function giveItem(id) { if (!ownsItem(id) || !ITEMS[id].unique) S.bag[id] = (S.bag[id] || 0) + 1; }
 const isHoldable = (id) => ['mega', 'zcrystal', 'berry', 'hold'].includes(ITEMS[id].kind);
+// The only ways an item goes between the Bag and a Pokémon outside battle, so none is ever lost or doubled.
+function takeHeld(mon) { // back to the Bag; returns the item, or null if there was none
+  const id = mon.item;
+  if (!id) return null;
+  S.bag[id] = (S.bag[id] || 0) + 1;
+  mon.item = null;
+  return id;
+}
+function holdItem(mon, id) { // from the Bag; what it held goes back there
+  if (!(S.bag[id] > 0) || !isHoldable(id)) return false;
+  takeHeld(mon);
+  S.bag[id]--;
+  mon.item = id;
+  return true;
+}
+const swapHeld = (a, b) => { [a.item, b.item] = [b.item, a.item]; }; // or just moves it, if one holds nothing
 const genderSign = (m) => (m.gender ? `<span class="gender g-${m.gender}">${GENDER_SIGN[m.gender]}</span>` : '');
 function abilityLine(m) {
   const a = abilityOf(m);

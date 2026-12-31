@@ -40,7 +40,7 @@ const guideTopics = () => [
     T("Every region has a special place for prizes, near the top of Explore: the Nugget Bridge Challenge in Kanto and the Bug-Catching Contest in Johto. Both are open from the start."),
     T('Gym leaders you have beaten pay the full prize in every rematch, and their teams grow with you.'),
     T('The Mart buys your items for half their price. A Nugget sells for its full value.'),
-    T('A Pokémon can hold one item, which you give it from the Bag. It eats a held berry by itself when it needs it.'),
+    T('A Pokémon can hold one item, which you give it from the Bag or on the Party page. It eats a held berry by itself when it needs it.'),
   ]],
   ['gimmick', T('Mega Evolution, Z-Moves, Dynamax and Terastallization'), [
     T('You can use one of these per battle, once. In each region the 2nd, 4th, 6th and 8th gym leaders give you the key items for them, in this order.'),

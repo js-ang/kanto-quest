@@ -32,7 +32,7 @@ Or open `index.html` in a browser. Opened as a file, it needs an internet connec
 - A description for every move, with the exact numbers: how much a stat goes up, how power depends on weight or Speed, what a burn does. In battle, tap a move to read a short one and Details for the rest (tap the move again to use it). The full text is also in the party, when learning moves, in the Pokédex and on TMs
 - Natures, IVs and EVs as in the real games, shown on every Pokémon's card. Defeated Pokémon give EVs, and the Poké Mart sells vitamins, EV-lowering berries, Power items, Mints and Bottle Caps to change them. Gym leaders and the League train their Pokémon too
 - XP and leveling, move learning, a move reminder and a Poké Mart where you buy, and sell for half the price
-- PC storage on the same screen as your party: tap two Pokémon to swap them, or open the details of any Pokémon you caught. Search the box, filter it by type, sort it by Pokédex number, and see who holds an item
+- PC storage on the same screen as your party: tap two Pokémon to swap them, or open the details of any Pokémon you caught. Search the box, filter it by type, sort it by Pokédex number, see who holds an item or show only those, and take their items back
 - An easy mode: switch Pokémon each time you defeat one of a trainer's Pokémon
 - Stat changes shown in the HP boxes, with a list of all of them when you tap a box. Your own box also shows your Pokémon's six stats as they are at that moment
 - The official art of all 16 badges, and an animated evolution scene
