@@ -29,12 +29,12 @@ Or open `index.html` in a browser. Opened as a file, it needs an internet connec
 - 542 moves that work as in the games: two-turn moves, recharging, Outrage, U-turn and Baton Pass, entry hazards, screens, Substitute, Protect, Taunt, Encore, Leech Seed, Toxic, weight and speed based power, and many more
 - 515 reusable TMs, colored by type: all 229 from Scarlet/Violet, and one for every other move except signature moves. Each Gym Leader gives one and the Poké Mart sells the rest. The Mart and your Bag, also in battle, have categories that open with a tap, and a search
 - Every move button in battle shows how effective the move is against the Pokémon you're facing. Tap an HP box to see which types that Pokémon is weak to, which it resists and which don't affect it; the cards of your party show the same in battle
-- An icon on every move tells whether it's Physical, Special or Status, and every item has its official picture
+- An icon in every move's description tells whether it's Physical, Special or Status, and every item has its official picture
 - Check a Pokémon's stats, moves and ability before you send it out, right from the party in battle
 - A description for every move, with the exact numbers: how much a stat goes up, how power depends on weight or Speed, what a burn does. In battle, tap a move to read a short one and Details for the rest (tap the move again to use it). The full text is also in the party, when learning moves, in the Pokédex and on TMs
 - Natures, IVs and EVs as in the real games, shown on every Pokémon's card. Defeated Pokémon give EVs, and the Poké Mart sells vitamins, EV-lowering berries, Power items, Mints and Bottle Caps to change them. Gym leaders and the League train their Pokémon too
 - XP and leveling, move learning, a move reminder and a Poké Mart where you buy, and sell for half the price
-- PC storage on the same screen as your party: tap two Pokémon to swap them, or open the details of any Pokémon you caught. Search the box, filter it by type, sort it by Pokédex number, see who holds an item or show only those, and take their items back
+- PC storage on the same screen as your party: tap two Pokémon to swap them, or open the details of any Pokémon you caught. Search the box, filter it by type, sort it by Pokédex number, see who holds an item or show only those, take their items back, and release the ones you don't need, one or several at once
 - An easy mode: switch Pokémon each time you defeat one of a trainer's Pokémon
 - Stat changes shown in the HP boxes, with a list of all of them when you tap a box. Your own box also shows your Pokémon's six stats as they are at that moment
 - The official art of all 24 badges, and an animated evolution scene

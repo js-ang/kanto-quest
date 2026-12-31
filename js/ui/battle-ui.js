@@ -1065,7 +1065,7 @@ function renderControls() {
       const block = b.moveBlock(spot, i), off = !!block && block !== 'pp';
       const [cls, eff] = off || noZ ? ['', ''] : effectHtml(i);
       // A move that can't be used is only greyed out, so its description can still be read.
-      return `<button class="gba-btn move ${mv.z || mv.max ? 'power' : ''} ${picked === i ? 'picked' : ''}" style="--c:${TYPE_COLORS[mv.type]}" ${pickAttr(i)} ${slot.pp <= 0 || noZ || off ? 'aria-disabled="true"' : ''} ${off ? `title="${T(BLOCK_TEXT[block])}"` : ''}>${mv.name.toUpperCase()}${off ? ' ✕' : ''}<small class="mv-eff ${cls}">${catIcon(mv.cat)}${eff}</small></button>`;
+      return `<button class="gba-btn move ${mv.z || mv.max ? 'power' : ''} ${picked === i ? 'picked' : ''}" style="--c:${TYPE_COLORS[mv.type]}" ${pickAttr(i)} ${slot.pp <= 0 || noZ || off ? 'aria-disabled="true"' : ''} ${off ? `title="${T(BLOCK_TEXT[block])}"` : ''}>${mv.name.toUpperCase()}${off ? ' ✕' : ''}<small class="mv-eff ${cls}">${eff}</small></button>`;
     }).join('')
       : `<button class="gba-btn move ${picked === -1 ? 'picked' : ''}" style="--c:#888" ${pickAttr(-1)}>${T('STRUGGLE')}</button>`}<div class="gim-row">${back}${gimBtns}</div></div>
       <div class="move-info" id="move-info" aria-live="polite">${moveInfoHtml(picked)}</div>`;

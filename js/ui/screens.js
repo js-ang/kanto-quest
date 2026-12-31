@@ -381,19 +381,25 @@ function bagBody() {
 
 // ----- PC
 // The party and the box on one screen: tap a Pokémon, then where it goes. ui.pcSel is the first tap ({ from, idx }).
+// ui.pcFree: the Pokémon of the box marked for "Release several" (a list, null when that isn't on).
 function pcParts() {
   const sel = ui.pcSel;
-  const isSel = (from, i) => !!sel && sel.from === from && sel.idx === i;
-  const slot = (from, m, i) => `<button class="pc-mon ${isSel(from, i) ? 'selected' : ''} ${m.hp <= 0 ? 'fainted' : ''}" data-act="pcpick" data-from="${from}" data-idx="${i}" aria-pressed="${isSel(from, i)}">
+  const free = ui.pcFree;
+  const isSel = (from, i) => (free ? from === 'pc' && free.includes(S.pc[i]) : !!sel && sel.from === from && sel.idx === i);
+  // While several are being picked for release, the party and the legendaries are only greyed out.
+  const slot = (from, m, i) => `<button class="pc-mon ${isSel(from, i) ? 'selected' : ''} ${m.hp <= 0 ? 'fainted' : ''}" data-act="pcpick" data-from="${from}" data-idx="${i}" aria-pressed="${isSel(from, i)}" ${free && (from === 'party' || keptForGood(m)) ? 'aria-disabled="true"' : ''}>
     <span class="pc-pic">${partySprite(m, from === 'party' ? 'mini' : 'med')}${heldPic(m)}</span><b>${monName(m)}</b><small>Lv${m.level}</small>${from === 'party' ? hpBar(m.hp, m.stats.hp) : ''}${koLabel(m)}</button>`;
   const empty = (from, text, on) => `<button class="pc-mon empty ${on ? 'target' : ''}" data-act="pcpick" data-from="${from}" data-idx="-1" ${on ? '' : 'disabled'}>${text}</button>`;
   return { sel, slot, empty };
 }
 function pcTab() {
-  const { sel, slot, empty } = pcParts();
-  const hint = sel ? T`Now tap where ${monName(S[sel.from][sel.idx])} should go. Tap it again to cancel.`
+  const { sel, slot, empty } = pcParts(), free = ui.pcFree;
+  const hint = free ? T('Tap every Pokémon in the box that you want to release.')
+    : sel ? T`Now tap where ${monName(S[sel.from][sel.idx])} should go. Tap it again to cancel.`
     : T('Tap a Pokémon, then tap another one, and they trade places. Tap an empty slot or the box to just move it.');
-  return `<div class="pc-party"><div class="pc-hint"><p class="muted" aria-live="polite">${hint}</p>${sel && sel.from === 'pc' && S.pc[sel.idx].item ? `<button class="btn small" data-act="take" data-from="pc" data-idx="${sel.idx}">${T('Take item')}</button>` : ''}${sel ? `<button class="btn small" data-act="pcinfo">${T('Details')}</button>` : ''}</div>
+  const acts = free ? `<button class="btn small primary" data-act="freepicked" ${free.length ? '' : 'disabled'}>${T`Release (${free.length})`}</button><button class="btn small" data-act="freemode">${T('Cancel')}</button>`
+    : !sel ? '' : `${sel.from === 'pc' && S.pc[sel.idx].item ? `<button class="btn small" data-act="take" data-from="pc" data-idx="${sel.idx}">${T('Take item')}</button>` : ''}<button class="btn small" data-act="pcinfo">${T('Details')}</button><button class="btn small" data-act="release" ${keptForGood(S[sel.from][sel.idx]) ? 'aria-disabled="true"' : ''}>${T('Release')}</button>`;
+  return `<div class="pc-party"><div class="pc-hint"><p class="muted" aria-live="polite">${hint}</p><div class="pc-acts">${acts}</div></div>
     <h3>${T('Party')} <small class="muted">${S.party.length}/6</small></h3>
     <div class="pc-slots">${S.party.map((m, i) => slot('party', m, i)).join('')}${Array.from({ length: 6 - S.party.length }, () => empty('party', T('Empty'), !!sel && sel.from === 'pc')).join('')}</div></div>
   <h3>${T('Box')} <small class="muted">${S.pc.length}</small></h3>
@@ -401,8 +407,28 @@ function pcTab() {
   ${S.pc.length ? `<div class="find-row">${searchBox('pc', T('Search by name or number'))}
     <select data-pick="pcType" aria-label="${T('Type')}"><option value="">${T('All types')}</option>${TYPES.map((t) => `<option value="${t}" ${ui.pcType === t ? 'selected' : ''}>${typeName(t)}</option>`).join('')}</select>
     <select data-pick="pcSort" aria-label="${T('Order')}"><option value="box">${T('Box order')}</option><option value="dex" ${ui.pcSort === 'dex' ? 'selected' : ''}>${T('Pokédex order')}</option></select>
-    <button class="btn ${ui.pcHeld ? 'primary' : 'ghost'}" data-act="pcheld" aria-pressed="${ui.pcHeld}">${T('Holding an item')}</button></div>` : ''}
+    <button class="btn ${ui.pcHeld ? 'primary' : 'ghost'}" data-act="pcheld" aria-pressed="${ui.pcHeld}">${T('Holding an item')}</button>
+    <button class="btn ${free ? 'primary' : 'ghost'}" data-act="freemode" aria-pressed="${!!free}">${T('Release several')}</button></div>` : ''}
   <div class="pc-grid" id="pc-body">${pcBox(slot, empty)}</div>`;
+}
+const KEPT_TEXT = "Legendary Pokémon can't be released, because you can only catch them once.";
+const keptForGood = (m) => POKEMON[m.id].legendary; // can't be released, because it can only be caught once
+// Asks first, then lets them go: what they hold goes back to the Bag, and the Pokédex keeps them. Returns whether it happened.
+async function releaseMons(mons) {
+  const one = mons.length === 1 && mons[0], held = mons.filter((m) => m.item);
+  const back = one && one.item ? T`The ${ITEMS[one.item].name} it's holding will go back to your Bag.` : held.length ? T('The items they are holding will go back to your Bag.') : '';
+  const body = `<div class="free-list">${mons.map((m) => `<div><span class="pc-pic">${partySprite(m, 'mini')}${heldPic(m)}</span><b>${monName(m)}</b><small>Lv${m.level}</small></div>`).join('')}</div>
+    <p>${one ? T('It will be gone for good.') : T('They will be gone for good.')}${back ? ' ' + back : ''}</p>`;
+  const go = await modal({ title: one ? T`Release ${monName(one)}?` : T`Release these ${mons.length} Pokémon?`, body, pinned: true, dismissable: true,
+    buttons: [{ label: T('Cancel'), value: false }, { label: T('Release'), value: true, cls: 'primary' }] });
+  if (!go) return false;
+  const gone = mons.filter((m) => !keptForGood(m) && (S.pc.includes(m) || S.party.includes(m)));
+  gone.forEach(takeHeld);
+  S.party = S.party.filter((m) => !gone.includes(m)); S.pc = S.pc.filter((m) => !gone.includes(m));
+  ui.pcSel = ui.pcFree = null;
+  saveGame(); render();
+  toast(one ? T`${monName(one)} was released. Bye-bye, ${monName(one)}!` : T`${gone.length} Pokémon were released. Bye-bye!`);
+  return true;
 }
 // The Pokémon in the box that match the search, the type and "Holding an item", in the order you picked. Their numbers in S.pc stay the same.
 function pcBox(slot, empty) {
@@ -410,7 +436,7 @@ function pcBox(slot, empty) {
   const list = S.pc.map((m, i) => [m, i]).filter(([m]) => (!ui.pcType || POKEMON[m.id].types.includes(ui.pcType)) && (!ui.pcHeld || m.item)
     && (!q || plain(monName(m)).includes(q) || (/^\d+$/.test(q) && (+q === m.id || String(m.id).padStart(3, '0').startsWith(q)))));
   if (ui.pcSort === 'dex') list.sort(([a], [b]) => a.id - b.id || b.level - a.level);
-  return empty('pc', T('Put in the box'), !!sel && sel.from === 'party') + list.map(([m, i]) => slot('pc', m, i)).join('')
+  return (ui.pcFree ? '' : empty('pc', T('Put in the box'), !!sel && sel.from === 'party')) + list.map(([m, i]) => slot('pc', m, i)).join('')
     + (S.pc.length && !list.length ? `<p class="muted">${T('Nothing found.')}</p>` : '');
 }
 
@@ -669,7 +695,7 @@ const ACT = {
     toast(T`Welcome back to ${here().name}!`);
   },
   tab(d) {
-    ui.tab = d.tab; ui.pcSel = null; ui.dexRegion = null; render();
+    ui.tab = d.tab; ui.pcSel = ui.pcFree = null; ui.dexRegion = null; render();
     if (PHONE.matches) scrollTo(0, 0); // the tab bar is always in reach there, also from far down a page
   },
   fold(d, el) {
@@ -892,6 +918,13 @@ const ACT = {
   // PC screen: the first tap picks a Pokémon, the second says where it goes (idx -1 = an empty slot, or the box itself).
   pcpick(d) {
     const to = { from: d.from, idx: +d.idx }, sel = ui.pcSel;
+    if (ui.pcFree) { // "Release several": a tap marks one in the box, or takes the mark away
+      const mon = S[to.from][to.idx];
+      if (to.from !== 'pc' || !mon) return;
+      if (keptForGood(mon)) { toast(T(KEPT_TEXT)); return; }
+      ui.pcFree = ui.pcFree.includes(mon) ? ui.pcFree.filter((m) => m !== mon) : [...ui.pcFree, mon];
+      render(); return;
+    }
     if (!sel) { if (to.idx >= 0) ui.pcSel = to; render(); return; }
     ui.pcSel = null;
     if (sel.from === to.from && (sel.idx === to.idx || to.idx < 0)) { render(); return; }
@@ -903,6 +936,17 @@ const ACT = {
     else saveGame();
     render();
   },
+
+  // Releases the Pokémon picked in the PC, or all that are marked in the box.
+  async release() {
+    const sel = ui.pcSel, mon = sel && S[sel.from][sel.idx];
+    if (!mon) return;
+    if (keptForGood(mon)) toast(T(KEPT_TEXT));
+    else if (sel.from === 'party' && !S.party.some((m) => m !== mon && m.hp > 0)) toast(T('You need at least one healthy Pokémon in your party.'));
+    else await releaseMons([mon]);
+  },
+  freemode() { ui.pcFree = ui.pcFree ? null : []; ui.pcSel = null; render(); },
+  async freepicked() { if (ui.pcFree && ui.pcFree.length) await releaseMons(ui.pcFree); },
 
   // The details of the Pokémon picked in the PC. It stays picked, so it can still be moved.
   pcinfo() {

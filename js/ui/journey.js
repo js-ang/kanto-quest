@@ -97,5 +97,5 @@ function askJourney(region) {
   T('Start the journey'), T('Not yet'));
 }
 function visit(region) {
-  ui.loc = REGIONS[region].places[0].id; ui.tab = 'explore'; ui.pcSel = null; ui.dexRegion = null;
+  ui.loc = REGIONS[region].places[0].id; ui.tab = 'explore'; ui.pcSel = ui.pcFree = null; ui.dexRegion = null;
 }

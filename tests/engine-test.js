@@ -1803,17 +1803,49 @@ let itemCheck;
     load(); is('after loading the PC', all(), before);
     ACT.pcheld(); is('filter off again', names(pcTab()), [1, 7, 94, 130]);
 
+    // Releasing: asks first, the item goes to the Bag, the Pokédex keeps it, and never the last healthy one or a legendary.
+    const who = () => [S.party.map((m) => m.id), S.pc.map((m) => m.id)], pick = (from, idx) => ACT.pcpick({ from, idx: String(idx) });
+    start(); S.pc[1].item = 'leftovers'; markCaught(7); before = all();
+    is('no Release without a pick', pcTab().includes('data-act="release"'), false);
+    pick('pc', 1); is('Release with a pick', pcTab().includes('data-act="release" >'), true);
+    answer = false; await ACT.release(); is('kept', [who(), !!ui.pcSel], [[[4, 25, 143], [1, 7, 94, 130]], true]);
+    answer = null; await ACT.release(); is('window closed', who(), [[4, 25, 143], [1, 7, 94, 130]]);
+    is('the window', [window_.title, window_.body.includes('Leftovers'), window_.buttons[0].value], ['Release Squirtle?', true, false]);
+    answer = true; await ACT.release();
+    is('released', [who(), all(), S.dex.caught[7], ui.pcSel, said], [[[4, 25, 143], [1, 94, 130]], before, 1, null, 'Squirtle was released. Bye-bye, Squirtle!']);
+    load(); is('after loading a release', [who(), all()], [[[4, 25, 143], [1, 94, 130]], before]);
+    await ACT.release(); is('nothing picked', who(), [[4, 25, 143], [1, 94, 130]]);
+    pick('party', 0); await ACT.release(); is('one of the party', who(), [[25, 143], [1, 94, 130]]);
+    S.party[0].hp = 0; window_ = null; pick('party', 1); await ACT.release();
+    is('the last healthy one', [who(), window_, said], [[[25, 143], [1, 94, 130]], null, 'You need at least one healthy Pokémon in your party.']); pick('party', 1);
+    pick('party', 0); await ACT.release(); is('a fainted one', who(), [[143], [1, 94, 130]]);
+    S.pc.push(createPokemon(150, 70)); pick('pc', 3); await ACT.release();
+    is('a legendary', [who(), window_.title, said.startsWith('Legendary'), pcTab().includes('data-act="release" aria-disabled')], [[[143], [1, 94, 130, 150]], 'Release Pikachu?', true, true]); pick('pc', 3);
+    // Several at once, also with a filter on.
+    start(); S.pc[0].item = 'leftovers'; S.pc[3].item = 'oranberry'; S.pc.push(createPokemon(150, 70)); before = all();
+    ACT.freemode(); await ACT.freepicked(); pick('party', 0); pick('pc', 4); pick('pc', -1);
+    is('nothing marked', [ui.pcFree, who()], [[], [[4, 25, 143], [1, 7, 94, 130, 150]]]);
+    pick('pc', 0); pick('pc', 1); pick('pc', 1); ui.pcType = 'Flying'; pick('pc', 3); ui.pcType = '';
+    is('marked', [ui.pcFree.map((m) => m.id), pcTab().includes('Release (2)')], [[1, 130], true]);
+    answer = false; await ACT.freepicked(); is('still marked', [ui.pcFree.length, who()[1]], [2, [1, 7, 94, 130, 150]]);
+    answer = true; await ACT.freepicked();
+    is('several released', [who(), all(), ui.pcFree, said], [[[4, 25, 143], [7, 94, 150]], before, null, '2 Pokémon were released. Bye-bye!']);
+    load(); is('after loading several', [who(), all()], [[[4, 25, 143], [7, 94, 150]], before]);
+    ACT.freemode(); pick('pc', 0); ACT.freemode(); is('cancelled', [ui.pcFree, who()[1]], [null, [7, 94, 150]]);
+    ACT.freemode(); pick('pc', 0); ACT.tab({ tab: 'bag' }); is('another tab', ui.pcFree, null); ui.tab = 'pc';
+
     // Anything in any order.
     for (let n = 0; n < 40; n++) {
       start(); before = all(); const p = () => String(RNG.int(0, S.party.length - 1));
       for (let i = 0; i < 60; i++) {
         answer = RNG.chance(15) ? null : RNG.pick(['leftovers', 'oranberry', 'charizarditex']);
-        const what = RNG.pick(['giveto', 'give', 'moveitem', 'take', 'takepc', 'swap', 'deposit', 'load']);
+        const what = RNG.pick(['giveto', 'give', 'moveitem', 'take', 'takepc', 'swap', 'deposit', 'load', 'release']);
         if (what === 'giveto') await ACT.giveto({ idx: p() });
         else if (what === 'take') ACT.take({ idx: p() });
         else if (what === 'takepc') { if (S.pc.length) ACT.take({ from: 'pc', idx: String(RNG.int(0, S.pc.length - 1)) }); }
         else if (what === 'deposit') ACT.deposit({ idx: p() });
         else if (what === 'load') load();
+        else if (what === 'release') { const pc = S.pc.length && RNG.chance(50); if (!ui.pcSel) pick(pc ? 'pc' : 'party', RNG.int(0, S[pc ? 'pc' : 'party'].length - 1)); answer = RNG.chance(50); await ACT.release(); ui.pcSel = null; if (!S.party.some((m) => m.hp > 0)) { bad.push('no healthy Pokemon left'); break; } }
         else if (what === 'swap') { if (S.pc.length) { ACT.pcpick({ from: 'pc', idx: String(RNG.int(0, S.pc.length - 1)) }); ACT.pcpick({ from: 'party', idx: S.party.length < 6 && RNG.chance(50) ? '-1' : p() }); } }
         else { const id = answer, from = p(), others = S.party.map((m, k) => k).filter((k) => what === 'give' || k !== +from); answer = others.length && id ? RNG.pick(others) : null; if (what === 'give') await ACT.give({ item: id }); else await ACT.moveitem({ idx: from }); }
         if (all() !== before) { is(what + ' in any order', all(), before); break; }

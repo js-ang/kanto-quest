@@ -159,7 +159,7 @@ async function compareSaves() {
 function takeSave(uid, cloud) {
   patchAccount(uid, { synced: { time: cloud.time, hash: saveHash(cloud.save) }, sent: [] });
   localStorage.setItem(SAVE_KEY, cloud.save);
-  if (ui.screen === 'hub') { enterGame(loadGame()); ui.pcSel = null; ui.dexRegion = null; }
+  if (ui.screen === 'hub') { enterGame(loadGame()); ui.pcSel = ui.pcFree = null; ui.dexRegion = null; }
   if (ui.screen === 'hub' || ui.screen === 'title') render();
 }
 // Sends this device's save. If another device saved in the meantime, compares them once the player isn't in a battle.
@@ -298,7 +298,7 @@ async function logOut() {
   if (safe) try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* storage unavailable */ }
   clearTimeout(_uploadTimer); _uploadTimer = null;
   setAccount(null); setSync('idle');
-  enterGame(null); ui.screen = 'title'; ui.tab = 'explore'; ui.pcSel = null;
+  enterGame(null); ui.screen = 'title'; ui.tab = 'explore'; ui.pcSel = ui.pcFree = null;
   render();
   toast(T('You are logged out.'));
 }
