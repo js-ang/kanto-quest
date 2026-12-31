@@ -129,11 +129,16 @@ const ITEMS = {
   metalcoat:   { name: 'Metal Coat', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
   dragonscale: { name: 'Dragon Scale', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
   upgrade:     { name: 'Up-Grade', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
+  // The same for Hoenn.
+  prismscale:  { name: 'Prism Scale', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
+  deepseatooth: { name: 'Deep Sea Tooth', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
+  deepseascale: { name: 'Deep Sea Scale', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
   // Key items that unlock the battle gimmicks.
   megabracelet: { name: 'Mega Bracelet', kind: 'key', gimmick: 'mega', desc: 'Lets a Pokémon holding its Mega Stone Mega Evolve in battle.' },
   zring:        { name: 'Z-Ring', kind: 'key', gimmick: 'z', desc: 'Lets a Pokémon holding a Z-Crystal use a Z-Move.' },
   dynamaxband:  { name: 'Dynamax Band', kind: 'key', gimmick: 'dmax', desc: 'Lets a Pokémon Dynamax for three turns.' },
   teraorb:      { name: 'Tera Orb', kind: 'key', gimmick: 'tera', desc: 'Lets a Pokémon Terastallize into its Tera type.' },
+  meteorite:    { name: 'Meteorite', kind: 'key', use: 'deoxys', desc: 'A piece of a meteorite. With it, Deoxys changes between its four forms.' },
   maxsoup:      { name: 'Max Soup', price: 5000, kind: 'maxsoup', badges: 6, desc: 'Lets a Pokémon that has a Gigantamax form Gigantamax from now on.' },
   terashard:    { name: 'Tera Shard', price: 5000, kind: 'terashard', badges: 8, desc: "Changes a Pokémon's Tera type to the type you choose." },
   // Treasure: sold straight from the Bag for its price. The Nugget Bridge pays one out for crossing (bridgeNugget).
@@ -142,12 +147,15 @@ const ITEMS = {
   // Johto's Bug-Catching Contest: the Park Ball is only used inside the contest, the Everstone is one of its prizes.
   parkball:     { name: 'Park Ball', kind: 'ball', ball: 1.5, contestOnly: true, desc: 'A ball used only in the Bug-Catching Contest. It catches as well as a Great Ball.' },
   everstone:    { name: 'Everstone', price: 3000, kind: 'hold', noEvolve: true, desc: 'Held by a Pok\u00e9mon, it stops that Pok\u00e9mon from evolving.' },
+  // Hoenn's Battle Tent gives these.
+  lavacookie:   { name: 'Lava Cookie', price: 350, kind: 'cure', confusion: true, desc: "Lavaridge Town's famous cookie. Cures any status problem and confusion." },
   // Optional XP boosts.
   expshare:     { name: 'Exp. Share', price: 3000, kind: 'key', toggle: 'expShare', unique: true, desc: 'While it is on, Pokémon that sit out a battle get full Exp. Points instead of half.' },
   luckyegg:     { name: 'Lucky Egg', price: 20000, badges: 2, kind: 'hold', xpBoost: 1.5, desc: 'Held by a Pokémon, it gives that Pokémon 1.5× Exp. Points.' },
 };
 // Mega Stones and Z-Crystals are held items: give one to a Pokémon from the Bag.
 for (const [id, m] of Object.entries(MEGA_FORMS)) {
+  if (m.move) continue;
   const pName = POKEMON[m.species].name;
   ITEMS[id] = { name: { charizarditex: 'Charizardite X', charizarditey: 'Charizardite Y', mewtwonitex: 'Mewtwonite X', mewtwonitey: 'Mewtwonite Y',
     venusaurite: 'Venusaurite', blastoisinite: 'Blastoisinite', beedrillite: 'Beedrillite', pidgeotite: 'Pidgeotite', alakazite: 'Alakazite',
@@ -155,7 +163,11 @@ for (const [id, m] of Object.entries(MEGA_FORMS)) {
     aerodactylite: 'Aerodactylite', raichunitex: 'Raichunite X', raichunitey: 'Raichunite Y', clefablite: 'Clefablite',
     victreebelite: 'Victreebelite', starminite: 'Starminite', dragoninite: 'Dragoninite',
     meganiumite: 'Meganiumite', feraligite: 'Feraligite', ampharosite: 'Ampharosite', steelixite: 'Steelixite', scizorite: 'Scizorite', heracronite: 'Heracronite',
-    skarmorite: 'Skarmorite', houndoominite: 'Houndoominite', tyranitarite: 'Tyranitarite' }[id], kind: 'mega', unique: true, desc: `Held by ${pName}, it lets ${pName} Mega Evolve into ${m.name}.` };
+    skarmorite: 'Skarmorite', houndoominite: 'Houndoominite', tyranitarite: 'Tyranitarite',
+    sceptilite: 'Sceptilite', blazikenite: 'Blazikenite', swampertite: 'Swampertite', gardevoirite: 'Gardevoirite', sablenite: 'Sablenite', mawilite: 'Mawilite',
+    aggronite: 'Aggronite', medichamite: 'Medichamite', manectite: 'Manectite', sharpedonite: 'Sharpedonite', cameruptite: 'Cameruptite', altarianite: 'Altarianite',
+    banettite: 'Banettite', chimechite: 'Chimechite', absolite: 'Absolite', absolitez: 'Absolite Z', glalitite: 'Glalitite', salamencite: 'Salamencite',
+    metagrossite: 'Metagrossite', latiasite: 'Latiasite', latiosite: 'Latiosite', blueorb: 'Blue Orb', redorb: 'Red Orb' }[id], kind: 'mega', unique: true, desc: m.primal ? `Held by ${pName}, it turns ${pName} into ${m.name} as soon as it comes out in battle.` : `Held by ${pName}, it lets ${pName} Mega Evolve into ${m.name}.` };
 }
 for (const [type, id] of Object.entries(Z_CRYSTAL_OF_TYPE)) {
   const name = { Fire: 'Firium Z', Water: 'Waterium Z', Electric: 'Electrium Z', Fighting: 'Fightinium Z', Dark: 'Darkinium Z', Psychic: 'Psychium Z',
@@ -348,8 +360,8 @@ const CHALLENGES = [
 
 // Legendaries never appear in the grass. Once you're the Champion, you meet each one by beating its trainers in a row,
 // with no healing in between (legendBattle in screens.js). They all use the smarter AI.
-// needs: the species you must have caught first. foes: { name, sprite, team, gimmick, evs? }; no two types repeat within a team.
-// The mythical ones have a single last trainer instead (oak here, Red in johto.js); their texts are in LAST_TRAINER in screens.js.
+// needs: the species you must have caught first. knows: a move it has when you meet it. gift: an item that comes with it. foes: { name, sprite, team, gimmick, evs? }; no two types repeat within a team.
+// The mythical ones have a single last trainer instead (oak here, Red in johto.js, Steven in hoenn.js); their texts are in LAST_TRAINER in screens.js.
 const ACE = (name, sprite, team, gimmick) => ({ name, sprite, team, gimmick });
 const LEGENDS = [
   { key: 'lg-zapdos', loc: 'powerplant', id: 145, level: 70, needs: [], foes: [
@@ -381,9 +393,14 @@ function oakFoe(starterId) {
   return { name: 'Oak', sprite: 'Oak', team: [[128, 93], [103, 94], [59, 95], [130, 96], [143, 97], [id, 98]], gimmick: { type: 'mega', slot: 5, item: stone }, evs: MAX_EV };
 }
 const legendFoes = (l, starterId) => (l.oak ? [oakFoe(starterId)] : l.foes);
+function legendMon(l) {
+  const mon = createPokemon(l.id, l.level, { strong: true });
+  if (l.knows && !mon.moves.some((m) => m.id === l.knows)) mon.moves[0] = { id: l.knows, pp: MOVES[l.knows].pp };
+  return mon;
+}
 
-// Trainer sprites (Pokémon Showdown's sprite set, copied to img/trainers), by trainer class or leader name: Gen 3 for Kanto,
-// HeartGold and SoulSilver for Johto. Who is in both regions has a second one ('Johto Koga', a leader's `sprite` in johto.js).
+// Trainer sprites (Pokémon Showdown's sprite set, copied to img/trainers), by trainer class or leader name: Gen 3 for Kanto
+// and Hoenn, HeartGold and SoulSilver for Johto. Who is in both regions has a second one ('Johto Koga', a leader's `sprite` in johto.js).
 const TRAINER_SPRITES = {
   'Youngster': 'youngster-gen3', 'Lass': 'lass-gen3', 'Bug Catcher': 'bugcatcher-gen3', 'Hiker': 'hiker-gen3',
   'Super Nerd': 'supernerd-gen3', 'Camper': 'camper-gen3', 'Picnicker': 'picnicker-gen3', 'Black Belt': 'blackbelt-gen3',
@@ -396,6 +413,9 @@ const TRAINER_SPRITES = {
   'Bruno': 'bruno-gen3', 'Agatha': 'agatha-gen3', 'Lance': 'lance-gen3', 'Blue': 'blue-gen3',
   'Falkner': 'falkner', 'Bugsy': 'bugsy', 'Whitney': 'whitney', 'Morty': 'morty', 'Chuck': 'chuck', 'Jasmine': 'jasmine', 'Pryce': 'pryce',
   'Clair': 'clair', 'Will': 'will', 'Johto Koga': 'koga', 'Johto Bruno': 'bruno', 'Karen': 'karen', 'Johto Lance': 'lance', 'Red': 'red',
+  'Roxanne': 'roxanne-gen3', 'Brawly': 'brawly-gen3', 'Wattson': 'wattson-gen3', 'Flannery': 'flannery-gen3', 'Norman': 'norman-gen3',
+  'Winona': 'winona-gen3', 'Tate & Liza': 'tateandliza-gen3', 'Juan': 'juan-gen3', 'Sidney': 'sidney-gen3', 'Phoebe': 'phoebe-gen3', 'Glacia': 'glacia-gen3',
+  'Drake': 'drake-gen3', 'Wallace': 'wallace-gen3', 'Steven': 'steven-gen3', 'Magma Leader': 'maxie-gen3', 'Aqua Leader': 'archie-gen3',
 };
 function trainerSpriteUrl(key) {
   const f = TRAINER_SPRITES[key];

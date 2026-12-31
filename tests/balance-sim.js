@@ -1,7 +1,7 @@
 // Simulates full playthroughs to measure pacing. Run: node tests/balance-sim.js [runs] [region, or a starter's id]
 // Without a region it plays Kanto. The runs are shared out over several workers: 48 for each starter take about a minute.
 // The simulated player grinds in the places that opened last, catches strong Pokémon it meets (no two of a species),
-// beats the location's trainers, and challenges the next gym whenever its team looks ready.
+// beats the location's trainers (gyms that are double battles are played as such), and challenges the next gym whenever its team looks ready.
 // It plays without the optional boosts (Fast XP, Exp. Share, Lucky Egg, Training Grounds), but with
 // the level cap, which is part of normal play.
 const fs = require('fs');
@@ -11,7 +11,7 @@ const os = require('os');
 const { Worker, isMainThread, parentPort } = require('worker_threads');
 
 const ctx = vm.createContext({ console, Math, Date, JSON, Set, Map });
-for (const f of ['i18n/lang.js', 'i18n/zh-text.js', 'i18n/zh-names.js', 'i18n/zh-moves.js', 'data/types.js', 'data/pokemon.js', 'data/moves.js', 'data/move-desc.js', 'data/learnsets.js', 'data/gimmicks.js', 'data/abilities.js', 'data/world.js', 'data/regions.js', 'data/johto.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'engine/battle-smart.js', 'engine/battle-double.js', 'engine/tower.js', 'i18n/zh-data.js']) {
+for (const f of ['i18n/lang.js', 'i18n/zh-text.js', 'i18n/zh-names.js', 'i18n/zh-moves.js', 'data/types.js', 'data/pokemon.js', 'data/moves.js', 'data/move-desc.js', 'data/learnsets.js', 'data/gimmicks.js', 'data/abilities.js', 'data/world.js', 'data/regions.js', 'data/johto.js', 'data/hoenn.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'engine/battle-smart.js', 'engine/battle-double.js', 'engine/tower.js', 'engine/tent.js', 'i18n/zh-data.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
 }
 const RUNS = +(process.argv[2] || 12);
@@ -38,7 +38,7 @@ const simulate = (starters, runs) => vm.runInContext(`(() => {
   }
   function bestSwitch(b, party) {
     let best = -1, bs = -1e9;
-    party.forEach((m, i) => { if (m.hp <= 0 || i === b.sides.p.active) return;
+    party.forEach((m, i) => { if (!b.benched('p').includes(i)) return;
       const off = Math.max(...POKEMON[m.id].types.map(t => typeEffectiveness(t, b.types('e'))));
       const def = Math.max(...b.types('e').map(t => typeEffectiveness(t, POKEMON[m.id].types)));
       const s = m.level * 2 + off * 10 - def * 10 + m.hp / m.stats.hp * 5;
@@ -47,16 +47,37 @@ const simulate = (starters, runs) => vm.runInContext(`(() => {
   }
   // Gimmicks unlock with badges (Mega at 2, Z at 4, Dynamax at 6, Tera at 8), like the real game.
   const keysFor = (badges) => ({ mega: badges >= 2, z: badges >= 4, dmax: badges >= 6, tera: badges >= 8 });
-  function fight(party, enemy, kind, st, gimmick = null, item = null, xpMult = 1) {
+  // One Pokémon's choice in a double battle: the best damage on either foe.
+  function doubleAction(b, side) {
+    const forced = b.forcedAction(side);
+    if (forced) return forced;
+    let best = { type: 'move', idx: -1 }, bs = -1;
+    for (const i of b.usableMoves(side)) for (const t of ['e', 'e2'].filter((x) => b.up(x))) {
+      const M = b.moveFor(side, i), h = M.cat === 'X' ? { dmg: 0, acc: 1 } : b.aiHit(side, t, M), d = h.dmg * h.acc * (M.recharge ? 0.6 : 1);
+      if (d > bs) { bs = d; best = { type: 'move', idx: i, target: t }; }
+    }
+    return best;
+  }
+  function fight(party, enemy, kind, st, gimmick = null, item = null, double = false) {
     if (!party.some(m => m.hp > 0)) return 'lose';
     if (gimmick && gimmick.item) enemy[gimmick.slot].item = gimmick.item;
     if (gimmick && gimmick.gmax) enemy[gimmick.slot].gmax = true;
-    const xp = { mult: xpMult, cap: levelCap(st.badges, false, st.starter, region) };
-    const b = new Battle({ kind, playerParty: party, enemyParty: enemy, trainer: { title: 'T', gimmick, item }, bag: st.bag, keys: keysFor(st.badges), xp });
+    const xp = { mult: 1, cap: levelCap(st.badges, false, st.starter, region) };
+    const b = new Battle({ kind, playerParty: party, enemyParty: enemy, trainer: { title: 'T', gimmick, item }, bag: st.bag, keys: keysFor(st.badges), xp, double });
     b.start();
     let n = 0;
     while (b.state !== 'over' && n++ < 300) {
       if (b.state === 'forceSwitch' || b.state === 'pivot') { b.turn({ type: 'switch', idx: bestSwitch(b, party) }); continue; }
+      if (b.double) {
+        const acts = {}, use = (g) => (g.includes('mega') ? 'mega' : g.includes('dmax') ? 'dmax' : null);
+        for (const s of ['p', 'p2']) if (b.up(s)) acts[s] = doubleAction(b, s);
+        const s = ['p', 'p2'].find((x) => acts[x] && acts[x].type === 'move' && !b.forcedAction(x) && use(b.gimmicksFor(x)));
+        if (s) acts[s].gimmick = use(b.gimmicksFor(s));
+        const hurt = ['p', 'p2'].find((x) => acts[x] && !b.forcedAction(x) && x !== s && b.active(x).hp < b.active(x).stats.hp * 0.25);
+        if (hurt && st.bag.superpotion > 0) acts[hurt] = { type: 'item', item: 'superpotion', target: b.sides[hurt].active };
+        b.turn(acts);
+        continue;
+      }
       const forced = b.forcedAction('p'); // recharging, or locked into Outrage / a two-turn move
       if (forced) { b.turn(forced); continue; }
       const a = b.active('p');
@@ -127,7 +148,7 @@ const simulate = (starters, runs) => vm.runInContext(`(() => {
           const strong = !stage.league && stage.i >= 4;
           let won = true;
           for (const [t, gim] of teams) {
-            if (fight(trial, buildTeam(t, strong, true, stage.league ? 8 : stage.i, undefined, R.gen), 'trainer', st, gim || null, stage.league ? trainerHealItem('league') : trainerHealItem('gym', stage.i)) !== 'win') { won = false; break; }
+            if (fight(trial, buildTeam(t, strong, true, stage.league ? 8 : stage.i, undefined, R.gen), 'trainer', st, gim || null, stage.league ? trainerHealItem('league') : trainerHealItem('gym', stage.i), !stage.league && !!stage.g.double) !== 'win') { won = false; break; }
             if (stage.league) trial.forEach(healMon);
           }
           if (won) {

@@ -19,6 +19,13 @@ const guideTopics = () => [
     T("Switching Pokémon and using an item both take your turn. With Easy mode on, you may switch for free each time you defeat one of a trainer's Pokémon."),
     T('When you lose, your team is healed but you usually drop some money. You can run from wild Pokémon, but forfeiting a trainer battle counts as a loss.'),
   ]],
+  ['double', T('Double battles'), [
+    T('From Hoenn on, some battles are two against two: a few in the wild, some trainers and a gym.'),
+    T('You need two healthy Pokémon for one. The first two in your party start.'),
+    T('Choose what your first Pokémon does, then your second one. For most attacks you also choose which foe to hit.'),
+    T('Some moves hit both foes, and a few, such as Earthquake, hit your own partner too. They do a little less damage then.'),
+    T('When you throw a ball, only one wild Pokémon may be left.'),
+  ]],
   ['catch', T('Catching Pokémon'), [
     T("You can only catch wild Pokémon, never a trainer's."),
     T('Lower its HP before you throw a ball. Any status condition helps, and sleep and freezing help most.'),
@@ -37,7 +44,7 @@ const guideTopics = () => [
   ]],
   ['money', T('Money and items'), [
     T('Trainers pay you when you win. You can battle them again, but route trainers then pay half.'),
-    T("Every region has a special place for prizes, near the top of Explore: the Nugget Bridge Challenge in Kanto and the Bug-Catching Contest in Johto. Both are open from the start."),
+    T("Every region has a special place for prizes, near the top of Explore: the Nugget Bridge Challenge in Kanto, the Bug-Catching Contest in Johto and the Battle Tent in Hoenn. They are open from the start."),
     T('Gym leaders you have beaten pay the full prize in every rematch, and their teams grow with you.'),
     T('The Mart buys your items for half their price. A Nugget sells for its full value.'),
     T('A Pokémon can hold one item, which you give it from the Bag or on the Party page. It eats a held berry by itself when it needs it.'),
@@ -51,6 +58,7 @@ const guideTopics = () => [
     T('The level cap is gone, and one more place opens in the region.'),
     T('Legendary Pokémon can now be earned. For most of them you beat three Ace Trainers in a row without healing in between, and then you get one chance to catch it.'),
     T('The Battle Tower opens in Explore. Win as many battles in a row as you can and buy rare items with the points.'),
+    T('Once you are the Champion of Hoenn, the Battle Tower also has double battles, with a streak and prizes of their own.'),
     T('If there is a region you have not been to yet, you can start a journey there with its tab at the top of Explore. You begin again with a new partner, and everything you own is put away until you are the Champion there.'),
   ]],
 ];

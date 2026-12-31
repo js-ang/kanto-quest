@@ -6,12 +6,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // opts: { kind: 'wild'|'trainer', enemy: [mons], trainer: {title, sprite, reward, intro}, bg (a key of STAGES), run (one of several battles in a row),
 // tower (Battle Tower: no Bag, XP or money), noXp, noLoss (losing costs no money), bridge (Nugget Bridge),
+// tent (Battle Tent: like tower, and without gimmicks), rules (the tent's own rules, see tent.js),
 // contest (a Bug-Catching Contest run: catches are scored instead of kept, and the lead keeps its HP),
 // double (two against two, if both sides have two Pokémon that can fight),
 // bag (the Bag for this battle, if not the player's), party (your Pokémon, if not S.party), onEnd(result) => bool (true = it took over) }
 function startBattle(opts) {
   const party = opts.party || S.party;
-  const b = new Battle({ kind: opts.kind, playerParty: party, enemyParty: opts.enemy, trainer: opts.trainer, bag: opts.bag || (opts.tower ? {} : S.bag), keys: playerKeys(), xp: battleXp(opts), easy: S.easyMode, double: opts.double,
+  const b = new Battle({ kind: opts.kind, playerParty: party, enemyParty: opts.enemy, trainer: opts.trainer, bag: opts.bag || (opts.tower ? {} : S.bag), keys: opts.tent ? {} : playerKeys(), xp: battleXp(opts), easy: S.easyMode && !opts.rules, double: opts.double, rules: opts.rules,
     catching: { badges: S.badges, caught: Object.keys(S.dex.caught).length } });
   Fx.warmGpu();
   for (const m of party) preload(battleSpriteUrl(m.id, true));
@@ -169,6 +170,9 @@ const FLOATING_IDS = new Set([
   166, 176, 187, 188, 189, 200, 201, 226, 233, 251, // hoverers
   169, 193, 249, 250,                               // flyers
   10284, // Mega Skarmory, though Skarmory stands
+  // Hoenn
+  10076, 10089, // Mega Metagross and Mega Salamence, though the species stand
+  269, 278, 279, 284, 291, 292, 313, 314, 329, 330, 333, 334, 337, 338, 343, 344, 351, 353, 354, 355, 358, 362, 374, 375, 380, 381, 384, 385, 386, // hoverers and flyers
 ]);
 // look: its id, or an Unown's look (lookOf). form: a Mega form's PokeAPI id.
 function setSprite(img, look, back, form = null) {
@@ -595,14 +599,16 @@ function fxBurst(side, cls, ms = 900) {
   setTimeout(() => el.remove(), ms);
   return el;
 }
-const WEATHER_ICON = { sun: '☀', rain: '☂', sand: '≋', hail: '❄', snow: '❅' };
+const WEATHER_ICON = { sun: '☀', rain: '☂', sand: '≋', hail: '❄', snow: '❅', desolateland: '☀', primordialsea: '☂', deltastream: '≈' };
+// The primal weathers look like the usual ones, only stronger.
+const WEATHER_LOOK = { desolateland: 'sun w-strong', primordialsea: 'rain w-strong', deltastream: 'wind' };
 function showField(weather, terrain) {
   const w = $id('weather'), t = $id('terrain'), chip = $id('field-chip');
   if (!w) return;
-  w.className = 'weather' + (weather ? ' w-' + weather : '');
+  w.className = 'weather' + (weather ? ' w-' + (WEATHER_LOOK[weather] || weather) : '');
   t.className = 'terrain' + (terrain ? ' t-' + terrain : '');
   // Until the turn is over, a new weather or terrain shows all its turns, and what was there keeps the number it had.
-  const old = ui.battle.view.effects || [], now = (key) => old.find((x) => x.key === key) || { key, turns: FIELD_TURNS };
+  const old = ui.battle.view.effects || [], now = (key) => old.find((x) => x.key === key) || (WEATHER_LOOK[key] ? { key } : { key, turns: FIELD_TURNS });
   ui.battle.view.effects = [weather, terrain].filter(Boolean).map(now).concat(old.filter((x) => !WEATHER[x.key] && !TERRAIN[x.key]));
   showEffects();
 }
@@ -611,9 +617,10 @@ function showField(weather, terrain) {
 const SIDE_EFFECTS = ['reflect', 'lightscreen', 'auroraveil', 'tailwind', 'safeguard', 'mist', 'spikes', 'toxicspikes', 'stealthrock', 'stickyweb'];
 function activeEffects(b) {
   const f = b.field, out = [];
-  if (f.weather) out.push({ key: f.weather, turns: f.weatherTurns });
+  if (f.primal) out.push({ key: f.primal });
+  else if (f.weather) out.push({ key: f.weather, turns: f.weatherTurns });
   if (f.terrain) out.push({ key: f.terrain, turns: f.terrainTurns });
-  for (const key of ['trickroom', 'wonderroom', 'gravity']) if (f[key]) out.push({ key, turns: f[key] });
+  for (const key of ['trickroom', 'wonderroom', 'magicroom', 'gravity']) if (f[key]) out.push({ key, turns: f[key] });
   for (const side of ['p', 'e']) {
     const c = b.sides[side].cond;
     for (const key of SIDE_EFFECTS) {
@@ -639,7 +646,7 @@ function effectsModal() {
   if (!list.length) return;
   const left = (x) => (x.turns ? (x.turns === 1 ? T('1 turn left') : T`${x.turns} turns left`) : x.layers ? (x.layers === 1 ? T('1 layer') : T`${x.layers} layers`) : T('Stays'));
   const row = (x) => `<div class="effect"><div class="effect-head"><b>${WEATHER_ICON[x.key] ? WEATHER_ICON[x.key] + ' ' : ''}${effectName(x.key)}</b><span>${left(x)}</span></div>
-    <p>${fieldInfo(x.key).join(T(' '))}${WEATHER[x.key] && !b.weather() ? ` <b>${T('It does nothing while a Pokémon with Cloud Nine is out.')}</b>` : ''}</p></div>`;
+    <p>${fieldInfo(x.key).join(T(' '))}${WEATHER[x.key] && b.weatherOff() ? ` <b>${T('It does nothing while a Pokémon with Cloud Nine or Air Lock is out.')}</b>` : ''}</p></div>`;
   const part = (title, items) => (items.length ? `<h3>${title}</h3>${items.map(row).join('')}` : '');
   modal({ title: T('Active effects'), dismissable: true, body: `<div class="effects">${part(T('Whole field'), list.filter((x) => !x.side))}${part(T('Your side'), list.filter((x) => x.side === 'p'))}${part(T("Foe's side"), list.filter((x) => x.side === 'e'))}</div>` });
 }
@@ -759,7 +766,7 @@ async function play(events) {
       case 'chargeup': await moveFx(e, {}, Fx.CHARGE[e.move]); break;
       case 'hit': {
         if (multi && multi.e.move === e.move) await moveFx(multi.e, { i: multi.i++, n: multi.n }); // each hit of Fury Swipes, Pin Missile...
-        else if (e.move === 'futuresight') await moveFx({ ...e, side: across(e.side), target: [e.side] }, {}, Fx.MOVES['futuresight-hit']);
+        else if (FUTURE_MOVES[e.move]) await moveFx({ ...e, side: across(e.side), target: [e.side] }, {}, Fx.MOVES[e.move + '-hit']);
         else if (e.move === 'confusion' && e.mtype === 'Normal') await moveFx(e, {}, (f) => f.puff('U', { d: 320, sy: 0.9 }).icon('star', { at: 'Utop', s: 5, e: 'light', d: 420, move: 'spin' }).burst('U', 'normal', { n: 14 }).snd('hit'));
         restartClass($id('spr-' + e.side), 'hit', 600);
         if (e.eff > 1 || e.crit || e.big) restartClass($id('arena'), 'shake', 450);
@@ -824,7 +831,16 @@ async function play(events) {
       case 'zpower': await moveFx({ side: e.side, move: 'zpower', mtype: 'Normal', big: true }, {}, Fx.zpowerOf(events.slice(events.indexOf(e)).find((x) => x.t === 'attack' && x.side === e.side))); break;
       case 'protect': if (e.kind === 'maxguard') await moveFx({ side: e.side, move: 'maxguard', mtype: 'Normal', big: true }); break;
       case 'field': view.weather = e.weather; showField(e.weather, e.terrain); await sleep(300); break;
+      case 'form': { // Castform: a flash, and it looks different
+        const img = $id('spr-' + e.side);
+        await picture(battleSpriteUrl(e.look, isMine(e.side)));
+        restartClass(img, 'flash', 500);
+        setSprite(img, e.look, isMine(e.side));
+        await sleep(450);
+        break;
+      }
       case 'ability': await abilityBanner(e.side, e.who, e.name); break;
+      case 'judge': await judgeBoard(e); break;
       case 'stages': for (const s of ui.battle.b.spots) { view[s].stages = e[s]; showStages(s); } break;
       case 'stat': statFx(e.side, e.up); await sleep(550); break;
       case 'statusfx': {
@@ -871,7 +887,12 @@ function afterEvents() {
   else askAction();
   renderControls();
 }
-function askAction() { setText(T`What will ${monName(ui.battle.b.active(ui.battle.spot))} do?`); }
+function askAction() {
+  const { b, spot } = ui.battle, name = monName(b.active(spot));
+  if (b.rules === 'arena') { setText(T`Turn ${b.arena.turn + 1} of ${ARENA_TURNS}. What will ${name} do?`); return; }
+  if (b.rules === 'palace') { setText(T`${name} will choose its own move.`); return; }
+  setText(T`What will ${name} do?`);
+}
 
 // ---------- Double battles: choosing for one Pokémon after the other ----------
 // Goes on to the next of yours that can choose. Once everyone has something to do, the turn begins.
@@ -1044,7 +1065,7 @@ function renderControls() {
       const block = b.moveBlock(spot, i), off = !!block && block !== 'pp';
       const [cls, eff] = off || noZ ? ['', ''] : effectHtml(i);
       // A move that can't be used is only greyed out, so its description can still be read.
-      return `<button class="gba-btn move ${mv.z || mv.max ? 'power' : ''} ${picked === i ? 'picked' : ''}" style="--c:${TYPE_COLORS[mv.type]}" ${pickAttr(i)} ${slot.pp <= 0 || noZ || off ? 'aria-disabled="true"' : ''} ${off ? `title="${T(BLOCK_TEXT[block])}"` : ''}>${mv.name.toUpperCase()}${off ? ' ✕' : ''}<small class="mv-eff ${cls}">${catIcon(mv.cat)}${eff}</small></button>`;
+      return `<button class="gba-btn move ${mv.z || mv.max ? 'power' : ''} ${picked === i ? 'picked' : ''}" style="--c:${TYPE_COLORS[mv.type]}" ${pickAttr(i)} ${slot.pp <= 0 || noZ || off ? 'aria-disabled="true"' : ''} ${off ? `title="${T(BLOCK_TEXT[block])}"` : ''}>${mv.name.toUpperCase()}${off ? ' ✕' : ''}<small class="mv-eff ${cls}">${eff}</small></button>`;
     }).join('')
       : `<button class="gba-btn move ${picked === -1 ? 'picked' : ''}" style="--c:#888" ${pickAttr(-1)}>${T('STRUGGLE')}</button>`}<div class="gim-row">${back}${gimBtns}</div></div>
       <div class="move-info" id="move-info" aria-live="polite">${moveInfoHtml(picked)}</div>`;
@@ -1098,6 +1119,7 @@ function battleBag() {
 
 // Why your Pokémon can't switch out.
 function trapText(b) {
+  if (b.rules === 'arena') return T("You can't switch in this tent.");
   const { spot } = ui.battle, v = b.sides[spot].vol, name = monName(b.active(spot));
   if (v.ingrain) return T`${name} has put down roots and can't switch out!`;
   if (v.bound) return T`${name} is trapped and can't switch out!`;
@@ -1138,11 +1160,12 @@ document.addEventListener('click', async (e) => {
   if (act === 'back') { ui.battle.gimmick = null; ui.battle.menu = 'main'; askAction(); renderControls(); return; }
   if (act === 'undo') { ui.battle.acts = {}; nextChoice(); return; } // the first Pokémon chooses again
   if (act === 'aim') return choose({ type: 'move', idx: ui.battle.moveSel, gimmick: ui.battle.gimmick, target: btn.dataset.side });
+  if (act === 'fight' && ui.battle.b.rules === 'palace') return doAction({ type: 'move', idx: 0 }); // it picks by itself
   if (act === 'fight' || act === 'bag' || act === 'party') { ui.battle.moveSel = null; ui.search.battle = ''; ui.battle.menu = act; renderControls(); return; }
   if (act === 'run') return doAction({ type: 'run' });
   if (act === 'forfeit') {
-    const league = ui.battle.opts.bg.includes('league'), { tower, bridge, noLoss } = ui.battle.opts;
-    const ok = await confirmModal(T('Forfeit the battle?'), `<p>${tower ? T('It counts as a loss, so your streak ends.') : noLoss ? T('It counts as a loss. Your team is healed.') : T`It counts as a loss: you lose ${money(lossMoney())} and your team is healed.`}</p>
+    const league = ui.battle.opts.bg.includes('league'), { tower, tent, bridge, noLoss } = ui.battle.opts;
+    const ok = await confirmModal(T('Forfeit the battle?'), `<p>${tent ? T('It counts as a loss, so your visit to the tent ends.') : tower ? T('It counts as a loss, so your streak ends.') : noLoss ? T('It counts as a loss. Your team is healed.') : T`It counts as a loss: you lose ${money(lossMoney())} and your team is healed.`}</p>
       ${league ? T('<p>This also ends your League run.</p>') : bridge ? T('<p>This also ends your run on the bridge, and its prize is gone.</p>') : ui.battle.opts.run ? T('<p>This also ends your run against the Ace Trainers.</p>') : ''}`, T('Forfeit'), T('Keep battling'));
     if (!ok || !ui.battle || ui.battle.menu === 'busy') return;
     return doAction({ type: 'forfeit' });
@@ -1166,7 +1189,7 @@ document.addEventListener('click', async (e) => {
     const item = ITEMS[id];
     if (item.kind === 'ball') return choose({ type: 'ball', item: id });
     const filter = item.kind === 'revive' ? (m) => m.hp <= 0
-      : item.kind === 'cure' ? (m) => m.hp > 0 && !!m.status
+      : item.kind === 'cure' ? (m) => m.hp > 0 && (!!m.status || (item.confusion && ui.battle.b.teamSpots('p').some((s) => ui.battle.b.active(s) === m && ui.battle.b.sides[s].vol.confused)))
       : (m) => m.hp > 0 && m.hp < m.stats.hp;
     const idx = await pickPartyMember(T`Use ${item.name} on…`, filter);
     if (idx === null) return;

@@ -49,6 +49,9 @@ const STARTER_BLURB = {
   152: 'The leaf on its head gives off a sweet, calming scent. Gentle and steady.',
   155: 'Flames burst from its back when it is startled. Shy but quick.',
   158: 'It bites anything that moves, just for fun. Strong and full of energy.',
+  252: 'It climbs walls with the tiny hooks on its feet and never loses its cool. Quick and calm.',
+  255: 'A flame burns deep inside it, so a hug from it is very warm. Lively and brave.',
+  258: 'The fin on its head feels the slightest movement of water and air. Strong and dependable.',
 };
 // For a new game, or for a journey to the region in ui.journey.
 function starterScreen() {
@@ -115,7 +118,7 @@ function hubScreen() {
 // ----- Explore
 const placeNow = () => here().places.find((l) => l.id === ui.loc) || here().places[0];
 // The page of each region's signature place, by its id (SIGNATURE_PLACES).
-const SIGNATURE_PAGES = { nuggetbridge: () => bridgeDetail(), 'johto-contest': () => contestDetail() };
+const SIGNATURE_PAGES = { nuggetbridge: () => bridgeDetail(), 'johto-contest': () => contestDetail(), 'hoenn-tent': () => tentDetail() };
 const placeDetail = () => (ui.loc === 'training' ? trainingDetail() : ui.loc === 'battletower' ? towerDetail()
   : SIGNATURE_PAGES[ui.loc] ? SIGNATURE_PAGES[ui.loc]() : locationDetail(placeNow()));
 function exploreTab() {
@@ -128,7 +131,7 @@ function exploreTab() {
     <button class="loc ${bridge ? 'active' : ''}" data-act="loc" data-id="${sig.id}">
       <b>${T(sig.name)}</b><small>${T(sig.blurb)}</small></button>
     <button class="loc ${tower ? 'active' : ''} ${S.champion ? '' : 'locked'}" data-act="loc" data-id="battletower">
-      <b>${S.champion ? '' : '🔒 '}${T('Battle Tower')}</b><small>${!S.champion ? T('Champion only') : S.tower && S.tower.run ? T`Streak: ${S.tower.run.won}` : T('Win battles in a row')}</small></button>`;
+      <b>${S.champion ? '' : '🔒 '}${T('Battle Tower')}</b><small>${!S.champion ? T('Champion only') : towerStreaks() ? T`Streak: ${towerStreaks()}` : T('Win battles in a row')}</small></button>`;
   const list = here().places.map((l) => {
     const open = locUnlocked(l);
     const req = l.champion ? T('Champion only') : T`${l.badges} badge${l.badges === 1 ? '' : 's'}`;
@@ -206,6 +209,13 @@ const LAST_TRAINER = {
     intro: T('Pokémon Trainer Red: "……"'),
     beaten: T('Red gives you a silent nod.'),
   }),
+  'lg-jirachi': (place, lv) => ({
+    title: T`Pokémon Trainer ${personName('Steven')}`,
+    hint: T('Steven looks for rare stones deep in the cave. Beat him to meet this Pokémon and try to catch it.'),
+    where: T`Beat Pokémon Trainer Steven at ${place} to meet it at Lv ${lv}.`,
+    intro: T('Pokémon Trainer Steven: "I did not expect to meet anyone here. Show me what you and your Pokémon have learned on your travels!"'),
+    beaten: T('Steven smiles: "You are a truly noble Trainer."'),
+  }),
 };
 const placeName = (l) => LOCATIONS.find((x) => x.id === l.loc).name;
 const lastTrainer = (l) => (LAST_TRAINER[l.key] ? LAST_TRAINER[l.key](placeName(l), l.level) : null);
@@ -216,42 +226,49 @@ function legendLock(l) {
   const left = S.dex.caught[l.id] ? 0 : l.needs.filter((id) => !S.dex.caught[id]).length;
   if (!left) return '';
   if (lastTrainer(l)) return T`🔒 Catch the other ${l.needs.length} Pokémon first (${l.needs.length - left}/${l.needs.length})`;
-  return l.key === 'lg-hooh' ? T('🔒 Catch the three legendary beasts first') : T('🔒 Catch the three legendary birds first');
+  return { 'lg-mewtwo': T('🔒 Catch the three legendary birds first'), 'lg-hooh': T('🔒 Catch the three legendary beasts first'),
+    'lg-rayquaza': T('🔒 Catch Groudon and Kyogre first'), 'lg-deoxys': T('🔒 Catch Rayquaza first') }[l.key];
 }
 function legendsHtml(loc) {
-  const l = LEGENDS.find((x) => x.loc === loc.id);
-  const solo = l && lastTrainer(l);
-  if (!l || (solo && !S.champion)) return ''; // Route 1 is where a new game starts, so Oak only shows up later, and so does Red
-  const foes = legendFoes(l, S.starter), lock = legendLock(l), caught = S.dex.caught[l.id];
+  // Route 1 is where a new game starts, so Oak only shows up later, and so do Red and Steven.
+  const list = LEGENDS.filter((l) => l.loc === loc.id && (S.champion || !lastTrainer(l)));
+  if (!list.length) return '';
+  const hints = [...new Set(list.map((l) => (lastTrainer(l) ? lastTrainer(l).hint
+    : T('Three Ace Trainers battle you one after another, with no healing in between. Beat them all to meet this Pokémon and try to catch it.'))))];
+  return `<h3>${T('✦ Legendary Pokémon')}</h3>
+    ${hints.map((x) => `<p class="muted">${x}</p>`).join('')}
+    <div class="trainer-list">${list.map(legendCard).join('')}</div>`;
+}
+function legendCard(l) {
+  const solo = lastTrainer(l), foes = legendFoes(l, S.starter), lock = legendLock(l), caught = S.dex.caught[l.id];
   const lv = foes.flatMap((f) => f.team.map((x) => x[1])), levels = `Lv ${Math.min(...lv)}–${Math.max(...lv)}`;
   const again = S.beaten[l.key] && !caught;
-  return `<h3>${T('✦ Legendary Pokémon')}</h3>
-    <p class="muted">${solo ? solo.hint
-      : T('Three Ace Trainers battle you one after another, with no healing in between. Beat them all to meet this Pokémon and try to catch it.')}</p>
-    <div class="trainer-list"><div class="trainer-card challenge legend-card ${caught ? 'beaten' : ''}">${speciesIcon(l.id, true)}
+  return `<div class="trainer-card challenge legend-card ${caught ? 'beaten' : ''}">${speciesIcon(l.id, true)}
       <div><b>${S.dex.seen[l.id] ? POKEMON[l.id].name : '???'} <small>Lv ${l.level}</small></b>
         <small>${solo ? `${solo.title} · ${levels}` : T`${foes.length} Ace Trainers · ${levels}`}</small>
         ${lock ? `<small>${lock}</small>` : ''}
         ${caught ? `<small class="reward">${T('Caught ✓')}</small>`
           : again ? `<small class="reward">${T`Beat ${legendTitle(l, foes[foes.length - 1])} again for another chance.`}</small>` : ''}</div>
-      ${lock ? '' : `<button class="btn ${caught ? 'ghost' : 'primary'}" data-act="legend" data-key="${l.key}">${caught ? T('Rematch') : again ? T('Battle') : T('Challenge')}</button>`}</div></div>`;
+      ${lock ? '' : `<button class="btn ${caught ? 'ghost' : 'primary'}" data-act="legend" data-key="${l.key}">${caught ? T('Rematch') : again ? T('Battle') : T('Challenge')}</button>`}</div>`;
 }
 
 // Special challenges: one-time battles for a Mega Stone or Z-Crystal.
+// Why one can't be fought yet ('' if it can).
+const challengeLock = (c) => (c.champion && !S.champion ? T('🔒 Become the Champion first') : ownsItem(c.needs) ? '' : T`🔒 Needs the ${ITEMS[c.needs].name}`);
 function challengesHtml(loc) {
   const list = CHALLENGES.filter((c) => c.loc === loc.id);
   if (!list.length) return '';
   return `<h3>${T('✦ Challenges')}</h3>
     <p class="muted">${T('Tough trainers who each hold a rare item. Beat them once to win it.')}</p>
     <div class="trainer-list">${list.map((c) => {
-      const done = S.beaten[c.key], ready = ownsItem(c.needs);
+      const done = S.beaten[c.key], lock = challengeLock(c);
       const lv = c.team.map((x) => x[1]);
       return `<div class="trainer-card challenge ${done ? 'beaten' : ''}">
         <div><b>${trainerName(c)}</b><small>${T`${c.team.length} Pokémon · Lv ${Math.min(...lv)}–${Math.max(...lv)}`}</small>
           <small class="reward">${T`Holds: <b>${ITEMS[c.reward].name}</b>`}</small></div>
         ${done ? T('<span class="earned-tag">Won ✓</span>')
-          : ready ? `<button class="btn primary" data-act="challenge" data-key="${c.key}">${T('Challenge')}</button>`
-          : `<span class="muted">${T`🔒 Needs the ${ITEMS[c.needs].name}`}</span>`}</div>`;
+          : !lock ? `<button class="btn primary" data-act="challenge" data-key="${c.key}">${T('Challenge')}</button>`
+          : `<span class="muted">${lock}</span>`}</div>`;
     }).join('')}</div>`;
 }
 
@@ -303,6 +320,7 @@ function monCard(m, i, look = false, extra = '') {
   const next = m.level >= 100 ? '—' : T`${xpForLevel(m.level + 1) - m.xp} to next level`;
   const key = 'party-' + m.uid;
   const byStats = evolutionsOf(m.id).find((e) => e.atkDef === atkDefSign(m)); // Tyrogue
+  const byHalf = evolutionsOf(m.id).find((e) => e.half === halfOf(m)); // Wurmple
   return `<div class="moncard ${m.hp <= 0 ? 'fainted' : ''} ${PHONE.matches && !look ? 'fold' : ''} ${ui.folds[key] ? 'open' : ''}">
     <div class="mc-head">${PHONE.matches && !look ? foldButton(key, p.name, 'cover') : ''}${partySprite(m, 'med')}
       <div class="mc-id"><h3>${p.name} ${genderSign(m)} <span class="lv">Lv${m.level}</span></h3>
@@ -317,7 +335,9 @@ function monCard(m, i, look = false, extra = '') {
     <div class="mc-extra"><span class="mc-held"><span>${T`Holds: ${m.item ? `<b>${ITEMS[m.item].name}</b>` : T('<span class="muted">nothing</span>')}`}</span>${look ? ''
       : `<span>${m.item ? act('take', T('Take')) : ''}${act('giveto', T('Give item'))}${m.item && S.party.length > 1 ? act('moveitem', T('Move item')) : ''}</span>`}</span>
       ${S.bag.teraorb ? `<span>${T`Tera type: ${teraBadge(teraTypeOf(m))}`}</span>` : ''}
+      ${m.id === DEOXYS ? `<span>${T`Form: ${`<b>${T(FORME_NAMES[m.form || 'normal'])}</b>`}`}</span>` : ''}
       ${byStats ? `<span>${T`Evolves into: ${`<b>${POKEMON[byStats.to].name}</b> <small class="muted">(${statCondition(byStats)})</small>`}`}</span>` : ''}
+      ${byHalf ? `<span>${T`Evolves into: ${`<b>${POKEMON[byHalf.to].name}</b>`}`}</span>` : ''}
       ${gmaxOf(m) ? `<span class="gmax-tag">${T('Can Gigantamax')}</span>` : ''}</div>
     ${look ? '' : `<div class="mc-actions">
       ${i > 0 ? `<button class="btn small" data-act="lead" data-idx="${i}">${T('Make lead')}</button>` : T('<span class="lead-tag">Lead</span>')}
@@ -355,24 +375,31 @@ function bagBody() {
     + section('tms', T('TMs'), tms, T('Teach a move to a Pokémon that can learn it. TMs are never used up.'), (k) => row(k, `<button class="btn small" data-act="teach" data-item="${k}">${T('Teach')}</button>`))
     + section('key', T('Key items'), key, T('Only one gimmick can be used per battle.'), (k) => row(k, ITEMS[k].toggle
       ? `<button class="btn small ${S[ITEMS[k].toggle] ? 'primary' : 'ghost'}" data-act="toggle" data-item="${k}">${S[ITEMS[k].toggle] ? T('On') : T('Off')}</button>`
+      : ITEMS[k].use ? `<button class="btn small" data-act="useitem" data-item="${k}">${T('Use')}</button>`
       : T('<small class="muted">Use in battle</small>')));
 }
 
 // ----- PC
 // The party and the box on one screen: tap a Pokémon, then where it goes. ui.pcSel is the first tap ({ from, idx }).
+// ui.pcFree: the Pokémon of the box marked for "Release several" (a list, null when that isn't on).
 function pcParts() {
   const sel = ui.pcSel;
-  const isSel = (from, i) => !!sel && sel.from === from && sel.idx === i;
-  const slot = (from, m, i) => `<button class="pc-mon ${isSel(from, i) ? 'selected' : ''} ${m.hp <= 0 ? 'fainted' : ''}" data-act="pcpick" data-from="${from}" data-idx="${i}" aria-pressed="${isSel(from, i)}">
+  const free = ui.pcFree;
+  const isSel = (from, i) => (free ? from === 'pc' && free.includes(S.pc[i]) : !!sel && sel.from === from && sel.idx === i);
+  // While several are being picked for release, the party and the legendaries are only greyed out.
+  const slot = (from, m, i) => `<button class="pc-mon ${isSel(from, i) ? 'selected' : ''} ${m.hp <= 0 ? 'fainted' : ''}" data-act="pcpick" data-from="${from}" data-idx="${i}" aria-pressed="${isSel(from, i)}" ${free && (from === 'party' || keptForGood(m)) ? 'aria-disabled="true"' : ''}>
     <span class="pc-pic">${partySprite(m, from === 'party' ? 'mini' : 'med')}${heldPic(m)}</span><b>${monName(m)}</b><small>Lv${m.level}</small>${from === 'party' ? hpBar(m.hp, m.stats.hp) : ''}${koLabel(m)}</button>`;
   const empty = (from, text, on) => `<button class="pc-mon empty ${on ? 'target' : ''}" data-act="pcpick" data-from="${from}" data-idx="-1" ${on ? '' : 'disabled'}>${text}</button>`;
   return { sel, slot, empty };
 }
 function pcTab() {
-  const { sel, slot, empty } = pcParts();
-  const hint = sel ? T`Now tap where ${monName(S[sel.from][sel.idx])} should go. Tap it again to cancel.`
+  const { sel, slot, empty } = pcParts(), free = ui.pcFree;
+  const hint = free ? T('Tap every Pokémon in the box that you want to release.')
+    : sel ? T`Now tap where ${monName(S[sel.from][sel.idx])} should go. Tap it again to cancel.`
     : T('Tap a Pokémon, then tap another one, and they trade places. Tap an empty slot or the box to just move it.');
-  return `<div class="pc-party"><div class="pc-hint"><p class="muted" aria-live="polite">${hint}</p>${sel && sel.from === 'pc' && S.pc[sel.idx].item ? `<button class="btn small" data-act="take" data-from="pc" data-idx="${sel.idx}">${T('Take item')}</button>` : ''}${sel ? `<button class="btn small" data-act="pcinfo">${T('Details')}</button>` : ''}</div>
+  const acts = free ? `<button class="btn small primary" data-act="freepicked" ${free.length ? '' : 'disabled'}>${T`Release (${free.length})`}</button><button class="btn small" data-act="freemode">${T('Cancel')}</button>`
+    : !sel ? '' : `${sel.from === 'pc' && S.pc[sel.idx].item ? `<button class="btn small" data-act="take" data-from="pc" data-idx="${sel.idx}">${T('Take item')}</button>` : ''}<button class="btn small" data-act="pcinfo">${T('Details')}</button><button class="btn small" data-act="release" ${keptForGood(S[sel.from][sel.idx]) ? 'aria-disabled="true"' : ''}>${T('Release')}</button>`;
+  return `<div class="pc-party"><div class="pc-hint"><p class="muted" aria-live="polite">${hint}</p><div class="pc-acts">${acts}</div></div>
     <h3>${T('Party')} <small class="muted">${S.party.length}/6</small></h3>
     <div class="pc-slots">${S.party.map((m, i) => slot('party', m, i)).join('')}${Array.from({ length: 6 - S.party.length }, () => empty('party', T('Empty'), !!sel && sel.from === 'pc')).join('')}</div></div>
   <h3>${T('Box')} <small class="muted">${S.pc.length}</small></h3>
@@ -380,8 +407,28 @@ function pcTab() {
   ${S.pc.length ? `<div class="find-row">${searchBox('pc', T('Search by name or number'))}
     <select data-pick="pcType" aria-label="${T('Type')}"><option value="">${T('All types')}</option>${TYPES.map((t) => `<option value="${t}" ${ui.pcType === t ? 'selected' : ''}>${typeName(t)}</option>`).join('')}</select>
     <select data-pick="pcSort" aria-label="${T('Order')}"><option value="box">${T('Box order')}</option><option value="dex" ${ui.pcSort === 'dex' ? 'selected' : ''}>${T('Pokédex order')}</option></select>
-    <button class="btn ${ui.pcHeld ? 'primary' : 'ghost'}" data-act="pcheld" aria-pressed="${ui.pcHeld}">${T('Holding an item')}</button></div>` : ''}
+    <button class="btn ${ui.pcHeld ? 'primary' : 'ghost'}" data-act="pcheld" aria-pressed="${ui.pcHeld}">${T('Holding an item')}</button>
+    <button class="btn ${free ? 'primary' : 'ghost'}" data-act="freemode" aria-pressed="${!!free}">${T('Release several')}</button></div>` : ''}
   <div class="pc-grid" id="pc-body">${pcBox(slot, empty)}</div>`;
+}
+const KEPT_TEXT = "Legendary Pokémon can't be released, because you can only catch them once.";
+const keptForGood = (m) => POKEMON[m.id].legendary; // can't be released, because it can only be caught once
+// Asks first, then lets them go: what they hold goes back to the Bag, and the Pokédex keeps them. Returns whether it happened.
+async function releaseMons(mons) {
+  const one = mons.length === 1 && mons[0], held = mons.filter((m) => m.item);
+  const back = one && one.item ? T`The ${ITEMS[one.item].name} it's holding will go back to your Bag.` : held.length ? T('The items they are holding will go back to your Bag.') : '';
+  const body = `<div class="free-list">${mons.map((m) => `<div><span class="pc-pic">${partySprite(m, 'mini')}${heldPic(m)}</span><b>${monName(m)}</b><small>Lv${m.level}</small></div>`).join('')}</div>
+    <p>${one ? T('It will be gone for good.') : T('They will be gone for good.')}${back ? ' ' + back : ''}</p>`;
+  const go = await modal({ title: one ? T`Release ${monName(one)}?` : T`Release these ${mons.length} Pokémon?`, body, pinned: true, dismissable: true,
+    buttons: [{ label: T('Cancel'), value: false }, { label: T('Release'), value: true, cls: 'primary' }] });
+  if (!go) return false;
+  const gone = mons.filter((m) => !keptForGood(m) && (S.pc.includes(m) || S.party.includes(m)));
+  gone.forEach(takeHeld);
+  S.party = S.party.filter((m) => !gone.includes(m)); S.pc = S.pc.filter((m) => !gone.includes(m));
+  ui.pcSel = ui.pcFree = null;
+  saveGame(); render();
+  toast(one ? T`${monName(one)} was released. Bye-bye, ${monName(one)}!` : T`${gone.length} Pokémon were released. Bye-bye!`);
+  return true;
 }
 // The Pokémon in the box that match the search, the type and "Holding an item", in the order you picked. Their numbers in S.pc stay the same.
 function pcBox(slot, empty) {
@@ -389,7 +436,7 @@ function pcBox(slot, empty) {
   const list = S.pc.map((m, i) => [m, i]).filter(([m]) => (!ui.pcType || POKEMON[m.id].types.includes(ui.pcType)) && (!ui.pcHeld || m.item)
     && (!q || plain(monName(m)).includes(q) || (/^\d+$/.test(q) && (+q === m.id || String(m.id).padStart(3, '0').startsWith(q)))));
   if (ui.pcSort === 'dex') list.sort(([a], [b]) => a.id - b.id || b.level - a.level);
-  return empty('pc', T('Put in the box'), !!sel && sel.from === 'party') + list.map(([m, i]) => slot('pc', m, i)).join('')
+  return (ui.pcFree ? '' : empty('pc', T('Put in the box'), !!sel && sel.from === 'party')) + list.map(([m, i]) => slot('pc', m, i)).join('')
     + (S.pc.length && !list.length ? `<p class="muted">${T('Nothing found.')}</p>` : '');
 }
 
@@ -427,7 +474,8 @@ function dexInfo(id, region = S.region) {
   const tabs = caught ? [['info', T('Info'), info], ['moves', T('Moves'), dexMoves(id)], ['habitat', T('Habitat'), dexHabitat(id, region)], ['evo', T('Evolution'), dexEvolution(id, region)]]
     : [['info', T('Info'), info + hint], ['habitat', T('Habitat'), dexHabitat(id, region)]];
   const megas = caught ? Object.entries(MEGA_FORMS).filter(([, f]) => f.species === id) : [];
-  if (megas.length) tabs.push(['mega', T('Mega'), megas.map(([stone, f]) => dexMega(p, stone, f, region)).join('')]);
+  if (megas.length) tabs.push(['mega', megas[0][1].primal ? T('Primal') : T('Mega'), megas.map(([stone, f]) => dexMega(p, stone, f, region)).join('')]);
+  if (caught && id === DEOXYS) tabs.push(['forms', T('Forms'), Object.entries(DEOXYS_FORMS).map(([k, base]) => dexForm(p, { name: T(FORME_NAMES[k]), look: `${id}-${k}`, types: p.types, ability: SPECIES_ABILITIES[id][0][0], base, item: 'meteorite', source: itemDesc('meteorite') })).join('')]);
   modal({ title, wide: true, body: `<div class="tabs dex-tabs">${tabs.map(([k, label], i) => `<button class="tab ${i ? '' : 'active'}" data-dextab="${k}">${label}</button>`).join('')}</div>
     ${tabs.map(([k, , html], i) => `<div class="dex-pane" data-pane="${k}" ${i ? 'hidden' : ''}>${html}</div>`).join('')}` });
   const wrap = document.querySelector('.modal-wrap:last-child');
@@ -440,15 +488,18 @@ function dexInfo(id, region = S.region) {
 }
 
 // Mega tab: what each Mega form looks like, its types, ability and stats next to the normal ones, and where its stone comes from.
-function dexMega(p, stone, f, region) {
-  const a = ABILITIES[MEGA_ABILITY[f.form]], sum = STAT_KEYS.reduce((s, k) => s + f.base[k], 0);
+const dexMega = (p, stone, f, region) => dexForm(p, { name: f.name, look: f.form, types: f.types, ability: MEGA_ABILITY[f.form], base: f.base, ...(f.move
+  ? { source: T`${p.name} Mega Evolves without a stone. It has to know <b>${MOVES[stone].name}</b> and can't hold a Z-Crystal.` } : { item: stone, source: stoneSource(stone, region) }) });
+// A form next to the normal one. item: what it needs; source: where that comes from, or what else it needs.
+function dexForm(p, { name, look, types, ability, base, item, source }) {
+  const a = ABILITIES[ability], sum = STAT_KEYS.reduce((s, k) => s + base[k], 0);
   const row = (name, before, now, bar) => `<div class="statbar mega"><small>${name}</small>${bar}<b>${now}</b><small class="${now > before ? 'up' : now < before ? 'down' : ''}">${now === before ? '—' : `${now > before ? '▲' : '▼'} ${Math.abs(now - before)}`}</small></div>`;
-  return `<section class="dex-mega"><h3>${f.name}</h3>
-    <div class="dex-info"><div class="dex-art"><img class="sprite big" src="${spriteUrl(f.form)}" alt="${esc(f.name)}" loading="lazy" onerror="this.classList.add('broken')" style="--size:${menuScale(f.form).toFixed(3)}"></div>
-      <div><div>${typeBadges(f.types)}</div>
+  return `<section class="dex-mega"><h3>${name}</h3>
+    <div class="dex-info"><div class="dex-art"><img class="sprite big" src="${spriteUrl(look)}" alt="${esc(name)}" loading="lazy" onerror="this.classList.add('broken')" style="--size:${menuScale(look).toFixed(3)}"></div>
+      <div><div>${typeBadges(types)}</div>
         <p><b>${T`Ability: ${a.name}`}</b><br><small class="muted">${a.desc}</small></p>
-        <p class="mega-stone"><img src="${itemPicUrl(stone)}" alt=""><span><b>${ITEMS[stone].name}</b>${ownsItem(stone) ? T(' <span class="earned-tag">Owned</span>') : ''}<br><small class="muted">${stoneSource(stone, region)}</small></span></p></div></div>
-    <div class="statbars">${STAT_KEYS.map((k) => row(STAT_NAMES[k], p.base[k], f.base[k], `<div class="bar"><div class="fill" style="width:${Math.min(100, f.base[k] / 2)}%"></div></div>`)).join('')}
+        <p class="mega-stone">${item ? `<img src="${itemPicUrl(item)}" alt=""><span><b>${ITEMS[item].name}</b>${ownsItem(item) ? T(' <span class="earned-tag">Owned</span>') : ''}<br><small class="muted">${source}</small></span>` : `<small class="muted">${source}</small>`}</p></div></div>
+    <div class="statbars">${STAT_KEYS.map((k) => row(STAT_NAMES[k], p.base[k], base[k], `<div class="bar"><div class="fill" style="width:${Math.min(100, base[k] / 2)}%"></div></div>`)).join('')}
       ${row(T('Base total'), p.bst, sum, '<span></span>')}</div></section>`;
 }
 function stoneSource(stone, region) {
@@ -486,7 +537,9 @@ function dexFrom(id, region) {
   if (!before) return '';
   const pre = POKEMON[before.id], e = pre.evolutions.find((x) => x.to === id);
   const link = `<button class="dex-link" data-act="dexjump" data-id="${pre.id}" data-region="${region}">${name(pre)}</button>`;
-  const how = e.atkDef ? T`<b>${name(p)}</b> evolves from ${link} at Lv ${e.level} (${statCondition(e)}).` : e.level ? T`<b>${name(p)}</b> evolves from ${link} at Lv ${e.level}.`
+  const how = e.extra ? T`<b>${name(p)}</b> appears when ${link} evolves at Lv ${e.level}. You need a free place in your party and a Poké Ball for it.`
+    : e.half ? T`<b>${name(p)}</b> evolves from ${link} at Lv ${e.level}. Only half of them become this one, and its card under Party shows which it will be.`
+    : e.atkDef ? T`<b>${name(p)}</b> evolves from ${link} at Lv ${e.level} (${statCondition(e)}).` : e.level ? T`<b>${name(p)}</b> evolves from ${link} at Lv ${e.level}.`
     : e.item === 'Up-Grade' ? T`<b>${name(p)}</b> evolves from ${link} with an ${ITEMS.upgrade.name}.` : T`<b>${name(p)}</b> evolves from ${link} with a ${ITEMS[stoneId(e.item)].name}.`;
   return `<li>${how}</li>${dexFrom(pre.id, region)}`;
 }
@@ -524,7 +577,7 @@ function dexEvolution(id, region) {
     const card = `<button class="evo-mon ${sp.id === id ? 'current' : ''}" ${seen && sp.id !== id ? `data-act="dexjump" data-id="${sp.id}" data-region="${page}"` : 'disabled'}>
       ${spriteImg(sp.id, { cls: 'med', silhouette: !caught })}<span>${seen ? sp.name : '???'}</span></button>`;
     if (!evolutions.length) return card;
-    const branches = evolutions.map((e) => `<div class="evo-branch"><div class="evo-step"><span>→</span><small>${e.level ? `Lv ${e.level}` : ITEMS[stoneId(e.item)].name}</small>${e.atkDef ? `<small class="evo-if">${statCondition(e)}</small>` : ''}</div>${node(POKEMON[e.to])}</div>`).join('');
+    const branches = evolutions.map((e) => `<div class="evo-branch"><div class="evo-step"><span>→</span><small>${e.level ? `Lv ${e.level}` : ITEMS[stoneId(e.item)].name}</small>${e.atkDef ? `<small class="evo-if">${statCondition(e)}</small>` : ''}${e.half ? `<small class="evo-if">${T('One half of them')}</small>` : ''}${e.extra ? `<small class="evo-if">${T('Free place in the party and a Poké Ball')}</small>` : ''}</div>${node(POKEMON[e.to])}</div>`).join('');
     return `<div class="evo-node">${card}<div class="evo-branches">${branches}</div></div>`;
   };
   if (!evolutionsOf(root.id).length) return `<p>${T`${POKEMON[id].name} doesn't evolve.`}</p><div class="evo-tree">${node(root)}</div>`;
@@ -642,7 +695,7 @@ const ACT = {
     toast(T`Welcome back to ${here().name}!`);
   },
   tab(d) {
-    ui.tab = d.tab; ui.pcSel = null; ui.dexRegion = null; render();
+    ui.tab = d.tab; ui.pcSel = ui.pcFree = null; ui.dexRegion = null; render();
     if (PHONE.matches) scrollTo(0, 0); // the tab bar is always in reach there, also from far down a page
   },
   fold(d, el) {
@@ -685,7 +738,9 @@ const ACT = {
   },
   bridge() { if (teamReady()) bridgeBattle(0, bridgeLevel()); },
   contest() { contestEnter(); },
+  tent() { tentEnter(); },
   tower() { towerNext(); },
+  towermode(d) { ui.towerTwo = !!d.two; render(); },
   towerbuy(d) { towerBuy(d.item, +d.q); },
   lang() { setLang(LANG === 'zh' ? 'en' : 'zh'); render(); },
   async save() {
@@ -738,13 +793,13 @@ const ACT = {
     const one = from === last;
     const ok = await confirmModal(one ? T`Battle ${legendTitle(l, foes[last])}?` : T('Challenge the Ace Trainers?'),
       `${one ? '' : T('<p>You will face three Ace Trainers in a row. Your team is <b>not</b> healed in between, and you can only use items during a battle. If you lose, you start over.</p>')}
-      ${caught ? T('<p>You already caught the legendary Pokémon here, so this is only for practice.</p>') : T('<p>If you win, your team is fully healed and the legendary Pokémon appears.</p>')}`, T('Let\'s go!'), T('Not yet'));
+      ${caught ? T('<p>You already caught this legendary Pokémon, so this is only for practice.</p>') : T('<p>If you win, your team is fully healed and the legendary Pokémon appears.</p>')}`, T('Let\'s go!'), T('Not yet'));
     if (ok) legendBattle(l, from);
   },
 
   challenge(d) {
     const c = CHALLENGES.find((x) => x.key === d.key);
-    if (!c || S.beaten[c.key] || !ownsItem(c.needs)) return;
+    if (!c || S.beaten[c.key] || challengeLock(c)) return;
     if (!teamReady()) return;
     const title = trainerName(c);
     startBattle({
@@ -863,6 +918,13 @@ const ACT = {
   // PC screen: the first tap picks a Pokémon, the second says where it goes (idx -1 = an empty slot, or the box itself).
   pcpick(d) {
     const to = { from: d.from, idx: +d.idx }, sel = ui.pcSel;
+    if (ui.pcFree) { // "Release several": a tap marks one in the box, or takes the mark away
+      const mon = S[to.from][to.idx];
+      if (to.from !== 'pc' || !mon) return;
+      if (keptForGood(mon)) { toast(T(KEPT_TEXT)); return; }
+      ui.pcFree = ui.pcFree.includes(mon) ? ui.pcFree.filter((m) => m !== mon) : [...ui.pcFree, mon];
+      render(); return;
+    }
     if (!sel) { if (to.idx >= 0) ui.pcSel = to; render(); return; }
     ui.pcSel = null;
     if (sel.from === to.from && (sel.idx === to.idx || to.idx < 0)) { render(); return; }
@@ -874,6 +936,17 @@ const ACT = {
     else saveGame();
     render();
   },
+
+  // Releases the Pokémon picked in the PC, or all that are marked in the box.
+  async release() {
+    const sel = ui.pcSel, mon = sel && S[sel.from][sel.idx];
+    if (!mon) return;
+    if (keptForGood(mon)) toast(T(KEPT_TEXT));
+    else if (sel.from === 'party' && !S.party.some((m) => m !== mon && m.hp > 0)) toast(T('You need at least one healthy Pokémon in your party.'));
+    else await releaseMons([mon]);
+  },
+  freemode() { ui.pcFree = ui.pcFree ? null : []; ui.pcSel = null; render(); },
+  async freepicked() { if (ui.pcFree && ui.pcFree.length) await releaseMons(ui.pcFree); },
 
   // The details of the Pokémon picked in the PC. It stays picked, so it can still be moved.
   pcinfo() {
@@ -909,6 +982,19 @@ const ACT = {
       saveGame(); render();
       await alertModal(T('Ability changed!'), `<p>${T`${monName(mon)}'s ability changed from <b>${before}</b> to <b>${ABILITIES[abilityOf(mon)].name}</b>!`}</p>
         <p class="muted">${ABILITIES[abilityOf(mon)].desc}</p>`);
+      return;
+    }
+    if (it.use === 'deoxys') { // the Meteorite
+      const idx = await pickPartyMember(T`Use ${it.name} on…`, (m) => m.id === DEOXYS, T('Only Deoxys can be chosen.'));
+      if (idx === null) return;
+      const mon = S.party[idx], now = mon.form || 'normal', forms = Object.keys(FORME_NAMES);
+      const body = `<div class="forme-picks">${forms.map((k, i) => `<button class="forme" data-mi="${i}" ${k === now ? 'disabled' : ''}>${spriteImg(k === 'normal' ? DEOXYS : `${DEOXYS}-${k}`, { cls: 'med' })}<b>${T(FORME_NAMES[k])}</b>${k === now ? `<small class="muted">${T('Now')}</small>` : ''}</button>`).join('')}</div>`;
+      const form = await modal({ title: T`Which form should ${monName(mon)} take?`, body, wide: true, buttons: [...forms.map((k) => ({ value: k, inBody: true })), { label: T('Cancel'), value: null, cls: 'ghost' }] });
+      if (!form) return;
+      if (form === 'normal') delete mon.form; else mon.form = form;
+      mon.stats = calcStats(mon); // its HP is the same in every form
+      toast(T`${monName(mon)} changed to its ${T(FORME_NAMES[form])}!`);
+      saveGame(); render();
       return;
     }
     if (isTraining(it)) { await trainWith(id); return; }
@@ -1155,9 +1241,16 @@ function legendBattle(l, i) {
 // One chance to catch it. If it gets away or faints, the last trainer has to be beaten again.
 function legendEncounter(l) {
   startBattle({
-    kind: 'wild', enemy: [createPokemon(l.id, l.level, { strong: true })], bg: l.loc,
+    kind: 'wild', enemy: [legendMon(l)], bg: l.loc,
     async onEnd(result) {
-      if (result === 'caught') return false;
+      if (result === 'caught') {
+        if (!l.gift || S.bag[l.gift]) return false;
+        S.bag[l.gift] = 1;
+        saveGame();
+        ui.screen = 'hub'; render();
+        await alertModal(T('You found something!'), `<p>${T`${POKEMON[l.id].name} left this behind:`}</p><ul class="reward-list">${rewardHtml([l.gift])}</ul>`);
+        return true;
+      }
       const foes = legendFoes(l, S.starter);
       ui.screen = 'hub'; render();
       await alertModal(T`${POKEMON[l.id].name} got away!`, `<p>${T`Beat ${legendTitle(l, foes[foes.length - 1])} again for another chance.`}</p>`);

@@ -59,6 +59,7 @@ Object.assign(Battle.prototype, {
   // Will this move fail right now for a reason anyone can see?
   aiFails(atk, def, mv) {
     const u = this.active(atk), t = this.active(def), v = this.sides[atk].vol, tv = this.sides[def].vol;
+    if (this.primalStops(mv)) return true;
     if (mv.z || mv.max) return false;
     switch (mv.id) {
       case 'fakeout': return v.moveActions > 0;
@@ -67,12 +68,15 @@ Object.assign(Battle.prototype, {
       case 'snore': return u.status !== 'slp';
       case 'spitup': case 'swallow': return !v.stockpile;
       case 'belch': return !this.ateBerry.has(u.uid);
-      case 'counter': case 'mirrorcoat': case 'comeuppance': return true; // can't be planned on
-      case 'futuresight': return !!this.spotCond(def).future;
+      case 'counter': case 'mirrorcoat': case 'comeuppance': case 'metalburst': return true; // can't be planned on
+      case 'futuresight': case 'doomdesire': return !!this.spotCond(def).future;
       case 'healingwish': case 'batonpass': return !this.benched(atk).length;
       case 'teleport': return this.kind !== 'wild' && !this.benched(atk).length;
       case 'poltergeist': return !t.item;
-      case 'fling': return !this.flingPower(u.item);
+      case 'fling': return !this.flingPower(this.held(atk));
+      case 'shedtail': return !this.benched(atk).length || !!v.sub || u.hp <= Math.ceil(u.stats.hp / 2);
+      case 'simplebeam': return ['simple', 'truant'].includes(this.ab(def));
+      case 'entrainment': return !this.ab(atk) || this.ab(atk) === this.ab(def) || this.ab(def) === 'truant' || UNTRACEABLE.has(this.ab(atk)) || !!t._dmax;
       case 'dreameater': return t.status !== 'slp';
       case 'endeavor': return t.hp <= u.hp;
       case 'sketch': return !tv.lastUsed || u.moves.some((m) => m.id === tv.lastUsed);
@@ -88,7 +92,7 @@ Object.assign(Battle.prototype, {
     if (mv.cat === 'X' && this.targetsFoe(mv) && tv.sub && !mv.bypassSub && !mv.sound) return true;
     if (mv.powder && this.types(def).includes('Grass')) return true;
     if (mv.cat === 'X' && this.targetsFoe(mv) && this.ab(atk) === 'prankster' && this.types(def).includes('Dark')) return true;
-    if (mv.id === 'thunderwave' && typeEffectiveness('Electric', this.types(def)) === 0) return true;
+    if (mv.id === 'thunderwave' && typeEffectiveness(mv.type, this.types(def)) === 0) return true;
     return false;
   },
   // The moves the trainer expects from your Pokémon: those it has used, plus a guessed attack
@@ -97,7 +101,7 @@ Object.assign(Battle.prototype, {
     const mon = this.active(this.aiYou), v = this.sides[this.aiYou].vol;
     const ids = v.tf ? v.tf.moves.map((m) => m.id) : [...(this.seen.moves.get(mon.uid) || [])];
     const list = ids.map((id) => MOVES[id]);
-    const base = mon._mega ? MEGA_FORMS[mon._mega].base : POKEMON[mon.id].base;
+    const base = baseOf(mon);
     const pow = Math.max(50, Math.min(90, 40 + mon.level));
     for (const type of this.types(this.aiYou)) {
       if (type === '???') continue;
@@ -116,7 +120,8 @@ Object.assign(Battle.prototype, {
   },
   // Does the trainer's move go before your expected move? Ties count as no.
   movesFirst(mv, foeMv) {
-    const a = this.movePriority(this.aiMe, mv), b = foeMv ? this.movePriority(this.aiYou, foeMv) : 0;
+    const late = (s) => (this.ab(s) === 'stall' ? 0.1 : 0);
+    const a = this.movePriority(this.aiMe, mv) - late(this.aiMe), b = (foeMv ? this.movePriority(this.aiYou, foeMv) : 0) - late(this.aiYou);
     if (a !== b) return a > b;
     const d = this.speed(this.aiMe) - this.speed(this.aiYou);
     return this.field.trickroom ? d < 0 : d > 0;
@@ -179,8 +184,8 @@ Object.assign(Battle.prototype, {
       return 0.25;
     }
     if (mv.weather) {
-      if (this.field.weather === mv.weather) return 0;
-      const fits = { sun: 'Fire', rain: 'Water', sand: 'Rock', snow: 'Ice' }[mv.weather];
+      if (this.field.weather === mv.weather || this.field.primal) return 0;
+      const fits = { sun: 'Fire', rain: 'Water', sand: 'Rock', hail: 'Ice', snow: 'Ice' }[mv.weather];
       return this.movesOf(this.aiMe).some((m) => MOVES[m.id].type === fits) || this.types(this.aiMe).includes(fits) ? 0.25 : 0.03;
     }
     if (mv.terrain) {
@@ -215,7 +220,9 @@ Object.assign(Battle.prototype, {
       case 'encore': return pv.lastMove && MOVES[pv.lastMove].cat === 'X' && !pv.encore ? 0.4 : 0;
       case 'disable': return pv.lastMove && MOVES[pv.lastMove].cat !== 'X' && !pv.disabled ? 0.2 : 0;
       case 'curse': return this.types(this.aiMe).includes('Ghost') ? (!pv.curse && hpFrac > 0.6 && foeFrac > 0.6 ? 0.3 : 0) : (safe && ev.stages.atk < 2 ? 0.3 : 0);
-      case 'destinybond': return 0.02;
+      case 'destinybond': case 'grudge': return 0.02;
+      case 'shedtail': return hpFrac > 0.8 && threat.dmg < me.hp / 2 ? 0.25 : 0.02;
+      case 'entrainment': case 'simplebeam': case 'mindreader': return 0.03;
       case 'perishsong': return pv.perish ? 0 : 0.08;
       case 'painsplit': return foe.hp > me.hp ? Math.min(0.6, (foe.hp - me.hp) / (2 * me.stats.hp) + 0.1) : 0;
       case 'bellydrum': return safe && hpFrac > 0.6 && ev.stages.atk < 6 ? 0.45 : 0;
@@ -230,7 +237,7 @@ Object.assign(Battle.prototype, {
       case 'healpulse': return 0;
       case 'psychup': return foeBoosts >= 2 ? 0.4 : 0;
       case 'attract': return foeFrac > 0.4 ? 0.3 : 0.05;
-      case 'healbell': { const sick = this.sides[this.aiMe].party.filter((m) => m.hp > 0 && m.status).length; return sick ? 0.15 + 0.1 * sick : 0; }
+      case 'healbell': case 'aromatherapy': { const sick = this.sides[this.aiMe].party.filter((m) => m.hp > 0 && m.status).length; return sick ? 0.15 + 0.1 * sick : 0; }
       case 'sketch': return 0.3;
       case 'wish': return safe && hpFrac < 0.75 ? 0.35 : 0.03;
       case 'psychoshift': return 0.45;

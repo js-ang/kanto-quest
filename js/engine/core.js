@@ -82,15 +82,17 @@ function trainBoss(mon, evs) {
 
 // A Mega-Evolved Pokémon (mon._mega = stone id) uses its Mega form's base stats, and a
 // Dynamaxed one (mon._dmax) has double max HP. Both last only for the battle.
+const baseOf = (mon) => (mon._mega ? MEGA_FORMS[mon._mega].base : speciesBase(mon));
 function calcStats(mon) {
-  const b = mon._mega ? MEGA_FORMS[mon._mega].base : POKEMON[mon.id].base;
+  const b = baseOf(mon);
   const L = mon.level, { up, down } = natureEffect(mon);
   const s = {};
   for (const k of STAT_KEYS) {
     const core = Math.floor(((2 * b[k] + ivOf(mon, k) + Math.floor(evOf(mon, k) / 4)) * L) / 100);
     s[k] = k === 'hp' ? core + L + 10 : Math.floor(((core + 5) * (k === up ? 110 : k === down ? 90 : 100)) / 100);
   }
-  if (mon._dmax) s.hp *= 2;
+  if (b.hp === 1) s.hp = 1; // Shedinja
+  else if (mon._dmax) s.hp *= 2;
   return s;
 }
 
@@ -164,9 +166,11 @@ let openGen = 1;
 const evolutionsOf = (id, gen = openGen) => evolutionsUpTo(POKEMON[id], gen);
 // Tyrogue's evolution depends on which of its Attack and Defense is higher: '>', '<' or '='.
 const atkDefSign = (mon) => (mon.stats.atk > mon.stats.def ? '>' : mon.stats.atk < mon.stats.def ? '<' : '=');
-// Level-based evolution target (or null).
+// Wurmple becomes Silcoon or Cascoon: which one is settled for each of them when it's met.
+const halfOf = (mon) => (mon.uid % 2) + 1;
+// Level-based evolution target (or null). `extra` ones aren't what it becomes, see shedOf.
 function levelEvolution(mon) {
-  const e = evolutionsOf(mon.id).find((x) => x.level && mon.level >= x.level && (!x.atkDef || x.atkDef === atkDefSign(mon)));
+  const e = evolutionsOf(mon.id).find((x) => x.level && mon.level >= x.level && !x.extra && (!x.atkDef || x.atkDef === atkDefSign(mon)) && (!x.half || x.half === halfOf(mon)));
   return e ? e.to : null;
 }
 // Evolutions name their item in English ('Fire Stone', "King's Rock"); its id is firestone, kingsrock.
@@ -180,6 +184,17 @@ function evolve(mon, toId) {
   mon.id = toId;
   mon.stats = calcStats(mon);
   mon.hp = Math.max(mon.hp > 0 ? 1 : 0, mon.stats.hp - hpLost);
+}
+// The Pokémon that appears when this one, which has just evolved from fromId, leaves its shell behind (Nincada: Shedinja), or null.
+// It needs a free place in the party and a Poké Ball, and is a copy of the other one, without its item.
+function shedOf(mon, fromId, party, bag) {
+  const e = evolutionsOf(fromId).find((x) => x.extra);
+  if (!e || mon.id === fromId || party.length >= 6 || !(bag.pokeball > 0)) return null;
+  const m = createPokemon(e.to, mon.level, { noHidden: true });
+  Object.assign(m, { xp: mon.xp, ivs: { ...mon.ivs }, evs: { ...mon.evs }, nature: mon.nature, moves: mon.moves.map((x) => ({ ...x })), ...(mon.hyper ? { hyper: [...mon.hyper] } : {}), ...(mon.mint ? { mint: mon.mint } : {}) });
+  m.stats = calcStats(m);
+  m.hp = m.stats.hp;
+  return m;
 }
 // Strongest move the new species can learn at its level that it doesn't know (offered after evolving
 // when the species has no evolution moves).
@@ -227,20 +242,21 @@ function locationPool(loc) {
 
 // The Pokémon you can meet in the wild there: locationPool without the evolved ones. Places with `evolved` keep them,
 // but never those of a Very Rare family, Omastar, Kabutops or Eevee's. A place with `wild` lists them itself.
-const wildPool = (loc) => { if (loc.wild) return loc.wild.map((id) => POKEMON[id]); const { gen } = regionOf(loc); return locationPool(loc).filter((p) => !preEvoOf(p, gen) || (loc.evolved && rarityTier(p, gen) < 3)); };
+// also: who else lives there with what chance in % ({ 360: 10 }). They aren't in the trainers' teams.
+const wildPool = (loc) => { if (loc.wild) return loc.wild.map((id) => POKEMON[id]); const { gen } = regionOf(loc); return [...Object.keys(loc.also || {}).map((id) => POKEMON[id]), ...locationPool(loc).filter((p) => !preEvoOf(p, gen) || (loc.evolved && rarityTier(p, gen) < 3))]; };
 const _chanceCache = {};
 // Each one's chance in %, as a Map. A place without one of the first three rarities gives its share to its most common one.
 function wildChances(loc) {
   if (_chanceCache[loc.id]) return _chanceCache[loc.id];
-  const tier = (p) => rarityTier(p, regionOf(loc).gen);
-  const pool = wildPool(loc), count = RARITY_SHARE.map((_, t) => pool.filter((p) => tier(p) === t).length);
+  const tier = (p) => rarityTier(p, regionOf(loc).gen), fixed = (p) => (loc.also ? loc.also[p.id] : 0);
+  const everyone = wildPool(loc), pool = everyone.filter((p) => !fixed(p)), count = RARITY_SHARE.map((_, t) => pool.filter((p) => tier(p) === t).length);
   const share = [...RARITY_SHARE];
   if (loc.rares) for (const t of [0, 1]) share[t] -= ((loc.rares - share[2]) * RARITY_SHARE[t]) / (RARITY_SHARE[0] + RARITY_SHARE[1]);
   if (loc.rares) share[2] = loc.rares;
   const all = share.reduce((s, x) => s + x), have = share.map((x, t) => (count[t] ? x : 0)), first = count.findIndex((n) => n);
   have[first] += all - have.reduce((s, x) => s + x);
-  const rest = 100 - VERY_RARE_CHANCE * pool.filter((p) => tier(p) >= 3).length;
-  return (_chanceCache[loc.id] = new Map(pool.map((p) => [p, tier(p) >= 3 ? VERY_RARE_CHANCE : ((have[tier(p)] / all) * rest) / count[tier(p)]])));
+  const rest = 100 - VERY_RARE_CHANCE * pool.filter((p) => tier(p) >= 3).length - everyone.reduce((s, p) => s + (fixed(p) || 0), 0);
+  return (_chanceCache[loc.id] = new Map(everyone.map((p) => [p, fixed(p) ? fixed(p) : tier(p) >= 3 ? VERY_RARE_CHANCE : ((have[tier(p)] / all) * rest) / count[tier(p)]])));
 }
 
 // Raise the level of an evolved Pokémon so it isn't below the level its pre-evolution evolves at.
@@ -334,13 +350,21 @@ function gymRematchTeam(i, badges, champion, starterId, region = 'kanto') {
 // How a leader thinks in a rematch (trainer.smart): the normal AI, the smarter one on about half of the turns, or always.
 const rematchSmart = (badges, champion) => (champion || badges >= 7 ? true : badges >= 4 ? 0.5 : false);
 
+// The newest four level-up moves can all be status moves (Medicham at Lv 47-52). A boss and an opponent in the Tower then
+// get the newest attack they have learned in place of the oldest of the four.
+function ensureAttack(mon) {
+  if (mon.moves.some((m) => MOVES[m.id].cat !== 'X')) return;
+  const own = learnsetOf(mon.id).filter(([lv, m]) => lv <= mon.level && MOVES[m].cat !== 'X' && MOVES[m].pow).sort((x, y) => x[0] - y[0]).pop();
+  if (own) mon.moves[0] = { id: own[1], pp: MOVES[own[1]].pp };
+}
+
 // boss: gym leaders, the League, Ace Trainers and Professor Oak use the abilities in BOSS_ABILITY and trained Pokémon (trainBoss).
 // badges: how many you need to get to this trainer. evs: in each of the two stats a boss trains. gen: the boss's region.
 function buildTeam(spec, strong, boss = false, badges = 0, evs = bossEvs(badges), gen = 1) {
   return spec.map(([id, lv]) => {
     const slot = boss && bossAbility(id, gen) ? abilitySlotFor(id, bossAbility(id, gen)) : null;
     const mon = createPokemon(id, lv, { strong, ability: slot });
-    if (boss) trainBoss(mon, evs);
+    if (boss) { ensureAttack(mon); trainBoss(mon, evs); }
     mon.ball = trainerBall(badges);
     return mon;
   });

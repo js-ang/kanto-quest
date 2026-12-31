@@ -533,6 +533,34 @@ const ZH_MOVE_DESC = {
   playrough: '和目标打闹嬉戏来攻击。',
   spiritbreak: '以足以挫败目标斗志的气势攻击。',
   sweetkiss: '用天使般可爱的表情亲吻目标。',
+  // Hoenn
+  boomburst: '用惊人的爆炸声攻击周围的一切。',
+  entrainment: '用奇怪的节奏使目标跟着起舞，让目标的特性变得和自己相同。',
+  mindreader: '用心感受目标的行动，下次招式必定命中。',
+  nobleroar: '发出战吼威吓目标。',
+  shedtail: '削减自己最大HP的一半制造替身，然后替换下场。替身会留给上场的同伴。',
+  simplebeam: '发出谜样的念波，使目标的特性变为单纯。',
+  mysticalfire: '从口中喷出特别灼热的火焰攻击。',
+  originpulse: '用无数深蓝色的光线攻击对手。',
+  waterspout: '喷出海水攻击。自己剩余的HP越少，威力越低。',
+  aromatherapy: '散发令人安心的香气，治愈我方全体宝可梦的异常状态。',
+  leafage: '用叶片击打目标。',
+  spikyshield: '抵挡这一回合的大部分招式，接触到自己的对手会损失最大HP的1/8。连续使用时容易失败。',
+  frostbreath: '向目标吹出冰冷的气息。',
+  hail: '降下5回合的冰雹。冰属性以外的宝可梦每回合都会受到伤害。',
+  forcepalm: '用掌心放出的冲击波攻击目标。',
+  headlongrush: '用全身的力量猛撞目标。',
+  precipiceblades: '将大地之力化作利刃攻击对手。',
+  dragonascent: '从高空急速俯冲攻击目标。',
+  lusterpurge: '释放耀眼的光芒攻击目标。',
+  magicroom: '5回合内所有宝可梦携带的道具都会失去效果。再次使用会提前结束。',
+  mistball: '用雾状的羽毛包围并攻击目标。',
+  psychoboost: '用全部的精神力攻击目标。',
+  tailglow: '凝视闪烁的光芒，集中精神。',
+  grudge: '在下次行动之前，如果自己被对手的招式击倒，该招式的PP会全部消失。',
+  powertrip: '夸耀自己的强大。自己的能力每提高1级，威力就增加20。',
+  doomdesire: '使用2回合后，用无数光束攻击目标。',
+  metalburst: '将这一回合内最后受到的伤害以1.5倍奉还。',
 };
 // The full text of the moves whose short one is vague (MOVE_FULL).
 const ZH_MOVE_FULL = {
@@ -587,4 +615,8 @@ const ZH_MOVE_FULL = {
   stickyweb: '在对手周围张开黏黏的网。替换上场的地面上的宝可梦速度会降低1级（×0.67）。',
   beatup: '我方全体一起攻击。没有濒死也没有陷入异常状态的同伴各攻击1次，自己必定参加。每次攻击的威力为该宝可梦攻击种族值的1/10再加5。',
   autotomize: '削掉身体的一部分，体重也会减少100公斤。',
+  // Hoenn
+  magicroom: '5回合内所有宝可梦携带的道具都会失去效果，但超级石和Ｚ纯晶不受影响。再次使用会提前结束。',
+  waterspout: '喷出海水攻击。HP全满时威力为150，HP越少威力越低，剩一半时为75。',
+  shedtail: '削减自己最大HP的一半，然后替换下场。上场的同伴会得到HP为使用者最大HP的1/4的替身。如果自己的HP只剩一半或更少，或已有替身，则会失败。',
 };

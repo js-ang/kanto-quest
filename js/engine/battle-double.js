@@ -109,17 +109,18 @@ Object.assign(Battle.prototype, {
       return all.length ? all : [across];
     }
     let t = chosen && chosen !== side ? chosen : across;
-    if (['counter', 'mirrorcoat', 'comeuppance'].includes(base.id) && !move.z && !move.max) t = vol.hurt ? vol.hurt.by : across;
+    if (['counter', 'mirrorcoat', 'comeuppance', 'metalburst'].includes(base.id) && !move.z && !move.max) t = vol.hurt ? vol.hurt.by : across;
     // Outrage, Uproar, Struggle, a Ghost's Curse and moves that call another one pick a foe at random.
     else if (foes.length && (called || ['rampage', 'uproar'].includes(base.lock) || base.typeless || base.id === 'curse')) t = foes.length > 1 ? RNG.pick(foes) : foes[0];
     if (this.team(t) !== this.team(side) && !up(t)) t = across;
     if (this.ab(side) === 'stalwart') return [t];
-    // Follow Me and Rage Powder draw in what's aimed at their team, Lightning Rod every Electric move.
+    // Follow Me and Rage Powder draw in what's aimed at their team, Lightning Rod every Electric move and Storm Drain every Water move.
     const powderProof = this.types(side).includes('Grass') || this.ab(side) === 'overcoat';
     const lure = this.team(t) !== this.team(side) && foes.find((s) => this.sides[s].vol.redirect && !(this.sides[s].vol.redirect === 'ragepowder' && powderProof));
     if (lure) return [lure];
-    if (move.type === 'Electric' && !move.typeless && this.tab(t) !== 'lightningrod') {
-      const rod = this.others(side).find((s) => up(s) && this.tab(s) === 'lightningrod');
+    const draws = !move.typeless && { Electric: 'lightningrod', Water: 'stormdrain' }[move.type];
+    if (draws && this.tab(t) !== draws) {
+      const rod = this.others(side).find((s) => up(s) && this.tab(s) === draws);
       if (rod) return [rod];
     }
     return [t];
@@ -130,7 +131,7 @@ Object.assign(Battle.prototype, {
     const pal = this.ally(side), up = (s) => !!s && this.up(s);
     if (!this.double) return [];
     if (move.id === 'acupressure') return [side, pal].filter(up);
-    if (!this.targetsFoe(move) || this.hitsMany(side, move) || ['rampage', 'uproar'].includes(move.lock) || move.typeless || ['counter', 'mirrorcoat', 'comeuppance'].includes(move.id)) return [];
+    if (!this.targetsFoe(move) || this.hitsMany(side, move) || ['rampage', 'uproar'].includes(move.lock) || move.typeless || ['counter', 'mirrorcoat', 'comeuppance', 'metalburst'].includes(move.id)) return [];
     if (move.id === 'curse') return [];
     return [...this.teamSpots(this.team(side) === 'p' ? 'e' : 'p'), move.z || move.max ? null : pal].filter(up);
   },
@@ -141,7 +142,7 @@ Object.assign(Battle.prototype, {
     const pal = this.ally(side), waits = (s) => this.up(s) && this.queue.some((q) => q.side === s);
     switch (id) {
       case 'followme': case 'ragepowder': return true;
-      case 'magneticflux': return this.teamSpots(this.team(side)).some((s) => this.up(s) && this.ab(s) === 'plus');
+      case 'magneticflux': return this.teamSpots(this.team(side)).some((s) => this.up(s) && ['plus', 'minus'].includes(this.ab(s)));
       case 'helpinghand': return waits(pal);
       case 'afteryou': case 'quash': return waits(tSide);
       case 'dragoncheer': return this.up(pal) && !this.sides[pal].vol.focusEnergy && !this.sides[pal].vol.cheer;
@@ -257,7 +258,7 @@ Object.assign(Battle.prototype, {
         return pal && this.pairThreat(pal).dmg > this.active(pal).hp * 0.5 && threat.dmg < this.active(me).hp ? 0.5 : 0.03;
       case 'coaching': return pal && this.sides[pal].vol.stages.atk < 2 ? 0.3 : 0.01;
       case 'dragoncheer': return pal && !this.sides[pal].vol.cheer ? 0.2 : 0;
-      case 'magneticflux': return [me, pal].some((s) => s && this.ab(s) === 'plus') ? 0.25 : 0;
+      case 'magneticflux': return [me, pal].some((s) => s && ['plus', 'minus'].includes(this.ab(s))) ? 0.25 : 0;
       case 'afteryou': case 'quash': case 'allyswitch': return pal ? 0.03 : 0;
     }
     return null;
