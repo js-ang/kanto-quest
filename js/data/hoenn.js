@@ -79,22 +79,22 @@ const HOENN_GYMS = [
     rewards: ['tm064', 'megabracelet', 'starterstone'] },
   { leader: 'Wattson', city: 'Mauville City', type: 'Electric', badge: 'Dynamo Badge', team: [[100, 21], [309, 21], [82, 23], [310, 24]],
     rewards: ['tm340'], gimmick: { type: 'mega', slot: 3, item: 'manectite' } },
-  { leader: 'Flannery', city: 'Lavaridge Town', type: 'Fire', badge: 'Heat Badge', team: [[322, 26], [218, 26], [323, 27], [324, 29]],
+  { leader: 'Flannery', city: 'Lavaridge Town', type: 'Fire', badge: 'Heat Badge', team: [[322, 24], [218, 24], [323, 26], [324, 29]],
     rewards: ['tm157', 'zring', 'firiumz', 'rockiumz', 'fightiniumz', 'electriumz'], gimmick: { type: 'mega', slot: 2, item: 'cameruptite' } },
   { leader: 'Norman', city: 'Petalburg City', type: 'Normal', badge: 'Balance Badge', team: [[327, 34], [288, 35], [264, 36], [289, 38]],
     rewards: ['tm025', 'normaliumz'], gimmick: { type: 'z', slot: 3, item: 'normaliumz' } },
-  { leader: 'Winona', city: 'Fortree City', type: 'Flying', badge: 'Feather Badge', team: [[333, 36], [357, 37], [279, 37], [227, 38], [334, 40]],
+  { leader: 'Winona', city: 'Fortree City', type: 'Flying', badge: 'Feather Badge', team: [[333, 34], [357, 35], [279, 35], [227, 36], [334, 40]],
     rewards: ['tm027', 'dynamaxband', 'flyiniumz'], gimmick: { type: 'mega', slot: 4, item: 'altarianite' } },
   { leader: 'Tate & Liza', city: 'Mossdeep City', type: 'Psychic', badge: 'Mind Badge', double: true, team: [[344, 44], [178, 44], [337, 46], [338, 47]],
     rewards: ['tm129', 'psychiumz'], gimmick: { type: 'z', slot: 3, item: 'psychiumz' } },
-  { leader: 'Juan', city: 'Sootopolis City', type: 'Water', badge: 'Rain Badge', team: [[370, 43], [340, 44], [364, 45], [342, 46], [230, 50]],
+  { leader: 'Juan', city: 'Sootopolis City', type: 'Water', badge: 'Rain Badge', team: [[370, 41], [340, 41], [364, 43], [342, 43], [230, 50]],
     rewards: ['tm011', 'teraorb', 'wateriumz'], gimmick: { type: 'dmax', slot: 4 } },
 ];
 const HOENN_FOUR = [
-  { leader: 'Sidney', type: 'Dark', team: [[262, 50], [275, 50], [332, 50], [342, 51], [359, 53]], rewards: ['darkiniumz'], gimmick: { type: 'mega', slot: 4, item: 'absolite' } },
-  { leader: 'Phoebe', type: 'Ghost', team: [[356, 51], [354, 52], [302, 52], [354, 53], [356, 55]], rewards: ['ghostiumz'], gimmick: { type: 'z', slot: 4, item: 'ghostiumz' } },
-  { leader: 'Glacia', type: 'Ice', team: [[364, 52], [362, 53], [364, 53], [362, 54], [365, 57]], rewards: ['iciumz'], gimmick: { type: 'dmax', slot: 4 } },
-  { leader: 'Drake', type: 'Dragon', team: [[372, 53], [334, 55], [230, 54], [330, 55], [373, 58]], rewards: ['dragoniumz'], gimmick: { type: 'mega', slot: 4, item: 'salamencite' } },
+  { leader: 'Sidney', type: 'Dark', team: [[262, 48], [275, 48], [332, 48], [342, 49], [359, 53]], rewards: ['darkiniumz'], gimmick: { type: 'mega', slot: 4, item: 'absolite' } },
+  { leader: 'Phoebe', type: 'Ghost', team: [[356, 49], [354, 50], [302, 50], [354, 51], [356, 55]], rewards: ['ghostiumz'], gimmick: { type: 'z', slot: 4, item: 'ghostiumz' } },
+  { leader: 'Glacia', type: 'Ice', team: [[364, 50], [362, 51], [364, 51], [362, 52], [365, 57]], rewards: ['iciumz'], gimmick: { type: 'dmax', slot: 4 } },
+  { leader: 'Drake', type: 'Dragon', team: [[372, 51], [334, 53], [230, 52], [330, 53], [373, 58]], rewards: ['dragoniumz'], gimmick: { type: 'mega', slot: 4, item: 'salamencite' } },
 ];
 
 // Rematches: before you're the Champion (the ace first, then in the order they join) and after (Lv 90, the ace last). See world.js.
@@ -124,7 +124,7 @@ addRegion('hoenn', {
   name: 'Hoenn', professor: 'Professor Birch', offer: 'Professor Birch holds out three Poké Balls…', starters: [252, 255, 258],
   gyms: HOENN_GYMS, rematch: HOENN_REMATCH, champions: HOENN_LV90, four: HOENN_FOUR, shop: HOENN_SHOP,
   doubles: { wild: 10, trainers: 20 },
-  champion: { leader: 'Wallace', team: () => [[321, 57], [73, 56], [272, 57], [340, 57], [130, 58], [350, 63]], gimmick: { type: 'tera', slot: 5, tera: 'Water' } },
+  champion: { leader: 'Wallace', team: () => [[321, 55], [73, 54], [272, 55], [340, 55], [130, 56], [350, 63]], gimmick: { type: 'tera', slot: 5, tera: 'Water' } },
   championIntro: 'Wallace is the Champion! "Show me the power you and your Pokémon wield. Let our battle be a graceful one!"',
   afterwards: 'Professor Birch gives you a <b>Master Ball</b>. <b>Mirage Island</b> is now open, and Ace Trainers are waiting at the places where legendary Pokémon hide.',
 });

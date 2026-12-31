@@ -1773,19 +1773,21 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 - **`node tests/fx-test.js`** must print "All animation checks passed". It covers: every move, Z-Move, Max and G-Max Move and first turn has an animation of its own; each can be built and drawn from both sides, for a hit, a miss, a block and no effect; how long they take; how often they light up the scene; the `Fx.RICH` ones too, and that each has a simple one to fall back on; that every Mega, Tera type and Gigantamax form has a scene of the right length; and that every sound exists.
 - **`node tests/balance-sim.js [runs] [region or starter]`** simulates greedy playthroughs for each starter of a region (Kanto if none is given, or only for one starter by its id) and prints wild battles, attempts and levels for each stage. The runs are shared out over several workers: 48 for each starter take about 45 seconds. The sim plays without the optional boosts, but with the level cap (ace + 2). The latest numbers (48 runs for each starter, lowest to highest of the three):
 
-  | Kanto | Top Lv | Attempts | Johto | Top Lv | Attempts |
-  |---|---|---|---|---|---|
-  | Brock | 10.5–12.0 | 1.4–3.5 | Falkner | 11.8–12.2 | 3.7–4.3 |
-  | Misty | 18.0–20.1 | 3.0–4.5 | Bugsy | 17.1–17.7 | 2.6–2.9 |
-  | Lt. Surge | 22.9–24.4 | 1.4–2.9 | Whitney | 23.4–23.8 | 2.6–3.1 |
-  | Erika | 27.7–29.4 | 1.7–4.2 | Morty | 26.3–27.0 | 1.8–3.4 |
-  | Koga | 34.5–35.4 | 5.2–6.4 | Chuck | 34.5–36.7 | 7.8–10.7 |
-  | Sabrina | 39.4–41.1 | 4.1–8.2 | Jasmine | 36.4–37.8 | 1.3–1.9 |
-  | Blaine | 42.6–47.9 | 1.0–8.4 | Pryce | 39.5–41.2 | 2.0–2.4 |
-  | Giovanni | 45.4–50.9 | 1.3–9.6 | Clair | 47.2–51.1 | 11.6–14.0 |
-  | League | 64.0–64.6 | 16.1–21.5 | League | 64.0–64.8 | 12.7–30.1 |
+  | Kanto | Top Lv | Attempts | Johto | Top Lv | Attempts | Hoenn | Top Lv | Attempts |
+  |---|---|---|---|---|---|---|---|---|
+  | Brock | 10.5–12.0 | 1.4–3.5 | Falkner | 11.8–12.2 | 3.7–4.3 | Roxanne | 11.3–12.5 | 2.2–4.5 |
+  | Misty | 18.0–20.1 | 3.0–4.5 | Bugsy | 17.1–17.7 | 2.6–2.9 | Brawly | 17.6–18.6 | 2.6–4.0 |
+  | Lt. Surge | 22.9–24.4 | 1.4–2.9 | Whitney | 23.4–23.8 | 2.6–3.1 | Wattson | 24.6–25.6 | 3.3–5.4 |
+  | Erika | 27.7–29.4 | 1.7–4.2 | Morty | 26.3–27.0 | 1.8–3.4 | Flannery | 28.4–30.6 | 3.2–8.3 |
+  | Koga | 34.5–35.4 | 5.2–6.4 | Chuck | 34.5–36.7 | 7.8–10.7 | Norman | 34.9–35.9 | 3.3–6.5 |
+  | Sabrina | 39.4–41.1 | 4.1–8.2 | Jasmine | 36.4–37.8 | 1.3–1.9 | Winona | 39.1–40.9 | 3.6–7.8 |
+  | Blaine | 42.6–47.9 | 1.0–8.4 | Pryce | 39.5–41.2 | 2.0–2.4 | Tate & Liza | 42.4–44.9 | 1.0–2.8 |
+  | Giovanni | 45.4–50.9 | 1.3–9.6 | Clair | 47.2–51.1 | 11.6–14.0 | Juan | 50.5–52.0 | 4.9–13.2 |
+  | League | 64.0–64.6 | 16.1–21.5 | League | 64.0–64.8 | 12.7–30.1 | League | 64.2–64.9 | 16.9–18.6 |
 
-  - None of Kanto's 144 runs got stuck, and 1 of Johto's.
+  - None of Kanto's 144 runs got stuck, 1 of Johto's and 1 of Hoenn's.
+  - **Hoenn was tuned the same way** (December 2026). With the levels of the approved start page, Flannery took up to 13 attempts, Winona 11, Juan 15 and the League 19–24. Lower levels for everyone but the aces of these gyms, the Elite Four and Wallace brought that down, so the level caps stayed. Treecko has it hardest at Flannery and Winona, Torchic and Mudkip at Juan.
+  - The sim plays Tate & Liza as the double battle it is, with both Pokémon using their best attack. Route trainers and wild pairs are always single there.
   - **Johto was tuned to Kanto's numbers** (December 2026). With the levels of the approved start page, Clair took 14–17 attempts and the League 23–40. Lower levels for everyone but the aces of Clair and Lance brought that down, so the level caps stayed. Chikorita has the hardest League, as in the real games: Totodile needs 13 attempts, Cyndaquil 19 and Chikorita 30.
   - The simulated player got a little more sensible for Johto, whose places have short lists: it never has two of the same species, doesn't catch Pokémon that can hardly attack (Shuckle, Wobbuffet, Kanto's Chansey), and uses all the places that opened with its last badge. Before, it went to the League with four Donphan. Kanto's numbers hardly moved.
   - Kanto's middle gyms take it more attempts than when evolved Pokémon still lived in the wild, because it never uses evolution stones. The user chose to keep those gyms as they are.
@@ -1818,6 +1820,18 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   | A gym leader's Lv 90 team (average of eight) | Simple, Lv 100 | 17% | 29% |
 
   - Johto is a little easier here, most of all Red for a simple team. The approved teams stayed as they are.
+
+- **All three regions side by side** (December 2026, with Hoenn), measured with another scratch script (16 runs for each challenge, 32 for the last trainers). Its players are weaker than those of the tables above, so compare only within this one:
+
+  | Challenge | Player | Kanto | Johto | Hoenn |
+  |---|---|---|---|---|
+  | Three Aces (average of all legendaries) | Prepared, Lv 100 | 7% | 15% | 20% |
+  | Oak / Red / Steven | Prepared, Lv 100 | 59% | 88% | 47% |
+  | Oak / Red / Steven | Simple, Lv 100 | 3% | 38% | 31% |
+  | A gym leader's Lv 90 team (average of eight) | Prepared, Lv 90 | 65% | 72% | 66% |
+  | A gym leader's Lv 90 team (average of eight) | Simple, Lv 100 | 66% | 64% | 64% |
+
+  - Hoenn is in line with the others, so its approved teams stayed. Tate & Liza were measured as a single battle here.
 
 - **Difficulty of the Battle Tower**, measured with a scratch script: chance to win one battle, for a simulated player with six random fully evolved Pokémon, 252 EVs in two stats, battle items and planned moves (50–60 runs each, so ± 10–15 points). A streak needs all of them in a row, so late sets are rare for it. A real player can also build a team that works together.
 
@@ -2235,7 +2249,7 @@ Branch `region-hoenn`. Tick a part in the same commit that finishes it.
 - [x] 9. Stages, after the maps of Ruby, Sapphire and Emerald. The five League rooms share pylons, a double door and a sign on the floor (`paintPylons`, `paintDoors`, `paintLeagueSign`); Drake's ship has a dragon's head in place of the door
 - [x] 10. Gyms and League, and the Tower's double mode
 - [x] 11. After the Champion: the ten legendaries, their 27 Ace Trainers and Steven.
-- [ ] 12. Balance
+- [x] 12. Balance: the levels of Flannery's, Winona's, Juan's, the Elite Four's and Wallace's other Pokémon are lower than on the start page, their aces aren't (§19). The new bosses of the Battle Tower weren't measured.
 - [ ] 13. Last check
 
 #### Hoenn: the approved start page
@@ -2275,21 +2289,21 @@ The user approved this on 2026-12-31, with the four suggestions under "Decided f
 | 1 | Roxanne, Rustboro City (Rock) | Geodude 11, Geodude 11, Nosepass 13 | Rock Tomb | |
 | 2 | Brawly, Dewford Town (Fighting) | Machop 17, Meditite 17, Makuhita 20 | Bulk Up, Mega Bracelet, starter's stone | |
 | 3 | Wattson, Mauville City (Electric) | Voltorb 21, Electrike 21, Magneton 23, Manectric 24 | Shock Wave | Mega Manectric |
-| 4 | Flannery, Lavaridge Town (Fire) | Numel 26, Slugma 26, Camerupt 27, Torkoal 29 | Overheat, Z-Ring, Firium Z, Rockium Z, Fightinium Z, Electrium Z | Mega Camerupt |
+| 4 | Flannery, Lavaridge Town (Fire) | Numel 24, Slugma 24, Camerupt 26, Torkoal 29 | Overheat, Z-Ring, Firium Z, Rockium Z, Fightinium Z, Electrium Z | Mega Camerupt |
 | 5 | Norman, Petalburg City (Normal) | Spinda 34, Vigoroth 35, Linoone 36, Slaking 38 | Facade, Normalium Z | Z-Move (Slaking) |
-| 6 | Winona, Fortree City (Flying) | Swablu 36, Tropius 37, Pelipper 37, Skarmory 38, Altaria 40 | Aerial Ace, Dynamax Band, Flyinium Z | Mega Altaria |
+| 6 | Winona, Fortree City (Flying) | Swablu 34, Tropius 35, Pelipper 35, Skarmory 36, Altaria 40 | Aerial Ace, Dynamax Band, Flyinium Z | Mega Altaria |
 | 7 | Tate & Liza, Mossdeep City (Psychic), **double battle** | Claydol 44, Xatu 44, Lunatone 46, Solrock 47 | Calm Mind, Psychium Z | Z-Move (Solrock) |
-| 8 | Juan, Sootopolis City (Water) | Luvdisc 43, Whiscash 44, Sealeo 45, Crawdaunt 46, Kingdra 50 | Water Pulse, Tera Orb, Waterium Z | Dynamax (Kingdra) |
+| 8 | Juan, Sootopolis City (Water) | Luvdisc 41, Whiscash 41, Sealeo 43, Crawdaunt 43, Kingdra 50 | Water Pulse, Tera Orb, Waterium Z | Dynamax (Kingdra) |
 
 **League**
 
 | Battle | Team | Gives | Gimmick |
 |---|---|---|---|
-| Sidney (Dark) | Mightyena 50, Shiftry 50, Cacturne 50, Crawdaunt 51, Absol 53 | Darkinium Z | Mega Absol |
-| Phoebe (Ghost) | Dusclops 51, Banette 52, Sableye 52, Banette 53, Dusclops 55 | Ghostium Z | Z-Move (last Dusclops) |
-| Glacia (Ice) | Sealeo 52, Glalie 53, Sealeo 53, Glalie 54, Walrein 57 | Icium Z | Dynamax (Walrein) |
-| Drake (Dragon) | Shelgon 53, Altaria 55, Kingdra 54, Flygon 55, Salamence 58 | Dragonium Z | Mega Salamence |
-| Champion Wallace | Wailord 57, Tentacruel 56, Ludicolo 57, Whiscash 57, Gyarados 58, Milotic 63 | Master Ball | Tera Water (Milotic) |
+| Sidney (Dark) | Mightyena 48, Shiftry 48, Cacturne 48, Crawdaunt 49, Absol 53 | Darkinium Z | Mega Absol |
+| Phoebe (Ghost) | Dusclops 49, Banette 50, Sableye 50, Banette 51, Dusclops 55 | Ghostium Z | Z-Move (last Dusclops) |
+| Glacia (Ice) | Sealeo 50, Glalie 51, Sealeo 51, Glalie 52, Walrein 57 | Icium Z | Dynamax (Walrein) |
+| Drake (Dragon) | Shelgon 51, Altaria 53, Kingdra 52, Flygon 53, Salamence 58 | Dragonium Z | Mega Salamence |
+| Champion Wallace | Wailord 55, Tentacruel 54, Ludicolo 55, Whiscash 55, Gyarados 56, Milotic 63 | Master Ball | Tera Water (Milotic) |
 
 **Mega Stones, orbs and Z-Crystals.** All 24 official forms. No Gigantamax forms and no exclusive Z-Crystals.
 - Brawly gives Sceptilite, Blazikenite or Swampertite. The Mart sells the other two from 8 badges.
