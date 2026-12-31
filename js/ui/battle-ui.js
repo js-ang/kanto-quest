@@ -1058,7 +1058,7 @@ function renderControls() {
     const picked = ui.battle.moveSel;
     const pickAttr = (i) => `aria-pressed="${picked === i}" data-bact="move" data-idx="${i}"`;
     const gimBtns = gims.map((g) => `<button class="gim-btn g-${g} ${sel === g ? 'on' : ''}" data-bact="gimmick" data-g="${g}"
-      ${g === 'tera' ? `style="--tc:${TYPE_COLORS[teraTypeOf(b.active(spot))]}"` : ''}>${T(g === 'dmax' && gmaxOf(b.active(spot)) ? 'GIGANTAMAX' : GIMMICK_LABEL[g])}${g === 'tera' ? ` ◆ ${typeName(teraTypeOf(b.active(spot))).toUpperCase()}` : ''}</button>`).join('');
+      ${g === 'tera' ? `style="--tc:${TYPE_COLORS[teraTypeOf(b.active(spot))]}"` : ''}>${T(g === 'dmax' && gmaxOf(b.active(spot)) ? 'GIGANTAMAX' : GIMMICK_LABEL[g])}${g === 'tera' ? ` ◆\u00a0${typeName(teraTypeOf(b.active(spot))).toUpperCase()}` : ''}</button>`).join('');
     el.innerHTML = `<div class="move-box ${sel ? 'sel-' + sel : ''}">${anyPP ? moves.map((slot, i) => {
       const mv = shownMove(i);
       const noZ = sel === 'z' && !mv.z;

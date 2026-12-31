@@ -1559,6 +1559,7 @@ Players can sign up with an email and a password to continue on other devices. I
   - Struggle appears when no move can be used.
   - Gimmick buttons appear when a gimmick can be used.
   - **Two taps:** the first tap (or click) picks a move and shows its type, PP, power and short description in the panel, with a Details button (`movemore`) when the full text says more. A second tap on the same move uses it. It's the same on computers and phones (`ui.battle.moveSel`, `showMove`).
+  - **Gimmick buttons** stay on one line with Back on phones, or they would take their height from the moves. If there is no room, "Terastallize" and its type go below each other inside the button, then the words of the others.
   - **Effectiveness on each move button** (`Battle.moveHint`, `moveEffect`), as in the official games since Sun and Moon: ◎ Super effective, ○ Effective, △ Not very effective or ✕ No effect, against the foe that's out. It shows for every foe, also ones you've never met.
     - It uses the battle's own rules: Freeze-Dry, Scrappy, Gravity, a foe's Tera type, Weather Ball in the current weather, and moves that always do fixed damage (○ unless the type is immune). It also counts the gimmick you've picked, like Aerilate for Mega Pinsir or the Tera type for Tera Blast.
     - **The foe's ability only counts once it has shown itself in this battle** (`foeShown`). Until then a Ground move on a Haunter with Levitate says ◎.

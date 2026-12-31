@@ -1082,10 +1082,13 @@ h2, h3 { color: #fff; }
   .gba-btn.move { font-size: calc(16 * var(--p)); line-height: 1.05; white-space: normal; padding: 0 calc(4 * var(--p)) 0 calc(20 * var(--p)); border: 2px solid #d8d0e0; border-left: 6px solid var(--c); }
   .gba-btn.move::before { left: calc(5 * var(--p)); }
   .mv-eff { font-size: clamp(calc(10 * var(--p)), 1.55cqw, calc(15 * var(--p))); }
-  .gim-row { grid-row: 3; gap: calc(4 * var(--p)); }
+  /* Always one line, or it would take its height from the moves. If there's no room, words go below each other inside the buttons, first in Terastallize's. */
+  .gim-row { grid-row: 3; gap: calc(4 * var(--p)); flex-wrap: nowrap; }
+  .gim-row .gba-btn.back { flex: none; }
   .gba-btn.back { font-size: calc(15 * var(--p)); padding: calc(5 * var(--p)) calc(4 * var(--p)) calc(5 * var(--p)) calc(14 * var(--p)); }
   .gba-btn.back::before { left: calc(1 * var(--p)); }
-  .gim-btn { font-size: calc(10 * var(--p)); padding: calc(7 * var(--p)) calc(5 * var(--p)); border-width: 2px; white-space: nowrap; }
+  .gim-btn { font-size: calc(10 * var(--p)); line-height: 1.05; min-height: calc(34 * var(--p)); padding: calc(2 * var(--p)) calc(5 * var(--p)); border-width: 2px; word-break: keep-all; }
+  .gim-btn.g-tera { flex-shrink: 1000; }
   .move-info { flex: 0 0 min(calc(134 * var(--p)), 45%); width: auto; gap: calc(2 * var(--p)); }
   .mi-row { font-size: calc(16 * var(--p)); }
   .mi-sub { font-size: calc(12.5 * var(--p)); }
@@ -1125,8 +1128,7 @@ h2, h3 { color: #fff; }
   .battle-bottom { flex: 0 0 clamp(min(270px, 50%), 43%, 390px); }
   .gba-btn.move { font-size: calc(14 * var(--p)); padding: 0 calc(3 * var(--p)) 0 calc(16 * var(--p)); }
   .gba-btn.move::before { left: calc(2 * var(--p)); }
-  .gim-row { row-gap: calc(3 * var(--p)); }
-  .gim-btn { padding: calc(5 * var(--p)); }
+  .gim-btn { min-height: calc(30 * var(--p)); }
   .gba-btn.back { padding: calc(3 * var(--p)) calc(4 * var(--p)) calc(3 * var(--p)) calc(14 * var(--p)); }
   .mi-desc { font-size: calc(13 * var(--p)); }
 }
@@ -1137,6 +1139,8 @@ h2, h3 { color: #fff; }
 /* Small sideways phones */
 @media (max-width: 720px) and (orientation: landscape), (max-width: 740px) and (max-height: 500px) and (orientation: landscape) {
   .move-box { gap: calc(4 * var(--p)); }
+  .gim-btn { padding-inline: calc(2 * var(--p)); }
+  .gim-row { gap: calc(3 * var(--p)); }
   .gba-btn.move { font-size: calc(12.5 * var(--p)); line-height: 1; padding-left: calc(14 * var(--p)); }
   .mv-eff { font-size: calc(10 * var(--p)); line-height: 1; letter-spacing: -.2px; white-space: nowrap; }
   .gba-btn.move::before { left: calc(1 * var(--p)); }
@@ -1163,7 +1167,7 @@ h2, h3 { color: #fff; }
   .battle-bottom { flex-basis: calc(325 * var(--p)); }
   .gba-btn.move { font-size: calc(13 * var(--p)); }
 }
-/* Folded phones: the gimmick buttons need a second row. */
+/* Folded phones: everything is small there, so the moves get more height. */
 @media (max-width: 300px) and (orientation: portrait) {
   .battle-bottom { flex-basis: calc(375 * var(--p)); }
 }
