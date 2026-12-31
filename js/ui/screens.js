@@ -303,6 +303,7 @@ function monCard(m, i, look = false, extra = '') {
   const next = m.level >= 100 ? '—' : T`${xpForLevel(m.level + 1) - m.xp} to next level`;
   const key = 'party-' + m.uid;
   const byStats = evolutionsOf(m.id).find((e) => e.atkDef === atkDefSign(m)); // Tyrogue
+  const byHalf = evolutionsOf(m.id).find((e) => e.half === halfOf(m)); // Wurmple
   return `<div class="moncard ${m.hp <= 0 ? 'fainted' : ''} ${PHONE.matches && !look ? 'fold' : ''} ${ui.folds[key] ? 'open' : ''}">
     <div class="mc-head">${PHONE.matches && !look ? foldButton(key, p.name, 'cover') : ''}${partySprite(m, 'med')}
       <div class="mc-id"><h3>${p.name} ${genderSign(m)} <span class="lv">Lv${m.level}</span></h3>
@@ -318,6 +319,7 @@ function monCard(m, i, look = false, extra = '') {
       : `<span>${m.item ? act('take', T('Take')) : ''}${act('giveto', T('Give item'))}${m.item && S.party.length > 1 ? act('moveitem', T('Move item')) : ''}</span>`}</span>
       ${S.bag.teraorb ? `<span>${T`Tera type: ${teraBadge(teraTypeOf(m))}`}</span>` : ''}
       ${byStats ? `<span>${T`Evolves into: ${`<b>${POKEMON[byStats.to].name}</b> <small class="muted">(${statCondition(byStats)})</small>`}`}</span>` : ''}
+      ${byHalf ? `<span>${T`Evolves into: ${`<b>${POKEMON[byHalf.to].name}</b>`}`}</span>` : ''}
       ${gmaxOf(m) ? `<span class="gmax-tag">${T('Can Gigantamax')}</span>` : ''}</div>
     ${look ? '' : `<div class="mc-actions">
       ${i > 0 ? `<button class="btn small" data-act="lead" data-idx="${i}">${T('Make lead')}</button>` : T('<span class="lead-tag">Lead</span>')}
@@ -486,7 +488,9 @@ function dexFrom(id, region) {
   if (!before) return '';
   const pre = POKEMON[before.id], e = pre.evolutions.find((x) => x.to === id);
   const link = `<button class="dex-link" data-act="dexjump" data-id="${pre.id}" data-region="${region}">${name(pre)}</button>`;
-  const how = e.atkDef ? T`<b>${name(p)}</b> evolves from ${link} at Lv ${e.level} (${statCondition(e)}).` : e.level ? T`<b>${name(p)}</b> evolves from ${link} at Lv ${e.level}.`
+  const how = e.extra ? T`<b>${name(p)}</b> appears when ${link} evolves at Lv ${e.level}. You need a free place in your party and a Poké Ball for it.`
+    : e.half ? T`<b>${name(p)}</b> evolves from ${link} at Lv ${e.level}. Only half of them become this one, and its card under Party shows which it will be.`
+    : e.atkDef ? T`<b>${name(p)}</b> evolves from ${link} at Lv ${e.level} (${statCondition(e)}).` : e.level ? T`<b>${name(p)}</b> evolves from ${link} at Lv ${e.level}.`
     : e.item === 'Up-Grade' ? T`<b>${name(p)}</b> evolves from ${link} with an ${ITEMS.upgrade.name}.` : T`<b>${name(p)}</b> evolves from ${link} with a ${ITEMS[stoneId(e.item)].name}.`;
   return `<li>${how}</li>${dexFrom(pre.id, region)}`;
 }
@@ -524,7 +528,7 @@ function dexEvolution(id, region) {
     const card = `<button class="evo-mon ${sp.id === id ? 'current' : ''}" ${seen && sp.id !== id ? `data-act="dexjump" data-id="${sp.id}" data-region="${page}"` : 'disabled'}>
       ${spriteImg(sp.id, { cls: 'med', silhouette: !caught })}<span>${seen ? sp.name : '???'}</span></button>`;
     if (!evolutions.length) return card;
-    const branches = evolutions.map((e) => `<div class="evo-branch"><div class="evo-step"><span>→</span><small>${e.level ? `Lv ${e.level}` : ITEMS[stoneId(e.item)].name}</small>${e.atkDef ? `<small class="evo-if">${statCondition(e)}</small>` : ''}</div>${node(POKEMON[e.to])}</div>`).join('');
+    const branches = evolutions.map((e) => `<div class="evo-branch"><div class="evo-step"><span>→</span><small>${e.level ? `Lv ${e.level}` : ITEMS[stoneId(e.item)].name}</small>${e.atkDef ? `<small class="evo-if">${statCondition(e)}</small>` : ''}${e.half ? `<small class="evo-if">${T('One half of them')}</small>` : ''}${e.extra ? `<small class="evo-if">${T('Free place in the party and a Poké Ball')}</small>` : ''}</div>${node(POKEMON[e.to])}</div>`).join('');
     return `<div class="evo-node">${card}<div class="evo-branches">${branches}</div></div>`;
   };
   if (!evolutionsOf(root.id).length) return `<p>${T`${POKEMON[id].name} doesn't evolve.`}</p><div class="evo-tree">${node(root)}</div>`;

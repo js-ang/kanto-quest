@@ -295,6 +295,7 @@ async function evolveFlow(mon, toId) {
   });
   if (!go) { toast(T`${from} did not evolve.`); return false; }
   await evolutionScene(mon.id, toId, from);
+  const fromId = mon.id;
   evolve(mon, toId);
   markCaught(toId);
   await alertModal(T('Congratulations!'), `<div class="evo">${spriteImg(toId, { cls: 'big' })}</div>
@@ -303,6 +304,15 @@ async function evolveFlow(mon, toId) {
   const evoMoves = evolutionMoves(toId).filter((m) => !mon.moves.some((x) => x.id === m));
   if (evoMoves.length) for (const m of evoMoves) await learnMoveFlow(mon, m);
   else if (!evolutionMoves(toId).length) { const newMove = evolutionMove(mon); if (newMove) await learnMoveFlow(mon, newMove); }
+  // Shedinja: the shell that Nincada leaves behind.
+  const shed = shedOf(mon, fromId, S.party, S.bag);
+  if (shed) {
+    S.bag.pokeball--;
+    S.party.push(shed);
+    markCaught(shed.id);
+    await alertModal(T('Oh?'), `<div class="evo">${spriteImg(shed.id, { cls: 'big' })}</div>
+    <p>${T`A <b>${monName(shed)}</b> appeared in one of your Poké Balls! It joined your party.`}</p>`);
+  }
   return true;
 }
 

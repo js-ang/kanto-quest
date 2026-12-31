@@ -20,7 +20,7 @@
 //   selfdestruct  the user faints ('always', 'ifHit')    crash: the user is hurt if it misses
 //   pivot       the user switches out after it ('pass' = Baton Pass)    forceSwitch: drags the target out
 //   bind        traps and hurts the target for 4-5 turns
-//   weather / terrain / field / side   what it sets: field = 'gravity' | 'trickroom' | 'wonderroom';
+//   weather / terrain / field / side   what it sets: field = 'gravity' | 'trickroom' | 'wonderroom' | 'magicroom';
 //               side = 'reflect' | 'lightscreen' | 'safeguard' | 'mist' | 'tailwind' | 'spikes' | 'toxicspikes' |
 //               'stealthrock' | 'stickyweb' | 'quickguard' | 'wideguard'
 //   stall       Protect, Detect and Endure (they fail more often when used in a row)
@@ -28,7 +28,7 @@
 //   atkStat 'def' (Body Press) / foeAtk (Foul Play) / defStat 'def' (Psyshock)   which stats it uses
 //   sleepUsable, thaw (thaws the target), defrost (thaws the user), breaksProtect, future (Future Sight),
 //   ignoreImmunity (hits through type immunity)
-//   Flags: contact, punch, sound, pulse, powder, gravity (can't be used under Gravity), healMove (Heal Block stops it),
+//   Flags: contact, punch, bite, slice, wind, sound, pulse, powder, gravity (can't be used under Gravity), healMove (Heal Block stops it),
 //   bypassSub, bounce (Magic Bounce reflects it), noProtect, noMirror, noMetronome, noSleepTalk, noCopycat, noEncore
 //   zpow / maxpow   official Z-Move / Max Move power where the usual table doesn't apply
 //   typeless    Struggle: no type, no STAB
@@ -571,3 +571,37 @@ M('moonlight', 'Moonlight', 'Fairy', 'X', 0, 0, 5, { target: 'self', healMove: t
 M('playrough', 'Play Rough', 'Fairy', 'P', 90, 90, 10, { stat: { who: 'foe', ch: { atk: -1 }, chance: 10 }, sec: true, contact: true });
 M('spiritbreak', 'Spirit Break', 'Fairy', 'P', 75, 100, 15, { stat: { who: 'foe', ch: { spa: -1 }, chance: 100 }, sec: true, contact: true, noMetronome: true });
 M('sweetkiss', 'Sweet Kiss', 'Fairy', 'X', 0, 75, 10, { confuse: 100, bounce: true });
+
+// ---------- Hoenn ----------
+M('boomburst', 'Boomburst', 'Normal', 'S', 140, 100, 10, { spread: 'all', sound: true });
+M('entrainment', 'Entrainment', 'Normal', 'X', 0, 100, 15, { bounce: true });
+M('mindreader', 'Mind Reader', 'Normal', 'X', 0, 0, 5);
+M('nobleroar', 'Noble Roar', 'Normal', 'X', 0, 100, 30, { stat: { who: 'foe', ch: { atk: -1, spa: -1 }, chance: 100 }, sound: true, bounce: true, bypassSub: true });
+M('shedtail', 'Shed Tail', 'Normal', 'X', 0, 0, 10, { target: 'self', noMirror: true, noMetronome: true });
+M('simplebeam', 'Simple Beam', 'Normal', 'X', 0, 100, 15, { bounce: true });
+M('mysticalfire', 'Mystical Fire', 'Fire', 'S', 75, 100, 10, { stat: { who: 'foe', ch: { spa: -1 }, chance: 100 }, sec: true });
+M('originpulse', 'Origin Pulse', 'Water', 'S', 110, 85, 10, { spread: true, pulse: true, noMetronome: true });
+M('waterspout', 'Water Spout', 'Water', 'S', 150, 100, 5, { spread: true });
+M('aromatherapy', 'Aromatherapy', 'Grass', 'X', 0, 0, 5, { target: 'side', noMirror: true });
+M('leafage', 'Leafage', 'Grass', 'P', 40, 100, 40);
+M('spikyshield', 'Spiky Shield', 'Grass', 'X', 0, 0, 10, { target: 'self', stall: true, prio: 4, noMirror: true, noMetronome: true, noCopycat: true });
+M('frostbreath', 'Frost Breath', 'Ice', 'S', 60, 90, 10, { crit: 3 });
+M('hail', 'Hail', 'Ice', 'X', 0, 0, 10, { target: 'field', weather: 'hail', noMirror: true });
+M('forcepalm', 'Force Palm', 'Fighting', 'P', 60, 100, 10, { status: { s: 'par', chance: 30 }, sec: true, contact: true });
+M('headlongrush', 'Headlong Rush', 'Ground', 'P', 120, 100, 5, { stat: { who: 'self', ch: { def: -1, spd: -1 }, chance: 100 }, contact: true, punch: true });
+M('precipiceblades', 'Precipice Blades', 'Ground', 'P', 120, 85, 10, { spread: true, noMetronome: true });
+M('dragonascent', 'Dragon Ascent', 'Flying', 'P', 120, 100, 5, { stat: { who: 'self', ch: { def: -1, spd: -1 }, chance: 100 }, contact: true, noMetronome: true });
+M('lusterpurge', 'Luster Purge', 'Psychic', 'S', 95, 100, 5, { stat: { who: 'foe', ch: { spd: -1 }, chance: 50 }, sec: true });
+M('magicroom', 'Magic Room', 'Psychic', 'X', 0, 0, 10, { target: 'field', field: 'magicroom' });
+M('mistball', 'Mist Ball', 'Psychic', 'S', 95, 100, 5, { stat: { who: 'foe', ch: { spa: -1 }, chance: 50 }, sec: true });
+M('psychoboost', 'Psycho Boost', 'Psychic', 'S', 140, 90, 5, { stat: { who: 'self', ch: { spa: -2 }, chance: 100 } });
+M('tailglow', 'Tail Glow', 'Bug', 'X', 0, 0, 20, { target: 'self', stat: { who: 'self', ch: { spa: 3 }, chance: 100 }, noMirror: true });
+M('grudge', 'Grudge', 'Ghost', 'X', 0, 0, 5, { target: 'self', bypassSub: true, noMirror: true });
+M('powertrip', 'Power Trip', 'Dark', 'P', 20, 100, 10, { zpow: 160, maxpow: 130, contact: true });
+M('doomdesire', 'Doom Desire', 'Steel', 'S', 140, 100, 5, { future: true, noProtect: true, noMirror: true });
+M('metalburst', 'Metal Burst', 'Steel', 'P', 0, 100, 10, { zpow: 100, maxpow: 100 });
+
+// What Strong Jaw and Sharpness make stronger, and what Wind Rider can't be hurt by.
+for (const id of ['bite', 'crunch', 'firefang', 'hyperfang', 'icefang', 'poisonfang', 'psychicfangs', 'thunderfang']) MOVES[id].bite = true;
+for (const id of ['aerialace', 'aircutter', 'airslash', 'crosspoison', 'cut', 'furycutter', 'leafblade', 'nightslash', 'psychocut', 'razorleaf', 'razorshell', 'slash', 'solarblade', 'xscissor']) MOVES[id].slice = true;
+for (const id of ['aeroblast', 'aircutter', 'blizzard', 'fairywind', 'gust', 'heatwave', 'hurricane', 'icywind', 'petalblizzard', 'sandstorm', 'tailwind', 'twister', 'whirlwind']) MOVES[id].wind = true;

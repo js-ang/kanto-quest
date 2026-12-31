@@ -106,7 +106,7 @@ const TOWER_STATUS = {
   any: ['spore', 'sleeppowder', 'lovelykiss', 'willowisp', 'thunderwave', 'hypnosis', 'taunt'],
 };
 const towerBulk = (id) => { const b = POKEMON[id].base; return b.hp + b.def + b.spd; };
-const TOWER_SKIP = ['dreameater', 'snore', 'lastresort', 'belch', 'focuspunch', 'futuresight', 'suckerpunch', 'fakeout', 'fling', 'steelbeam', 'poltergeist'];
+const TOWER_SKIP = ['dreameater', 'snore', 'lastresort', 'belch', 'focuspunch', 'futuresight', 'doomdesire', 'suckerpunch', 'fakeout', 'fling', 'steelbeam', 'poltergeist'];
 // A planned moveset: the best attack of each of its types, a status move that suits it, and attacks that hit what those don't.
 // It keeps to the Pokémon's better attacking stat where it can. cover: prefer moves that are super effective against types
 // the others don't hit. Only gym leaders ask for it: the Tower never had it, and its difficulty was measured without.

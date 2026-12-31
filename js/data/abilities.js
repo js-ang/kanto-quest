@@ -144,6 +144,33 @@ const ABILITIES = {
   megasol: { name: "Mega Sol", desc: "Its moves work as if the sunlight were harsh, whatever the weather is." },
   dragonize: { name: "Dragonize", desc: "Normal-type moves become Dragon-type and get 20% stronger." },
   stalwart: { name: "Stalwart", desc: "Its moves go past Substitute, and nothing can draw them to another target." },
+  // Hoenn
+  windrider: { name: "Wind Rider", desc: "Wind moves don't hurt it. They raise its Attack instead, and so does a Tailwind on its side." },
+  pixilate: { name: "Pixilate", desc: "Normal-type moves become Fairy-type and get 20% stronger." },
+  poisonheal: { name: "Poison Heal", desc: "Poison restores 1/8 of its max HP each turn instead of hurting it." },
+  truant: { name: "Truant", desc: "Can only use a move every other turn." },
+  wonderguard: { name: "Wonder Guard", desc: "Only super effective attacks can hurt it. Status, weather and similar damage still do." },
+  normalize: { name: "Normalize", desc: "All its moves become Normal-type and get 20% stronger." },
+  stall: { name: "Stall", desc: "Moves after everyone else, even in Trick Room." },
+  heavymetal: { name: "Heavy Metal", desc: "Doubles its weight." },
+  purepower: { name: "Pure Power", desc: "Doubles its Attack." },
+  minus: { name: "Minus", desc: "Works with an ally that has Plus or Minus. It has no effect in single battles." },
+  roughskin: { name: "Rough Skin", desc: "Attackers that make contact lose 1/8 of their max HP." },
+  strongjaw: { name: "Strong Jaw", desc: "Biting moves are 50% stronger." },
+  simple: { name: "Simple", desc: "Stat changes on it are twice as strong." },
+  solidrock: { name: "Solid Rock", desc: "Takes 25% less damage from super effective attacks." },
+  whitesmoke: { name: "White Smoke", desc: "Foes can't lower its stats." },
+  toxicboost: { name: "Toxic Boost", desc: "Physical moves are 50% stronger while it is poisoned." },
+  stormdrain: { name: "Storm Drain", desc: "Draws in Water moves. They raise its Sp. Atk instead of hurting it." },
+  forecast: { name: "Forecast", desc: "Castform changes its form and type with the weather." },
+  colorchange: { name: "Color Change", desc: "Becomes the type of the move that hits it." },
+  protean: { name: "Protean", desc: "Becomes the type of the first move it uses each time it's in battle." },
+  sharpness: { name: "Sharpness", desc: "Slicing moves are 50% stronger." },
+  refrigerate: { name: "Refrigerate", desc: "Normal-type moves become Ice-type and get 20% stronger." },
+  primordialsea: { name: "Primordial Sea", desc: "Makes a heavy rain fall while it's in battle. Fire attacks don't work in it." },
+  desolateland: { name: "Desolate Land", desc: "Makes the sunlight extremely harsh while it's in battle. Water attacks don't work in it." },
+  airlock: { name: "Air Lock", desc: "While it's out, the weather has no effects." },
+  deltastream: { name: "Delta Stream", desc: "Makes strong winds blow while it's in battle. They take away the weaknesses of the Flying type." },
 };
 
 // Species id → [regular abilities, hidden ability or null, female ratio in eighths (-1 = genderless)].
@@ -212,6 +239,41 @@ const SPECIES_ABILITIES = {
   240: [['flamebody'], 'vitalspirit', 2], 241: [['thickfat', 'scrappy'], 'sapsipper', 8], 242: [['naturalcure', 'serenegrace'], 'healer', 8], 243: [['pressure'], 'innerfocus', -1],
   244: [['pressure'], 'innerfocus', -1], 245: [['pressure'], 'innerfocus', -1], 246: [['guts'], 'sandveil', 4], 247: [['shedskin'], null, 4],
   248: [['sandstream'], 'unnerve', 4], 249: [['pressure'], 'multiscale', -1], 250: [['pressure'], 'regenerator', -1], 251: [['naturalcure'], null, -1],
+  // Hoenn
+  252: [['overgrow'], 'unburden', 1], 253: [['overgrow'], 'unburden', 1], 254: [['overgrow'], 'unburden', 1], 255: [['blaze'], 'speedboost', 1],
+  256: [['blaze'], 'speedboost', 1], 257: [['blaze'], 'speedboost', 1], 258: [['torrent'], 'damp', 1], 259: [['torrent'], 'damp', 1],
+  260: [['torrent'], 'damp', 1], 261: [['runaway', 'quickfeet'], 'rattled', 4], 262: [['intimidate', 'quickfeet'], 'moxie', 4], 263: [['pickup', 'gluttony'], 'quickfeet', 4],
+  264: [['pickup', 'gluttony'], 'quickfeet', 4], 265: [['shielddust'], 'runaway', 4], 266: [['shedskin'], null, 4], 267: [['swarm'], 'rivalry', 4],
+  268: [['shedskin'], null, 4], 269: [['shielddust'], 'compoundeyes', 4], 270: [['swiftswim', 'raindish'], 'owntempo', 4], 271: [['swiftswim', 'raindish'], 'owntempo', 4],
+  272: [['swiftswim', 'raindish'], 'owntempo', 4], 273: [['chlorophyll', 'earlybird'], 'pickpocket', 4], 274: [['chlorophyll', 'earlybird'], 'pickpocket', 4], 275: [['chlorophyll', 'windrider'], 'pickpocket', 4],
+  276: [['guts'], 'scrappy', 4], 277: [['guts'], 'scrappy', 4], 278: [['keeneye', 'hydration'], 'raindish', 4], 279: [['keeneye', 'drizzle'], 'raindish', 4],
+  280: [['synchronize', 'trace'], 'telepathy', 4], 281: [['synchronize', 'trace'], 'telepathy', 4], 282: [['synchronize', 'trace'], 'telepathy', 4], 283: [['swiftswim'], 'raindish', 4],
+  284: [['intimidate'], 'unnerve', 4], 285: [['effectspore', 'poisonheal'], 'quickfeet', 4], 286: [['effectspore', 'poisonheal'], 'technician', 4], 287: [['truant'], null, 4],
+  288: [['vitalspirit'], null, 4], 289: [['truant'], null, 4], 290: [['compoundeyes'], 'runaway', 4], 291: [['speedboost'], 'infiltrator', 4],
+  292: [['wonderguard'], null, -1], 293: [['soundproof'], 'rattled', 4], 294: [['soundproof'], 'scrappy', 4], 295: [['soundproof'], 'scrappy', 4],
+  296: [['thickfat', 'guts'], 'sheerforce', 2], 297: [['thickfat', 'guts'], 'sheerforce', 2], 298: [['thickfat', 'hugepower'], 'sapsipper', 6], 299: [['sturdy', 'magnetpull'], 'sandforce', 4],
+  300: [['cutecharm', 'normalize'], 'wonderskin', 6], 301: [['cutecharm', 'normalize'], 'wonderskin', 6], 302: [['keeneye', 'stall'], 'prankster', 4], 303: [['hypercutter', 'intimidate'], 'sheerforce', 4],
+  304: [['sturdy', 'rockhead'], 'heavymetal', 4], 305: [['sturdy', 'rockhead'], 'heavymetal', 4], 306: [['sturdy', 'rockhead'], 'heavymetal', 4], 307: [['purepower'], 'telepathy', 4],
+  308: [['purepower'], 'telepathy', 4], 309: [['static', 'lightningrod'], 'minus', 4], 310: [['static', 'lightningrod'], 'minus', 4], 311: [['plus'], 'lightningrod', 4],
+  312: [['minus'], 'voltabsorb', 4], 313: [['illuminate', 'swarm'], 'prankster', 0], 314: [['oblivious', 'tintedlens'], 'prankster', 8], 315: [['naturalcure', 'poisonpoint'], 'leafguard', 4],
+  316: [['liquidooze', 'stickyhold'], 'gluttony', 4], 317: [['liquidooze', 'stickyhold'], 'gluttony', 4], 318: [['roughskin'], 'speedboost', 4], 319: [['roughskin'], 'speedboost', 4],
+  320: [['waterveil', 'oblivious'], 'pressure', 4], 321: [['waterveil', 'oblivious'], 'pressure', 4], 322: [['oblivious', 'simple'], 'owntempo', 4], 323: [['magmaarmor', 'solidrock'], 'angerpoint', 4],
+  324: [['whitesmoke', 'drought'], 'shellarmor', 4], 325: [['thickfat', 'owntempo'], 'gluttony', 4], 326: [['thickfat', 'owntempo'], 'gluttony', 4], 327: [['owntempo', 'tangledfeet'], 'contrary', 4],
+  328: [['hypercutter', 'arenatrap'], 'sheerforce', 4], 329: [['levitate'], null, 4], 330: [['levitate'], null, 4], 331: [['sandveil'], 'waterabsorb', 4],
+  332: [['sandveil'], 'waterabsorb', 4], 333: [['naturalcure'], 'cloudnine', 4], 334: [['naturalcure'], 'cloudnine', 4], 335: [['immunity'], 'toxicboost', 4],
+  336: [['shedskin'], 'infiltrator', 4], 337: [['levitate'], null, -1], 338: [['levitate'], null, -1], 339: [['oblivious', 'anticipation'], 'hydration', 4],
+  340: [['oblivious', 'anticipation'], 'hydration', 4], 341: [['hypercutter', 'shellarmor'], 'adaptability', 4], 342: [['hypercutter', 'shellarmor'], 'adaptability', 4], 343: [['levitate'], null, -1],
+  344: [['levitate'], null, -1], 345: [['suctioncups'], 'stormdrain', 1], 346: [['suctioncups'], 'stormdrain', 1], 347: [['battlearmor'], 'swiftswim', 1],
+  348: [['battlearmor'], 'swiftswim', 1], 349: [['swiftswim', 'oblivious'], 'adaptability', 4], 350: [['marvelscale', 'competitive'], 'cutecharm', 4], 351: [['forecast'], null, 4],
+  352: [['colorchange'], 'protean', 4], 353: [['insomnia', 'frisk'], 'cursedbody', 4], 354: [['insomnia', 'frisk'], 'cursedbody', 4], 355: [['levitate'], 'frisk', 4],
+  356: [['pressure'], 'frisk', 4], 357: [['chlorophyll', 'solarpower'], 'harvest', 4], 358: [['levitate'], null, 4], 359: [['pressure', 'superluck'], 'justified', 4],
+  360: [['shadowtag'], 'telepathy', 4], 361: [['innerfocus', 'icebody'], 'moody', 4], 362: [['innerfocus', 'icebody'], 'moody', 4], 363: [['thickfat', 'icebody'], 'oblivious', 4],
+  364: [['thickfat', 'icebody'], 'oblivious', 4], 365: [['thickfat', 'icebody'], 'oblivious', 4], 366: [['shellarmor'], 'rattled', 4], 367: [['swiftswim'], 'waterveil', 4],
+  368: [['swiftswim'], 'hydration', 4], 369: [['swiftswim', 'rockhead'], 'sturdy', 1], 370: [['swiftswim'], 'hydration', 6], 371: [['rockhead'], 'sheerforce', 4],
+  372: [['rockhead'], 'overcoat', 4], 373: [['intimidate'], 'moxie', 4], 374: [['clearbody'], 'lightmetal', -1], 375: [['clearbody'], 'lightmetal', -1],
+  376: [['clearbody'], 'lightmetal', -1], 377: [['clearbody'], 'sturdy', -1], 378: [['clearbody'], 'icebody', -1], 379: [['clearbody'], 'lightmetal', -1],
+  380: [['levitate'], null, 8], 381: [['levitate'], null, 0], 382: [['drizzle'], null, -1], 383: [['drought'], null, -1],
+  384: [['airlock'], null, -1], 385: [['serenegrace'], null, -1], 386: [['pressure'], null, -1],
 };
 
 // A Mega form's ability, by PokeAPI form id (see MEGA_FORMS).
@@ -227,9 +289,10 @@ const BREAKABLE = new Set(['battlearmor', 'bigpecks', 'clearbody', 'damp', 'drys
   'hypercutter', 'illuminate', 'immunity', 'innerfocus', 'insomnia', 'keeneye', 'leafguard', 'levitate', 'lightningrod', 'limber',
   'magicbounce', 'marvelscale', 'multiscale', 'oblivious', 'overcoat', 'owntempo', 'sandveil', 'shellarmor', 'shielddust', 'snowcloak',
   'soundproof', 'stickyhold', 'sturdy', 'tangledfeet', 'thickfat', 'unaware', 'vitalspirit', 'voltabsorb', 'waterabsorb',
-  'waterveil', 'wonderskin', 'contrary', 'lightmetal', 'magmaarmor', 'sapsipper', 'suctioncups', 'telepathy']);
+  'waterveil', 'wonderskin', 'contrary', 'lightmetal', 'magmaarmor', 'sapsipper', 'suctioncups', 'telepathy',
+  'windrider', 'wonderguard', 'heavymetal', 'simple', 'solidrock', 'whitesmoke', 'stormdrain']);
 // Abilities Trace can't copy.
-const UNTRACEABLE = new Set(['trace', 'imposter', 'neutralizinggas']);
+const UNTRACEABLE = new Set(['trace', 'imposter', 'neutralizinggas', 'forecast']);
 // Hidden abilities show up in 1 of 50 wild Pokémon.
 const HIDDEN_ABILITY_PCT = 2;
 
@@ -273,6 +336,16 @@ const BOSS_ABILITY = {
   207: 'hypercutter', 208: 'sturdy', 210: 'intimidate', 211: 'intimidate', 212: 'technician', 213: 'sturdy', 214: 'moxie', 215: 'innerfocus',
   217: 'guts', 219: 'flamebody', 221: 'thickfat', 226: 'waterabsorb', 227: 'sturdy', 229: 'flashfire', 230: 'sniper', 232: 'sturdy',
   233: 'download', 234: 'intimidate', 237: 'intimidate', 241: 'thickfat', 242: 'naturalcure', 248: 'sandstream',
+  // Hoenn
+  254: 'overgrow', 257: 'speedboost', 260: 'torrent', 262: 'intimidate', 264: 'pickup', 267: 'swarm', 269: 'shielddust', 272: 'swiftswim',
+  274: 'chlorophyll', 275: 'chlorophyll', 277: 'guts', 279: 'drizzle', 280: 'trace', 281: 'trace', 282: 'trace', 284: 'intimidate',
+  286: 'effectspore', 291: 'speedboost', 295: 'scrappy', 296: 'thickfat', 297: 'thickfat', 299: 'sturdy', 301: 'cutecharm', 302: 'prankster',
+  303: 'intimidate', 305: 'sturdy', 306: 'sturdy', 308: 'purepower', 310: 'lightningrod', 311: 'plus', 312: 'minus', 313: 'swarm',
+  314: 'tintedlens', 315: 'naturalcure', 317: 'liquidooze', 319: 'roughskin', 320: 'waterveil', 321: 'waterveil', 322: 'simple', 323: 'solidrock',
+  324: 'drought', 326: 'thickfat', 327: 'owntempo', 328: 'arenatrap', 332: 'waterabsorb', 334: 'naturalcure', 335: 'toxicboost', 336: 'shedskin',
+  339: 'oblivious', 340: 'oblivious', 342: 'adaptability', 346: 'stormdrain', 348: 'battlearmor', 350: 'marvelscale', 352: 'protean', 354: 'insomnia',
+  356: 'pressure', 357: 'harvest', 359: 'superluck', 361: 'innerfocus', 362: 'innerfocus', 363: 'thickfat', 364: 'thickfat', 365: 'thickfat',
+  367: 'swiftswim', 368: 'swiftswim', 369: 'rockhead', 372: 'rockhead', 373: 'intimidate', 375: 'clearbody', 376: 'clearbody',
 };
 // Older Pokémon that only have a fixed ability from a later region on, by that region's number. In the list above they would
 // change the bosses and the Tower of the regions before it.

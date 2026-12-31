@@ -14,7 +14,7 @@ const check = (ok, msg) => { if (!ok) { failures++; console.log('FAIL:', msg); }
 const result = run(`(() => {
   const out = { problems: [] };
   // 1. Data integrity
-  if (POKEMON.length !== 252) out.problems.push('expected 251 Pokémon, got ' + (POKEMON.length - 1));
+  if (POKEMON.length !== 387) out.problems.push('expected 386 Pokémon, got ' + (POKEMON.length - 1));
   const everyRegion = Object.values(REGIONS), leaders = everyRegion.flatMap((r) => [...r.gyms, ...r.four]);
   const newest = everyRegion.length; // Pokémon of a region that isn't in the game yet have no place to live
   for (const p of POKEMON.slice(1)) {
@@ -307,7 +307,7 @@ const result = run(`(() => {
     // A journey starts from nothing, so Johto itself must give every key item, type crystal, stone of its Pokémon and TM.
     for (const s of j.starters) {
       const has = new Set([...CHALLENGES.filter((c) => isIn(c, 'johto')).map((c) => c.reward), ...[...j.gyms, ...j.four].flatMap((g) => rewardItems(g.rewards, s)), ...shopOrder(s, 'johto')]);
-      const need = Object.keys(ITEMS).filter((k) => { const it = ITEMS[k]; return it.kind === 'key' || it.kind === 'tm' || it.kind === 'stone' || (it.kind === 'zcrystal' && (!it.zexclusive || belongsTo(Z_EXCLUSIVE[k].species, 'johto'))) || (it.kind === 'mega' && belongsTo(MEGA_FORMS[k].species, 'johto')); });
+      const need = Object.keys(ITEMS).filter((k) => { const it = ITEMS[k]; return it.kind === 'key' || (it.kind === 'tm' && +k.slice(2) <= LAST_TMS[1]) || (it.kind === 'stone' && POKEMON.some((p) => p && evolutionsOf(p.id, 2).some((e) => e.item && stoneId(e.item) === k))) || (it.kind === 'zcrystal' && (!it.zexclusive || belongsTo(Z_EXCLUSIVE[k].species, 'johto'))) || (it.kind === 'mega' && belongsTo(MEGA_FORMS[k].species, 'johto')); });
       const none = need.filter((k) => !has.has(k)), free = shopOrder(s, 'johto').filter((k) => !ITEMS[k] || !ITEMS[k].price);
       if (none.length || free.length || new Set(j.shop).size !== j.shop.length) out.problems.push('Johto with ' + POKEMON[s].name + ': no source for ' + none + ', no price for ' + free);
       if (STARTER_STONES[s].some((k) => shopOrder(s, 'johto').includes(k))) out.problems.push('the Mart sells the stone of ' + POKEMON[s].name);
@@ -923,12 +923,75 @@ const result = run(`(() => {
       eq(levelEvolution(createPokemon(236, 19)), null, 'Tyrogue at 19');
       eq([[133, 'sunstone'], [133, 'moonstone'], [44, 'sunstone'], [61, 'kingsrock'], [79, 'kingsrock'], [95, 'metalcoat'], [123, 'metalcoat'], [117, 'dragonscale'], [137, 'upgrade'], [191, 'sunstone']].map(([id, item]) => (POKEMON[stoneEvolution(createPokemon(id, 30), item)] || { name: '-' }).name).join(),
         'Espeon,Umbreon,Bellossom,Politoed,Slowking,Steelix,Scizor,Kingdra,Porygon2,Sunflora', 'the evolution items of Johto');
-      openGen = 1; eq(stoneEvolution(createPokemon(133, 30), 'sunstone') || null, null, 'Eevee has no Espeon before Johto'); openGen = gen; }
+      openGen = 1; eq(stoneEvolution(createPokemon(133, 30), 'sunstone') || null, null, 'Eevee has no Espeon before Johto'); openGen = gen;
+      // The moves that came with Hoenn.
+      r = use('entrainment', { before: set('p', 'levitate') }); eq(r.b.ab('e'), 'levitate', 'Entrainment');
+      r = use('entrainment', { before: (b) => { set('p', 'levitate')(b); set('e', 'truant')(b); } }); eq(r.b.ab('e'), 'truant', "Entrainment can't change Truant");
+      r = use('simplebeam'); eq(r.b.ab('e'), 'simple', 'Simple Beam');
+      r = use('mindreader'); eq(!!r.P.vol.lockOn || JSON.stringify(r.P.vol) !== JSON.stringify(use('splash').P.vol), true, 'Mind Reader');
+      r = use('shedtail', { party: [mon(1, 50, ['tackle'])] }); eq([r.b.state, r.me.hp].join(), 'pivot,' + (r.me.stats.hp - Math.ceil(r.me.stats.hp / 2)), 'Shed Tail costs half');
+      { r.b.turn({ type: 'switch', idx: 1 }); eq(r.P.vol.sub > 0, true, 'Shed Tail leaves a substitute for the next one: ' + say(r.b)); }
+      r = use('shedtail'); eq(r.me.hp, r.me.stats.hp, 'Shed Tail fails alone');
+      r = use('aromatherapy', { party: [mon(1, 50, ['tackle'])], before: (b, P) => { P.party[0].status = 'psn'; P.party[1].status = 'par'; } }); eq(r.P.party.map((m) => m.status || '-').join(), '-,-', 'Aromatherapy cures the party');
+      r = use('spikyshield', { reply: 'tackle', before: (b) => { b.active('p').stats.spe = 999; } }); eq([r.me.hp === r.me.stats.hp, r.foe.stats.hp - r.foe.hp].join(), 'true,' + Math.floor(r.foe.stats.hp / 8), 'Spiky Shield');
+      r = use('spikyshield', { reply: 'surf' }); eq([r.me.hp === r.me.stats.hp, r.foe.hp === r.foe.stats.hp].join(), 'true,true', 'Spiky Shield hurts only on contact');
+      r = use('hail'); eq(r.b.weather(), 'hail', 'Hail');
+      r = use('frostbreath'); eq(/critical hit/.test(r.text), true, 'Frost Breath always lands a critical hit');
+      r = use('tailglow'); eq(r.P.vol.stages.spa, 3, 'Tail Glow'); r = use('nobleroar'); eq([r.E.vol.stages.atk, r.E.vol.stages.spa].join(), '-1,-1', 'Noble Roar');
+      r = use('psychoboost'); eq(r.P.vol.stages.spa, -2, 'Psycho Boost'); r = use('headlongrush'); eq([r.P.vol.stages.def, r.P.vol.stages.spd].join(), '-1,-1', 'Headlong Rush');
+      r = use('grudge', { reply: 'tackle', before: (b) => { b.active('p').hp = 1; b.active('p').stats.spe = 999; } }); eq([r.me.hp, r.foe.moves[0].pp].join(), '0,0', 'Grudge takes all the PP');
+      r = use('metalburst', { reply: 'tackle', before: (b) => { b.active('e').stats.spe = 999; } }); eq(r.foe.stats.hp - r.foe.hp, Math.floor((r.me.stats.hp - r.me.hp) * 1.5), 'Metal Burst');
+      r = use('doomdesire', { after: 2 }); eq([r.foe.hp < r.foe.stats.hp, /took the Doom Desire attack/.test(r.text)].join(), 'true,true', 'Doom Desire lands two turns later: ' + r.text);
+      r = use('doomdesire', { after: 1 }); eq(r.foe.hp, r.foe.stats.hp, "Doom Desire doesn't land after one turn");
+      { const b = fight(mon(320, 50, ['waterspout']), mon(143, 50, ['powertrip'])), full = b.movePower('p', 'e', MOVES.waterspout); b.active('p').hp = Math.floor(b.active('p').stats.hp / 2);
+        eq([full, b.movePower('p', 'e', MOVES.waterspout) <= 75].join(), '150,true', 'Water Spout'); b.sides.e.vol.stages.atk = 2; b.sides.e.vol.stages.spe = 1; eq(b.movePower('e', 'p', MOVES.powertrip), 80, 'Power Trip'); }
+      r = use('magicroom', { before: (b) => { b.active('p').item = 'leftovers'; b.active('p').hp = 50; } }); eq([r.b.field.magicroom > 0, r.me.hp, r.b.held('p')].join(), 'true,50,', 'Magic Room stops Leftovers');
+      { r.b.turn({ type: 'move', idx: 0 }); eq(!!r.b.field.magicroom, false, 'Magic Room again ends it'); }
+      // The abilities that came with Hoenn.
+      const power = (a, move, other = 'insomnia', foe = 143) => { const b = fight(mon(143, 50, [move]), mon(foe, 50, ['splash'])), d = (x) => { set('p', x)(b); return b.calcDamage('p', 'e', MOVES[move], { roll: 1 }).dmg; }; return Math.round(d(a) / d(other) * 10) / 10; };
+      eq([power('strongjaw', 'crunch'), power('strongjaw', 'tackle'), power('sharpness', 'leafblade'), power('sharpness', 'tackle'), power('purepower', 'crunch')].join(), '1.5,1,1.5,1,2', 'Strong Jaw, Sharpness, Pure Power');
+      r = use('tackle', { foe: 94, before: set('p', 'pixilate') }); eq(r.foe.hp < r.foe.stats.hp, true, 'Pixilate: Tackle hits a Ghost: ' + r.text);
+      r = use('tackle', { foe: 94, before: set('p', 'refrigerate') }); eq(r.foe.hp < r.foe.stats.hp, true, 'Refrigerate: Tackle hits a Ghost');
+      r = use('psychic', { foe: 94, before: set('p', 'normalize') }); eq(r.foe.hp, r.foe.stats.hp, "Normalize: Psychic can't hit a Ghost");
+      r = use('tackle', { before: set('p', 'truant') }); { const hp = [r.foe.hp]; let said = ''; for (let i = 0; i < 2; i++) { r.b.events.length = 0; mid(() => r.b.turn({ type: 'move', idx: 0 })); hp.push(r.foe.hp); said += say(r.b); } eq([hp[0] < r.foe.stats.hp, hp[1] === hp[0], hp[2] < hp[1], /loafing around/.test(said)].join(), 'true,true,true,true', 'Truant rests every other turn'); }
+      { const b = fight(mon(143, 50, ['surf', 'shadowball', 'toxic']), mon(292, 50, ['splash'])); eq([b.active('e').stats.hp, b.ab('e')].join(), '1,wonderguard', 'Shedinja has 1 HP and Wonder Guard');
+        mid(() => b.turn({ type: 'move', idx: 0 })); eq(b.active('e').hp, 1, 'Wonder Guard stops Surf'); mid(() => b.turn({ type: 'move', idx: 1 })); eq(b.active('e').hp, 0, 'Shadow Ball gets through'); }
+      r = use('toxic', { foe: 292 }); eq(r.foe.hp, 0, 'Poison hurts Shedinja: ' + r.text);
+      r = use('splash', { before: (b) => { set('p', 'poisonheal')(b); b.active('p').status = 'psn'; b.active('p').hp = 50; } }); eq(r.me.hp, 50 + Math.floor(r.me.stats.hp / 8), 'Poison Heal');
+      r = use('surf', { before: set('e', 'stormdrain') }); eq([r.foe.hp === r.foe.stats.hp, r.E.vol.stages.spa].join(), 'true,1', 'Storm Drain');
+      r = use('twister', { before: set('e', 'windrider') }); eq([r.foe.hp === r.foe.stats.hp, r.E.vol.stages.atk].join(), 'true,1', 'Wind Rider');
+      r = use('tailwind', { before: set('p', 'windrider') }); eq(r.P.vol.stages.atk, 1, 'Wind Rider in a Tailwind');
+      r = use('growl', { before: set('e', 'whitesmoke') }); eq(r.E.vol.stages.atk, 0, 'White Smoke'); r = use('growl', { before: set('e', 'simple') }); eq(r.E.vol.stages.atk, -2, 'Simple');
+      r = use('tackle', { before: set('e', 'roughskin') }); eq(r.me.stats.hp - r.me.hp, Math.floor(r.me.stats.hp / 8), 'Rough Skin');
+      r = use('surf', { before: set('e', 'colorchange') }); eq(r.b.types('e').join(), 'Water', 'Color Change');
+      r = use('surf', { before: set('p', 'protean'), after: 1 }); eq(r.b.types('p').join(), 'Water', 'Protean changes the type once');
+      { const b = fight(mon(143, 50, ['splash']), mon(143, 50, ['splash'])), w = b.weightOf('e'); set('e', 'heavymetal')(b); eq(b.weightOf('e'), w * 2, 'Heavy Metal'); }
+      { const b = fight(mon(143, 50, ['closecombat']), mon(143, 50, ['splash'])), d = () => b.calcDamage('p', 'e', MOVES.closecombat, { roll: 1 }).dmg, plain = d(); set('e', 'solidrock')(b); eq(Math.round(d() / plain * 100), 75, 'Solid Rock'); }
+      { const b = fight(mon(143, 50, ['tackle']), mon(143, 50, ['splash'])), d = () => b.calcDamage('p', 'e', MOVES.tackle, { roll: 1 }).dmg; b.active('p').status = 'psn'; const plain = d(); set('p', 'toxicboost')(b); eq(Math.round(d() / plain * 10), 15, 'Toxic Boost'); }
+      r = use('tackle', { reply: 'tackle', before: (b) => { set('p', 'stall')(b); b.active('p').stats.spe = 999; b.active('p').hp = 1; } }); eq([r.me.hp, r.foe.hp === r.foe.stats.hp].join(), '0,true', 'Stall moves last');
+      // Castform and the weather; Air Lock.
+      { const b = fight(mon(351, 50, ['sunnyday', 'raindance', 'hail', 'splash']), mon(143, 50, ['splash'])), look = [];
+        for (const i of [0, 1, 2]) { mid(() => b.turn({ type: 'move', idx: i })); look.push(lookOf(b.active('p')) + ' ' + b.types('p')); }
+        eq(look.join(), '351-sunny Fire,351-rainy Water,351-snowy Ice', 'Castform'); set('e', 'airlock')(b); b.updateForms(); eq([lookOf(b.active('p')), b.types('p')].join(), '351,Normal', 'Air Lock and Castform');
+        Battle.revert(b.active('p')); eq('_form' in b.active('p'), false, 'no form after the battle'); }
+      // The primal weathers last as long as their Pokémon is out, and nothing but another one of them replaces them.
+      { const b = fight([mon(383, 50, ['splash', 'raindance']), mon(143, 50, ['splash'])], mon(143, 50, ['surf', 'splash'])); set('p', 'desolateland')(b); b.onEntry('p');
+        eq([b.field.primal, b.weather()].join(), 'desolateland,sun', 'Desolate Land'); mid(() => b.turn({ type: 'move', idx: 1 }));
+        eq([b.weather(), b.active('p').hp === b.active('p').stats.hp].join(), 'sun,true', 'Rain Dance and Surf fail in it: ' + say(b)); mid(() => b.turn({ type: 'switch', idx: 1 })); eq([b.field.primal, b.weather()].join(), ',', 'it ends when its Pokémon leaves'); }
+      { const b = fight(mon(384, 50, ['splash']), mon(143, 50, ['icebeam'])); set('p', 'deltastream')(b); b.onEntry('p'); eq([b.effectiveness('e', 'p', MOVES.icebeam), b.weather()].join(), '2,', 'Delta Stream takes away the weakness of Flying'); }
+      // Hoenn's evolutions: Wurmple's two halves, Shedinja's place and ball, the new items.
+      { const gen3 = openGen; openGen = 3;
+        eq([0, 1].map((i) => { const m = createPokemon(265, 7); m.uid = 10 + i; return POKEMON[levelEvolution(m)].name; }).sort().join(), 'Cascoon,Silcoon', 'Wurmple becomes either');
+        const n = createPokemon(290, 20), bag = { pokeball: 1 }; eq(POKEMON[levelEvolution(n)].name, 'Ninjask', 'Nincada at 20'); evolve(n, 291);
+        const shed = shedOf(n, 290, [n], bag); eq([shed && shed.id, shed && shed.stats.hp, shed && shed.hp, shed && shed.uid !== n.uid].join(), '292,1,1,true', 'Shedinja');
+        eq([shedOf(n, 290, [n], {}), shedOf(n, 290, Array(6).fill(n), bag), shedOf(createPokemon(291, 30), 291, [n], bag)].join(), ',,', 'no Shedinja without a ball or a place');
+        eq([[349, 'prismscale'], [366, 'deepseatooth'], [366, 'deepseascale'], [271, 'waterstone'], [274, 'leafstone'], [300, 'moonstone']].map(([id, item]) => (POKEMON[stoneEvolution(createPokemon(id, 30), item)] || { name: '-' }).name).join(), 'Milotic,Huntail,Gorebyss,Ludicolo,Shiftry,Delcatty', 'the evolution items of Hoenn');
+        openGen = gen3; } }
   }
   // 12. Learnsets, TMs and old saves.
   {
     for (const [n, id] of TM_LIST) if (!MOVES[id] || !ITEMS[tmId(n)]) out.problems.push('TM' + n + ' broken: ' + id);
-    eq(TM_LIST.length, 495, 'number of TMs');
+    eq(TM_LIST.length, 515, 'number of TMs');
     eq(TM_LIST.every(([n], i) => n === i + 1) && new Set(TM_LIST.map(([, m]) => m)).size === TM_LIST.length, true, 'TM numbers in order, each move once');
     for (const id of Object.keys(MOVES)) if (!TM_LIST.some(([, m]) => m === id) && !SIGNATURE_MOVES.includes(id) && !['struggle', 'spiritbreak'].includes(id)) out.problems.push('no TM for ' + id);
     for (const id of SIGNATURE_MOVES) if (!MOVES[id] || TM_LIST.some(([, m]) => m === id)) out.problems.push('a TM for the signature move ' + id);
@@ -939,7 +1002,7 @@ const result = run(`(() => {
       if (p.preEvo && (n > LAST_TMS[0] || preEvoOf(p, p.gen)) && tmNumbersOf(p.preEvo.id).has(n) && !tmNumbersOf(p.id).has(n)) out.problems.push(p.name + ' lost ' + m + ' when evolving');
     }
     // Every region has its own last TM, so a new region's TMs can't show up in a finished one.
-    eq(LAST_TMS.length === Object.keys(REGIONS).length && LAST_TMS.at(-1) === TM_LIST.length, true, 'the last TM of each region');
+    eq(LAST_TMS.length === REGION_DEX.length && LAST_TMS.at(-1) === TM_LIST.length, true, 'the last TM of each region');
     const shop = new Set(shopOrder(1));
     for (const tm of GYM_TMS) if (shop.has(tm)) out.problems.push(tm + ' is a gym TM but sold in the Mart');
     GYMS.forEach((g, i) => { if (!g.rewards.includes(GYM_TMS[i])) out.problems.push(g.leader + ' does not give ' + GYM_TMS[i]); });
@@ -974,7 +1037,7 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
       const read = (evs) => {
         for (const e of evs) {
           if (e.t === 'send') max[e.side] = e.max;
-          if (e.t === 'dmax') { if (e.max !== max[e.side] * (e.on ? 2 : 0.5)) bad.add('dmax max ' + e.on); max[e.side] = e.max; e.on ? on++ : off++; if (!e.on && e.hp <= 0) faint++; }
+          if (e.t === 'dmax') { if (e.max !== max[e.side] * (max[e.side] === 1 ? 1 : e.on ? 2 : 0.5)) /* Shedinja stays at 1 */ bad.add('dmax max ' + e.on); max[e.side] = e.max; e.on ? on++ : off++; if (!e.on && e.hp <= 0) faint++; }
           if (e.t === 'hp' && (e.max !== max[e.side] || e.hp > e.max)) bad.add('hp event over its max');
           if (e.t === 'refresh') for (const s of ['p', 'e']) if (max[s] && e.max[s] !== max[s]) bad.add('refresh max');
         } };

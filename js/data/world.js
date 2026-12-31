@@ -129,6 +129,10 @@ const ITEMS = {
   metalcoat:   { name: 'Metal Coat', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
   dragonscale: { name: 'Dragon Scale', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
   upgrade:     { name: 'Up-Grade', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
+  // The same for Hoenn.
+  prismscale:  { name: 'Prism Scale', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
+  deepseatooth: { name: 'Deep Sea Tooth', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
+  deepseascale: { name: 'Deep Sea Scale', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
   // Key items that unlock the battle gimmicks.
   megabracelet: { name: 'Mega Bracelet', kind: 'key', gimmick: 'mega', desc: 'Lets a Pokémon holding its Mega Stone Mega Evolve in battle.' },
   zring:        { name: 'Z-Ring', kind: 'key', gimmick: 'z', desc: 'Lets a Pokémon holding a Z-Crystal use a Z-Move.' },

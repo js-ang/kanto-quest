@@ -74,7 +74,7 @@ const { Fx, Snd, MOVES, MAX, GMAX, ZTYPES, ZITEMS, MEGAS, GMAXES, TYPE_COLORS } 
 
 // One for everything, and nothing left over.
 const same = (have, want, what) => { for (const id of want) check(have[id], `no animation for ${what} ${id}`); for (const id in have) check(want.includes(id), `${what} ${id} doesn't exist`); };
-same(Fx.MOVES, [...Object.keys(MOVES), 'futuresight-hit'], 'the move');
+same(Fx.MOVES, [...Object.keys(MOVES), 'futuresight-hit', 'doomdesire-hit'], 'the move');
 same(Fx.Z, [...ZTYPES, ...ZITEMS].map((x) => 'z-' + x), 'the Z-Move');
 same(Fx.MAX, ['maxguard', ...MAX.map((x) => 'max-' + x), ...GMAX.map((x) => 'gmax-' + x)], 'the Max Move');
 same(Fx.CHARGE, Object.values(MOVES).filter((m) => m.charge).map((m) => m.id), 'the first turn of');

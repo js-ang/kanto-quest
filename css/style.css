@@ -641,12 +641,17 @@ canvas:is(.backdrop, .platform) { image-rendering: pixelated; }
 .weather, .terrain { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .6s; }
 .weather[class*=" w-"], .terrain[class*=" t-"] { opacity: 1; }
 .weather.w-sun { background: radial-gradient(circle at 88% 0, rgba(255,240,170,.75), transparent 45%), linear-gradient(rgba(255,190,60,.22), rgba(255,140,30,.10)); }
+.weather.w-sun.w-strong { background: radial-gradient(circle at 88% 0, rgba(255,246,200,.95), rgba(255,190,80,.35) 34%, transparent 62%), linear-gradient(rgba(255,130,30,.36), rgba(230,70,10,.22)); }
 .weather.w-rain { background: repeating-linear-gradient(104deg, transparent 0 1.6cqw, rgba(210,225,255,.55) 1.6cqw 1.75cqw), linear-gradient(rgba(30,50,90,.28), rgba(30,50,90,.18));
   background-size: 6cqw 12cqw, auto; animation: rain .35s linear infinite; }
+.weather.w-rain.w-strong { background: repeating-linear-gradient(104deg, transparent 0 .9cqw, rgba(200,220,255,.6) .9cqw 1.1cqw), linear-gradient(rgba(10,24,70,.5), rgba(14,34,84,.36)); background-size: 6cqw 12cqw, auto; animation-duration: .28s; }
 @keyframes rain { to { background-position: -1.5cqw 12cqw, 0 0; } }
 .weather.w-sand { background: repeating-linear-gradient(-12deg, transparent 0 2cqw, rgba(230,190,120,.35) 2cqw 2.6cqw), linear-gradient(rgba(190,140,70,.35), rgba(170,120,60,.28));
   background-size: 14cqw 6cqw, auto; animation: sand .6s linear infinite; }
 @keyframes sand { to { background-position: 14cqw 2cqw, 0 0; } }
+.weather.w-wind { background: repeating-linear-gradient(-4deg, transparent 0 2.6cqw, rgba(225,255,240,.32) 2.6cqw 2.8cqw), linear-gradient(rgba(60,150,120,.22), rgba(60,150,120,.1));
+  background-size: 18cqw 5.2cqw, auto; animation: wind .7s linear infinite; }
+@keyframes wind { to { background-position: 18cqw 0, 0 0; } }
 .weather.w-hail { background: radial-gradient(circle, #fff 0 .35cqw, transparent .45cqw), radial-gradient(circle, rgba(255,255,255,.8) 0 .25cqw, transparent .35cqw), linear-gradient(rgba(200,225,255,.25), rgba(200,225,255,.12));
   background-size: 7cqw 7cqw, 5cqw 5cqw, auto; background-position: 0 0, 2.5cqw 2.5cqw, 0 0; animation: hail .7s linear infinite; }
 @keyframes hail { to { background-position: -1cqw 7cqw, -1cqw 10cqw, 0 0; } }

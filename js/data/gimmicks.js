@@ -124,6 +124,10 @@ const Z_STATUS_EFFECTS = {
   morningsun: { reset: true }, powersplit: { stat: { spe: 1 } }, powertrick: { stat: { atk: 1 } }, psychoshift: { stat: { spa: 2 } }, quash: { stat: { spe: 1 } },
   sketch: { stat: { atk: 1, def: 1, spa: 1, spd: 1, spe: 1 } }, stickyweb: { stat: { spe: 1 } }, tearfullook: { stat: { def: 1 } }, torment: { stat: { def: 1 } },
   toxicthread: { stat: { spe: 1 } }, wish: { stat: { spd: 1 } },
+  // Hoenn
+  aromatherapy: { heal: true }, entrainment: { stat: { spd: 1 } }, grudge: { redirect: true }, hail: { stat: { spe: 1 } }, magicroom: { stat: { spd: 1 } },
+  mindreader: { stat: { spa: 1 } }, nobleroar: { stat: { def: 1 } }, shedtail: { reset: true }, simplebeam: { stat: { spa: 1 } }, spikyshield: { stat: { def: 1 } },
+  tailglow: { reset: true },
 };
 
 // ---------- Dynamax / Max Moves ----------
@@ -192,6 +196,10 @@ const WEATHER = {
   sand: { name: 'Sandstorm', start: 'A sandstorm kicked up!', end: 'The sandstorm subsided.', tick: 'The sandstorm is raging.' },
   hail: { name: 'Hail', start: 'It started to hail!', end: 'The hail stopped.', tick: 'The hail is crashing down.' },
   snow: { name: 'Snow', start: 'It started to snow!', end: 'The snow stopped.' }, // no damage; Ice types get 1.5x Defense
+  // The primal weathers, by the ability that keeps them up. stays: another weather was tried; stops: an attack that doesn't work in it.
+  desolateland: { name: 'Extremely harsh sunlight', start: 'The sunlight turned extremely harsh!', end: 'The extremely harsh sunlight faded.', stays: 'The extremely harsh sunlight was not lessened at all!', stops: 'The Water-type attack evaporated in the extremely harsh sunlight!' },
+  primordialsea: { name: 'Heavy rain', start: 'A heavy rain began to fall!', end: 'The heavy rain has lifted!', stays: 'There is no relief from this heavy rain!', stops: 'The Fire-type attack fizzled out in the heavy rain!' },
+  deltastream: { name: 'Strong winds', start: 'Mysterious strong winds are protecting Flying-type Pokémon!', end: 'The mysterious strong winds have dissipated!', stays: 'The mysterious strong winds blow on regardless!' },
 };
 const TERRAIN = {
   electric: { name: 'Electric Terrain', type: 'Electric', start: 'An electric current ran across the battlefield!', end: 'The electricity disappeared from the battlefield.' },

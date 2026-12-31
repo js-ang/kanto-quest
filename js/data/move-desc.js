@@ -538,6 +538,34 @@ const MOVE_DESC = {
   playrough: 'Plays rough with the target.',
   spiritbreak: 'Attacks hard enough to break the target\'s spirit.',
   sweetkiss: 'Kisses the target with a sweet, angelic face.',
+  // Hoenn
+  boomburst: 'Attacks everything around it with a terribly loud sound.',
+  entrainment: 'Makes the target dance along, so its Ability becomes the same as the user\'s.',
+  mindreader: 'Senses the target\'s movements. The user\'s next move on it is sure to hit.',
+  nobleroar: 'Intimidates the target with a noble roar.',
+  shedtail: 'The user gives up half its max HP to make a substitute, then switches out. The Pokémon that comes in gets the substitute.',
+  simplebeam: 'Changes the target\'s Ability to Simple.',
+  mysticalfire: 'Breathes a special, hot fire.',
+  originpulse: 'Attacks both foes with countless beams of deep blue light.',
+  waterspout: 'Spouts water at the target. The less HP the user has left, the weaker it is.',
+  aromatherapy: 'A soothing scent cures the status conditions of the whole team.',
+  leafage: 'Pelts the target with leaves.',
+  spikyshield: 'Protects the user from most moves this turn. Attackers that make contact lose 1/8 of their max HP. More likely to fail when used in a row.',
+  frostbreath: 'Blows a cold breath on the target.',
+  hail: 'Makes it hail for 5 turns. All Pokémon except Ice types take damage each turn.',
+  forcepalm: 'Attacks with a shock wave from the palm.',
+  headlongrush: 'Throws the whole body into a charge.',
+  precipiceblades: 'Attacks both foes with the power of the land, formed into blades.',
+  dragonascent: 'Dives at the target from high up in the sky.',
+  lusterpurge: 'Lets loose a burst of dazzling light.',
+  magicroom: 'Held items have no effect for 5 turns. Used again, it ends.',
+  mistball: 'Wraps the target in a flurry of mist and down.',
+  psychoboost: 'Attacks at full psychic power.',
+  tailglow: 'Focuses on flashing lights.',
+  grudge: 'If a foe\'s move knocks the user out before its next turn, that move loses all its PP.',
+  powertrip: 'Boasts of its strength. Gets 20 power stronger for every stage the user\'s stats are raised.',
+  doomdesire: 'A bundle of light hits the target two turns later.',
+  metalburst: 'Pays back 1.5 times the damage of the last hit the user took this turn.',
 };
 for (const [id, text] of Object.entries(MOVE_DESC)) MOVES[id].desc = text;
 
@@ -600,6 +628,10 @@ const MOVE_FULL = {
   stickyweb: 'Spreads a sticky net around the opposing team. Pokémon on the ground that switch in there lose 1 stage of Speed (×0.67).',
   beatup: 'The whole team joins in: one hit for each Pokémon that hasn\'t fainted and has no status condition. The user always takes part. The power of each hit is 5 plus 1/10 of that Pokémon\'s base Attack.',
   autotomize: 'Sheds part of its body, which also makes it 100 kg lighter.',
+  // Hoenn
+  magicroom: 'For 5 turns, held items lose their effects. Mega Stones and Z-Crystals still work. Used again, it ends.',
+  waterspout: 'Spouts water at the target. The power is 150 at full HP and falls with the user\'s HP: 75 at half of it.',
+  shedtail: 'The user gives up half its max HP and switches out. The Pokémon that comes in gets a substitute with 1/4 of the user\'s max HP. It fails if the user has half its HP or less, or a substitute.',
 };
 for (const [id, text] of Object.entries(MOVE_FULL)) MOVES[id].full = text;
 
@@ -669,7 +701,11 @@ function fieldInfo(key) {
   const air = T("Pokémon in the air, like Flying types and those with Levitate, aren't affected.");
   const wall = T('Critical hits go through it, and Brick Break, Psychic Fangs and Raging Bull break it.');
   const spin = T('Rapid Spin and Defog clear it away.');
+  const only = T('It lasts as long as a Pokémon with the Ability is out, and no other weather can replace it.');
   return {
+    desolateland: [T("Water attacks don't work."), T('Apart from that, it works like harsh sunlight.'), only],
+    primordialsea: [T("Fire attacks don't work."), T('Apart from that, it works like rain.'), only],
+    deltastream: [T('Electric, Ice and Rock attacks are no longer super effective against the Flying type.'), only],
     sun: [T('Fire moves do 50% more damage and Water moves 50% less.'), T('Solar Beam and Solar Blade strike at once, and Synthesis, Moonlight and Morning Sun restore 2/3 of max HP.'),
       T("Thunder and Hurricane are only 50% accurate, and Pokémon can't be frozen."), ball('Fire')],
     rain: [T('Water moves do 50% more damage and Fire moves 50% less.'), T('Thunder and Hurricane never miss.'), dim, ball('Water')],
@@ -685,6 +721,7 @@ function fieldInfo(key) {
       T('Their Misty Explosion is 1.5 times as strong.'), air],
     trickroom: [T('Slower Pokémon move first. Moves with a higher priority, like Quick Attack, still go before others.'), T('Using Trick Room again ends it.')],
     wonderroom: [T("Every Pokémon's Defense and Sp. Def are swapped."), T('Using Wonder Room again ends it.')],
+    magicroom: [T('Held items have no effect. Mega Stones and Z-Crystals still work.'), T('Using Magic Room again ends it.')],
     gravity: [T('Accuracy is ×1.67. Ground moves hit Flying types and Pokémon with Levitate.'), T('Nobody can use Fly, Bounce, High Jump Kick, Magnet Rise or Splash.')],
     reflect: [T('Halves the damage of physical moves against this side.'), wall],
     lightscreen: [T('Halves the damage of special moves against this side.'), wall],

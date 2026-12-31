@@ -169,6 +169,8 @@ const FLOATING_IDS = new Set([
   166, 176, 187, 188, 189, 200, 201, 226, 233, 251, // hoverers
   169, 193, 249, 250,                               // flyers
   10284, // Mega Skarmory, though Skarmory stands
+  // Hoenn
+  269, 278, 279, 284, 291, 292, 313, 314, 329, 330, 333, 334, 337, 338, 343, 344, 351, 353, 354, 355, 358, 362, 374, 375, 380, 381, 384, 385, 386, // hoverers and flyers
 ]);
 // look: its id, or an Unown's look (lookOf). form: a Mega form's PokeAPI id.
 function setSprite(img, look, back, form = null) {
@@ -595,14 +597,16 @@ function fxBurst(side, cls, ms = 900) {
   setTimeout(() => el.remove(), ms);
   return el;
 }
-const WEATHER_ICON = { sun: '☀', rain: '☂', sand: '≋', hail: '❄', snow: '❅' };
+const WEATHER_ICON = { sun: '☀', rain: '☂', sand: '≋', hail: '❄', snow: '❅', desolateland: '☀', primordialsea: '☂', deltastream: '≈' };
+// The primal weathers look like the usual ones, only stronger.
+const WEATHER_LOOK = { desolateland: 'sun w-strong', primordialsea: 'rain w-strong', deltastream: 'wind' };
 function showField(weather, terrain) {
   const w = $id('weather'), t = $id('terrain'), chip = $id('field-chip');
   if (!w) return;
-  w.className = 'weather' + (weather ? ' w-' + weather : '');
+  w.className = 'weather' + (weather ? ' w-' + (WEATHER_LOOK[weather] || weather) : '');
   t.className = 'terrain' + (terrain ? ' t-' + terrain : '');
   // Until the turn is over, a new weather or terrain shows all its turns, and what was there keeps the number it had.
-  const old = ui.battle.view.effects || [], now = (key) => old.find((x) => x.key === key) || { key, turns: FIELD_TURNS };
+  const old = ui.battle.view.effects || [], now = (key) => old.find((x) => x.key === key) || (WEATHER_LOOK[key] ? { key } : { key, turns: FIELD_TURNS });
   ui.battle.view.effects = [weather, terrain].filter(Boolean).map(now).concat(old.filter((x) => !WEATHER[x.key] && !TERRAIN[x.key]));
   showEffects();
 }
@@ -611,9 +615,10 @@ function showField(weather, terrain) {
 const SIDE_EFFECTS = ['reflect', 'lightscreen', 'auroraveil', 'tailwind', 'safeguard', 'mist', 'spikes', 'toxicspikes', 'stealthrock', 'stickyweb'];
 function activeEffects(b) {
   const f = b.field, out = [];
-  if (f.weather) out.push({ key: f.weather, turns: f.weatherTurns });
+  if (f.primal) out.push({ key: f.primal });
+  else if (f.weather) out.push({ key: f.weather, turns: f.weatherTurns });
   if (f.terrain) out.push({ key: f.terrain, turns: f.terrainTurns });
-  for (const key of ['trickroom', 'wonderroom', 'gravity']) if (f[key]) out.push({ key, turns: f[key] });
+  for (const key of ['trickroom', 'wonderroom', 'magicroom', 'gravity']) if (f[key]) out.push({ key, turns: f[key] });
   for (const side of ['p', 'e']) {
     const c = b.sides[side].cond;
     for (const key of SIDE_EFFECTS) {
@@ -639,7 +644,7 @@ function effectsModal() {
   if (!list.length) return;
   const left = (x) => (x.turns ? (x.turns === 1 ? T('1 turn left') : T`${x.turns} turns left`) : x.layers ? (x.layers === 1 ? T('1 layer') : T`${x.layers} layers`) : T('Stays'));
   const row = (x) => `<div class="effect"><div class="effect-head"><b>${WEATHER_ICON[x.key] ? WEATHER_ICON[x.key] + ' ' : ''}${effectName(x.key)}</b><span>${left(x)}</span></div>
-    <p>${fieldInfo(x.key).join(T(' '))}${WEATHER[x.key] && !b.weather() ? ` <b>${T('It does nothing while a Pokémon with Cloud Nine is out.')}</b>` : ''}</p></div>`;
+    <p>${fieldInfo(x.key).join(T(' '))}${WEATHER[x.key] && b.weatherOff() ? ` <b>${T('It does nothing while a Pokémon with Cloud Nine or Air Lock is out.')}</b>` : ''}</p></div>`;
   const part = (title, items) => (items.length ? `<h3>${title}</h3>${items.map(row).join('')}` : '');
   modal({ title: T('Active effects'), dismissable: true, body: `<div class="effects">${part(T('Whole field'), list.filter((x) => !x.side))}${part(T('Your side'), list.filter((x) => x.side === 'p'))}${part(T("Foe's side"), list.filter((x) => x.side === 'e'))}</div>` });
 }
@@ -759,7 +764,7 @@ async function play(events) {
       case 'chargeup': await moveFx(e, {}, Fx.CHARGE[e.move]); break;
       case 'hit': {
         if (multi && multi.e.move === e.move) await moveFx(multi.e, { i: multi.i++, n: multi.n }); // each hit of Fury Swipes, Pin Missile...
-        else if (e.move === 'futuresight') await moveFx({ ...e, side: across(e.side), target: [e.side] }, {}, Fx.MOVES['futuresight-hit']);
+        else if (FUTURE_MOVES[e.move]) await moveFx({ ...e, side: across(e.side), target: [e.side] }, {}, Fx.MOVES[e.move + '-hit']);
         else if (e.move === 'confusion' && e.mtype === 'Normal') await moveFx(e, {}, (f) => f.puff('U', { d: 320, sy: 0.9 }).icon('star', { at: 'Utop', s: 5, e: 'light', d: 420, move: 'spin' }).burst('U', 'normal', { n: 14 }).snd('hit'));
         restartClass($id('spr-' + e.side), 'hit', 600);
         if (e.eff > 1 || e.crit || e.big) restartClass($id('arena'), 'shake', 450);
@@ -824,6 +829,14 @@ async function play(events) {
       case 'zpower': await moveFx({ side: e.side, move: 'zpower', mtype: 'Normal', big: true }, {}, Fx.zpowerOf(events.slice(events.indexOf(e)).find((x) => x.t === 'attack' && x.side === e.side))); break;
       case 'protect': if (e.kind === 'maxguard') await moveFx({ side: e.side, move: 'maxguard', mtype: 'Normal', big: true }); break;
       case 'field': view.weather = e.weather; showField(e.weather, e.terrain); await sleep(300); break;
+      case 'form': { // Castform: a flash, and it looks different
+        const img = $id('spr-' + e.side);
+        await picture(battleSpriteUrl(e.look, isMine(e.side)));
+        restartClass(img, 'flash', 500);
+        setSprite(img, e.look, isMine(e.side));
+        await sleep(450);
+        break;
+      }
       case 'ability': await abilityBanner(e.side, e.who, e.name); break;
       case 'stages': for (const s of ui.battle.b.spots) { view[s].stages = e[s]; showStages(s); } break;
       case 'stat': statFx(e.side, e.up); await sleep(550); break;

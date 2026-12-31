@@ -18,7 +18,7 @@ function likelyMoves(id, level) {
   if (level >= 40) for (const [n, m] of tmsUpTo(openGen)) if (tmNumbersOf(id).has(n)) ids.add(m);
   const score = (m) => m.pow * Math.min(3, m.hits || 1) * ((m.acc || 100) / 100) * (types.includes(m.type) ? 1.5 : 1) * (m.cat === 'P' ? base.atk : base.spa);
   const good = [...ids].map((x) => MOVES[x]).filter((m) => m.cat !== 'X' && m.pow && !m.charge && !m.recharge && !m.selfdestruct && !m.lock && !m.ohko
-    && !['dreameater', 'snore', 'lastresort', 'belch', 'focuspunch', 'futuresight', 'suckerpunch', 'fakeout', 'fling', 'steelbeam', 'poltergeist', 'present'].includes(m.id))
+    && !['dreameater', 'snore', 'lastresort', 'belch', 'focuspunch', 'futuresight', 'doomdesire', 'suckerpunch', 'fakeout', 'fling', 'steelbeam', 'poltergeist', 'present'].includes(m.id))
     .sort((a, b) => score(b) - score(a));
   const own = types.map((t) => good.find((m) => m.type === t)).filter(Boolean);
   const other = good.find((m) => !types.includes(m.type));
@@ -250,7 +250,7 @@ Object.assign(Battle.prototype, {
     const mon = this.active(p), s = this.seenStats(p), luck = dmg / this.calcDamage(side, tSide, move, { ...opts, roll: 0.925 }).dmg;
     if (!(luck > 0)) return;
     const key = attacks ? (move.cat === 'P' ? 'atk' : 'spa') : move.cat === 'P' || move.defStat === 'def' ? 'def' : 'spd';
-    const item = this.itemMul(p, key) * (attacks && mon.item === 'lifeorb' ? 1.3 : 1);
+    const item = this.itemMul(p, key) * (attacks && this.held(p) === 'lifeorb' ? 1.3 : 1);
     const old = s[key] || { value: 0, n: 0 }, value = attacks ? mon.stats[key] * luck : mon.stats[key] / luck;
     s[key] = { value: (old.value * old.n + value) / (old.n + 1), n: old.n + 1, item, hp: this.baseMax(p) };
   },

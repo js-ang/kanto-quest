@@ -90,7 +90,8 @@ function calcStats(mon) {
     const core = Math.floor(((2 * b[k] + ivOf(mon, k) + Math.floor(evOf(mon, k) / 4)) * L) / 100);
     s[k] = k === 'hp' ? core + L + 10 : Math.floor(((core + 5) * (k === up ? 110 : k === down ? 90 : 100)) / 100);
   }
-  if (mon._dmax) s.hp *= 2;
+  if (b.hp === 1) s.hp = 1; // Shedinja
+  else if (mon._dmax) s.hp *= 2;
   return s;
 }
 
@@ -164,9 +165,11 @@ let openGen = 1;
 const evolutionsOf = (id, gen = openGen) => evolutionsUpTo(POKEMON[id], gen);
 // Tyrogue's evolution depends on which of its Attack and Defense is higher: '>', '<' or '='.
 const atkDefSign = (mon) => (mon.stats.atk > mon.stats.def ? '>' : mon.stats.atk < mon.stats.def ? '<' : '=');
-// Level-based evolution target (or null).
+// Wurmple becomes Silcoon or Cascoon: which one is settled for each of them when it's met.
+const halfOf = (mon) => (mon.uid % 2) + 1;
+// Level-based evolution target (or null). `extra` ones aren't what it becomes, see shedOf.
 function levelEvolution(mon) {
-  const e = evolutionsOf(mon.id).find((x) => x.level && mon.level >= x.level && (!x.atkDef || x.atkDef === atkDefSign(mon)));
+  const e = evolutionsOf(mon.id).find((x) => x.level && mon.level >= x.level && !x.extra && (!x.atkDef || x.atkDef === atkDefSign(mon)) && (!x.half || x.half === halfOf(mon)));
   return e ? e.to : null;
 }
 // Evolutions name their item in English ('Fire Stone', "King's Rock"); its id is firestone, kingsrock.
@@ -180,6 +183,17 @@ function evolve(mon, toId) {
   mon.id = toId;
   mon.stats = calcStats(mon);
   mon.hp = Math.max(mon.hp > 0 ? 1 : 0, mon.stats.hp - hpLost);
+}
+// The Pokémon that appears when this one, which has just evolved from fromId, leaves its shell behind (Nincada: Shedinja), or null.
+// It needs a free place in the party and a Poké Ball, and is a copy of the other one, without its item.
+function shedOf(mon, fromId, party, bag) {
+  const e = evolutionsOf(fromId).find((x) => x.extra);
+  if (!e || mon.id === fromId || party.length >= 6 || !(bag.pokeball > 0)) return null;
+  const m = createPokemon(e.to, mon.level, { noHidden: true });
+  Object.assign(m, { xp: mon.xp, ivs: { ...mon.ivs }, evs: { ...mon.evs }, nature: mon.nature, moves: mon.moves.map((x) => ({ ...x })), ...(mon.hyper ? { hyper: [...mon.hyper] } : {}), ...(mon.mint ? { mint: mon.mint } : {}) });
+  m.stats = calcStats(m);
+  m.hp = m.stats.hp;
+  return m;
 }
 // Strongest move the new species can learn at its level that it doesn't know (offered after evolving
 // when the species has no evolution moves).

@@ -13,6 +13,8 @@ const CHARGE_TEXT = {
   skyattack: (n) => T`${n} became cloaked in a harsh light!`, razorwind: (n) => T`${n} whipped up a whirlwind!`,
   meteorbeam: (n) => T`${n} is overflowing with space power!`, bounce: (n) => T`${n} sprang up!`,
 };
+// Attacks that land two turns later, and how they are announced.
+const FUTURE_MOVES = { futuresight: (n) => T`${n} foresaw an attack!`, doomdesire: (n) => T`${n} chose Doom Desire as its destiny!` };
 const INVULN_MOVES = { fly: 'fly', bounce: 'fly', dig: 'dig', dive: 'dive', phantomforce: 'phantom' };
 const BIND_TEXT = {
   bind: (t, u) => T`${t} was squeezed by ${u}!`, wrap: (t, u) => T`${t} was wrapped by ${u}!`,
@@ -54,6 +56,11 @@ Object.assign(Battle.prototype, {
         this.msg(base.defrost ? T`${this.label(side)}'s ${base.name} melted the ice!` : T`${this.label(side)} thawed out!`);
         this.push({ t: 'refresh' });
       } else { this.msg(T`${this.label(side)} is frozen solid!`); return true; }
+    }
+    // Truant: it only moves every other turn.
+    if (this.ab(side) === 'truant') {
+      vol.truant = !vol.truant;
+      if (!vol.truant) { this.showAbility(side); this.msg(T`${this.label(side)} is loafing around!`); return true; }
     }
     if (vol.flinch && !mon._dmax) {
       this.msg(T`${this.label(side)} flinched and couldn't move!`);
@@ -103,11 +110,11 @@ Object.assign(Battle.prototype, {
     this.lastActor = side;
     vol.moved = true;
     vol.moveActions++;
-    if (q.recharge) { vol.recharge = false; this.msg(T`${this.label(side)} must recharge!`); return; }
+    if (q.recharge) { vol.recharge = false; vol.truant = false; this.msg(T`${this.label(side)} must recharge!`); return; }
     const cont = q.forced ? (vol.charging || vol.lock) : null;
     const idx = cont ? cont.idx : q.idx;
     const base = cont ? MOVES[cont.id] : idx < 0 ? MOVES.struggle : MOVES[this.movesOf(side)[idx].id];
-    vol.destinyBond = false;
+    vol.destinyBond = false; vol.grudge = false;
     if (this.cantMove(side, base, q)) { this.interrupt(side); vol.lastFailed = true; return; }
     if (!cont && idx >= 0) {
       const slot = this.movesOf(side)[idx];
@@ -115,7 +122,7 @@ Object.assign(Battle.prototype, {
       slot.pp = Math.max(0, slot.pp - 1 - pressure);
     }
     if (!cont) vol.lastMove = base.id;
-    if (!cont && idx >= 0 && !mon._dmax && mon.item && ITEMS[mon.item].choice) vol.choice = vol.choice || base.id;
+    if (!cont && idx >= 0 && !mon._dmax && this.held(side) && ITEMS[mon.item].choice) vol.choice = vol.choice || base.id;
     let move = base;
     if (mon._dmax && !cont) move = this.maxMove(base, mon);
     else if (q.z && !cont && this.canGimmick(side, 'z')) {
@@ -281,13 +288,20 @@ Object.assign(Battle.prototype, {
   // Returns 'hit' (it worked), 'quiet' (it got past the checks but did nothing; the message is shown) or
   // false (it failed or missed).
   runMove(side, tSide, move, base, ctx) {
-    const mon = this.active(side), target = this.active(tSide), tvol = this.sides[tSide].vol;
+    const mon = this.active(side), target = this.active(tSide), vol = this.sides[side].vol, tvol = this.sides[tSide].vol;
     const special = !!(move.z || move.max);
     const rid = special && move.cat !== 'X' ? null : base.id; // the id whose own rules apply
     let throughProtect = false;
 
     const tried = this.tryMove(side, tSide, move, rid);
     if (tried !== true) { if (tried === false) this.fail(); return false; }
+    // Protean: once each time it's out, it becomes the type of the move it uses.
+    if (this.ab(side) === 'protean' && !vol.protean && !ctx.bounced && !move.typeless && !mon._tera && !FUTURE_MOVES[rid] && this.types(side).join() !== move.type) {
+      vol.protean = true; vol.types = [move.type];
+      this.showAbility(side);
+      this.msg(T`${this.label(side)} transformed into the ${typeName(move.type)} type!`);
+      this.push({ t: 'refresh' });
+    }
 
     // Magic Bounce sends status moves (and hazards) back at the user.
     if (move.bounce && !move.z && !ctx.bounced && (this.targetsFoe(move) || move.target === 'foeSide') &&
@@ -316,7 +330,11 @@ Object.assign(Battle.prototype, {
           this.msg(rid === 'feint' ? T`${this.label(tSide)} fell for the feint!` : T`It broke through ${this.lower(tSide)}'s protection!`);
         } else if (!move.noProtect) {
           if (special && move.cat !== 'X') throughProtect = true;
-          else { this.fxWhy = 'blocked'; this.msg(T`${this.label(tSide)} protected itself!`); return false; }
+          else {
+            this.fxWhy = 'blocked'; this.msg(T`${this.label(tSide)} protected itself!`);
+            if (tvol.protect === 'spikyshield' && move.contact) this.indirect(side, this.baseMax(side) / 8, T`${this.label(side)} was hurt!`);
+            return false;
+          }
         }
       }
       const tc = this.sides[tSide].cond;
@@ -330,7 +348,7 @@ Object.assign(Battle.prototype, {
       if (move.powder && this.types(tSide).includes('Grass')) { this.msg(T`It doesn't affect ${this.lower(tSide)}...`); return false; }
       // Type immunity (status moves ignore it, except Thunder Wave).
       if (move.cat !== 'X' && !move.ignoreImmunity && this.effectiveness(side, tSide, move) === 0) { this.msg(T`It doesn't affect ${this.lower(tSide)}...`); return false; }
-      if (rid === 'thunderwave' && typeEffectiveness('Electric', this.types(tSide)) === 0) { this.msg(T`It doesn't affect ${this.lower(tSide)}...`); return false; }
+      if (rid === 'thunderwave' && typeEffectiveness(move.type, this.types(tSide)) === 0) { this.msg(T`It doesn't affect ${this.lower(tSide)}...`); return false; }
       this.fxWhy = 'fail';
       if (!this.preHitChecks(side, tSide, move, rid)) return false;
       // Accuracy.
@@ -344,10 +362,10 @@ Object.assign(Battle.prototype, {
       if (r === false) this.fail();
       return r === true ? 'hit' : r ? 'quiet' : false;
     }
-    if (rid === 'futuresight') {
+    if (FUTURE_MOVES[rid]) {
       const est = this.calcDamage(side, tSide, { ...move, id: 'fs', type: '???' }, {});
-      this.spotCond(tSide).future = { turns: 3, dmg: est.dmg };
-      this.msg(T`${this.label(side)} foresaw an attack!`);
+      this.spotCond(tSide).future = rid === 'futuresight' ? { turns: 3, dmg: est.dmg } : { turns: 3, dmg: Math.floor(est.dmg * this.stab(side, move)), type: move.type, move: rid };
+      this.msg(FUTURE_MOVES[rid](this.label(side)));
       return 'hit';
     }
     if (rid === 'present') {
@@ -372,6 +390,7 @@ Object.assign(Battle.prototype, {
   // A move's own conditions before it aims at anyone. Returns true to go ahead, false for "But it failed!",
   // or 'quiet' when it already explained why.
   tryMove(side, tSide, move, rid) {
+    if (this.primalStops(move)) { this.msg(WEATHER[this.field.primal].stops); return 'quiet'; }
     if (!rid) return true;
     const mon = this.active(side), vol = this.sides[side].vol, target = this.active(tSide), tvol = this.sides[tSide].vol;
     const L = this.label(side);
@@ -390,9 +409,9 @@ Object.assign(Battle.prototype, {
         return true;
       case 'counter': return !!vol.hurt && vol.hurt.cat === 'P' && vol.hurt.by === tSide;
       case 'mirrorcoat': return !!vol.hurt && vol.hurt.cat === 'S' && vol.hurt.by === tSide;
-      case 'comeuppance': return !!vol.hurt && vol.hurt.by === tSide;
-      case 'futuresight': return !this.spotCond(tSide).future;
-      case 'healingwish': case 'batonpass': return this.benched(side).length > 0;
+      case 'comeuppance': case 'metalburst': return !!vol.hurt && vol.hurt.by === tSide;
+      case 'futuresight': case 'doomdesire': return !this.spotCond(tSide).future;
+      case 'healingwish': case 'batonpass': case 'shedtail': return this.benched(side).length > 0;
       case 'teleport': return this.kind === 'wild' || this.benched(side).length > 0;
       case 'poltergeist':
         if (!target.item || target.hp <= 0) return false;
@@ -400,7 +419,7 @@ Object.assign(Battle.prototype, {
         this.msg(T`${this.label(tSide)} is about to be attacked by its ${ITEMS[target.item].name}!`);
         return true;
       case 'fling': {
-        if (!this.flingPower(mon.item) || mon.hp <= 0) return false;
+        if (!this.flingPower(this.held(side)) || mon.hp <= 0) return false;
         this.flingItem = mon.item;
         this.msg(T`${L} flung its ${ITEMS[mon.item].name}!`);
         this.loseItem(side, 'used');
@@ -473,6 +492,9 @@ Object.assign(Battle.prototype, {
     if (move.type === 'Water' && (a === 'waterabsorb' || a === 'dryskin')) return a;
     if (move.type === 'Electric' && (a === 'voltabsorb' || a === 'lightningrod')) return a;
     if (move.type === 'Grass' && a === 'sapsipper') return a;
+    if (move.type === 'Water' && a === 'stormdrain') return a;
+    if (move.wind && a === 'windrider') return a;
+    if (a === 'wonderguard' && move.cat !== 'X' && this.effectiveness(side || this.foe(tSide), tSide, move) <= 1) return a;
     if (move.sound && a === 'soundproof') return a;
     if (move.powder && a === 'overcoat') return a;
     return null;
@@ -531,8 +553,8 @@ Object.assign(Battle.prototype, {
     if (a === 'flashfire') {
       this.sides[tSide].vol.flashFire = true;
       this.msg(T`The power of ${this.lower(tSide)}'s Fire-type moves rose!`);
-    } else if (a === 'lightningrod' || a === 'sapsipper') {
-      this.changeStats(tSide, a === 'sapsipper' ? { atk: 1 } : { spa: 1 });
+    } else if (['lightningrod', 'stormdrain', 'sapsipper', 'windrider'].includes(a)) {
+      this.changeStats(tSide, a === 'sapsipper' || a === 'windrider' ? { atk: 1 } : { spa: 1 });
     } else if (a === 'waterabsorb' || a === 'dryskin' || a === 'voltabsorb') {
       if (mon.hp >= mon.stats.hp || this.sides[tSide].vol.healBlock) this.msg(T`${this.label(tSide)}'s HP is full!`);
       else this.heal(tSide, mon.stats.hp / 4, T`${this.label(tSide)} restored HP.`);
@@ -600,7 +622,7 @@ Object.assign(Battle.prototype, {
       if (dmg >= target.hp) {
         if (tvol.endure) { dmg = target.hp - 1; endured = 'endure'; }
         else if (this.tab(tSide) === 'sturdy' && target.hp >= target.stats.hp && target.hp > 1) { dmg = target.hp - 1; endured = 'sturdy'; }
-        else if (target.item === 'focussash' && target.hp >= target.stats.hp && target.hp > 1) { dmg = target.hp - 1; endured = 'sash'; }
+        else if (this.held(tSide) === 'focussash' && target.hp >= target.stats.hp && target.hp > 1) { dmg = target.hp - 1; endured = 'sash'; }
       }
       const dealt = Math.max(0, Math.min(target.hp, dmg));
       target.hp -= dealt;
@@ -626,6 +648,9 @@ Object.assign(Battle.prototype, {
         this.msg(T`${this.label(tSide)} took its attacker down with it!`);
         mon.hp = 0; this.hpEvent(side);
       }
+      // Grudge takes the PP of the move that did it.
+      const slot = target.hp <= 0 && tvol.grudge && byFoe && !move.z && this.movesOf(side).find((m) => m.id === base.id);
+      if (slot && slot.pp > 0) { slot.pp = 0; this.msg(T`${this.label(side)}'s ${MOVES[slot.id].name} lost all of its PP due to the grudge!`); }
     }
     if (hits > 1) this.msg(T`The Pokémon was hit ${landed} time${landed === 1 ? '' : 's'}!`);
     if (fixed == null) {
@@ -645,6 +670,15 @@ Object.assign(Battle.prototype, {
         this.indirect(side, dealtTotal, T`${this.label(side)} was hurt!`);
       }
       if (aA === 'moxie' && mon.hp > 0) { this.showAbility(side); this.changeStats(side, { atk: 1 }); }
+    }
+
+    // Color Change: it becomes the type of the attack that hit it.
+    if (target.hp > 0 && !subHit && dealtTotal > 0 && this.ab(tSide) === 'colorchange' && !move.typeless && !target._tera && !this.types(tSide).includes(move.type)
+      && !(aA === 'sheerforce' && this.hasSecondary(move))) {
+      tvol.types = [move.type];
+      this.showAbility(tSide);
+      this.msg(T`${this.label(tSide)} transformed into the ${typeName(move.type)} type!`);
+      this.push({ t: 'refresh' });
     }
 
     // Max Moves and Z-Moves have their own effects instead of the base move's.
@@ -695,7 +729,7 @@ Object.assign(Battle.prototype, {
   // Life Orb takes its price once per attack that landed. Sheer Force waives it for the moves it powers up.
   lifeOrb(side, move, landed) {
     const mon = this.active(side);
-    if (!landed || mon.item !== 'lifeorb' || mon.hp <= 0 || (this.ab(side) === 'sheerforce' && this.hasSecondary(move))) return;
+    if (!landed || this.held(side) !== 'lifeorb' || mon.hp <= 0 || (this.ab(side) === 'sheerforce' && this.hasSecondary(move))) return;
     if (this.indirect(side, this.baseMax(side) / 10, T`${this.label(side)} lost some of its HP!`)) this.noteItem(side);
   },
   // Things that happen after each hit lands: abilities that react to being hit, contact abilities, berries.
@@ -737,7 +771,8 @@ Object.assign(Battle.prototype, {
         if (this.team(tSide) === 'p' && this.kind === 'wild') this.kept.add(target.uid);
         this.msg(T`${this.label(tSide)} stole ${this.lower(side)}'s ${ITEMS[it].name}!`);
       }
-      if (target.item === 'rockyhelmet') {
+      if (ta === 'roughskin' && aA !== 'magicguard') { this.showAbility(tSide); this.indirect(side, this.baseMax(side) / 8, T`${this.label(side)} was hurt!`); }
+      if (this.held(tSide) === 'rockyhelmet') {
         this.noteItem(tSide);
         this.indirect(side, this.baseMax(side) / 6, T`${this.label(side)} was hurt by the Rocky Helmet!`);
       }
@@ -882,6 +917,12 @@ Object.assign(Battle.prototype, {
     }
   },
 
+  giveAbility(side, a) {
+    this.sides[side].vol.ability = a;
+    this.msg(T`${this.label(side)} acquired ${ABILITIES[a].name}!`);
+    this.onEntry(side);
+    return true;
+  },
   // Rapid Spin and Defog clear what lies on the ground of a side. Returns true if there was anything.
   clearHazards(side) {
     const c = this.sides[side].cond, any = c.spikes || c.toxicspikes || c.stealthrock || c.stickyweb;
@@ -970,6 +1011,7 @@ Object.assign(Battle.prototype, {
 const STATUS_MOVES = {
   protect(side) { return this.stall(side, 'protect'); },
   detect(side) { return this.stall(side, 'protect'); },
+  spikyshield(side) { return this.stall(side, 'spikyshield'); },
   endure(side) { return this.stall(side, 'endure'); },
   // The partner feels these two as well.
   howl(side) {
@@ -1064,7 +1106,7 @@ const STATUS_MOVES = {
   },
   worryseed(side, tSide) {
     const a = this.ab(tSide);
-    if (a === 'insomnia') return false;
+    if (a === 'insomnia' || a === 'truant') return false;
     this.sides[tSide].vol.ability = 'insomnia';
     this.msg(T`${this.label(tSide)} acquired Insomnia!`);
     if (this.active(tSide).status === 'slp') this.cureStatus(tSide, T`${this.label(tSide)} woke up!`);
@@ -1079,7 +1121,7 @@ const STATUS_MOVES = {
   },
   roleplay(side, tSide) {
     const a = this.ab(tSide);
-    if (!a || a === this.ab(side) || UNTRACEABLE.has(a)) return false;
+    if (!a || a === this.ab(side) || UNTRACEABLE.has(a) || a === 'wonderguard') return false;
     this.sides[side].vol.ability = a;
     this.msg(T`${this.label(side)} copied ${this.lower(tSide)}'s ${ABILITIES[a].name} Ability!`);
     this.onEntry(side);
@@ -1087,7 +1129,7 @@ const STATUS_MOVES = {
   },
   skillswap(side, tSide) {
     const a = this.ab(side), b = this.ab(tSide);
-    const bad = (x) => !x || UNTRACEABLE.has(x) || x === 'neutralizinggas';
+    const bad = (x) => !x || (UNTRACEABLE.has(x) && x !== 'forecast') || x === 'wonderguard';
     if (bad(a) || bad(b)) return false;
     this.sides[side].vol.ability = b;
     this.sides[tSide].vol.ability = a;
@@ -1160,6 +1202,26 @@ const STATUS_MOVES = {
     this.sides[side].vol.lockAt = tSide;
     this.msg(T`${this.label(side)} took aim at ${this.lower(tSide)}!`);
     return true;
+  },
+  mindreader(side, tSide) { return STATUS_MOVES.lockon.call(this, side, tSide); },
+  grudge(side) {
+    this.sides[side].vol.grudge = true;
+    this.msg(T`${this.label(side)} wants its target to bear a grudge!`);
+    return true;
+  },
+  entrainment(side, tSide) {
+    const a = this.ab(side), b = this.ab(tSide);
+    if (!a || a === b || b === 'truant' || UNTRACEABLE.has(a) || a === 'wonderguard' || this.active(tSide)._dmax) return false;
+    return this.giveAbility(tSide, a);
+  },
+  simplebeam(side, tSide) { return ['simple', 'truant'].includes(this.ab(tSide)) ? false : this.giveAbility(tSide, 'simple'); },
+  // Half of its HP buys the teammate that comes in a substitute.
+  shedtail(side) {
+    const mon = this.active(side), cost = Math.ceil(mon.stats.hp / 2);
+    if (this.sides[side].vol.sub || mon.hp <= cost) { this.msg(T('But it does not have enough HP left to make a substitute!')); return 'quiet'; }
+    this.payHp(side, cost);
+    this.msg(T`${this.label(side)} shed its tail to create a decoy!`);
+    return this.startPivot(side, 'shed');
   },
   minimize(side) {
     this.sides[side].vol.minimize = true;
@@ -1268,8 +1330,9 @@ const STATUS_MOVES = {
     if (this.tab(tSide) === 'oblivious') { this.showAbility(tSide, 'oblivious'); this.msg(T`It doesn't affect ${this.lower(tSide)}...`); return 'quiet'; }
     return this.attract(tSide, side);
   },
-  healbell(side) {
-    this.msg(T('A bell chimed!'));
+  aromatherapy(side) { return STATUS_MOVES.healbell.call(this, side, side, { id: 'aromatherapy' }); },
+  healbell(side, _, move) {
+    this.msg(move && move.id === 'aromatherapy' ? T('A soothing aroma wafted through the area!') : T('A bell chimed!'));
     for (const m of this.sides[side].party) {
       if (m === this.active(side)) this.cureStatus(side);
       else if (m.hp > 0 && m.status) { m.status = null; m.slp = 0; this.msg(T`${monName(m)} was cured of its status condition!`); }
