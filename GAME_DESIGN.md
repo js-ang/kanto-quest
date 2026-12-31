@@ -281,7 +281,7 @@ Contents:
   |---|---|---|---|
   | Kanto | **Nugget Bridge Challenge** | Five trainers in a row: take the money after a win, or risk all of it on the next one | Nugget / Big Nugget |
   | Johto | **Bug-Catching Contest**, National Park | Catching instead of fighting, scored and judged against three rivals. The player keeps their best catch | Everstone (2nd prize) |
-  | Hoenn | **Battle Tent** | Three battles, and every visit rolls one of the three real houses' rules: moves locked before the run, rental Pokémon, or a random lead | Lava Cookie |
+  | Hoenn | **Battle Tent** | Three Pokémon, three battles, and every visit rolls one of the three real tents. Slateport: rental Pokémon, one may be swapped after a win. Verdanturf: the Pokémon pick their own moves by nature, the player only switches. Fallarbor: no switching, and a judge decides after three turns | Lava Cookie |
   | Sinnoh | **The Underground** | No battles at all: a dig with a limited number of hits for fossils, stones and Heart Scales | Rare Bone |
   | Unova | **Pokémon World Tournament** | A bracket of three rounds against real gym leaders of the regions the player has finished, with no healing in between | a Wing (EVs) |
   | Kalos | **Battle Chateau** | A title that rises for good, Baron to Grand Duke. The higher it is, the stronger the one opponent and the bigger the purse | Rich Writ |
@@ -1850,6 +1850,8 @@ The user chose these. Keep to them, and ask before changing one. The numbers are
   - The Battle Tower's double mode is 4 against 4. It gives the same one-time prizes again (7 Leftovers, 21 Gold Bottle Cap, 35 Master Ball, 49 Ability Patch, once in each mode). The title Tower Master can come from either mode, and Battle Points are shared. It isn't built yet: it comes with Hoenn.
 - One shared Battle Tower, a Pokédex page for each region, and the same things to do after the Champion as in Kanto.
 
+- **Hoenn** (December 2026, §22): Emerald's teams with Wallace as the Champion and Steven before Jirachi, the Battle Tent with the real rules of its three tents, Primal Reversion as in the real games (by itself, without using up the gimmick), and Deoxys's forms by the Meteorite.
+
 **The look**
 - Animated Black/White sprites everywhere, in sizes that follow the official heights. Poké Balls look like those of Platinum (Gen 4), roll in the air and are small. Menus have the night city look, and HP boxes are glass panels.
 - Battle stages are pixel art like in Black/White (Gen 5), one for every place, gym and League room, with gentle movement only. Route 1, Mt. Moon, Vermilion Harbor and the Champion's hall are the samples the user approved. New ones should match them.
@@ -1987,6 +1989,7 @@ Put these on the start page, with a suggestion:
 |---|---|---|---|
 | Kanto | `main` | everything | |
 | Johto | `main` | everything | |
+| Hoenn | `region-hoenn` | see below | see below |
 
 #### Johto: progress
 
@@ -2090,3 +2093,152 @@ The user approved this on 2026-12-30. The teams are those of HeartGold and SoulS
 **New mechanics.** Sketch copies the foe's last move for good. Hidden Power takes its type from the IVs. 18 new abilities: Super Luck, Plus, Sap Sipper, Drizzle, Speed Boost, Prankster, Telepathy, Light Metal, Contrary, Pickpocket, Honey Gather, Magma Armor, Moody, Suction Cups, Sand Stream, Mega Sol (Mega Meganium), Dragonize (Mega Feraligatr), Stalwart (Mega Skarmory).
 
 **Decided for Johto.** Unown has all 28 shapes, only as looks, with one Pokédex entry. Red guards Celebi.
+
+#### Hoenn: progress
+
+Branch `region-hoenn`. Tick a part in the same commit that finishes it.
+
+- [x] 1. Start page
+- [ ] 2. Foundation
+- [ ] 3. Species
+- [ ] 4. Moves and abilities
+- [ ] 5. Animations
+- [ ] 6. Sprites
+- [ ] 7. Megas and other forms
+- [ ] 8. Places
+- [ ] 9. Stages
+- [ ] 10. Gyms and League, and the Tower's double mode
+- [ ] 11. After the Champion
+- [ ] 12. Balance
+- [ ] 13. Last check
+
+#### Hoenn: the approved start page
+
+The user approved this on 2026-12-31, with the four suggestions under "Decided for Hoenn". The teams are Emerald's (first battles), with levels fitted to Kanto's curve. 138 Pokémon: 252–386, Marill, Azumarill and Wobbuffet. Starters: Treecko, Torchic, Mudkip.
+
+**Places.** The lists are the wild Pokémon. Route trainers use their whole families. Evolved Pokémon are wild only in the last three places.
+
+| Place | Badges | Levels | Wild Pokémon | Legendary |
+|---|---|---|---|---|
+| Route 102 | 0 | 2–5 | Poochyena, Zigzagoon, Wurmple, Lotad, Seedot, Ralts | |
+| Petalburg Woods | 0 | 3–8 | Wurmple, Shroomish, Slakoth, Taillow, Wingull | |
+| Granite Cave | 1 | 8–13 | Makuhita, Aron, Nosepass, Sableye, Mawile | |
+| Route 116 | 1 | 10–16 | Whismur, Nincada, Skitty, Taillow, Poochyena | |
+| Route 117 | 2 | 15–21 | Roselia, Volbeat, Illumise, Surskit, Azurill, Treecko | |
+| Route 110 | 2 | 18–25 | Electrike, Plusle, Minun, Gulpin, Wingull, Meditite | |
+| Jagged Pass | 3 | 20–28 | Numel, Spoink, Spinda, Torkoal, Makuhita, Torchic | Groudon |
+| Route 111 Desert | 4 | 24–32 | Trapinch, Cacnea, Baltoy, Lileep, Anorith | Regirock |
+| Meteor Falls | 4 | 24–32 | Swablu, Barboach, Zangoose, Seviper, Lunatone, Solrock, Bagon | Jirachi |
+| Fortree Outskirts (Routes 119 and 120) | 5 | 25–35 | Tropius, Kecleon, Castform, Absol, Feebas, Carvanha, Seedot, Mudkip | Registeel |
+| Mt. Pyre | 6 | 30–40 | Shuppet, Duskull, Chimecho, Meditite | |
+| Lilycove Sea | 6 | 30–40 | Wailmer, Corphish, Wingull, Luvdisc, Carvanha | Latias, Latios |
+| Shoal Cave | 7 | 32–42 | Snorunt, Spheal | Regice |
+| Seafloor Cavern | 7 | 32–42 | Clamperl, Relicanth, Luvdisc, Wailmer | Kyogre |
+| Victory Road | 8 | 44–54 | Makuhita, Hariyama, Aron, Lairon, Loudred, Mightyena, Meditite, Medicham, Beldum | |
+| Sky Pillar | 8 | 44–54 | Altaria, Banette, Dusclops, Sableye, Mawile, Claydol, Vibrava | Rayquaza, Deoxys |
+| Mirage Island | Champion | 50–65 | Wynaut, and every Hoenn species with a base total of 420 or more | |
+
+- **Very Rare (1%):** the three starters, Bagon and Beldum.
+- **Rare:** Ralts, Slakoth, Sableye, Mawile, Torkoal, Zangoose, Seviper, Lunatone, Solrock, Lileep, Anorith, Feebas, Castform, Kecleon, Tropius, Chimecho, Absol, Relicanth, Clamperl.
+- **Double battles:** `doubles: { wild: 10, trainers: 20 }`.
+
+**Gyms**
+
+| # | Leader | Team | Gives | Gimmick |
+|---|---|---|---|---|
+| 1 | Roxanne, Rustboro City (Rock) | Geodude 11, Geodude 11, Nosepass 13 | Rock Tomb | |
+| 2 | Brawly, Dewford Town (Fighting) | Machop 17, Meditite 17, Makuhita 20 | Bulk Up, Mega Bracelet, starter's stone | |
+| 3 | Wattson, Mauville City (Electric) | Voltorb 21, Electrike 21, Magneton 23, Manectric 24 | Shock Wave | Mega Manectric |
+| 4 | Flannery, Lavaridge Town (Fire) | Numel 26, Slugma 26, Camerupt 27, Torkoal 29 | Overheat, Z-Ring, Firium Z, Rockium Z, Fightinium Z, Electrium Z | Mega Camerupt |
+| 5 | Norman, Petalburg City (Normal) | Spinda 34, Vigoroth 35, Linoone 36, Slaking 38 | Facade, Normalium Z | Z-Move (Slaking) |
+| 6 | Winona, Fortree City (Flying) | Swablu 36, Tropius 37, Pelipper 37, Skarmory 38, Altaria 40 | Aerial Ace, Dynamax Band, Flyinium Z | Mega Altaria |
+| 7 | Tate & Liza, Mossdeep City (Psychic), **double battle** | Claydol 44, Xatu 44, Lunatone 46, Solrock 47 | Calm Mind, Psychium Z | Z-Move (Solrock) |
+| 8 | Juan, Sootopolis City (Water) | Luvdisc 43, Whiscash 44, Sealeo 45, Crawdaunt 46, Kingdra 50 | Water Pulse, Tera Orb, Waterium Z | Dynamax (Kingdra) |
+
+**League**
+
+| Battle | Team | Gives | Gimmick |
+|---|---|---|---|
+| Sidney (Dark) | Mightyena 50, Shiftry 50, Cacturne 50, Crawdaunt 51, Absol 53 | Darkinium Z | Mega Absol |
+| Phoebe (Ghost) | Dusclops 51, Banette 52, Sableye 52, Banette 53, Dusclops 55 | Ghostium Z | Z-Move (last Dusclops) |
+| Glacia (Ice) | Sealeo 52, Glalie 53, Sealeo 53, Glalie 54, Walrein 57 | Icium Z | Dynamax (Walrein) |
+| Drake (Dragon) | Shelgon 53, Altaria 55, Kingdra 54, Flygon 55, Salamence 58 | Dragonium Z | Mega Salamence |
+| Champion Wallace | Wailord 57, Tentacruel 56, Ludicolo 57, Whiscash 57, Gyarados 58, Milotic 63 | Master Ball | Tera Water (Milotic) |
+
+**Mega Stones, orbs and Z-Crystals.** All 24 official forms. No Gigantamax forms and no exclusive Z-Crystals.
+- Brawly gives Sceptilite, Blazikenite or Swampertite. The Mart sells the other two from 8 badges.
+- Challenges: Sablenite, Mawilite (Granite Cave); Manectite (Route 110); Gardevoirite (Route 117); Cameruptite (Jagged Pass); Altarianite (Meteor Falls); Sharpedonite, Absolite (Fortree Outskirts); Medichamite, Banettite, Chimechite (Mt. Pyre); Glalitite (Shoal Cave); Aggronite, Metagrossite (Victory Road); Salamencite, Absolite Z (Sky Pillar); Latiasite, Latiosite (Mirage Island).
+- Only for the Champion: Maxie at Jagged Pass has the Red Orb (Mightyena 62, Crobat 63, Camerupt 65), Archie in Seafloor Cavern the Blue Orb (Mightyena 62, Crobat 63, Sharpedo 65). These are official teams, so Crobat may be in them.
+- Z-Crystals from challenges: Grassium Z (Petalburg Woods), Fairium Z (Route 116), Steelium Z (Granite Cave), Buginium Z (Route 117), Poisonium Z (Route 110), Groundium Z (Route 111 Desert).
+
+**Teams of the challenges** (place, trainer, reward, team):
+
+| Reward | Place | Trainer | Team |
+|---|---|---|---|
+| Sablenite | Granite Cave | Hiker Arlo | Aron 25, Nosepass 26, Sableye 28 |
+| Mawilite | Granite Cave | Picnicker Tessa | Skitty 25, Azumarill 26, Mawile 28 |
+| Manectite | Route 110 | Juggler Corwin | Plusle 25, Minun 26, Manectric 28 |
+| Gardevoirite | Route 117 | Lass Wanda | Roselia 27, Kirlia 28, Gardevoir 30 |
+| Cameruptite | Jagged Pass | Hiker Orson | Torkoal 31, Spinda 32, Camerupt 34 |
+| Altarianite | Meteor Falls | Bird Keeper Celeste | Swellow 33, Solrock 34, Altaria 36 |
+| Sharpedonite | Fortree Outskirts | Fisherman Barney | Pelipper 34, Whiscash 35, Sharpedo 37 |
+| Absolite | Fortree Outskirts | Cool Trainer Rowena | Kecleon 35, Tropius 36, Absol 38 |
+| Medichamite | Mt. Pyre | Black Belt Koji | Hariyama 37, Breloom 38, Medicham 40 |
+| Banettite | Mt. Pyre | Channeler Lenore | Sableye 37, Dusclops 38, Banette 40 |
+| Chimechite | Mt. Pyre | Psychic Sybil | Grumpig 37, Claydol 38, Chimecho 40 |
+| Glalitite | Shoal Cave | Sailor Magnar | Sealeo 40, Crawdaunt 41, Glalie 43 |
+| Aggronite | Victory Road | Hiker Bertil | Armaldo 50, Hariyama 51, Aggron 54 |
+| Metagrossite | Victory Road | Super Nerd Edgar | Exploud 50, Claydol 51, Metagross 54 |
+| Salamencite | Sky Pillar | Cool Trainer Drew | Flygon 50, Altaria 51, Salamence 54 |
+| Absolite Z | Sky Pillar | Channeler Morgana | Banette 50, Dusclops 51, Absol 54 |
+| Latiasite | Mirage Island | Cool Trainer Livia | Milotic 62, Gardevoir 62, Flygon 65 |
+| Latiosite | Mirage Island | Cool Trainer Evander | Metagross 62, Slaking 62, Salamence 65 |
+| Buginium Z | Route 117 | Bug Catcher Lyle | Dustox 30, Beautifly 31, Masquerain 33 |
+| Poisonium Z | Route 110 | Biker Jacob | Dustox 30, Seviper 31, Swalot 33 |
+| Groundium Z | Route 111 Desert | Camper Beau | Cacturne 33, Claydol 36, Whiscash 37 |
+| Grassium Z | Petalburg Woods | Lass Sylvie | Lombre 30, Nuzleaf 31, Breloom 33 |
+| Fairium Z | Route 116 | Lass Marin | Azumarill 31, Mawile 32, Gardevoir 34 |
+| Steelium Z | Granite Cave | Hiker Clark | Mawile 33, Nosepass 34, Lairon 36 |
+
+**Legendaries.** Aces at Lv 88–90 (two each of 88, 89 and 90, in this order); the last Pokémon uses the gimmick.
+
+| Legendary | Ace | Team | Gimmick |
+|---|---|---|---|
+| Regirock 70 | Rosalind (F) | Torkoal, Lunatone, Ninjask, Clefable, Hitmonchan, Swampert | Mega |
+| Regirock 70 | Gideon | Flygon, Gorebyss, Swalot, Solrock, Dusclops, Hariyama | Z-Move (Fightinium Z) |
+| Regirock 70 | Percival | Claydol, Masquerain, Stantler, Electrode, Flareon, Ludicolo | Tera |
+| Regice 70 | Ansel | Zangoose, Relicanth, Shiftry, Alakazam, Steelix, Blaziken | Mega |
+| Regice 70 | Greta (F) | Grumpig, Cacturne, Pelipper, Banette, Piloswine, Aggron | Dynamax |
+| Regice 70 | Matilda (F) | Sharpedo, Pinsir, Kangaskhan, Chimecho, Meganium, Manectric | Z-Move (Electrium Z) |
+| Registeel 70 | Cedric | Seviper, Swellow, Magneton, Hitmonlee, Exeggutor, Camerupt | Z-Move (Groundium Z) |
+| Registeel 70 | Ophelia (F) | Tropius, Wailord, Weezing, Jolteon, Blissey, Medicham | Mega |
+| Registeel 70 | Roland | Charizard, Muk, Persian, Chimecho, Hariyama, Walrein | Dynamax |
+| Latias 70 | Viola (F) | Girafarig, Venomoth, Donphan, Shiftry, Banette, Milotic | Tera |
+| Latias 70 | Stellan | Victreebel, Slowbro, Pidgeot, Camerupt, Manectric, Glalie | Mega |
+| Latias 70 | Harriet (F) | Huntail, Primeape, Ursaring, Tyranitar, Altaria, Mawile | Z-Move (Fairium Z) |
+| Latios 70 | Lucius | Cloyster, Mr. Mime, Dodrio, Blaziken, Dusclops, Cradily | Dynamax |
+| Latios 70 | Imogen (F) | Lapras, Miltank, Ninetales, Cacturne, Flygon, Gardevoir | Mega |
+| Latios 70 | August | Vileplume, Houndoom, Gyarados, Metagross, Zangoose, Armaldo | Tera |
+| Groudon 80 | Delphine (F) | Kingler, Heracross, Seviper, Rapidash, Swellow, Sceptile | Mega |
+| Groudon 80 | Sterling | Crobat, Typhlosion, Scizor, Absol, Lunatone, Whiscash | Tera |
+| Groudon 80 | Astrid (F) | Aerodactyl, Arbok, Ampharos, Exploud, Torkoal, Crawdaunt | Z-Move (Waterium Z) |
+| Kyogre 80 | Ferdinand | Noctowl, Slowking, Arcanine, Swalot, Glalie, Breloom | Z-Move (Grassium Z) |
+| Kyogre 80 | Isolde (F) | Sandslash, Starmie, Electabuzz, Sceptile, Armaldo, Altaria | Mega |
+| Kyogre 80 | Oswald | Nidoqueen, Jumpluff, Granbull, Sharpedo, Solrock, Exploud | Dynamax |
+| Rayquaza 80 | Philippa (F) | Gengar, Snorlax, Cradily, Masquerain, Hitmontop, Walrein | Tera |
+| Rayquaza 80 | Leander | Poliwrath, Porygon2, Claydol, Umbreon, Tropius, Aggron | Mega |
+| Rayquaza 80 | Cordelia (F) | Octillery, Breloom, Golem, Dragonite, Absol, Gardevoir | Dynamax |
+| Deoxys 80 | Maximilian | Blastoise, Exploud, Sceptile, Crobat, Hitmonchan, Metagross | Mega |
+| Deoxys 80 | Rosamund (F) | Qwilfish, Jynx, Ninjask, Snorlax, Hariyama, Absol | Z-Move (Darkinium Z) |
+| Deoxys 80 | Valerian | Magmar, Feraligatr, Bellossom, Grumpig, Dusclops, Salamence | Tera |
+
+- Rayquaza needs Kyogre and Groudon caught, Deoxys needs Rayquaza. The others only need the Champion. Two places have two legendaries.
+- Jirachi (Lv 80) needs the other 137 and a win against Steven in Meteor Falls: Claydol 93, Skarmory 94, Armaldo 95, Cradily 96, Aggron 97, Metagross 98 (Mega).
+
+**Special evolutions.** Azurill at 15. Prism Scale: Milotic. Deep Sea Tooth: Huntail. Deep Sea Scale: Gorebyss (₽2,100 each, from 3 badges). Water Stone: Ludicolo. Leaf Stone: Shiftry. Moon Stone: Delcatty. Wurmple at 7: Silcoon or Cascoon, fixed for each one, and its card shows which. Nincada at 20: Ninjask, and with a free party slot and a Poké Ball also Shedinja. Everything else at its official level.
+
+**Decided for Hoenn**
+1. **Emerald's teams**, not those of Omega Ruby and Alpha Sapphire: there the Elite Four have Dusknoir and Froslass, which only come with Sinnoh. So the Champion is Wallace, and Steven guards Jirachi.
+2. **The Battle Tent has the real rules** (§5).
+3. **Primal Reversion** is the official one: Kyogre and Groudon change by themselves when they come out holding their orb, and it doesn't use up the one gimmick. Mega Rayquaza does use it: no stone, but it must know Dragon Ascent, which it knows when caught.
+4. **Deoxys's four forms** change outside battle with the **Meteorite**, a key item that comes with Deoxys.
