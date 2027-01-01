@@ -40,17 +40,25 @@ function palaceTaste(mon) {
   const [a, d, a2, d2] = PALACE_NATURES[mon.nature], say = (x, y) => T`attack ${x}%, defense ${y}%, support ${100 - x - y}%`;
   return `${T`${NATURES[mon.nature].name}: ${say(a, d)}`}${a === a2 && d === d2 ? '' : `<br>${T`Below half HP: ${say(a2, d2)}`}`}`;
 }
+// The button next to a Pokémon in the tent's lists that opens its card, and what makes it work in the window just opened.
+const tentInfo = (m, i) => `<button class="btn small ghost" data-tentinfo="${i}" aria-label="${T('Details')} ${esc(monName(m))}">${T('Details')}</button>`;
+function tentInfoClicks(mons) {
+  document.querySelector('.modal-wrap:last-child').addEventListener('click', (e) => {
+    const more = e.target.closest('[data-tentinfo]');
+    if (more) modal({ body: monCard(mons[+more.dataset.tentinfo], -1, true), dismissable: true, pinned: true });
+  });
+}
 // Asks for some of a list, in order. clash: which two can't go together. Resolves with their places in the list, or null.
 function tentPick(mons, title, text, info, count = TENT.team, clash = (a, b) => a.id === b.id) {
   const chosen = [], rows = mons.map((m, i) => `<div class="tent-pick"><button class="pick" data-tent="${i}" aria-pressed="false">
       ${partySprite(m, 'mini')}<span><b>${monName(m)}</b> Lv${m.level} ${typeBadges(POKEMON[m.id].types)}<br><small>${info(m)}</small></span><i class="tent-no" aria-hidden="true"></i></button>
-      <button class="btn small ghost" data-tentinfo="${i}" aria-label="${T('Details')} ${esc(monName(m))}">${T('Details')}</button></div>`).join('');
+      ${tentInfo(m, i)}</div>`).join('');
   const answer = modal({ title, body: `${text}<div class="pick-list">${rows}</div>`, wide: true, pinned: true,
     buttons: [{ label: T('Start'), value: true, cls: 'primary', disabled: true }, { label: T('Not now'), value: null }] });
   const wrap = document.querySelector('.modal-wrap:last-child');
+  tentInfoClicks(mons);
   wrap.addEventListener('click', (e) => {
-    const more = e.target.closest('[data-tentinfo]'), btn = e.target.closest('[data-tent]');
-    if (more) { modal({ body: monCard(mons[+more.dataset.tentinfo], -1, true), dismissable: true, pinned: true }); return; }
+    const btn = e.target.closest('[data-tent]');
     if (!btn || btn.disabled) return;
     const i = +btn.dataset.tent, at = chosen.indexOf(i);
     if (at >= 0) chosen.splice(at, 1); else if (chosen.length < count) chosen.push(i);
@@ -121,9 +129,14 @@ async function tentAfter(result, foe) {
 }
 // One of theirs for one of yours. Returns whether anything was traded.
 async function tentTrade(foe) {
-  const ask = (list, title) => modal({ title, wide: true, pinned: true,
-    body: `<div class="pick-list">${list.map((m, i) => `<button class="pick" data-mi="${i}">${partySprite(m, 'mini')}<span><b>${monName(m)}</b> Lv${m.level} ${typeBadges(POKEMON[m.id].types)}<br><small>${m.moves.map((x) => MOVES[x.id].name).join(' · ')}</small></span></button>`).join('')}</div>`,
-    buttons: [...list.map((m, i) => ({ value: i, inBody: true })), { label: T('Cancel'), value: null }] });
+  const ask = (list, title) => {
+    const answer = modal({ title, wide: true, pinned: true,
+      body: `<div class="pick-list">${list.map((m, i) => `<div class="tent-pick"><button class="pick" data-mi="${i}">${partySprite(m, 'mini')}<span><b>${monName(m)}</b> Lv${m.level} ${typeBadges(POKEMON[m.id].types)}<br><small>${m.moves.map((x) => MOVES[x.id].name).join(' · ')}</small></span></button>
+        ${tentInfo(m, i)}</div>`).join('')}</div>`,
+      buttons: [...list.map((m, i) => ({ value: i, inBody: true })), { label: T('Cancel'), value: null }] });
+    tentInfoClicks(list);
+    return answer;
+  };
   const get = await ask(foe.team, T('Which one do you want?'));
   if (get === null) return false;
   const give = await ask(tentRun.team, T`Which one do you give for ${monName(foe.team[get])}?`);
