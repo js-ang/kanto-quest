@@ -436,6 +436,7 @@ Object.assign(Battle.prototype, {
   preHitChecks(side, tSide, move, rid) {
     if (!rid) return true;
     const mon = this.active(side), target = this.active(tSide);
+    if (target._raid && (move.ohko || rid === 'endeavor' || rid === 'painsplit')) { this.msg(T`It doesn't affect ${this.lower(tSide)}...`); return false; }
     if (move.ohko) {
       if (target._dmax) { this.msg(T('The move was blocked by the power of Dynamax!')); return false; }
       if (move.ohko === 'Ice' && this.types(tSide).includes('Ice')) { this.msg(T`It doesn't affect ${this.lower(tSide)}...`); return false; }
@@ -524,6 +525,7 @@ Object.assign(Battle.prototype, {
         return mv.status && ['type', 'ability'].includes(this.statusBlock(tSide, mv.status.s, null, true)) ? 0 : null;
       }
       if (mv.selfdestruct === 'always' && !special && [this.ab(side), this.ab(tSide)].includes('damp')) return 0;
+      if (foe._raid && (mv.ohko || ['endeavor', 'painsplit'].includes(mv.id))) return 0;
       if (mv.ohko && !special && (foe._dmax || foe.level > me.level || this.tab(tSide) === 'sturdy' || (mv.ohko === 'Ice' && types.includes('Ice')))) return 0;
       if (mv.id === 'dreameater' && foe.status !== 'slp') return 0;
       if (mv.ignoreImmunity) return typeEffectiveness(mv.type, types); // Future Sight, which hits two turns later
@@ -645,7 +647,7 @@ Object.assign(Battle.prototype, {
       this.afterHit(side, tSide, move, { crit, dealt, baseId: base.id });
       if (target.hp > 0) this.applySecondaries(side, tSide, move, rid);
       // Destiny Bond takes the attacker down too.
-      if (target.hp <= 0 && tvol.destinyBond && byFoe && mon.hp > 0) {
+      if (target.hp <= 0 && tvol.destinyBond && byFoe && mon.hp > 0 && !mon._raid) {
         this.msg(T`${this.label(tSide)} took its attacker down with it!`);
         mon.hp = 0; this.hpEvent(side);
       }
@@ -1469,7 +1471,7 @@ const STATUS_MOVES = {
     let any = false;
     for (const s of this.spots) {
       const v = this.sides[s].vol;
-      if (this.active(s).hp <= 0 || v.perish || this.ab(s) === 'soundproof') continue;
+      if (this.active(s).hp <= 0 || this.active(s)._raid || v.perish || this.ab(s) === 'soundproof') continue;
       v.perish = 4; any = true;
     }
     if (!any) return false;

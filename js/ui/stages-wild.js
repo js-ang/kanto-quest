@@ -718,6 +718,49 @@ Object.assign(STAGES, {
     pad(px) { stonePad(px, inks('#101a34', '#1d3150', '#30506c', '#4c768a', '#74a1a8', '#a4cabf', '#daf0dc')); },
   },
 
+  // ---------- The Tera Den: a cave of Terastal crystals, with a great one in the middle ----------
+  teraden: {
+    paint({ W, H, hy, K }) {
+      const p = new Pix(W, H), roll = dice(1401), cx = Math.round(W * 0.48), f = 165 * K;
+      const wall = inks('#0c0a24', '#17133a', '#261f56', '#3a3076', '#554a98', '#7d74bc', '#b4aee0'), stone = inks('#14122e', '#242048', '#3a3466', '#564e88', '#7a72aa', '#a8a2cc', '#dcd8f0');
+      const GEMS = [['#5a1a3a', '#a02c56', '#e0507a', '#ff94a8', '#ffe2e6'], ['#5a3410', '#a8641a', '#eca030', '#ffd468', '#fff6cc'], ['#12503a', '#1f8a58', '#44c878', '#98f0a4', '#e6ffe4'], ['#10406a', '#1c70ac', '#3cacec', '#90dcff', '#e6f8ff'], ['#36207a', '#6038b8', '#9468ec', '#c8a4ff', '#f2e6ff'], ['#5c1c68', '#9a34a8', '#d860dc', '#ffa0f4', '#ffe6fc']].map((c) => inks(...c));
+      const ty = hy * 0.46, lit = (x, y) => clamp01(1.05 - Math.hypot((x - cx) / (W * 0.4), (y - ty) / (hy * 1.05)));
+      paintRockWall(p, 0, hy + 4, 20 * K, wall, 141, (x, y) => 0.1 + lit(x, y) * 0.68);
+      for (const [x, w, h] of [[0.15, 15, 26], [0.83, 16, 28]]) paintTunnel(p, W * x, hy + 3, w * K, h * K, inks('#05040f', '#0a0820', '#121030'), wall[1]);
+      for (let i = 0; i < 15; i++) { const x = (i + roll(0.2, 0.8)) * (W / 15); if (Math.abs(x - cx) > 30 * K) paintSpike(p, x, 0, roll(3, 7) * K, roll(9, 27) * K, wall, x < cx ? 1 : -1, 0.12); }
+      paintCaveFloor(p, hy + 2, cx, f, stone, 142, (x, y) => 0.24 + clamp01(1.08 - Math.hypot((x - cx) / (W * 0.42), (y - hy - 16 * K) / (62 * K))) * 0.5);
+      // A crystal with two lit faces and a dark one.
+      const tips = [], lights = [];
+      const gem = (x, y, h, w, lean, c) => {
+        const tip = [x + lean, y - h], a = [x - w + lean * 0.75, y - h * 0.78], m = [x + w * 0.15 + lean * 0.75, y - h * 0.68], b = [x + w + lean * 0.75, y - h * 0.76], foot = x + w * 0.15;
+        p.poly([a, tip, m, [foot, y], [x - w * 0.8, y]], (q, r) => tone(c, clamp01(0.9 - ((y - r) / h) * 0.05 - (((q + r * 2) % 17) < 2 ? 0.24 : 0) - ((r - y + h) / h) * 0.34), q, r, 0.35));
+        p.poly([m, tip, b, [x + w * 0.8, y], [foot, y]], (q, r) => tone(c, clamp01(0.56 - ((r - y + h) / h) * 0.34 + (((q - r + 900) % 19) < 1 ? 0.2 : 0)), q, r, 0.35));
+        p.line(a[0], a[1], tip[0], tip[1], c[4]); p.line(tip[0], tip[1], m[0], m[1], c[4]); p.line(m[0], m[1], foot, y, c[3]); p.line(a[0], a[1], m[0], m[1], c[4]); p.line(m[0], m[1], b[0], b[1], c[3]);
+        tips.push([tip[0], tip[1] + 2]);
+      };
+      const cluster = (x, y, s, c) => { paintShade(p, x, y + 1, 15 * s * K, 3.4 * s * K, wall[0], 0.55); for (const [dx, h, w, l] of [[-9, 13, 2.8, -5], [9, 15, 3, 5], [-4, 24, 3.7, -3], [5, 20, 3.4, 3], [0, 32, 4.4, 0.6], [-2.6, 11, 2.8, -1]]) gem(x + dx * s * K, y + Math.abs(dx) * 0.1 * K, h * s * K, w * s * K, l * s * K, c); lights.push([x, y - 14 * s * K, 27 * s * K, c[2], 0.42]); };
+      // The great crystal: one color for each facet, like a Terastal jewel.
+      const base = Math.round(hy + 5 * K), r = 25 * K, top = ty - 27 * K, mid = ty - 4 * K, low = base - 2 * K, ring = [-1, -0.56, 0.06, 0.64, 1];
+      for (let i = 0; i < 20; i++) { const x = cx + roll(-44, 44) * K, q = roll(3.5, 8) * K; paintRock(p, x, base + roll(-2, 2) * K, q, q * 0.85, stone, 1410 + i, x < cx ? 0.6 : -0.6, -0.7); }
+      for (const [dx, h, w, l, c] of [[-33, 25, 4.4, -10, 3], [34, 27, 4.6, 10, 0], [-24, 39, 5, -9, 2], [25, 42, 5.2, 9, 5]]) gem(cx + dx * K, base, h * K, w * K, l * K, GEMS[c]);
+      ring.slice(0, 4).forEach((u, i) => {
+        const a = cx + u * r, b = cx + ring[i + 1] * r, ya = mid - (1 - u * u) * -5 * K, yb = mid - (1 - ring[i + 1] ** 2) * -5 * K, up = GEMS[[4, 3, 2, 1][i]], down = GEMS[[5, 4, 3, 0][i]], v = [0.72, 0.92, 0.66, 0.42][i];
+        p.poly([[cx - 7 * K + i * 4.6 * K, top], [cx - 7 * K + (i + 1) * 4.6 * K, top], [b, yb], [a, ya]], (q, s) => tone(up, clamp01(v + 0.1 - ((s - top) / (mid - top)) * 0.3 - (((q * 2 + s) % 23) < 2 ? 0.16 : 0)), q, s, 0.35));
+        p.poly([[a, ya], [b, yb], [cx + ring[i + 1] * 7 * K, low], [cx + u * 7 * K, low]], (q, s) => tone(down, clamp01(v - 0.02 - ((s - mid) / (low - mid)) * 0.34 + (((q - s + 900) % 21) < 1 ? 0.18 : 0)), q, s, 0.35));
+      });
+      ring.forEach((u, i) => { const a = cx + u * r, y = mid + (1 - u * u) * 5 * K; p.line(cx - 7 * K + i * 4.6 * K, top, a, y, GEMS[4][4]); p.line(a, y, cx + u * 7 * K, low, GEMS[4][3]); if (i < 4) p.line(a, y, cx + ring[i + 1] * r, mid + (1 - ring[i + 1] ** 2) * 5 * K, ink('#ffffff')); });
+      p.line(cx - 7 * K, top, cx + 11.4 * K, top, ink('#ffffff'));
+      tips.push([cx - 7 * K, top], [cx - r, mid], [cx + r, mid], [cx + 0.06 * r, mid + 5 * K]);
+      lights.push([cx, mid, 62 * K, GEMS[4][2], 0.5]);
+      paintRock(p, cx - 7 * K, base + 1, 9 * K, 6 * K, stone, 1440, 0.4, -0.8); paintRock(p, cx + 8 * K, base + 1, 8 * K, 5 * K, stone, 1441, -0.4, -0.8);
+      // Six colors around the cave.
+      for (const [x, y, s, c] of [[0.05, 12, 1.1, 0], [0.265, 9, 0.66, 1], [0.72, 9, 0.7, 3], [0.95, 13, 1.15, 2], [0.09, 47, 1.25, 4], [0.97, 54, 1.3, 1], [0.36, 62, 0.5, 5]]) cluster(W * x, hy + y * K, s, GEMS[c]);
+      for (let i = 0; i < 34; i++) { const t = roll() ** 1.2, x = roll(0, W), y = hy + 16 * K + t * (H - hy - 16 * K), q = (1.6 + t * 3.6) * K; paintShade(p, x + 1, y + q * 0.35, q, 1.4, wall[0]); if (i % 3) paintRock(p, x, y, q, q * 0.7, stone, 1450 + i, 0.2, -0.8); else gem(x, y + q * 0.4, q * 2.6, q * 0.6, (i % 2 ? 1 : -1) * q * 0.5, GEMS[(i / 3) % 6]); }
+      return [p.canvas(), glowing(lights, 0.7), twinkling(tips, '#ffffff'), misting(W, Math.round(hy - 5 * K), Math.round(22 * K), '#9a7af0', 0.3, 14, 2.5), floating(38, cx - 80 * K, 0, 160 * K, hy * 1.3, ['#ffffff', '#ffa0f4', '#90dcff', '#98f0a4', '#ffd468'], 0.045, 14)];
+    },
+    pad(px) { stonePad(px, inks('#14122e', '#2a2550', '#453e74', '#675f9a', '#9088bc', '#bcb6dc', '#eae6fa')); },
+  },
+
   // ---------- Training Grounds: a clay court on a clear morning ----------
   training: {
     paint({ W, H, hy, K }) {

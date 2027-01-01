@@ -123,16 +123,22 @@ const TOWER_STATUS = {
 };
 const towerBulk = (id) => { const b = POKEMON[id].base; return b.hp + b.def + b.spd; };
 const TOWER_SKIP = ['dreameater', 'snore', 'lastresort', 'belch', 'focuspunch', 'futuresight', 'doomdesire', 'suckerpunch', 'fakeout', 'fling', 'steelbeam', 'poltergeist'];
+// Every move a Pokémon can know at a level, by level-up or TM.
+function movesToPlan(id, level) {
+  const learns = new Set(learnsetOf(id).filter(([lv]) => lv <= level).map(([, m]) => m));
+  for (const [n, m] of TM_LIST) if (n <= OFFICIAL_TMS && tmNumbersOf(id).has(n)) learns.add(m); // the others would change how hard the Tower is
+  return learns;
+}
+const plannable = (id, level) => [...movesToPlan(id, level)].map((m) => MOVES[m]).filter((m) => m.cat !== 'X' && m.pow >= 40 && !m.charge && !m.recharge && !m.selfdestruct
+  && !m.lock && !m.ohko && !TOWER_SKIP.includes(m.id)); // the attacks worth having
 // A planned moveset: the best attack of each of its types, a status move that suits it, and attacks that hit what those don't.
 // It keeps to the Pokémon's better attacking stat where it can. cover: prefer moves that are super effective against types
 // the others don't hit. Only gym leaders ask for it: the Tower never had it, and its difficulty was measured without.
 // stats: base stats to plan with, if not its own (a Mega form's).
 function plannedMoves(id, level, attacksOnly = false, { cover = false, stats } = {}) {
-  const learns = new Set(learnsetOf(id).filter(([lv]) => lv <= level).map(([, m]) => m));
-  for (const [n, m] of TM_LIST) if (n <= OFFICIAL_TMS && tmNumbersOf(id).has(n)) learns.add(m); // the others would change how hard the Tower is
+  const learns = movesToPlan(id, level);
   const { types } = POKEMON[id], base = stats || POKEMON[id].base, main = base.atk >= base.spa ? 'atk' : 'spa';
-  const attacks = [...learns].map((m) => MOVES[m]).filter((m) => m.cat !== 'X' && m.pow >= 40 && !m.charge && !m.recharge && !m.selfdestruct
-    && !m.lock && !m.ohko && !TOWER_SKIP.includes(m.id));
+  const attacks = plannable(id, level);
   const list = []; // the moves picked so far
   const hits = (t) => (cover ? TYPE_CHART[t].x2 : []); // the types it's super effective against
   const value = (m) => {

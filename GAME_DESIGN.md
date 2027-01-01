@@ -47,8 +47,11 @@ Contents:
      - **Evolution** (`dexEvolution`): the whole family as a tree with sprites, arrows and how each step happens (level or stone). Caught members show in full, seen ones as a silhouette with their name, unseen ones as a silhouette with "???". Tapping a seen member opens its page.
      - **Mega** (`dexMega`): each Mega form's picture, types, ability, stats with ▲ and ▼ against the normal form, and where its Mega Stone comes from (`stoneSource`). Rayquaza's says that it needs Dragon Ascent instead of a stone. The tab is called Primal for Kyogre and Groudon. Megas don't count toward the region's total.
      - **Forms** (`dexForm`, also behind the Mega tab): Deoxys's Attack, Defense and Speed Formes in the same way, with the Meteorite.
-   - **Explore's side bar** has, from top to bottom: the regions' tabs (journeys, below), the Training Grounds, the region's signature place (§5; the Nugget Bridge Challenge in Kanto) and the Battle Tower, and the list with only the places of the region you're in. The list keeps its scroll position. On computers and tablets the side bar stays in view next to the page of the place, and only the list scrolls. Tapping a place only redraws that page (`ACT.loc`), and `render()` puts the list back where it was (`keepLocScroll`). The page groups the Pokémon by rarity, with each group's share of the encounters.
-   - **Explore** also lists the **Training Grounds** and the region's **signature place** (both §5) and the **Battle Tower** (§6) first.
+   - **Explore has two strips across the top**, on computers and phones: the regions' tabs (journeys, below), and the places every region has: the Training Grounds, the region's signature place (§5; the Nugget Bridge Challenge in Kanto), the Battle Tower (§6) and the Tera Den (§5). A strip that doesn't fit scrolls sideways by swipe or mouse wheel, and fades out on the side where it goes on. Below them, a side bar has only the places of the region you're in.
+     - **On computers and tablets** the side bar stays in view next to the page of the place, and only its list scrolls.
+     - **On phones, upright and sideways,** the list is a third strip. Nothing on the page may scroll up and down by itself there: a sideways phone is so low that a list inside the page gets cut off.
+     - Each strip (`data-strip`) keeps its scroll position, and where you are is always in view (`startStrip`). Tapping a place only redraws its page (`ACT.loc`).
+   - **The page of a place** has a note that the chances don't include the lead Pokémon's ability (§5). The page groups the Pokémon by rarity, with each group's share of the encounters.
    - The top bar has **Fast XP** (an on/off switch, §3), **Easy mode** (an on/off switch, §9), **Auto heal** (an on/off switch, see below), **Save**, the account button (§16), **Guide** (§17) and the **English / 中文** button. It also shows the current **level cap**.
    - **Auto heal** (`S.autoHeal`, `ACT.autoheal`) replaced the Pokémon Center. It starts on, also for older saves.
      - **On:** the team is fully healed (HP, PP and status) after every battle, and so is a Pokémon you catch. `teamReady` also heals before a battle, for hurt Pokémon taken from the PC.
@@ -58,7 +61,7 @@ Contents:
 5. **The Pokémon League** opens at 8 badges: the Elite Four plus the Champion, 5 battles in a row. Your team is fully healed between battles, and one loss sends you back to the start. After a win you can "Defend your title" again, against Lv 90 teams (§6).
 6. **After the Champion.** The first win gives a **Master Ball** and opens **Cerulean Cave** (champion-only). The Ace Trainers who guard the legendaries can be challenged from then on, and Professor Oak once the other 150 are caught. In Johto the same goes for **Mt. Silver**, its Ace Trainers, and Red once the other 130 are caught. The **Battle Tower** opens too (§6).
 7. **Journeys** (`js/ui/journey.js`, rules in §22). The Champion of the newest region can start a journey in the next one. While the game has only one region, nothing of this shows.
-   - **Region tabs** (`regionTabs`) are at the top of Explore's side bar. The gold one is where you are. Tapping a finished region travels there at once, so the list, badges and Pokédex change with it. The one you can start a journey in is marked "New". A locked one only says why (`regionLock`) and doesn't show its places.
+   - **Region tabs** (`regionTabs`) are Explore's first strip. The gold one is where you are. Tapping a finished region travels there at once, so the list, badges and Pokédex change with it. The one you can start a journey in is marked "New". A locked one only says why (`regionLock`) and doesn't show its places.
    - **Starting** (`startJourney`) asks first (`askJourney`), then shows the region's three starters. Going back is possible until one is picked. The party, PC, Bag and money are put away in `S.away`.
    - **The end** (`endJourney`, at the first win against the region's Champion): the old Pokémon go to the PC, and the Bags and the money add up.
    - **Travelling** (`goTo`) between finished regions takes the party, PC, Bag and money along. The badges, Pokédex, beaten trainers, rematches and starter are the region's own.
@@ -270,7 +273,7 @@ Contents:
 ### Signature places: one per region
 
 - **What it is:** every region has **one place of its own** in Explore, built around what that region is famous for in the real games. Kanto's is the Nugget Bridge Challenge. It is the region's own thing to do besides its routes, its gyms and the League, and it is what makes a journey feel like that region.
-- **Where:** in Explore's side bar, in the slot between the Training Grounds and the Battle Tower (`placeDetail` and the list in `screens.js`). The slot shows **only the signature place of the region the player is in**. The Training Grounds and the Battle Tower stay the same in every region.
+- **Where:** in Explore's second strip, in the slot between the Training Grounds and the Battle Tower (`placeDetail` and `exploreTab` in `screens.js`). The slot shows **only the signature place of the region the player is in**. The Training Grounds, the Battle Tower and the Tera Den stay the same in every region.
 - **The rules every one of them follows:**
   - **Official:** named after a real place or event of that region. Nothing is invented.
   - **Open from the start** of the journey, no badge needed, as often as the player likes.
@@ -336,6 +339,22 @@ Contents:
 - **The Everstone** is Johto's signature item: the Mart doesn't sell it, and it stops the Pokémon holding it from evolving (§3), with no question asked.
 - **Park Balls never leave the park:** they live in the run (`contestRun.bag`), never in the player's Bag, and what is left is taken back when the judge decides.
 - **The run only lives in memory,** like the bridge's prize: closing the game during a run drops it, and the save needs no field of its own.
+
+### The Tera Den: shards in every region (`DEN` in `world.js`, `js/engine/tera-den.js`, `js/ui/tera-den.js`)
+
+- **What it is:** a place to change your Pokémon's Tera types (§12) by battling for it. It is the same in every region, like the Battle Tower. The Mart's Tera Shard (§8) stays as the quick way for money.
+- **Opens** with the Tera Orb, so from the 8th gym of each journey (`denOpen`). Before that it says why it is locked.
+- **A raid:** pick one of the 18 types and battle one Pokémon that Terastallizes into it at once, before the first turn. Your whole party, the Bag and your own gimmick may be used.
+- **A win gives 1 shard of that type; 5 of a type** (`DEN.cost`) change the Tera type of one party Pokémon to it. The shards are Bag items (`kind: 'typeshard'`, ids like `fireterashard`), so they are saved and joined after a journey like everything else. They can't be bought or sold.
+- **No** Exp. Points, EVs, money or catching, and a loss costs nothing. It can be repeated without limit.
+- **Who is there** (`denPool`): any species of the regions up to this one that can't evolve further, isn't legendary, has base stats of at least 480 and can attack. Not Slaking, which would rest every other turn. The page doesn't say which one it will be.
+- **Strong enough for one against six** (`denFoe`): the level of your strongest Pokémon, all IVs 31, full EVs in two stats, a boss's ability and nature, planned moves with coverage (§6) and the smarter AI (§15). Its first move has the Tera type: its best own one, or Tera Blast.
+- **The rules of a raid Pokémon** (`mon._raid`):
+  - It has **4 times its normal HP** (`DEN.hp`). What takes or restores a share of max HP counts with its normal HP (`raidShare`): burn, poison, sand, Leech Seed, hazards, its own healing. Super Fang too.
+  - One-hit KO moves, Endeavor, Pain Split, Destiny Bond and Perish Song don't work on it.
+  - **Once, at the end of the turn in which it falls to half its HP** (`raidBurst`), it cures its status, confusion, Leech Seed, Curse, Taunt, Encore and Disable, its lowered stats go back to normal, and the raised stats of the Pokémon facing it are gone.
+- **Measured** with 60 raids for each case, by a player that only uses its strongest attack, no items and no switching: a well-trained team (planned moves, EVs, Dynamax) wins 73–88%, a plain one 27–52%. With 6 times the HP it was 37–55% and 8–18%.
+- **Stage:** `teraden` in `stages-wild.js`, a cave with crystals of many colors around a great one.
 
 ### Walking through the grass (`ACT.explore`)
 
@@ -652,6 +671,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 | Normalium Z | 10,000 | 4 | Z-Crystal |
 | Max Soup | 5,000 | 6 | Lets one Pokémon with a Gigantamax form Gigantamax from then on (§12). Used up |
 | Tera Shard | 5,000 | 8 | Changes the Tera type to any type |
+| Fire Tera Shard and the other 17 | — | | Five of a type change the Tera type to it. Only from the Tera Den (§5); can't be sold |
 | Venusaurite, Charizardite X/Y, Blastoisinite (Kanto); Meganiumite, Ampharosite, Feraligite (Johto) | 30,000 each | 8 | Only the stones for the two starters you didn't pick |
 | Ability Capsule | 20,000 | 5 | Swaps regular slot 0 ↔ 1 (not for hidden abilities, and only if the species has 2 regular abilities) |
 | Ability Patch | 50,000 | 8 | Gives the hidden ability (if the species has one) |
@@ -676,7 +696,10 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 - **Search** (`findItems`): the Poké Mart, the Bag tab, the Bag in battle and the Give item window (`giveBody`) each have a box that finds items by name, and TMs also by their type. Results are never folded away on phones. In battle the box is next to Back, and it starts empty each time you open the Bag.
 - **TMs show their type** in the Bag and the Mart: a badge and a row in the type's color (`tmClass`, `tmColor`, `tmBadge`).
 - **Using items in battle:** balls, healing items, Full Heal and Revive. Balls only in wild battles. Using an item takes your turn.
-- **In the hub:** all of the above (except balls), plus the stones, Max Soup, Tera Shard, Capsule, Patch, vitamins, EV-lowering berries, Mints and Bottle Caps.
+- **In the hub:** all of the above (except balls), plus the stones, Max Soup, Tera Shard, 5 shards of a type, Capsule, Patch, vitamins, EV-lowering berries, Mints and Bottle Caps. There are two ways:
+  - **Use** in the Bag asks which Pokémon.
+  - **Use item** on a Party card (`ACT.useon`) lists, with a search, what does something for that Pokémon now.
+  - Both ask `canUse(id, mon)` whether an item works and end in `ACT.useitem`. A new kind of item needs a case in `canUse`.
 - **The Mart lists** everything about natures, IVs and EVs under "Stat training" (`TRAINING_ITEMS`).
 - **Held items:** Mega Stones, Z-Crystals, berries, the Lucky Egg, the Power items and the battle items below. A Pokémon holds one.
   - **Give:** from the Bag (`ACT.give`, asks who) or on the Party card (`ACT.giveto`, asks which item, with a search). If the Pokémon already holds something, that goes back to the Bag.
@@ -1058,7 +1081,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 ### Terastallization
 
 - **Effect:** the Pokémon becomes its single Tera type. This affects its defense, its STAB (§9) and the 60-power floor for weak moves of that type.
-- **Default Tera type:** the species' first type. A Tera Shard changes it to any type.
+- **Default Tera type:** the species' first type. A Tera Shard changes it to any type, and 5 shards of a type from the Tera Den to that type (§5).
 - **The Champion** Terastallizes his last Pokémon.
 
 ---
@@ -1590,7 +1613,7 @@ Players can sign up with an email and a password to continue on other devices. I
 ### The player guide (`js/ui/guide.js`)
 
 - A window with what a player needs to know, opened with the **Guide** button on the title screen and in the top bar. It works without a save, so its texts can't use `S`.
-- **Seven topics** that open with a tap, like the Bag's categories (`foldPart`): first steps, battles, catching, growing stronger, money and items, the four gimmicks, and after the Champion. The first is open the first time.
+- **Nine topics** that open with a tap, like the Bag's categories (`foldPart`): first steps, battles, double battles, catching, growing stronger, money and items, the four gimmicks, the Tera Den, and after the Champion. The first is open the first time.
 - **Short points only:** what to do, what each switch does and what is easy to miss. No formulas, and nothing on natures, IVs or EVs.
 - It explains the gimmicks with the texts of the gym rewards (`GIMMICK_HELP`).
 - When a rule or button it mentions changes, change the guide too. It must not say that some losses cost nothing (§21).
@@ -1701,6 +1724,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/engine/battle-double.js` | what only happens in double battles (§9, §15): `doubleTurn`, `aim`, `targetChoices`, `fillSpots`, the moves with a partner, and how pairs choose (`trainerPlan`, `smartPlan`) |
 | `js/engine/tower.js` | the Battle Tower's rules, opponents, bosses, prizes and prices (§6) |
 | `js/engine/tent.js` | the Battle Tent's rules of battle, added to `Battle` (nature picks, the judge), and who fights there (§5) |
+| `js/engine/tera-den.js` | the Tera Den (§5): who waits there, and what is special about a raid Pokémon, added to `Battle` |
 | `js/i18n/zh-data.js` | the Chinese descriptions (items, abilities, locations, weather, terrain), and the getters that put Chinese on the data tables. Loads after the data and the engine |
 | `js/ui/common.js` | the save state `S`, save/load and migration, `ownsItem`/`giveItem`, `holdItem`/`swapHeld`/`takeHeld`, `pickupPool`, HTML helpers, modals, the learn-move and evolution flows |
 | `js/ui/journey.js` | regions for the player: `enterGame`, a new game's state, the Pokédex pages, starting and ending a journey, travelling, the region tabs |
@@ -1731,6 +1755,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/ui/bridge.js` | the Nugget Bridge Challenge's page, battles and prize |
 | `js/ui/contest.js` | the Bug-Catching Contest's page, its run through the park and the judging |
 | `js/ui/tent.js` | the Battle Tent's page, choosing and trading Pokémon, the three battles and the judge's board |
+| `js/ui/tera-den.js` | the Tera Den's page, its raids, and trading shards for a Tera type |
 | `js/ui/tower.js` | the Battle Tower's page, shop, battles and prizes |
 | `js/ui/guide.js` | the player guide (§17): its topics, window and button |
 | `js/ui/screens.js` | title, starter and hub tabs, `ACT` (every hub action: explore, trainer, gym, league, challenge, give, use item, teach a TM, buy…), `bossTeam`, `leagueBattle` |
@@ -1772,6 +1797,8 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   - selling: every item's price, what can't be sold, and that no item sells for more than half (except treasure)
   - held items, with the real buttons of the Party page and the PC: giving, moving, trading and taking, the search, the PC's filter, and that nothing is lost or doubled in 40 random runs with saving and loading in between
   - the Battle Tent: 300 whole battles by the rules of Verdanturf and Fallarbor, how often a nature picks what, who gets rentals, and 90 visits with a stand-in for the screens (only copies fight, only three wins pay)
+  - the Tera Den: who waits there in every region and its moves, 90 whole raids, the rules of a raid Pokémon, and the shards
+  - Use item on the Party card, with the real buttons: only what works is listed, and the right Pokémon gets it
   - whole contests with a stand-in for the screens: no Park Ball is left or reaches the Bag, and only the best catch is kept
   - the Bug-Catching Contest: one signature place per region, Johto's own Bug Pokémon, its rivals and prizes, and that a rarer, higher or healthier catch always scores more
   - the weaknesses, resistances and immunities of the foe, of your Pokémon and of a benched one, and that the events always tell who is confused
@@ -2021,8 +2048,10 @@ The user chose these. Keep to them, and ask before changing one. The numbers are
 - A region has its new Pokémon and their families. Finished regions never change. Bosses keep their official teams.
 - Only official Megas, Primal forms, Gigantamax forms and Z-Crystals, each with its own animation.
 - No friendship or day and night: special evolutions go by level or item.
-- Regions are tabs above the list of places, and the list only has the places of the region you're in. The Training Grounds, the region's signature place and the Battle Tower stay above it in every region. A tap on a finished region travels there at once; a locked one only says why.
+- Regions are a strip of tabs across the top of Explore, with a second strip for the Training Grounds, the region's signature place, the Battle Tower and the Tera Den (January 2027, §1). Both scroll sideways on computers and phones. The list below only has the places of the region you're in. A tap on a finished region travels there at once; a locked one only says why.
 - **Every region has one signature place of its own** (December 2026, §5): repeatable, open from the start of the journey, at the party's level, built on what the region is famous for in the real games. It sits in one slot in Explore that shows only the current region's, it pays at most as much as a whole bridge run, and it gives one item only it gives. Kanto's is the Nugget Bridge (with its Nugget), Johto's is the Bug-Catching Contest. The places and items of the regions to come are picked in §5's table, and Sinnoh's dig and Galar's raid are built with their own regions.
+- **The Tera Den** (January 2027, §5): shards of one type from a raid of that type, 1 for each win and 5 for a change. It opens with the Tera Orb, and the raid Pokémon is extra strong because it is one against six. The Mart's Tera Shard stays.
+- **Use item** is on every Pokémon's card on the Party page (January 2027, §8).
 - **Selling** (December 2026, §8): in the Mart, for half the price, treasure for all of it. Key items, Mega Stones, Z-Crystals and TMs can't be sold.
 - **Your own Pokémon's weaknesses and resistances** (December 2026, §17) show everywhere in battle: behind your HP box and on the card of every party Pokémon. Not on the Party page.
 - **Johto's Bug-Catching Contest** (December 2026, §5) is the real one: Park Balls, the park's Bug Pokémon, a score from rarity, level and HP left, three rivals to beat, the real prizes (Sun Stone, Everstone, a berry), and you keep your best catch.
@@ -2132,7 +2161,7 @@ The user planned this once for every region. When they type "build johto" (or an
 - **Battle Tower:** one for all regions, with one record and one count of points. It's closed during a journey. After it, the player can use Pokémon from every finished region, and opponents and bosses come from those regions too.
 
 **The screen**
-- **Switching regions** is done with tabs at the top of Explore, above the Training Grounds, the region's signature place, the Battle Tower and the region's own places (§1). Locked regions say why when tapped.
+- **Switching regions** is done with the strip of tabs at the top of Explore, above the strip with the Training Grounds, the region's signature place, the Battle Tower and the Tera Den, and the region's own places (§1). Locked regions say why when tapped.
 - **Pokédex:** one page per region with its own count, starting from zero (Kanto x/151, Johto x/131). The top bar shows the region the player is in, with its badges.
 
 ### Parts of a build

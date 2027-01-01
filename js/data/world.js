@@ -146,6 +146,7 @@ const ITEMS = {
   meteorite:    { name: 'Meteorite', kind: 'key', use: 'deoxys', desc: 'A piece of a meteorite. With it, Deoxys changes between its four forms.' },
   maxsoup:      { name: 'Max Soup', price: 5000, kind: 'maxsoup', badges: 6, desc: 'Lets a Pokémon that has a Gigantamax form Gigantamax from now on.' },
   terashard:    { name: 'Tera Shard', price: 5000, kind: 'terashard', badges: 8, desc: "Changes a Pokémon's Tera type to the type you choose." },
+  // (The Tera Den's shards, one for each type, are added below: DEN.)
   // Treasure: sold straight from the Bag for its price. The Nugget Bridge pays one out for crossing (bridgeNugget).
   nugget:       { name: 'Nugget', price: 5000, kind: 'treasure', desc: 'A nugget of pure gold. Sell it from the Bag for \u20bd5,000.' },
   bignugget:    { name: 'Big Nugget', price: 20000, kind: 'treasure', desc: 'A big nugget of pure gold. Sell it from the Bag for \u20bd20,000.' },
@@ -276,6 +277,13 @@ for (const [n, id] of TM_LIST) {
   ITEMS[tmId(n)] = { name: `TM${String(n).padStart(3, '0')} ${mv.name}`, kind: 'tm', move: id, unique: true, price, badges,
     desc: `Teaches ${mv.name}, a ${mv.type}-type ${CAT_NAME[mv.cat]} move.${stats}` };
 }
+
+// ---------- The Tera Den ----------
+// In every region, from the Tera Orb on (js/engine/tera-den.js). A win in a raid gives one shard of the type the player picked, and
+// `cost` of them change a Pokémon's Tera type to it. hp: how many times its normal HP the raid Pokémon has. minBst: how strong its species is.
+const DEN = { id: 'teraden', cost: 5, hp: 4, minBst: 480 };
+const typeShard = (type) => type.toLowerCase() + 'terashard';
+for (const t of TYPES) ITEMS[typeShard(t)] = { name: t + ' Tera Shard', kind: 'typeshard', tera: t, desc: `${DEN.cost} of them change a Pokémon's Tera type to ${t}. From the Tera Den.` };
 
 // What Kanto's Mart sells: of the TMs, only those that came with Kanto.
 const SHOP_ORDER = ['pokeball', 'greatball', 'ultraball', 'potion', 'superpotion', 'hyperpotion', 'fullheal', 'revive',

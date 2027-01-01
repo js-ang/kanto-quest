@@ -7,6 +7,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // opts: { kind: 'wild'|'trainer', enemy: [mons], trainer: {title, sprite, reward, intro}, bg (a key of STAGES), run (one of several battles in a row),
 // tower (Battle Tower: no Bag, XP or money), noXp, noLoss (losing costs no money), bridge (Nugget Bridge),
 // tent (Battle Tent: like tower, and without gimmicks), rules (the tent's own rules, see tent.js),
+// raid (the Tera Den: one strong Pokémon without a trainer, see tera-den.js),
 // contest (a Bug-Catching Contest run: catches are scored instead of kept, and the lead keeps its HP),
 // double (two against two, if both sides have two Pokémon that can fight),
 // bag (the Bag for this battle, if not the player's), party (your Pokémon, if not S.party), onEnd(result) => bool (true = it took over) }
@@ -28,10 +29,10 @@ function startBattle(opts) {
   renderBattle();
   const intro = [{ t: 'pause', ms: 950 }]; // platforms slide in
   const names = (list) => list.map(monName), send = (team, list) => ({ t: 'sends', list: list.map((mon, i) => ({ t: 'send', side: b.teamSpots(team)[i], mon, hp: mon.hp, max: mon.stats.hp })) });
-  if (opts.kind === 'wild') {
+  if (opts.kind === 'wild' || opts.raid) {
     const p = POKEMON[opts.enemy[0].id];
     intro.push({ t: 'reveal' });
-    intro.push({ t: 'msg', text: b.double ? T`Wild ${names(foes)[0]} and ${names(foes)[1]} appeared!` : p.legendary ? T`The legendary ${p.name} appeared!` : T`A wild ${p.name} appeared!` });
+    intro.push({ t: 'msg', text: b.double ? T`Wild ${names(foes)[0]} and ${names(foes)[1]} appeared!` : p.legendary ? T`The legendary ${p.name} appeared!` : opts.raid ? T`A Tera Raid! A wild ${p.name} appeared!` : T`A wild ${p.name} appeared!` });
   } else {
     intro.push({ t: 'msg', text: opts.trainer.intro || T`${opts.trainer.title} would like to battle!` });
     intro.push({ t: 'trainerOut' });
@@ -49,7 +50,7 @@ const across = (side) => (isMine(side) ? 'e' : 'p');
 
 function renderBattle() {
   const { opts, b } = ui.battle;
-  const wild = opts.kind === 'wild';
+  const wild = opts.kind === 'wild' || opts.raid;
   // Each Pokémon has a pad of its own. In double battles the second one's lies over the first one's, without a platform.
   const pad = (side) => `<div class="pad ${isMine(side) ? 'player' : 'enemy'} ${side[1] ? 'two' : ''} intro" id="pad-${side}">${side[1] ? '' : stageHtml('platform')}
           <div class="float-shadow"></div>
@@ -67,7 +68,7 @@ function renderBattle() {
         <div class="weather" id="weather"></div>
         <button class="field-chip" id="field-chip" type="button" data-bact="effects"></button>
         ${boxes('e')}${boxes('p')}
-        ${opts.kind === 'trainer' ? `<div class="enemy-balls" id="balls-e">${b.sides.e.party.map(() => '<span class="pball"></span>').join('')}</div>` : ''}
+        ${!wild ? `<div class="enemy-balls" id="balls-e">${b.sides.e.party.map(() => '<span class="pball"></span>').join('')}</div>` : ''}
         <div class="fx-layer" id="fx"></div>
         <button class="sound-btn" id="sound-btn" type="button"></button>
       </div>
@@ -1225,7 +1226,7 @@ async function finishBattle() {
     if (S.autoHeal) healMon(mon); // also when it goes to the PC
   } else if (result === 'win' && opts.trainer) {
     S.money += opts.trainer.reward;
-    lines.push(T`You defeated ${opts.trainer.title}!`);
+    lines.push(opts.raid ? T`You beat the Terastallized ${opts.trainer.title}!` : T`You defeated ${opts.trainer.title}!`);
     if (opts.trainer.reward > 0) lines.push(T`You got ${money(opts.trainer.reward)} for winning!`);
   } else if (result === 'lose' && opts.tower) {
     lines.push(T`You lost to ${opts.trainer.title}.`);

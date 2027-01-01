@@ -208,7 +208,7 @@ class Battle {
   label(side) {
     const name = monName(this.active(side));
     if (this.team(side) === 'p') return name;
-    return this.kind === 'wild' ? T`The wild ${name}` : T`The foe's ${name}`;
+    return this.kind === 'wild' || this.active(side)._raid ? T`The wild ${name}` : T`The foe's ${name}`;
   }
   lower(side) { return this.label(side).replace(/^The/, 'the'); }
   sideName(side) { return this.team(side) === 'p' ? T('your team') : T('the opposing team'); }
@@ -225,6 +225,7 @@ class Battle {
   // Entry abilities for everyone who starts, faster first. The UI calls this after the send-out animation.
   start() {
     this.events = [];
+    if (this.active('e')._raid && this.canGimmick('e', 'tera')) this.activate('e', 'tera'); // a raid Pokémon doesn't wait for its turn
     const order = this.spots.slice().sort((a, b) => this.speed(b) - this.speed(a));
     for (const side of order) this.onEntry(side);
     this.updateForms();
@@ -841,7 +842,7 @@ class Battle {
     if (move.fixed === 'level') return atk.level;
     if (move.ohko) return def.hp;
     switch (move.id) {
-      case 'superfang': return Math.max(1, Math.floor(def.hp / 2));
+      case 'superfang': return Math.max(1, Math.floor(this.raidShare(def, def.hp / 2)));
       case 'endeavor': return Math.max(0, def.hp - atk.hp);
       case 'finalgambit': return atk.hp;
       case 'counter': case 'mirrorcoat': return av.hurt ? Math.max(1, av.hurt.dmg * 2) : 0;
@@ -1062,6 +1063,7 @@ class Battle {
     if (this.rules === 'arena' && this.state !== 'over') this.arenaTurn();
     if (this.state === 'over') return;
     if (this.rules === 'palace') this.palaceMoods();
+    this.raidBurst();
     this.replacements();
   }
   runQueue() {
@@ -1152,7 +1154,7 @@ class Battle {
   indirect(side, amount, text) {
     const mon = this.active(side);
     if (mon.hp <= 0 || this.ab(side) === 'magicguard') return 0;
-    const d = Math.min(mon.hp, Math.max(1, Math.floor(amount)));
+    const d = Math.min(mon.hp, Math.max(1, Math.floor(this.raidShare(mon, amount))));
     mon.hp -= d;
     if (text) this.msg(text);
     this.hpEvent(side);
@@ -1168,7 +1170,7 @@ class Battle {
   heal(side, amount, text) {
     const mon = this.active(side);
     if (mon.hp <= 0 || mon.hp >= mon.stats.hp || this.sides[side].vol.healBlock) return 0;
-    const h = Math.min(mon.stats.hp - mon.hp, Math.max(1, Math.floor(amount)));
+    const h = Math.min(mon.stats.hp - mon.hp, Math.max(1, Math.floor(this.raidShare(mon, amount))));
     mon.hp += h;
     if (text) this.msg(text);
     this.hpEvent(side);

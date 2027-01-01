@@ -238,11 +238,12 @@ const ZH_TERRAIN = {
     if (it.power) return `携带后，每打倒一只宝可梦，${N.stats[it.power]}的基础点数增加${POWER_EVS}点，但携带者的速度减半。`;
     if (it.kind === 'mint') { const n = NATURES[it.nature]; return n.up ? `无论性格如何，都让宝可梦的${N.stats[n.up]}更容易成长，${N.stats[n.down]}更不容易成长。` : '无论性格如何，都让宝可梦的所有能力平均成长。'; }
     if (it.kind === 'bottlecap') return `让宝可梦的${it.all ? '全部六项' : '一项'}个体值视为31。需要达到Lv ${CAP_LEVEL}。`;
+    if (it.kind === 'typeshard') return `集齐${DEN.cost}个，就能把一只宝可梦的太晶属性变成${N.types[it.tera]}。可以在太晶巢穴获得。`;
     return ZH_ITEM_DESC[id];
   };
   for (const [id, it] of Object.entries(ITEMS)) {
     localize(it, 'desc', zhItemDesc(id, it));
-    localize(it, 'name', it.kind === 'tm' ? `招式学习器${id.slice(2)} ${N.moves[it.move]}` : it.kind === 'mint' ? N.natures[it.nature] + '薄荷' : N.items[id]);
+    localize(it, 'name', it.kind === 'tm' ? `招式学习器${id.slice(2)} ${N.moves[it.move]}` : it.kind === 'mint' ? N.natures[it.nature] + '薄荷' : it.kind === 'typeshard' ? N.types[it.tera] + '太晶碎块' : N.items[id]);
   }
   for (const [id, it] of Object.entries(TRAINER_HEALS)) localize(it, 'name', N.items[id]);
 })();

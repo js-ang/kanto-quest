@@ -75,11 +75,11 @@ function regionLock(region) {
   return finished(region) ? '' : T`Needs the Champion of ${regionBefore(region).name}`;
 }
 const regionBefore = (region) => Object.values(REGIONS)[REGIONS[region].gen - 2];
-// The tabs above the list of places, one for each region. There's nothing to choose while the game has one region.
+// The strip at the top of Explore with a tab for each region. There's nothing to choose while the game has one region.
 function regionTabs() {
   const all = Object.values(REGIONS);
   if (all.length < 2) return '';
-  return `<nav class="rtabs" aria-label="${T('Regions')}">${all.map((r) => {
+  return `<nav class="rtabs strip" data-strip="regions" aria-label="${T('Regions')}">${all.map((r) => {
     const lock = regionLock(r.id), now = r.id === S.region, start = canStart(r.id);
     const label = now ? T('You are here') : lock || (start ? T('Start a new journey') : T('Travel here'));
     return `<button class="rtab ${now ? 'here' : ''} ${lock ? 'locked' : ''}" data-act="region" data-id="${r.id}" title="${esc(label)}" aria-label="${esc(`${T`${r.name} region`}: ${label}`)}" ${now ? 'aria-current="true"' : ''}>

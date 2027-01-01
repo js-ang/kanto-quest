@@ -1,25 +1,41 @@
 // Title, starter selection, and the hub (explore, gyms, party, bag, PC, Pokédex, mart).
 
 function render() {
-  const app = document.getElementById('app'), old = app.querySelector('.loclist');
-  if (old) ui.locScroll = [old.scrollLeft, old.scrollTop];
+  const app = document.getElementById('app');
+  for (const el of app.querySelectorAll('[data-strip]')) ui.strips[el.dataset.strip] = [el.scrollLeft, el.scrollTop];
   if (ui.screen === 'title') app.innerHTML = titleScreen();
   else if (ui.screen === 'starter') app.innerHTML = starterScreen();
   else if (ui.screen === 'hub') {
     app.innerHTML = hubScreen();
-    keepLocScroll(app.querySelector('.loclist'));
+    app.querySelectorAll('[data-strip]').forEach(startStrip);
     for (const m of S.party) preload(battleSpriteUrl(m.id, true)); // ready before the next battle
   }
 }
 
-// The list of places stays where you scrolled it. The place you're at is always in view after a new page.
-function keepLocScroll(list) {
-  if (!list) return;
-  [list.scrollLeft, list.scrollTop] = ui.locScroll || [0, 0];
-  const at = list.querySelector('.loc.active'), a = at && at.getBoundingClientRect(), l = list.getBoundingClientRect();
-  if (!a) return;
-  if (a.left < l.left || a.right > l.right) list.scrollLeft += a.left - l.left - (l.width - a.width) / 2;
-  if (a.top < l.top || a.bottom > l.bottom) list.scrollTop += a.top - l.top - (l.height - a.height) / 2;
+// Explore's strips (data-strip): the regions, the places every region has, and the region's own places, which are a list
+// down the side on computers. Each stays where you scrolled it, and where you are is always in view after a new page.
+function startStrip(list) {
+  [list.scrollLeft, list.scrollTop] = ui.strips[list.dataset.strip] || [0, 0];
+  const showActive = () => {
+    const at = list.querySelector('.active, .here'), a = at && at.getBoundingClientRect(), l = list.getBoundingClientRect();
+    if (a && (a.left < l.left || a.right > l.right)) list.scrollLeft += a.left - l.left - (l.width - a.width) / 2;
+    if (a && (a.top < l.top || a.bottom > l.bottom)) list.scrollTop += a.top - l.top - (l.height - a.height) / 2;
+    fadeStrip(list);
+  };
+  list.addEventListener('scroll', () => fadeStrip(list), { passive: true });
+  // The mouse wheel moves a strip sideways, until it reaches its end.
+  list.addEventListener('wheel', (e) => {
+    if (e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || list.scrollHeight > list.clientHeight + 1) return;
+    const before = list.scrollLeft;
+    list.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 30 : 1);
+    if (list.scrollLeft !== before) e.preventDefault();
+  }, { passive: false });
+  new ResizeObserver(showActive).observe(list); // right away, and when a phone is turned
+}
+// A side fades out where a strip goes on.
+function fadeStrip(list) {
+  list.classList.toggle('more-left', list.scrollLeft > 2);
+  list.classList.toggle('more-right', list.scrollLeft + list.clientWidth < list.scrollWidth - 2);
 }
 
 // Switches between English and Chinese (js/i18n/lang.js), on the title screen and in the top bar.
@@ -119,31 +135,33 @@ function hubScreen() {
 const placeNow = () => here().places.find((l) => l.id === ui.loc) || here().places[0];
 // The page of each region's signature place, by its id (SIGNATURE_PLACES).
 const SIGNATURE_PAGES = { nuggetbridge: () => bridgeDetail(), 'johto-contest': () => contestDetail(), 'hoenn-tent': () => tentDetail() };
-const placeDetail = () => (ui.loc === 'training' ? trainingDetail() : ui.loc === 'battletower' ? towerDetail()
+const placeDetail = () => (ui.loc === 'training' ? trainingDetail() : ui.loc === 'battletower' ? towerDetail() : ui.loc === DEN.id ? denDetail()
   : SIGNATURE_PAGES[ui.loc] ? SIGNATURE_PAGES[ui.loc]() : locationDetail(placeNow()));
 function exploreTab() {
   const sig = signatureOf(S.region);
-  const training = ui.loc === 'training', tower = ui.loc === 'battletower', bridge = isSignature(ui.loc);
+  const training = ui.loc === 'training', tower = ui.loc === 'battletower', bridge = isSignature(ui.loc), den = ui.loc === DEN.id;
   const loc = placeNow();
-  // What is the same in every region stays above the list, which only has the places of the region the player is in.
+  // Above the page: the regions, and what is the same in every region. The list only has the places of the region the player is in.
   const fixed = `<button class="loc ${training ? 'active' : ''}" data-act="loc" data-id="training">
       ${T('<b>Training Grounds</b>')}<small>${T('2× Exp. Points')}</small></button>
     <button class="loc ${bridge ? 'active' : ''}" data-act="loc" data-id="${sig.id}">
       <b>${T(sig.name)}</b><small>${T(sig.blurb)}</small></button>
     <button class="loc ${tower ? 'active' : ''} ${S.champion ? '' : 'locked'}" data-act="loc" data-id="battletower">
-      <b>${S.champion ? '' : '🔒 '}${T('Battle Tower')}</b><small>${!S.champion ? T('Champion only') : towerStreaks() ? T`Streak: ${towerStreaks()}` : T('Win battles in a row')}</small></button>`;
+      <b>${S.champion ? '' : '🔒 '}${T('Battle Tower')}</b><small>${!S.champion ? T('Champion only') : towerStreaks() ? T`Streak: ${towerStreaks()}` : T('Win battles in a row')}</small></button>
+    <button class="loc ${den ? 'active' : ''} ${denOpen() ? '' : 'locked'}" data-act="loc" data-id="${DEN.id}">
+      <b>${denOpen() ? '' : '🔒 '}${T('Tera Den')}</b><small>${denOpen() ? T('Change Tera types') : T`Needs the ${ITEMS.teraorb.name}`}</small></button>`;
   const list = here().places.map((l) => {
     const open = locUnlocked(l);
     const req = l.champion ? T('Champion only') : T`${l.badges} badge${l.badges === 1 ? '' : 's'}`;
-    return `<button class="loc ${!training && !tower && !bridge && l.id === loc.id ? 'active' : ''} ${open ? '' : 'locked'}" data-act="loc" data-id="${l.id}">
+    return `<button class="loc ${!training && !tower && !bridge && !den && l.id === loc.id ? 'active' : ''} ${open ? '' : 'locked'}" data-act="loc" data-id="${l.id}">
       <b>${open ? '' : '🔒 '}${l.name}</b><small>${open ? `Lv ${l.levels[0]}–${l.levels[1]}` : T`Needs ${req}`}</small></button>`;
   }).join('');
   return `<div class="explore">
+    ${regionTabs()}
+    <div class="fixedplaces strip" data-strip="fixed">${fixed}</div>
     <aside class="places">
-      ${regionTabs()}
-      <div class="fixedplaces">${fixed}</div>
       ${Object.keys(REGIONS).length > 1 ? `<h3 class="list-head">${T`${here().name} region`}</h3>` : ''}
-      <div class="loclist">${list}</div>
+      <div class="loclist strip" data-strip="places">${list}</div>
     </aside>
     <section class="locdetail">${placeDetail()}</section>
   </div>`;
@@ -167,6 +185,7 @@ function locationDetail(loc) {
     <button class="btn primary big grass-btn" data-act="explore">${T('🌿 Walk through the tall grass')}</button>
     <h3>${T('Pokémon here')} <small class="muted">${T`${caughtN}/${pool.length} caught`}</small></h3>
     ${speciesHtml}
+    <p class="muted odds-note">${T("These chances don't include your lead Pokémon's ability, which can change them.")}</p>
     <h3>${T('Trainers')}</h3>
     <div class="trainer-list">${trainers.map((t) => {
       const beat = S.beaten[t.key];
@@ -341,6 +360,7 @@ function monCard(m, i, look = false, extra = '') {
       ${gmaxOf(m) ? `<span class="gmax-tag">${T('Can Gigantamax')}</span>` : ''}</div>
     ${look ? '' : `<div class="mc-actions">
       ${i > 0 ? `<button class="btn small" data-act="lead" data-idx="${i}">${T('Make lead')}</button>` : T('<span class="lead-tag">Lead</span>')}
+      <button class="btn small ghost" data-act="useon" data-idx="${i}">${T('Use item')}</button>
       <button class="btn small ghost" data-act="relearn" data-idx="${i}">${T('Moves')}</button>
       ${S.party.length > 1 ? `<button class="btn small ghost" data-act="deposit" data-idx="${i}">${T('To PC')}</button>` : ''}
     </div>`}
@@ -370,7 +390,7 @@ function bagBody() {
     if (!list.length) return '';
     return finding ? `<h3>${title}</h3>${rows}` : foldPart('bag-' + key, title, (note ? `<p class="muted">${note}</p>` : '') + rows, true); // results are never folded away
   };
-  return section('items', T('Items'), items, '', (k) => row(k, ITEMS[k].kind !== 'ball' ? `<button class="btn small" data-act="${ITEMS[k].kind === 'treasure' ? 'sell' : 'useitem'}" data-item="${k}">${ITEMS[k].kind === 'treasure' ? T('Sell') : T('Use')}</button>` : T('<small class="muted">Use in battle</small>')))
+  return section('items', T('Items'), items, '', (k) => row(k, ITEMS[k].kind === 'typeshard' && S.bag[k] < DEN.cost ? `<small class="muted">${S.bag[k]}/${DEN.cost}</small>` : ITEMS[k].kind !== 'ball' ? `<button class="btn small" data-act="${ITEMS[k].kind === 'treasure' ? 'sell' : 'useitem'}" data-item="${k}">${ITEMS[k].kind === 'treasure' ? T('Sell') : T('Use')}</button>` : T('<small class="muted">Use in battle</small>')))
     + section('held', T('Held items'), held, T('Give one to a Pokémon to hold. A Pokémon can hold one item. Berries are eaten in battle when needed.'), (k) => row(k, `<button class="btn small" data-act="give" data-item="${k}">${T('Give')}</button>`))
     + section('tms', T('TMs'), tms, T('Teach a move to a Pokémon that can learn it. TMs are never used up.'), (k) => row(k, `<button class="btn small" data-act="teach" data-item="${k}">${T('Teach')}</button>`))
     + section('key', T('Key items'), key, T('Only one gimmick can be used per battle.'), (k) => row(k, ITEMS[k].toggle
@@ -641,12 +661,38 @@ function martList(list) {
 
 // ---------- Actions ----------
 const holdables = () => Object.keys(S.bag).filter((k) => S.bag[k] > 0 && isHoldable(k)); // in the Bag
-// The items in the window of ACT.giveto that match its search. Each keeps its place in holdables(), which is its button.
-function giveBody() {
-  const all = holdables(), found = findItems(all, ui.search.give);
+// The items in the window of ACT.giveto or ACT.useon that match its search. Each keeps its place in `all`, which is its button.
+function pickBody(all, search, verb) {
+  const found = findItems(all, search);
   if (!found.length) return `<p class="muted">${T('Nothing found.')}</p>`;
-  return `<div class="bag-list">${found.map((k) => `<div class="bag-row">${itemPic(k)}<div><b>${ITEMS[k].name}</b>${ITEMS[k].unique ? '' : ` <span class="muted">×${S.bag[k]}</span>`}<br><small class="muted">${itemDesc(k)}</small></div><button class="btn small" data-mi="${all.indexOf(k)}" aria-label="${T('Give')} ${esc(ITEMS[k].name)}">${T('Give')}</button></div>`).join('')}</div>`;
+  return `<div class="bag-list">${found.map((k) => `<div class="bag-row">${itemPic(k)}<div><b>${ITEMS[k].name}</b>${onlyOne(k) ? '' : ` <span class="muted">×${S.bag[k]}</span>`}<br><small class="muted">${itemDesc(k)}</small></div><button class="btn small" data-mi="${all.indexOf(k)}" aria-label="${verb} ${esc(ITEMS[k].name)}">${verb}</button></div>`).join('')}</div>`;
 }
+const giveBody = () => pickBody(holdables(), ui.search.give, T('Give'));
+// Whether an item from the Bag does something for a Pokémon outside battle. The Bag's Use button and the Party card both ask this.
+function canUse(id, m) {
+  const it = ITEMS[id];
+  switch (it.kind) {
+    case 'heal': return m.hp > 0 && m.hp < m.stats.hp;
+    case 'cure': return m.hp > 0 && !!m.status;
+    case 'revive': return m.hp <= 0;
+    case 'stone': return !!stoneEvolution(m, id);
+    case 'capsule': return SPECIES_ABILITIES[m.id][0].length > 1 && m.ability !== 'H';
+    case 'patch': return !!SPECIES_ABILITIES[m.id][1] && m.ability !== 'H';
+    case 'maxsoup': return !!GMAX_FORMS[m.id] && !m.gmax;
+    case 'terashard': return true;
+    case 'typeshard': return S.bag[id] >= DEN.cost && teraTypeOf(m) !== it.tera;
+    case 'vitamin': return evRoom(m, it.stat) > 0;
+    case 'evberry': return evOf(m, it.stat) > 0;
+    case 'mint': return (m.mint || m.nature) !== it.nature;
+    case 'key': return it.use === 'deoxys' && m.id === DEOXYS;
+  }
+  return it.kind === 'bottlecap' && m.level >= CAP_LEVEL && STAT_KEYS.some((k) => ivOf(m, k) < MAX_IV); // Bottle Caps
+}
+const usables = (m) => Object.keys(S.bag).filter((k) => S.bag[k] > 0 && canUse(k, m));
+// Who an item is used on: the Pokémon whose card was tapped (on), or one the player picks. Resolves with its place in the party or null.
+const useTarget = (id, on, title, note, info) => (on === undefined ? pickPartyMember(title, (m) => canUse(id, m), note, info) : canUse(id, S.party[on]) ? +on : null);
+let usingOn = null; // the Pokémon ACT.useon's window is for
+const useBody = () => pickBody(usables(usingOn), ui.search.use, T('Use'));
 function giveHeld(mon, id) {
   if (!holdItem(mon, id)) return;
   saveGame(); render();
@@ -739,6 +785,9 @@ const ACT = {
   bridge() { if (teamReady()) bridgeBattle(0, bridgeLevel()); },
   contest() { contestEnter(); },
   tent() { tentEnter(); },
+  dentype(d) { ui.denType = d.type; document.querySelector('.locdetail').innerHTML = placeDetail(); document.querySelector('.den-type.on').focus({ preventScroll: true }); },
+  den() { if (denOpen() && teamReady()) denBattle(); },
+  denchange() { denChange(denType()); },
   tower() { towerNext(); },
   towermode(d) { ui.towerTwo = !!d.two; render(); },
   towerbuy(d) { towerBuy(d.item, +d.q); },
@@ -886,6 +935,16 @@ const ACT = {
       buttons: [...items.map((k) => ({ value: k, inBody: true })), { label: T('Cancel'), value: null, cls: 'ghost' }] });
     if (id) giveHeld(S.party[+d.idx], id);
   },
+  // Uses an item on the Pokémon of this card. The window only has what does something for it now.
+  async useon(d) {
+    const mon = S.party[+d.idx], items = usables(mon);
+    if (!items.length) { toast(T`Nothing in your Bag can be used on ${monName(mon)} right now.`); return; }
+    ui.search.use = ''; usingOn = mon;
+    const id = await modal({ title: T`Use an item on ${monName(mon)}`, wide: true, pinned: true,
+      body: `<div class="find-row">${searchBox('use', T('Search items'))}</div><div id="use-body">${useBody()}</div>`,
+      buttons: [...items.map((k) => ({ value: k, inBody: true })), { label: T('Cancel'), value: null, cls: 'ghost' }] });
+    if (id) await ACT.useitem({ item: id, on: d.idx });
+  },
   // To another Pokémon of the party. If that one holds something too, they trade.
   async moveitem(d) {
     const from = +d.idx, id = S.party[from].item;
@@ -967,12 +1026,13 @@ const ACT = {
     saveGame(); render();
   },
 
+  // on: the place in the party of the Pokémon to use it on, from its Party card. Without it the player is asked.
   async useitem(d) {
     const id = d.item, it = ITEMS[id];
+    if (!(S.bag[id] > 0)) return;
     if (it.kind === 'capsule' || it.kind === 'patch') {
       const capsule = it.kind === 'capsule';
-      const ok = (m) => (capsule ? SPECIES_ABILITIES[m.id][0].length > 1 && m.ability !== 'H' : !!SPECIES_ABILITIES[m.id][1] && m.ability !== 'H');
-      const idx = await pickPartyMember(T`Use the ${it.name} on…`, ok,
+      const idx = await useTarget(id, d.on, T`Use the ${it.name} on…`,
         capsule ? T('Only Pokémon with two regular abilities can use it (not ones with their hidden ability).') : T("Only Pokémon that have a hidden ability they don't already have."));
       if (idx === null) return;
       const mon = S.party[idx];
@@ -985,7 +1045,7 @@ const ACT = {
       return;
     }
     if (it.use === 'deoxys') { // the Meteorite
-      const idx = await pickPartyMember(T`Use ${it.name} on…`, (m) => m.id === DEOXYS, T('Only Deoxys can be chosen.'));
+      const idx = await useTarget(id, d.on, T`Use ${it.name} on…`, T('Only Deoxys can be chosen.'));
       if (idx === null) return;
       const mon = S.party[idx], now = mon.form || 'normal', forms = Object.keys(FORME_NAMES);
       const body = `<div class="forme-picks">${forms.map((k, i) => `<button class="forme" data-mi="${i}" ${k === now ? 'disabled' : ''}>${spriteImg(k === 'normal' ? DEOXYS : `${DEOXYS}-${k}`, { cls: 'med' })}<b>${T(FORME_NAMES[k])}</b>${k === now ? `<small class="muted">${T('Now')}</small>` : ''}</button>`).join('')}</div>`;
@@ -997,9 +1057,9 @@ const ACT = {
       saveGame(); render();
       return;
     }
-    if (isTraining(it)) { await trainWith(id); return; }
+    if (isTraining(it)) { await trainWith(id, d.on); return; }
     if (it.kind === 'maxsoup') {
-      const idx = await pickPartyMember(T`Use ${it.name} on…`, (m) => !!GMAX_FORMS[m.id] && !m.gmax,
+      const idx = await useTarget(id, d.on, T`Use ${it.name} on…`,
         T('Only Pokémon with a Gigantamax form that can\'t Gigantamax yet can be chosen.'));
       if (idx === null) return;
       const mon = S.party[idx];
@@ -1011,7 +1071,7 @@ const ACT = {
       return;
     }
     if (it.kind === 'terashard') {
-      const idx = await pickPartyMember(T('Change whose Tera type?'), () => true);
+      const idx = await useTarget(id, d.on, T('Change whose Tera type?'));
       if (idx === null) return;
       const mon = S.party[idx];
       const type = await modal({ title: T`${monName(mon)}'s Tera type`, wide: true,
@@ -1024,16 +1084,16 @@ const ACT = {
       saveGame(); render();
       return;
     }
+    if (it.kind === 'typeshard') { await denChange(it.tera, d.on); return; }
     if (it.kind === 'stone') {
-      const idx = await pickPartyMember(T`Use ${it.name} on…`, (m) => !!stoneEvolution(m, id), T('Only Pokémon that can evolve with this item can be chosen.'));
+      const idx = await useTarget(id, d.on, T`Use ${it.name} on…`, T('Only Pokémon that can evolve with this item can be chosen.'));
       if (idx === null) return;
       const mon = S.party[idx];
       S.bag[id]--;
       const evolved = await evolveFlow(mon, stoneEvolution(mon, id));
       if (!evolved) S.bag[id]++;
     } else {
-      const filter = it.kind === 'revive' ? (m) => m.hp <= 0 : it.kind === 'cure' ? (m) => m.hp > 0 && !!m.status : (m) => m.hp > 0 && m.hp < m.stats.hp;
-      const idx = await pickPartyMember(T`Use ${it.name} on…`, filter);
+      const idx = await useTarget(id, d.on, T`Use ${it.name} on…`);
       if (idx === null) return;
       const mon = S.party[idx];
       S.bag[id]--;
@@ -1080,14 +1140,14 @@ const ACT = {
   },
 };
 
-// Vitamins, EV-lowering berries, Mints and Bottle Caps, used from the Bag.
-async function trainWith(id) {
+// Vitamins, EV-lowering berries, Mints and Bottle Caps, used from the Bag or a Party card (on: the Pokémon's place).
+async function trainWith(id, on) {
   const it = ITEMS[id], stat = STAT_NAMES[it.stat];
-  const pick = (filter, note, info) => pickPartyMember(T`Use ${it.name} on…`, filter, note, info);
+  const pick = (note, info) => useTarget(id, on, T`Use ${it.name} on…`, note, info);
   let idx;
   if (it.kind === 'vitamin' || it.kind === 'evberry') {
     const adds = it.kind === 'vitamin', left = (m) => (adds ? evRoom(m, it.stat) : evOf(m, it.stat));
-    idx = await pick((m) => left(m) > 0, adds ? T`Only Pokémon with room for more ${stat} EVs can be chosen.` : T`Only Pokémon with ${stat} EVs can be chosen.`,
+    idx = await pick(adds ? T`Only Pokémon with room for more ${stat} EVs can be chosen.` : T`Only Pokémon with ${stat} EVs can be chosen.`,
       (m) => T`${stat} EVs: ${evOf(m, it.stat)}`);
     if (idx === null) return;
     const mon = S.party[idx], before = evOf(mon, it.stat);
@@ -1101,7 +1161,7 @@ async function trainWith(id) {
     updateStats(mon);
     toast(T`${monName(mon)}'s ${stat} EVs: ${before} → ${evOf(mon, it.stat)}.`);
   } else if (it.kind === 'mint') {
-    idx = await pick((m) => (m.mint || m.nature) !== it.nature, T('Its nature keeps its name; only the stats change.'), (m) => T`Nature: ${NATURES[m.nature].name}`);
+    idx = await pick(T('Its nature keeps its name; only the stats change.'), (m) => T`Nature: ${NATURES[m.nature].name}`);
     if (idx === null) return;
     const mon = S.party[idx];
     S.bag[id]--;
@@ -1110,7 +1170,7 @@ async function trainWith(id) {
     toast(T`${monName(mon)}'s stats now grow as if it were ${NATURES[it.nature].name}.`);
   } else {
     const low = (m) => STAT_KEYS.filter((k) => ivOf(m, k) < MAX_IV);
-    idx = await pick((m) => m.level >= CAP_LEVEL && low(m).length > 0, T`Only Pokémon at Lv ${CAP_LEVEL} or higher with an IV below 31 can be chosen.`);
+    idx = await pick(T`Only Pokémon at Lv ${CAP_LEVEL} or higher with an IV below 31 can be chosen.`);
     if (idx === null) return;
     const mon = S.party[idx];
     const k = it.all ? 'all' : await modal({ title: T`Which IV of ${monName(mon)}?`,
@@ -1154,7 +1214,7 @@ const GIMMICK_HELP = {
   mega: 'Give a Mega Stone to the Pokémon it belongs to, then choose MEGA EVOLVE before picking a move.',
   z: 'Give a Z-Crystal to a Pokémon with a move of that type, then choose Z-MOVE before picking the move.',
   dmax: 'Choose DYNAMAX before picking a move. Your Pokémon grows huge for three turns and uses Max Moves. Some Pokémon can Gigantamax after having Max Soup.',
-  tera: "Choose TERASTALLIZE before picking a move. Your Pokémon turns into its Tera type. Tera Shards change it.",
+  tera: "Choose TERASTALLIZE before picking a move. Your Pokémon turns into its Tera type. Tera Shards change it: one from the Mart, or 5 of a type from the Tera Den in Explore.",
 };
 
 // The League: Elite Four in order, then the Champion. Once you're the Champion they are like the gym leaders in a rematch:
@@ -1265,10 +1325,10 @@ document.addEventListener('input', (e) => {
   if (search === 'mart') $id('mart-body').innerHTML = martBody();
   else if (search === 'bag') $id('bag-body').innerHTML = bagBody();
   else if (search === 'battle') $id('battle-bag').innerHTML = battleBag();
-  else if (search === 'give') {
-    const list = $id('give-body'), win = list.closest('.modal-body');
+  else if (search === 'give' || search === 'use') {
+    const list = $id(search + '-body'), win = list.closest('.modal-body');
     if (!win.style.height) win.style.height = win.offsetHeight + 'px'; // the window doesn't jump while you type
-    list.innerHTML = giveBody();
+    list.innerHTML = search === 'give' ? giveBody() : useBody();
   }
   else { const { slot, empty } = pcParts(); $id('pc-body').innerHTML = pcBox(slot, empty); }
 });

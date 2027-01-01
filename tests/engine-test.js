@@ -4,7 +4,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ctx = vm.createContext({ console, Math, Date, JSON, Set, Map });
-for (const f of ['i18n/lang.js', 'i18n/zh-text.js', 'i18n/zh-names.js', 'i18n/zh-moves.js', 'data/types.js', 'data/pokemon.js', 'data/sprite-sizes.js', 'data/moves.js', 'data/move-desc.js', 'data/learnsets.js', 'data/gimmicks.js', 'data/abilities.js', 'data/world.js', 'data/regions.js', 'data/johto.js', 'data/hoenn.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'engine/battle-smart.js', 'engine/battle-double.js', 'engine/tower.js', 'engine/tent.js', 'i18n/zh-data.js', 'ui/tera-sprite.js']) {
+for (const f of ['i18n/lang.js', 'i18n/zh-text.js', 'i18n/zh-names.js', 'i18n/zh-moves.js', 'data/types.js', 'data/pokemon.js', 'data/sprite-sizes.js', 'data/moves.js', 'data/move-desc.js', 'data/learnsets.js', 'data/gimmicks.js', 'data/abilities.js', 'data/world.js', 'data/regions.js', 'data/johto.js', 'data/hoenn.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'engine/battle-smart.js', 'engine/battle-double.js', 'engine/tower.js', 'engine/tent.js', 'engine/tera-den.js', 'i18n/zh-data.js', 'ui/tera-sprite.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
 }
 const run = (code) => vm.runInContext(code, ctx);
@@ -1751,6 +1751,48 @@ let tentCheck;
 }
 // Items between the Bag, the party and the PC, through the real buttons of the Party page and the PC (screens.js) with a
 // stand-in for the page: whatever is tapped, also in between saves, no item is lost or doubled.
+// The Tera Den: who waits there, whole raids, and the rules of a raid Pokémon.
+{
+  const bad = JSON.parse(run(`JSON.stringify((() => {
+    const bad = [], ok = (x, what) => { if (!x) bad.push(what); };
+    ok(TYPES.every((t) => ITEMS[typeShard(t)].tera === t && !sellPrice(typeShard(t)) && !SHOP_ORDER.includes(typeShard(t))), 'every type has a shard that the Mart neither buys nor sells');
+    const raid = (foe, moves, opts = {}) => { const me = opts.party || [createPokemon(143, 60), createPokemon(143, 60)]; if (moves) me.forEach((m) => { m.moves = moves.map((id) => ({ id, pp: 20 })); });
+      const b = new Battle({ kind: 'trainer', playerParty: me, enemyParty: [foe], trainer: { title: 'X', gimmick: { type: 'tera', slot: 0, tera: foe.teraType }, smart: true }, bag: {}, keys: { tera: true }, xp: { none: true } }); b.start(); return b; };
+    for (const R of Object.values(REGIONS)) {
+      const pool = denPool(R.gen); openGen = R.gen;
+      ok(pool.length >= 20 && pool.every((p) => p.gen <= R.gen && !p.legendary && p.bst >= DEN.minBst && p.id !== 289), 'the pool of ' + R.name + ': ' + pool.length);
+      TYPES.forEach((type, n) => { const lv = 48 + n * 3, foe = denFoe(type, lv, R.gen), first = foe.moves[0].id, normal = calcStats({ ...foe, _raid: 0 });
+        ok(foe.level === lv && foe.hp === foe.stats.hp && foe.stats.hp === normal.hp * DEN.hp && foe.stats.atk === normal.atk, 'HP of a raid Pokemon');
+        ok(first === 'terablast' || MOVES[first].type === type, type + ' raid starts with ' + first);
+        ok(foe.moves.length === 4 && new Set(foe.moves.map((m) => m.id)).size === 4 && foe.moves.every((m) => MOVES[m.id]), POKEMON[foe.id].name + ' has four moves: ' + foe.moves.map((m) => m.id)); });
+      for (let n = 0; n < 30; n++) {
+        const type = TYPES[n % 18], lv = RNG.pick([50, 70, 95]), me = trainingTeam(8, true, lv, R.id, 3).map(([id, l]) => createPokemon(id, l)), b = raid(denFoe(type, lv, R.gen), null, { party: me });
+        ok(b.active('e')._tera === type && b.types('e').join() === type, 'it is Terastallized from the start');
+        ok(b.gimmicksFor('p').includes('tera'), 'you keep your own gimmick');
+        let turns = 0;
+        while (b.state !== 'over' && turns++ < 300) { const u = b.usableMoves('p'), said = b.turn(b.state !== 'choose' ? { type: 'switch', idx: b.benched('p')[0] } : b.forcedAction('p') || { type: 'move', idx: u.length ? RNG.pick(u) : -1 });
+          for (const e of said) if (e.t === 'msg' && /undefined|NaN|The foe's/.test(e.text)) bad.push(e.text); }
+        ok(b.state === 'over', 'a raid ends');
+      }
+    }
+    const still = () => { const foe = denFoe('Normal', 60, 3); foe.id = 143; foe.ability = 0; foe.teraType = 'Normal'; foe.stats = calcStats(foe); foe.hp = foe.stats.hp; foe.moves = [{ id: 'splash', pp: 40 }]; return foe; };
+    const use = (b, id) => b.turn({ type: 'move', idx: b.movesOf('p').findIndex((m) => m.id === id) });
+    // Shares of max HP count with its normal HP.
+    { const foe = still(), b = raid(foe, ['splash']), one = foe.stats.hp / DEN.hp; foe.status = 'brn'; use(b, 'splash'); ok(Math.abs(foe.stats.hp - foe.hp - one / 16) <= 1, 'burn takes a sixteenth of its normal HP: ' + (foe.stats.hp - foe.hp)); }
+    { const foe = still(), b = raid(foe, ['superfang']); for (let i = 0; i < 12 && foe.hp === foe.stats.hp; i++) use(b, 'superfang'); const lost = foe.stats.hp - foe.hp; ok(lost === 0 || Math.abs(lost - foe.stats.hp / DEN.hp / 2) <= 1, 'Super Fang: ' + lost); }
+    { const b = raid(still(), ['fissure', 'endeavor', 'painsplit', 'perishsong']), foe = b.active('e'); b.active('p').hp = 20; for (let i = 0; i < 3; i++) for (const id of ['fissure', 'endeavor', 'painsplit']) use(b, id);
+      ok(foe.hp === foe.stats.hp, 'nothing that ignores its HP works: ' + foe.hp + '/' + foe.stats.hp); use(b, 'perishsong'); ok(!b.sides.e.vol.perish && b.sides.p.vol.perish, 'Perish Song only counts for you'); }
+    // At half its HP, once.
+    { const foe = still(), b = raid(foe, ['splash']), v = b.sides.e.vol, mine = b.sides.p.vol;
+      const weaken = () => { foe.status = 'par'; v.stages.def = -3; v.stages.spa = 2; v.confused = 3; mine.stages.atk = 4; mine.stages.spe = -1; };
+      weaken(); use(b, 'splash'); ok(foe.status && v.stages.def === -3 && mine.stages.atk === 4, 'nothing happens above half');
+      foe.hp = Math.floor(foe.stats.hp / 2); weaken(); use(b, 'splash');
+      ok(!foe.status && !v.confused && v.stages.def === 0 && v.stages.spa === 2 && mine.stages.atk === 0 && mine.stages.spe === -1, 'at half its HP: ' + JSON.stringify([foe.status, v.stages, mine.stages]));
+      weaken(); use(b, 'splash'); ok(foe.status && v.stages.def === -3 && mine.stages.atk === 4, 'only once'); }
+    return [...new Set(bad)].slice(0, 12);
+  })())`));
+  for (const x of bad) check(false, 'Tera Den: ' + x);
+}
 let itemCheck;
 {
   const store = {}, el = () => ({ classList: { add() {}, remove() {} }, dataset: {}, style: {}, addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], remove() {}, appendChild() {} });
@@ -1803,6 +1845,25 @@ let itemCheck;
     const rest = S.party.splice(1); is('nobody to move it to', card(0), ['take', 'giveto']); S.party.push(...rest);
     start(); S.bag = { potion: 1, leftovers: 0 }; window_ = null; await ACT.giveto({ idx: '0' });
     is('nothing to give', [window_, said, held()], [null, 'You have no item in your Bag that a Pokémon can hold.', [null, null, null]]);
+
+    // Use item on a Party card: only what works on that Pokémon now, and it gets it without another question.
+    const usable = async (i) => { window_ = null; answer = null; await ACT.useon({ idx: String(i) }); return window_ && window_.buttons.filter((b) => b.inBody).map((b) => b.value).sort(); };
+    const real = pickPartyMember; pickPartyMember = async () => { bad.push('asked which Pokémon'); return null; };
+    start(); S.party[1].hp = 3; S.party[2].hp = 0; S.party[0].status = 'brn';
+    S.bag = { pokeball: 3, potion: 2, fullheal: 1, revive: 1, thunderstone: 1, rarecandy: 0, hpup: 1, jollymint: 1, bottlecap: 1, oranberry: 1, leftovers: 1, teraorb: 1, tm036: 1, terashard: 1, fireterashard: 5, waterterashard: 4 };
+    is('what can be used', [await usable(0), await usable(1), await usable(2)], [['fullheal', 'hpup', 'jollymint', 'terashard'], ['fireterashard', 'hpup', 'jollymint', 'potion', 'terashard', 'thunderstone'], ['fireterashard', 'hpup', 'jollymint', 'revive', 'terashard']]);
+    answer = 'revive'; await ACT.useon({ idx: '2' }); is('revived', [S.party[2].hp > 0, S.bag.revive], [true, 0]);
+    answer = 'potion'; await ACT.useon({ idx: '1' }); is('healed', [S.party[1].hp > 3, S.bag.potion], [true, 1]);
+    answer = 'fireterashard'; await ACT.useon({ idx: '1' }); is('five shards', [S.party.map(teraTypeOf), S.bag.fireterashard, said], [['Fire', 'Fire', 'Normal'], 0, "Pikachu's Tera type is now Fire!"]);
+    await ACT.useitem({ item: 'waterterashard', on: '1' }); is('four shards are not enough', [teraTypeOf(S.party[1]), S.bag.waterterashard], ['Fire', 4]);
+    S.party[0].status = null; S.bag = { pokeball: 1, revive: 1, leftovers: 1 }; is('nothing to use', [await usable(0), said], [null, 'Nothing in your Bag can be used on Charmander right now.']);
+    is('no button in the details', monCard(S.party[0], -1, true).includes('data-act="useon"'), false);
+    pickPartyMember = real;
+    // The Tera Den opens with the Tera Orb, and a won raid gives one shard.
+    start(); const den = () => [denDetail().includes('locked-box'), denDetail().includes('data-act="den"')]; is('closed den', den(), [true, false]); S.bag.teraorb = 1; is('open den', den(), [false, true]);
+    { let opts = null; startBattle = (o) => { opts = o; }; ui.denType = 'Ice'; S.party[0].level = 64; ACT.den(); const cash = S.money;
+      is('the raid', [opts.enemy.length, opts.enemy[0].level, opts.trainer.gimmick.tera, opts.noXp, opts.noLoss, opts.trainer.reward], [1, 64, 'Ice', true, true, 0]);
+      answer = null; await opts.onEnd('lose'); is('lost', S.bag.iceterashard, undefined); await opts.onEnd('win'); is('won', [S.bag.iceterashard, S.money - cash], [1, 0]); }
 
     // The PC: Take shows for a stored Pokémon that holds something, and the filter goes with the search and the type.
     start(); S.pc[1].item = 'leftovers'; S.pc[3].item = 'oranberry'; S.party[0].item = 'lifeorb'; before = all();

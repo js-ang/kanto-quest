@@ -93,6 +93,7 @@ function calcStats(mon) {
   }
   if (b.hp === 1) s.hp = 1; // Shedinja
   else if (mon._dmax) s.hp *= 2;
+  if (mon._raid) s.hp *= mon._raid; // tera-den.js
   return s;
 }
 

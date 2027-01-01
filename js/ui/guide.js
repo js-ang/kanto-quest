@@ -41,6 +41,7 @@ const guideTopics = () => [
     T('To level up faster, switch on Fast XP at the top of the screen or battle at the Training Grounds. Each doubles your Exp. Points.'),
     T("Some Pokémon evolve at a certain level, others with an item from your Bag. The Evolution tab of a Pokémon you've caught shows how, in the Pokédex."),
     T('You can use a TM as often as you like. Forgotten a move? "Moves" on a Pokémon\'s card under Party brings it back for free.'),
+    T('"Use item" on that card shows everything in your Bag that does something for that Pokémon right now.'),
   ]],
   ['money', T('Money and items'), [
     T('Trainers pay you when you win. You can battle them again, but route trainers then pay half.'),
@@ -53,6 +54,10 @@ const guideTopics = () => [
     T('You can use one of these per battle, once. In each region the 2nd, 4th, 6th and 8th gym leaders give you the key items for them, in this order.'),
     ...['mega', 'z', 'dmax', 'tera'].map((k) => T(GIMMICK_HELP[k])),
     T('Mega Stones and Z-Crystals come from gym leaders, the Elite Four, the Mart and the trainers under Challenges in Explore.'),
+  ]],
+  ['den', T('The Tera Den'), [
+    T('It opens in Explore when you get the Tera Orb. Pick a type and battle a strong Pokémon that has Terastallized into it, with your whole party.'),
+    T('Every win gives a Tera Shard of that type, and 5 of a type change the Tera type of one Pokémon to it. You can come back as often as you like.'),
   ]],
   ['champion', T('After you become Champion'), [
     T('The level cap is gone, and one more place opens in the region.'),

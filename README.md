@@ -21,6 +21,7 @@ Or open `index.html` in a browser. Opened as a file, it needs an internet connec
   - **Kanto, the Nugget Bridge Challenge**, to earn money: five trainers in a row, each stronger than the last, with the prize growing at every win and your team healed after each one. Take the money after a win or risk all of it for more: one loss and it is gone. Cross the whole bridge and you also get a Nugget to sell
   - **Johto, the Bug-Catching Contest** of the National Park: five Park Balls and a handful of Pokémon, your lead alone, every catch scored on how rare, how high and how healthy it is. Beat the three other contestants for the Sun Stone, and keep your best catch whatever your place
   - **Hoenn, the Battle Tent**: three battles in a row with three Pokémon, by the rules of one of three tents. Slateport lends you the Pokémon, in Verdanturf they choose their own moves by their nature, and in Fallarbor a judge decides after three turns. Win all three for money and Lava Cookies
+- The Tera Den, in every region once you have the Tera Orb: pick a type and take on one very strong Terastallized Pokémon with your whole party. Each win gives a Tera Shard of that type, and five change one Pokémon's Tera type to it
 - Double battles from Hoenn on: some pairs in the wild, some trainers, the gym of Tate and Liza, and a second streak in the Battle Tower with four Pokémon
 - An Auto heal switch: on, your team is healed after every battle; off, you get by with items
 - Legendaries you have to earn: once you're the Champion, beat three Ace Trainers in a row, with your team healed after each one, for one chance to catch each. They plan ahead and are stronger than your first League run. Professor Oak himself stands before Mew, once you have caught Kanto's other 150, Red before Celebi, once you have caught Johto's other 130, and Steven before Jirachi, once you have caught Hoenn's other 137
@@ -30,6 +31,7 @@ Or open `index.html` in a browser. Opened as a file, it needs an internet connec
 - 515 reusable TMs, colored by type: all 229 from Scarlet/Violet, and one for every other move except signature moves. Each Gym Leader gives one and the Poké Mart sells the rest. The Mart and your Bag, also in battle, have categories that open with a tap, and a search
 - Every move button in battle shows how effective the move is against the Pokémon you're facing. Tap an HP box to see which types that Pokémon is weak to, which it resists and which don't affect it; the cards of your party show the same in battle
 - An icon in every move's description tells whether it's Physical, Special or Status, and every item has its official picture
+- Use items from the Bag, or with "Use item" on a Pokémon's card in your party, which shows only what works on it right now
 - Check a Pokémon's stats, moves and ability before you send it out, right from the party in battle
 - A description for every move, with the exact numbers: how much a stat goes up, how power depends on weight or Speed, what a burn does. In battle, tap a move to read a short one and Details for the rest (tap the move again to use it). The full text is also in the party, when learning moves, in the Pokédex and on TMs
 - Natures, IVs and EVs as in the real games, shown on every Pokémon's card. Defeated Pokémon give EVs, and the Poké Mart sells vitamins, EV-lowering berries, Power items, Mints and Bottle Caps to change them. Gym leaders and the League train their Pokémon too
@@ -62,7 +64,7 @@ Or open `index.html` in a browser. Opened as a file, it needs an internet connec
 - `js/engine/`: core helpers (stats, XP, encounters, catching) and the battle engine (`battle.js`, with move effects in `battle-moves.js` and the trainer AI in `battle-ai.js` and `battle-smart.js`, and double battles in `battle-double.js`), and the Battle Tower's rules and opponents (`tower.js`) and the Battle Tent's rules (`tent.js`)
 - `js/i18n/`: the language switch, and the Chinese texts, names and descriptions
 - `js/fx/`: the animations of moves and changes of form, and their sounds
-- `js/ui/`: shared UI and modals, accounts, battle screen, hub screens, journeys between regions, the Nugget Bridge Challenge, the Bug-Catching Contest, the Battle Tent, the Battle Tower, the player guide
+- `js/ui/`: shared UI and modals, accounts, battle screen, hub screens, journeys between regions, the Nugget Bridge Challenge, the Bug-Catching Contest, the Battle Tent, the Battle Tower, the Tera Den, the player guide
 
 ## Test
 `node tests/engine-test.js` checks the data, move descriptions, encounter rarity, 1,500 random battles, the Battle Tower and the Chinese translation.

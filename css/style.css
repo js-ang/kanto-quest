@@ -159,12 +159,20 @@ p { margin: .4em 0 .7em; }
 .strip-info .bar.hp { flex: none; height: 8px; }
 
 /* Explore */
-.explore { display: grid; grid-template-columns: 230px 1fr; gap: 16px; }
-/* On wider screens the side bar stays in view next to the page of the place. The regions' tabs, the Training Grounds and the
-   Battle Tower stay at its top, and the region's places scroll below them. */
+.explore { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 12px 16px; }
+/* Two strips across the top: the regions, and the places that every region has. They scroll sideways where they don't fit, and
+   the side where they go on fades out (startStrip). */
+.explore > .strip { grid-column: 1 / -1; min-width: 0; }
+.rtabs.strip, .fixedplaces { display: flex; flex-wrap: nowrap; gap: 8px; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; padding: 3px; margin: -3px; }
+.rtabs.strip::-webkit-scrollbar, .fixedplaces::-webkit-scrollbar { display: none; }
+.strip.more-left { --from: transparent; } .strip.more-right { --to: transparent; }
+.rtabs.strip, .fixedplaces { mask-image: linear-gradient(90deg, var(--from, #000), #000 34px calc(100% - 34px), var(--to, #000)); }
+.rtabs.strip .rtab { flex: 0 0 auto; min-width: 120px; }
+.fixedplaces .loc { flex: 1 0 auto; min-width: 190px; }
+/* On wider screens the list of the region's places stays in view next to the page of the place, and scrolls by itself. */
 .places { display: flex; flex-direction: column; gap: 10px; min-width: 0; position: sticky; top: 12px; align-self: start; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); }
-.fixedplaces { display: flex; flex-direction: column; gap: 6px; }
 .list-head { margin: 4px 0 -4px; font-size: 14px; }
+.odds-note { margin: 0 0 14px; font-size: 13px; }
 .loclist { display: flex; flex-direction: column; gap: 6px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-right: 4px; }
 .loclist .loc { flex: none; }
 .loc {
@@ -221,7 +229,7 @@ p { margin: .4em 0 .7em; }
 .trainer-card.beaten { background: #f4f1ea; }
 
 /* Gyms */
-.gyms { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+.gyms { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 10px; }
 .gym-card { display: flex; align-items: center; gap: 12px; border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; }
 .gym-card.open { border-color: var(--ink); box-shadow: 0 4px 0 var(--c); }
 .gym-card.earned { background: #f6f3ec; }
@@ -233,7 +241,7 @@ p { margin: .4em 0 .7em; }
 .league-card.open { border: 3px solid var(--ink); background: linear-gradient(135deg, #fff6d6, #ffe7c2); }
 
 /* Party */
-.party-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.party-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 12px; }
 .moncard { border: 2px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
 .mc-head { display: flex; gap: 10px; align-items: center; }
 .mc-id { flex: 1; display: flex; flex-direction: column; gap: 3px; }
@@ -300,9 +308,12 @@ button.movechip:focus-visible, .dm-name:focus-visible { outline: 2px solid var(-
   .pc-slots .pc-mon { font-size: 10px; padding: 4px 1px; letter-spacing: -.2px; }
   .pc-slots .status { font-size: 9px; padding: 1px 3px; margin: 0; }
 }
+/* Narrow phones: names as long as Kangaskhan still fit. */
+@media (max-width: 420px) { .pc-slots .pc-mon { font-size: 9px; letter-spacing: -.7px; } }
+@media (max-width: 350px) { .pc-slots { gap: 2px; } .pc-slots .pc-mon { font-size: 8.5px; padding: 4px 0; } }
 
 /* Pokédex */
-.dex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.dex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 6px; }
 .dex-cell { font: inherit; cursor: pointer; border: 2px solid var(--line); background: #f7f2e8; border-radius: 10px; padding: 4px; display: flex; flex-direction: column; align-items: center; min-height: 92px; justify-content: space-between; color: var(--ink); }
 .dex-cell.caught { background: #fff; }
 .dex-cell small { color: var(--muted); font-size: 10px; align-self: flex-start; }
@@ -745,6 +756,17 @@ canvas:is(.backdrop, .platform) { image-rendering: pixelated; }
 .type-list { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-bottom: 14px; } .type-list span { display: inline-flex; align-items: center; } .type-list b { margin-left: 5px; }
 .mc-types h3 { font-size: 14px; margin: 0 0 4px; } .mc-types .type-list { margin-bottom: 8px; gap: 5px 10px; } .mc-types p { margin: 0 0 8px; }
 .tower-modes { margin-bottom: 12px; }
+/* The Tera Den: the 18 types with their shards, and what to do with the one picked. */
+.den-types { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 6px; margin-bottom: 14px; }
+.den-type { font: inherit; color: #e9eefb; cursor: pointer; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 6px; text-align: left; padding: 6px 8px; min-width: 0;
+  border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--c) 14%, transparent); }
+.den-type .item-pic { grid-row: 1 / 3; }
+.den-type b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .den-type small { color: #b9c5e2; font-size: 12px; }
+.den-type:hover { border-color: var(--c); }
+.den-type.on { border-color: #fff; background: color-mix(in srgb, var(--c) 42%, transparent); box-shadow: 0 0 12px color-mix(in srgb, var(--c) 60%, transparent); }
+.den-type:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.den-card { border-color: var(--c); background: color-mix(in srgb, var(--c) 9%, transparent); }
+.den-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .tower-dots { display: flex; gap: 5px; margin-top: 6px; }
 .tower-dots span { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 700 12px var(--body); border: 2px solid var(--line); color: var(--muted); }
 .tower-dots .boss { color: #d8a21e; }
@@ -787,12 +809,6 @@ canvas:is(.backdrop, .platform) { image-rendering: pixelated; }
 /* ---------- Small screens ---------- */
 @media (max-width: 720px) {
   #app { padding: 10px; }
-  .explore { grid-template-columns: 1fr; }
-  .places { position: static; max-height: none; align-self: auto; }
-  .fixedplaces { display: grid; grid-template-columns: 1fr 1fr; }
-  .fixedplaces .loc:last-child:nth-child(odd) { grid-column: 1 / -1; }
-  .loclist { flex-direction: row; overflow: auto hidden; padding: 0 0 4px; }
-  .loclist .loc { min-width: 150px; }
 }
 
 /* ---------- Night city look (title screen and menus) ----------
@@ -995,7 +1011,19 @@ h2, h3 { color: #fff; }
   .hub { padding-bottom: 58px; }
   .tab-body { margin-top: 10px; padding: 12px; }
   .pc-party { margin: -12px -12px 12px; padding: 10px 12px; }
-  .places { max-height: calc(100dvh - 80px); } /* sideways: ends above the tabs */
+  /* Phones, upright and sideways: the region's places are a third strip. Nothing on the page scrolls up and down by itself, so
+     a low screen can't cut a list off. */
+  .explore { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .places { position: static; max-height: none; align-self: auto; gap: 8px; }
+  .list-head { margin: 2px 0 0; }
+  .loclist { flex-direction: row; gap: 8px; overflow: auto hidden; overscroll-behavior: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: 3px; margin: -3px;
+    mask-image: linear-gradient(90deg, var(--from, #000), #000 34px calc(100% - 34px), var(--to, #000)); }
+  .loclist .loc { min-width: 150px; }
+  .rtabs.strip .rtab { min-width: 104px; }
+  .fixedplaces .loc { min-width: 160px; }
+  .den-types { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 5px; }
+  .den-type { padding: 4px 6px; gap: 0 4px; } .den-type .item-pic { width: 24px; height: 24px; }
+  .den-type b { font-size: 12.5px; }
   .toast { bottom: 66px; }
 
   .bag-row .earned-tag { white-space: nowrap; }
@@ -1016,11 +1044,10 @@ h2, h3 { color: #fff; }
   .tab-icon { font-size: 16px; }
   .hub { padding-bottom: 42px; }
   .toast { bottom: 50px; }
-  /* The top of the side bar is low, so more of the places are in view. */
-  .places { gap: 6px; max-height: calc(100dvh - 54px); }
+  /* Low strips, so more of the place's page is in view. */
+  .explore { gap: 7px; }
   .rtab { min-height: 32px; padding: 3px 10px; }
-  .fixedplaces { gap: 4px; }
-  .fixedplaces .loc { padding: 4px 10px; }
+  .fixedplaces .loc, .loclist .loc { padding: 4px 10px; }
   .fixedplaces small, .list-head { display: none; }
   .top-actions { display: flex; flex-wrap: wrap; width: auto; margin-left: auto; }
   .top-actions .btn { padding: 7px 10px; }
