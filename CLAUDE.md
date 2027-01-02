@@ -18,6 +18,11 @@ When the user types this, for example "build johto", read `GAME_DESIGN.md` §22 
 - §21 lists what the user already decided or turned down. Don't ask those again, and don't change them without asking.
 - §17 has the rules for animations, how to check them, and mistakes to avoid. §18 says what each file holds.
 
+## Faults you find
+
+- When you notice something broken, faulty or unusual, also in older parts that aren't the task at hand, fix it yourself without asking first. Look for the same fault in similar places, add a test for it where one fits, and say in the answer what was wrong and what you changed.
+- This is for faults only. New features, design and balance changes, and anything in `GAME_DESIGN.md` §21 still need the user's word, and so do merging, pushing and deleting the user's data.
+
 ## Working on the code
 
 - Scripts are classic `<script>` globals, and the order in `index.html` matters. The game must also work when `index.html` is opened as a file.

@@ -64,5 +64,5 @@ Object.assign(Fx.MOVES, {
 
 // The first turn: it vanishes into a rift, and stays out of sight to the very end.
 Object.assign(Fx.CHARGE, {
-  shadowforce: (f) => f.shade('#05010c', { d: 1000, a: 0.62 }).core('U', 'ghost', { d: 820, s: 15, back: true }).rings('U', 'red', { n: 3, r: 4, r0: 28, gap: 110, d: 460 }).motion('U', 0, 1000, (k) => { const m = Math.min(1, k / 0.45); return { s: 1 - 0.6 * m, b: 1 - 0.75 * m, a: 1 - m * m }; }).orbit('U', 'ghost', { d: 800, n: 30, turns: 2.4, shrink: 0.15 }).snd('warp', { d: 760, p: 0.35 }).snd('ghost', { t: 120, d: 560, p: 0.5 }),
+  shadowforce: (f) => f.shade('#05010c', { d: 1000, a: 0.62 }).core('U', 'ghost', { d: 820, s: 15, back: true }).rings('U', 'red', { n: 3, r: 4, r0: 28, gap: 110, d: 460 }).motion('U', 0, 450, (k) => ({ s: 1 - 0.6 * k, b: 1 - 0.75 * k, a: 1 - k * k })).orbit('U', 'ghost', { d: 800, n: 30, turns: 2.4, shrink: 0.15 }).snd('warp', { d: 760, p: 0.35 }).snd('ghost', { t: 120, d: 560, p: 0.5 }).gone(),
 });

@@ -68,4 +68,4 @@ Object.assign(Fx.MOVES, {
   autotomize: (f) => f.shiver('U', { d: 420, a: 0.8 }).snd('metal', { d: 300, p: 0.8 }).wait(320).burst('U', 'steel', { n: 26, sp: 30, s: 4.6, k: 'shard', d: 760 }).snd('shatter', { d: 300, p: 1.2 }).glow('U', 'light', { d: 420 }).wait(200).ghosts('U', { n: 2, d: 520, gap: 5, move: 'swap' }).streaks({ d: 520, n: 18, e: 'steel' }).hop('U', { h: 6, d: 460 }).snd('buff', { t: 160, p: 1.3 }),
 });
 
-Fx.CHARGE.bounce = (f) => f.puff('U', { d: 260, sy: 0.7, sx: 1.18 }).wait(220).motion('U', 0, 1000, (q) => { const k = Math.min(1, q / 0.48); return { y: -72 * (1 - (1 - k) ** 2), sy: 1.08 }; }).rings('Ufoot', 'fly', { n: 2, form: 'ring', r: 18 }).burst('Ufoot', 'dust', { n: 14, a: -90, arc: 170 }).snd('pop', { p: 0.5 }).snd('whoosh', { d: 380, p: 1.5 });
+Fx.CHARGE.bounce = (f) => f.puff('U', { d: 260, sy: 0.7, sx: 1.18 }).wait(220).motion('U', 0, 1000, (q) => { const k = Math.min(1, q / 0.48); return { y: -95 * (1 - (1 - k) ** 2), sy: 1.08 }; }).rings('Ufoot', 'fly', { n: 2, form: 'ring', r: 18 }).burst('Ufoot', 'dust', { n: 14, a: -90, arc: 170 }).snd('pop', { p: 0.5 }).snd('whoosh', { d: 380, p: 1.5 });

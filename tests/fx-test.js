@@ -111,6 +111,19 @@ const elOf = (type) => Fx.ELEMENT[type] || 'normal';
 const moves = Object.values(MOVES).map((m) => test(m.id, Fx.MOVES[m.id], elOf(m.type), m.hits ? [300, 1300] : [500, 3200]));
 test('futuresight-hit', Fx.MOVES['futuresight-hit'], 'psy', [500, 2600]);
 for (const [id, s] of Object.entries(Fx.CHARGE)) test('first turn of ' + id, s, elOf(MOVES[id].type), [400, 1700]);
+// Who leaves the screen stays out of sight until the battle hides it: the battle goes on a little before the show is over (Show.run).
+const LEAVES = Object.keys(new Function('return ' + /const INVULN_MOVES = (\{.*?\});/.exec(fs.readFileSync(path.join(root, 'engine/battle-moves.js'), 'utf8'))[1])());
+check(LEAVES.length >= 6, 'moves that leave the screen: ' + LEAVES);
+for (const id of LEAVES) {
+  Fx.stage(); Fx.deep = deep;
+  const show = new Fx.Show({ user, target: user === 'p' ? 'e' : 'p', el: elOf(MOVES[id].type), name: id, i: 0, n: 1, result: 'hit' });
+  Fx.CHARGE[id](show);
+  for (let ms = Math.floor(show.len * 0.85 - 1); ms < show.len; ms += 5) {
+    const at = show.motions.filter((m) => m.side === user && ms >= m.t && ms < m.t + m.d).map((m) => m.at((ms - m.t) / m.d, ms - m.t));
+    const a = at.reduce((n, m) => n * (m.a ?? 1), 1), y = at.reduce((n, m) => n + (m.y || 0), 0);
+    if (a > 0.3 && y > -90) { check(false, `first turn of ${id}: its user can be seen at ${ms} of ${Math.round(show.len)} ms`); break; }
+  }
+}
 const max = Object.entries(Fx.MAX).map(([id, s]) => test(id, s, elOf(id.startsWith('max-') ? id.slice(4) : 'Normal'), [1200, 4600]));
 test('Z-Power', Fx.zpower, 'normal', [1500, 2600]);
 test('a shiny Pokémon', Fx.shiny, 'normal', [900, 1500], false);
