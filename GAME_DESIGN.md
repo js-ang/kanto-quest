@@ -2202,7 +2202,7 @@ The user chose these. Keep to them, and ask before changing one. The numbers are
 
 ## 22. Building a region: "build (region name)"
 
-The user planned this once for every region. When they type "build johto" (or any region), follow this section without asking the questions below again. Kanto, Johto and Hoenn are built. The game itself is ready for more ("What the foundation changed").
+The user planned this once for every region. When they type "build johto" (or any region), follow this section without asking the questions below again. Kanto, Johto, Hoenn and Sinnoh are built. The game itself is ready for more ("What the foundation changed").
 
 ### What to do when the user says it
 
@@ -2228,7 +2228,7 @@ The user planned this once for every region. When they type "build johto" (or an
 | 1 | Kanto (built) | 1–151 | 21 / 12 |
 | 2 | Johto (built) | 152–251 | 9 / 0: Meganium, Feraligatr, Ampharos, Steelix, Scizor, Heracross, Skarmory, Houndoom, Tyranitar |
 | 3 | Hoenn (built) | 252–386 | 24 / 0 |
-| 4 | Sinnoh | 387–493 | 11 / 0 |
+| 4 | Sinnoh (built) | 387–493 | 11 / 0 |
 | 5 | Unova | 494–649 | 8 / 1 |
 | 6 | Kalos | 650–721 | 13 / 0 |
 | 7 | Alola | 722–809 | 6 / 1 |
@@ -2308,7 +2308,7 @@ Put these on the start page, with a suggestion:
 | Kanto | `main` | everything | |
 | Johto | `main` | everything | |
 | Hoenn | `main` | everything | |
-| Sinnoh | `region-sinnoh` | 1–12 | 13. Last check |
+| Sinnoh | `region-sinnoh` | everything | merge into `main` when the user says so |
 
 #### Johto: progress
 
@@ -2578,7 +2578,7 @@ Branch `region-sinnoh`. Tick a part in the same commit that finishes it.
 - [x] 10. Gyms and League
 - [x] 11. After the Champion: the 13 legendaries, Phione, their 36 Ace Trainers and Cyrus
 - [x] 12. Balance: the levels of Candice's other Pokémon are lower than on the start page, her ace's isn't (§19). The new bosses of the Battle Tower weren't measured
-- [ ] 13. Last check
+- [x] 13. Last check: three full journeys through the real screens (one with each starter, one of them in Chinese at phone size, one on a phone held sideways), from a save of the live version to the 13 legendaries, Phione, both fossils, eight digs each, Lv 90 rematches and travelling. Every Pokédex page, random double battles with all 493 Pokémon, and the screens at computer and phone sizes. Sinnoh has a snapshot of its own (`sinnoh-snapshot.json`)
 
 #### Sinnoh: the approved start page
 
