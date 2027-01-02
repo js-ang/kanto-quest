@@ -1713,7 +1713,7 @@ Players can sign up with an email and a password to continue on other devices. I
   - Both Pokémon stand on their platforms, fully in view (`--stand: 1` on `.arena`, `standOnPlatform`). Your HP box sits below your platform on tall screens and beside it on short ones.
   - Sizes in the scene use `--u`, which follows the scene's smaller side, so everything fits on short screens too.
   - Moves are four big buttons in two columns. Every move name and short description, with its Details button, fits without scrolling, in both languages. Check this again when you add longer names or descriptions.
-- **Battle sprites** are the animated Black/White GIFs (`img/sprites`, with `back/` for your side; §2). All 649 Pokémon and all 65 Mega and Primal forms have front and back GIFs; these forms use their PokeAPI form id.
+- **Battle sprites** are the animated Black/White GIFs (`img/sprites`, with `back/` for your side; §2). All 649 Pokémon and all 73 Mega and Primal forms have front and back GIFs; these forms use their PokeAPI form id.
   - **Size:** each GIF is cropped tight around the Pokémon, so it is drawn at a size per pixel (`--fpx` for the foe and `--bpx` for your back sprite, set on `.arena`) times its `battleScale` (its official height, §2). Desktop uses .23cqw and .36cqw. Full-screen phone battles use .42 and .5 of `--u` upright, and .36 and .4 of `--u` sideways.
   - **The foe** stands with the GIF's bottom on the middle of its platform. Its sprite is clipped at the platform when it faints. A foe too tall to fit under the top of the scene (Mega Dragonite, and Pidgeotto slightly) sinks into its platform just enough to keep its top in view (`floatLift`).
   - **Your Pokémon** is drawn about twice as big in the bottom-left. Its cut-off bottom hangs `BACK_SINK` (10% of its height) below the bottom edge of the scene, and your platform is mostly off-screen, like in Black 2. A sprite so tall it would reach the foe's HP box (like Fearow) sinks further instead of shrinking.
@@ -1946,7 +1946,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `tools/stamp-assets.js`, `.githooks/pre-commit` | stamps each CSS/JS link in `index.html` with `?v=` and a short hash of the file, so browsers fetch a changed file instead of an old cached copy. The hook runs it before every commit; a new clone needs `git config core.hooksPath .githooks` once |
 | `tests/engine-test.js` | the data and engine test |
 | `firestore.rules` | who can read and write the saves in Firestore. Paste it into the Firebase console after a change |
-| `tests/region-test.js`, `kanto-snapshot.json`, `johto-snapshot.json`, `hoenn-snapshot.json`, `sinnoh-snapshot.json` | proves that the finished regions stay the same, and plays a journey to a made-up region (§19) |
+| `tests/region-test.js`, `kanto-snapshot.json`, `johto-snapshot.json`, `hoenn-snapshot.json`, `sinnoh-snapshot.json`, `unova-snapshot.json` | proves that the finished regions stay the same, and plays a journey to a made-up region (§19) |
 | `tests/account-test.js` | tests accounts and syncing with several devices |
 | `tests/fx-test.js` | tests the move animations without a browser |
 | `tools/fx-review.html` | plays every animation for a look at it |
@@ -2008,23 +2008,24 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   - learnsets and TMs: every TM exists and can be got, every move but the signature ones has one, whoever learns a move by level-up can use its new TM, gym TMs aren't sold, sample compatibility and prices, the Z-Crystal and Metal Claw extras, and default moves for every species
   - descriptions: every move, and every Max Move, G-Max Move and Z-Move made from it, has a short and a full one in English and Chinese, and the numbers in the full ones are what the battle really does
   - Chinese: every text, name and description has a translation, and 1,500 random battles in Chinese show no English
-- **`node tests/region-test.js`** must print "All region checks passed". It compares everything in Kanto, Johto, Hoenn and Sinnoh (places, chances, trainers, gyms, League, Tower, Mart, species) with `kanto-snapshot.json`, `johto-snapshot.json`, `hoenn-snapshot.json` and `sinnoh-snapshot.json`, once as they are and once with a made-up region that adds a baby and a new evolution to them. Then it plays a journey to that region: an old save, who can start, what is put away, the locks, the Pokédex pages, what joins at the end, and travelling. It also checks the League before and after you're the Champion, and that the team is healed between the Ace Trainers. Run it with `--write sinnoh` (or `hoenn`, `johto`, `kanto`) only for a newly finished region, or after a change to that region the user asked for.
+- **`node tests/region-test.js`** must print "All region checks passed". It compares everything in Kanto, Johto, Hoenn, Sinnoh and Unova (places, chances, trainers, gyms, League, Tower, Mart, species) with `kanto-snapshot.json`, `johto-snapshot.json`, `hoenn-snapshot.json`, `sinnoh-snapshot.json` and `unova-snapshot.json`, once as they are and once with a made-up region that adds a baby and a new evolution to them. Then it plays a journey to that region: an old save, who can start, what is put away, the locks, the Pokédex pages, what joins at the end, and travelling. It also checks the League before and after you're the Champion, and that the team is healed between the Ace Trainers. Run it with `--write unova` (or `sinnoh`, `hoenn`, `johto`, `kanto`) only for a newly finished region, or after a change to that region the user asked for.
 - **`node tests/fx-test.js`** must print "All animation checks passed". It covers: every move, Z-Move, Max and G-Max Move and first turn has an animation of its own; each can be built and drawn from both sides, for a hit, a miss, a block and no effect; how long they take; how often they light up the scene; the `Fx.RICH` ones too, and that each has a simple one to fall back on; that every Mega, Tera type and Gigantamax form has a scene of the right length; and that every sound exists.
 - **`node tests/balance-sim.js [runs] [region or starter]`** simulates greedy playthroughs for each starter of a region (Kanto if none is given, or only for one starter by its id) and prints wild battles, attempts and levels for each stage. The runs are shared out over several workers: 48 for each starter take about 45 seconds. The sim plays without the optional boosts, but with the level cap (ace + 2). The latest numbers (48 runs for each starter, lowest to highest of the three):
 
-  | Kanto | Top Lv | Attempts | Johto | Top Lv | Attempts | Hoenn | Top Lv | Attempts | Sinnoh | Top Lv | Attempts |
-  |---|---|---|---|---|---|---|---|---|---|---|---|
-  | Brock | 10.5–12.0 | 1.4–3.5 | Falkner | 11.8–12.2 | 3.7–4.3 | Roxanne | 11.3–12.5 | 2.2–4.5 | Roark | 12.3–14.4 | 3.8–7.0 |
-  | Misty | 18.0–20.1 | 3.0–4.5 | Bugsy | 17.1–17.7 | 2.6–2.9 | Brawly | 17.6–18.6 | 2.6–4.0 | Gardenia | 16.9–18.2 | 1.0–1.5 |
-  | Lt. Surge | 22.9–24.4 | 1.4–2.9 | Whitney | 23.4–23.8 | 2.6–3.1 | Wattson | 24.6–25.6 | 3.3–5.4 | Fantina | 23.7–24.6 | 2.6–4.1 |
-  | Erika | 27.7–29.4 | 1.7–4.2 | Morty | 26.3–27.0 | 1.8–3.4 | Flannery | 28.4–30.6 | 3.2–8.3 | Maylene | 29.3–30.4 | 3.1–5.0 |
-  | Koga | 34.5–35.4 | 5.2–6.4 | Chuck | 34.5–36.7 | 7.8–10.7 | Norman | 34.9–35.9 | 3.3–6.5 | Crasher Wake | 35.8–37.1 | 5.1–7.1 |
-  | Sabrina | 39.4–41.1 | 4.1–8.2 | Jasmine | 36.4–37.8 | 1.3–1.9 | Winona | 39.1–40.9 | 3.6–7.8 | Byron | 38.5–39.3 | 1.1–2.9 |
-  | Blaine | 42.6–47.9 | 1.0–8.4 | Pryce | 39.5–41.2 | 2.0–2.4 | Tate & Liza | 42.4–44.9 | 1.0–2.8 | Candice | 43.3–46.3 | 1.0–9.3 |
-  | Giovanni | 45.4–50.9 | 1.3–9.6 | Clair | 47.2–51.1 | 11.6–14.0 | Juan | 50.5–52.0 | 4.9–13.2 | Volkner | 46.6–50.8 | 2.1–8.5 |
-  | League | 64.0–64.6 | 16.1–21.5 | League | 64.0–64.8 | 12.7–30.1 | League | 64.2–64.9 | 16.9–18.6 | League | 63.0–63.6 | 7.8–14.0 |
+  | Kanto | Top Lv | Attempts | Johto | Top Lv | Attempts | Hoenn | Top Lv | Attempts | Sinnoh | Top Lv | Attempts | Unova | Top Lv | Attempts |
+  |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+  | Brock | 10.5–12.0 | 1.4–3.5 | Falkner | 11.8–12.2 | 3.7–4.3 | Roxanne | 11.3–12.5 | 2.2–4.5 | Roark | 12.3–14.4 | 3.8–7.0 | Cheren | 12.3–13.3 | 3.8–3.9 |
+  | Misty | 18.0–20.1 | 3.0–4.5 | Bugsy | 17.1–17.7 | 2.6–2.9 | Brawly | 17.6–18.6 | 2.6–4.0 | Gardenia | 16.9–18.2 | 1.0–1.5 | Roxie | 17.4–20.0 | 2.1–5.1 |
+  | Lt. Surge | 22.9–24.4 | 1.4–2.9 | Whitney | 23.4–23.8 | 2.6–3.1 | Wattson | 24.6–25.6 | 3.3–5.4 | Fantina | 23.7–24.6 | 2.6–4.1 | Burgh | 22.0–23.8 | 1.5–1.8 |
+  | Erika | 27.7–29.4 | 1.7–4.2 | Morty | 26.3–27.0 | 1.8–3.4 | Flannery | 28.4–30.6 | 3.2–8.3 | Maylene | 29.3–30.4 | 3.1–5.0 | Elesa | 29.4–30.2 | 4.5–6.1 |
+  | Koga | 34.5–35.4 | 5.2–6.4 | Chuck | 34.5–36.7 | 7.8–10.7 | Norman | 34.9–35.9 | 3.3–6.5 | Crasher Wake | 35.8–37.1 | 5.1–7.1 | Clay | 32.8–34.3 | 3.0–4.5 |
+  | Sabrina | 39.4–41.1 | 4.1–8.2 | Jasmine | 36.4–37.8 | 1.3–1.9 | Winona | 39.1–40.9 | 3.6–7.8 | Byron | 38.5–39.3 | 1.1–2.9 | Skyla | 39.1–40.9 | 5.4–11.4 |
+  | Blaine | 42.6–47.9 | 1.0–8.4 | Pryce | 39.5–41.2 | 2.0–2.4 | Tate & Liza | 42.4–44.9 | 1.0–2.8 | Candice | 43.3–46.3 | 1.0–9.3 | Drayden | 44.8–47.8 | 2.9–9.9 |
+  | Giovanni | 45.4–50.9 | 1.3–9.6 | Clair | 47.2–51.1 | 11.6–14.0 | Juan | 50.5–52.0 | 4.9–13.2 | Volkner | 46.6–50.8 | 2.1–8.5 | Marlon | 47.1–49.4 | 1.1–1.7 |
+  | League | 64.0–64.6 | 16.1–21.5 | League | 64.0–64.8 | 12.7–30.1 | League | 64.2–64.9 | 16.9–18.6 | League | 63.0–63.6 | 7.8–14.0 | League | 60.7–64.1 | 9.0–13.6 |
 
-  - None of Kanto's 144 runs got stuck, 1 of Johto's, 1 of Hoenn's and none of Sinnoh's.
+  - None of Kanto's 144 runs got stuck, 1 of Johto's, 1 of Hoenn's and none of Sinnoh's or Unova's.
+  - **Unova was tuned the same way** (January 2027), and only Drayden needed it: with the levels of the approved start page Tepig took 15 attempts there and one run got stuck. Druddigon and Flygon are at Lv 41 now instead of 45, Haxorus stayed at 47. Tepig has it hardest against his dragons and in the League, Snivy at Skyla (her numbers moved between 9 and 11 from one run of the sim to the next), as in the real games.
   - **Sinnoh was tuned the same way** (January 2027), and only Candice needed it: with the levels of the approved start page she took up to 13 attempts. Her other three Pokémon have lower levels now, her ace hasn't. Roark is hard for Chimchar because of Cranidos, as in the real games; lower levels for his other two changed nothing, so they stayed. Chimchar has the easiest way through the later gyms and the League.
   - **Hoenn was tuned the same way** (December 2026). With the levels of the approved start page, Flannery took up to 13 attempts, Winona 11, Juan 15 and the League 19–24. Lower levels for everyone but the aces of these gyms, the Elite Four and Wallace brought that down, so the level caps stayed. Treecko has it hardest at Flannery and Winona, Torchic and Mudkip at Juan.
   - The sim plays Tate & Liza as the double battle it is, with both Pokémon using their best attack. Route trainers and wild pairs are always single there.
@@ -2061,17 +2062,17 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 
   - Johto is a little easier here, most of all Red for a simple team. The approved teams stayed as they are.
 
-- **All four regions side by side** (December 2026, Sinnoh added in January 2027), measured with another scratch script (16 runs for each challenge, 32 for the last trainers). Its players are weaker than those of the tables above, so compare only within this one:
+- **All five regions side by side** (December 2026, Sinnoh and Unova added in January 2027), measured with another scratch script (16 runs for each challenge, 32 for the last trainers). Its players are weaker than those of the tables above, so compare only within this one:
 
-  | Challenge | Player | Kanto | Johto | Hoenn | Sinnoh |
-  |---|---|---|---|---|---|
-  | Three Aces (average of all legendaries) | Prepared, Lv 100 | 7% | 15% | 20% | 16% |
-  | Oak / Red / Steven / Cyrus | Prepared, Lv 100 | 59% | 88% | 47% | 81% |
-  | Oak / Red / Steven / Cyrus | Simple, Lv 100 | 3% | 38% | 31% | 19% |
-  | A gym leader's Lv 90 team (average of eight) | Prepared, Lv 90 | 65% | 72% | 66% | 58% |
-  | A gym leader's Lv 90 team (average of eight) | Simple, Lv 100 | 66% | 64% | 64% | 58% |
+  | Challenge | Player | Kanto | Johto | Hoenn | Sinnoh | Unova |
+  |---|---|---|---|---|---|---|
+  | Three Aces (average of all legendaries) | Prepared, Lv 100 | 7% | 15% | 20% | 16% | 12% |
+  | Oak / Red / Steven / Cyrus / Ghetsis | Prepared, Lv 100 | 59% | 88% | 47% | 81% | 66% |
+  | Oak / Red / Steven / Cyrus / Ghetsis | Simple, Lv 100 | 3% | 38% | 31% | 19% | 13% |
+  | A gym leader's Lv 90 team (average of eight) | Prepared, Lv 90 | 65% | 72% | 66% | 58% | 60% |
+  | A gym leader's Lv 90 team (average of eight) | Simple, Lv 100 | 66% | 64% | 64% | 58% | 63% |
 
-  - Hoenn and Sinnoh are in line with the others, so their approved teams stayed. Tate & Liza were measured as a single battle here.
+  - Hoenn, Sinnoh and Unova are in line with the others, so their approved teams stayed. Kyurem's run has N as a fourth battle and was won in 6% of the tries. Tate & Liza were measured as a single battle here.
 
 - **The League's Lv 90 teams, and the Ace Trainers with healing** (December 2026). The tables above are from before the team was healed between the Aces. This one has the players of the last table, but the gym leaders also have their battle items and planned moves here (16 runs for each challenge, so compare only within this table):
 
@@ -2123,7 +2124,7 @@ Go through this list every time a region is added. The user already decided how 
   - **Baby Pokémon and other new pre-evolutions** (Pichu, Cleffa...) make the Kanto Pokémon count as evolved. It disappears from the wild (`wildPool`), except in the places with `evolved`, and gets one tier rarer (`rarityTier`).
   - **New evolutions** of Kanto Pokémon (Crobat, Scizor...) let players evolve them in Kanto too, and Eviolite then works on Scyther and the like. Gym rematches only evolve backwards from `GYM_REMATCH`, so they stay the same.
   - The Battle Tower's opponents also come from all species, so limit them to the finished regions.
-  - The code handles all of this through generations (§2). `node tests/region-test.js` compares everything in the finished regions with their snapshots (`kanto-snapshot.json`, `johto-snapshot.json`, `hoenn-snapshot.json`, `sinnoh-snapshot.json`). When a new region is finished, give it one too: add it to `LAST_TM` and to the list of comparisons in the test, then run it once with `--write` and its name.
+  - The code handles all of this through generations (§2). `node tests/region-test.js` compares everything in the finished regions with their snapshots (`kanto-snapshot.json`, `johto-snapshot.json`, `hoenn-snapshot.json`, `sinnoh-snapshot.json`, `unova-snapshot.json`). When a new region is finished, give it one too: add it to `LAST_TM` and to the list of comparisons in the test, then run it once with `--write` and its name.
 - [ ] **Catch rate and rarity:** check them with the formulas in §2 (and whether a crowded place needs `rares`, or a place with few unevolved Pokémon needs `evolved`), and add their official catch rates to `CATCH_RATES` and the EVs they give to `EV_YIELDS`.
 - [ ] **Abilities:** add `SPECIES_ABILITIES` rows with the real regular and hidden abilities and the gender ratio (latest games).
   - Add any new ability to `ABILITIES` with a `desc`.
@@ -2394,7 +2395,7 @@ Put these on the start page, with a suggestion:
 | Johto | `main` | everything | |
 | Hoenn | `main` | everything | |
 | Sinnoh | `main` | everything | |
-| Unova | `region-unova` | 1.–11. Start page to the legendaries | 12. Balance |
+| Unova | `region-unova` | 1.–12. Start page to the balance | 13. Last check |
 
 #### Johto: progress
 
@@ -2828,7 +2829,7 @@ Branch `region-unova`. Tick a part in the same commit that finishes it.
 - [x] 9. Stages
 - [x] 10. Gyms and League
 - [x] 11. After the Champion: the 13 legendaries, their 36 Ace Trainers, N and Ghetsis. The key items come as a legendary's `gift`, which may be a list: Landorus the Reveal Glass, Kyurem the DNA Splicers, Genesect the four Drives
-- [ ] 12. Balance
+- [x] 12. Balance: the levels of Drayden's other Pokémon are lower than on the start page, his ace's isn't (§19). The new bosses of the Battle Tower weren't measured
 - [ ] 13. Last check
 
 **From part 7** (looked up in January 2027; stats are HP/Atk/Def/SpA/SpD/Spe):
@@ -2890,7 +2891,7 @@ The teams are those of Black 2 and White 2 (first battles, Normal Mode), with le
 | 4 | Elesa, Nimbasa City (Electric) | Emolga 27, Flaaffy 27, Zebstrika 29 | Volt Switch, Z-Ring, Poisonium Z, Buginium Z, Electrium Z | |
 | 5 | Clay, Driftveil City (Ground) | Krokorok 36, Sandslash 36, Excadrill 38 | Bulldoze, Groundium Z | Mega Excadrill |
 | 6 | Skyla, Mistralton City (Flying) | Swoobat 38, Skarmory 38, Swanna 40 | Acrobatics, Dynamax Band, Flyinium Z | Z-Move (Swanna) |
-| 7 | Drayden, Opelucid City (Dragon) | Druddigon 45, Flygon 45, Haxorus 47 | Dragon Tail, Dragonium Z | Z-Move (Haxorus) |
+| 7 | Drayden, Opelucid City (Dragon) | Druddigon 41, Flygon 41, Haxorus 47 | Dragon Tail, Dragonium Z | Z-Move (Haxorus) |
 | 8 | Marlon, Humilau City (Water) | Carracosta 48, Wailord 48, Jellicent 50 | Scald, Tera Orb | Dynamax (Jellicent) |
 
 **League**

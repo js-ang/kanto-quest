@@ -67,7 +67,7 @@ const UNOVA_GYMS = [
     rewards: ['bulldoze', 'groundiumz'], gimmick: { type: 'mega', slot: 2, item: 'excadrite' } },
   { leader: 'Skyla', city: 'Mistralton City', type: 'Flying', badge: 'Jet Badge', team: [[528, 38], [227, 38], [581, 40]],
     rewards: ['acrobatics', 'dynamaxband', 'flyiniumz'], gimmick: { type: 'z', slot: 2, item: 'flyiniumz' } },
-  { leader: 'Drayden', city: 'Opelucid City', type: 'Dragon', badge: 'Legend Badge', team: [[621, 45], [330, 45], [612, 47]],
+  { leader: 'Drayden', city: 'Opelucid City', type: 'Dragon', badge: 'Legend Badge', team: [[621, 41], [330, 41], [612, 47]],
     rewards: ['dragontail', 'dragoniumz'], gimmick: { type: 'z', slot: 2, item: 'dragoniumz' } },
   { leader: 'Marlon', city: 'Humilau City', type: 'Water', badge: 'Wave Badge', team: [[565, 48], [321, 48], [593, 50]],
     rewards: ['scald', 'teraorb'], gimmick: { type: 'dmax', slot: 2 } },
