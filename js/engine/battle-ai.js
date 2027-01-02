@@ -70,13 +70,18 @@ Object.assign(Battle.prototype, {
       case 'belch': return !this.ateBerry.has(u.uid);
       case 'counter': case 'mirrorcoat': case 'comeuppance': case 'metalburst': return true; // can't be planned on
       case 'futuresight': case 'doomdesire': return !!this.spotCond(def).future;
-      case 'healingwish': case 'batonpass': return !this.benched(atk).length;
+      case 'healingwish': case 'lunardance': case 'batonpass': return !this.benched(atk).length;
+      case 'auroraveil': return !['hail', 'snow'].includes(this.weather());
+      case 'darkvoid': return (v.tf ? v.tf.id : u.id) !== DARKRAI;
+      case 'venomdrench': return t.status !== 'psn' && t.status !== 'tox';
+      case 'strengthsap': return tv.stages.atk <= -6;
+      case 'flowershield': return ![atk, def].some((s) => this.types(s).includes('Grass'));
       case 'teleport': return this.kind !== 'wild' && !this.benched(atk).length;
       case 'poltergeist': return !t.item;
       case 'fling': return !this.flingPower(this.held(atk));
       case 'shedtail': return !this.benched(atk).length || !!v.sub || u.hp <= Math.ceil(u.stats.hp / 2);
-      case 'simplebeam': return ['simple', 'truant'].includes(this.ab(def));
-      case 'entrainment': return !this.ab(atk) || this.ab(atk) === this.ab(def) || this.ab(def) === 'truant' || UNTRACEABLE.has(this.ab(atk)) || !!t._dmax;
+      case 'simplebeam': return this.ab(def) === 'simple' || FIXED_ABILITIES.has(this.ab(def));
+      case 'entrainment': return !this.ab(atk) || this.ab(atk) === this.ab(def) || FIXED_ABILITIES.has(this.ab(def)) || UNTRACEABLE.has(this.ab(atk)) || !!t._dmax;
       case 'dreameater': return t.status !== 'slp';
       case 'endeavor': return t.hp <= u.hp;
       case 'sketch': return !tv.lastUsed || u.moves.some((m) => m.id === tv.lastUsed);
@@ -84,7 +89,7 @@ Object.assign(Battle.prototype, {
       case 'psychoshift': return !u.status || !this.canStatus(def, u.status, atk);
       case 'torment': return tv.torment || !!t._dmax;
       case 'wish': return !!this.spotCond(atk).wish;
-      case 'helpinghand': case 'coaching': case 'dragoncheer': case 'followme': case 'ragepowder':
+      case 'helpinghand': case 'coaching': case 'aromaticmist': case 'dragoncheer': case 'followme': case 'ragepowder':
       case 'afteryou': case 'allyswitch': case 'magneticflux': case 'quash': return true;
     }
     if (WEIGHT_MOVES.has(mv.id) && t._dmax) return true;
@@ -138,7 +143,7 @@ Object.assign(Battle.prototype, {
       if (doomed && !first) return 0.005; // it would faint before this move happens (an attack still helps if you miss)
       if (this.targetsFoe(mv) && this.abilityBlocks(this.aiYou, mv)) return 0;
       if (this.aiFails(this.aiMe, this.aiYou, mv)) return 0;
-      if ((mv.bounce) && !mv.z && this.tab(this.aiYou) === 'magicbounce') return 0.001; // it would bounce back
+      if (mv.bounce && !mv.z && this.tab(this.aiYou) === 'magicbounce') return 0.001; // it would bounce back
       if (mv.zfx && mv.zfx.stat) return 0.6;
       if (doomed) return mv.stall && this.sides[this.aiMe].vol.protectChain === 0 ? 0.03 : 0.005;
       return this.scoreStatus(mv, threat);
@@ -169,7 +174,8 @@ Object.assign(Battle.prototype, {
     const myBoosts = Object.values(ev.stages).reduce((s, x) => s + Math.max(0, x), 0);
     const foePhysical = threat.mv ? threat.mv.cat === 'P' : true;
     const id = mv.id;
-    if (mv.heal || ['synthesis', 'moonlight', 'morningsun', 'swallow'].includes(id)) {
+    if (mv.heal || ['synthesis', 'moonlight', 'morningsun', 'swallow', 'strengthsap', 'lunarblessing'].includes(id)) {
+      if (id === 'lunarblessing' && me.status && hpFrac <= 0.9) return 0.35;
       if (ev.healBlock || hpFrac > 0.55) return 0.01;
       return threat.dmg < me.stats.hp * 0.5 ? 0.7 * (1 - hpFrac) + 0.2 : 0.1;
     }
@@ -199,6 +205,7 @@ Object.assign(Battle.prototype, {
         const full = key === 'spikes' ? pc.spikes >= 3 : key === 'toxicspikes' ? pc.toxicspikes >= 2 : pc[key];
         return full ? 0 : this.benched(this.aiYou).length >= 2 ? (key === 'stealthrock' ? 0.35 : 0.25) : 0.05;
       }
+      if (key === 'auroraveil') return ec.auroraveil ? 0 : 0.45;
       if (key === 'tailwind') return ec.tailwind ? 0 : this.speed(this.aiMe) <= this.speed(this.aiYou) ? 0.3 : 0.05;
       if (key === 'safeguard' || key === 'mist') return ec[key] ? 0 : 0.06;
       return 0.02;
@@ -229,7 +236,7 @@ Object.assign(Battle.prototype, {
       case 'rest': return !this.statusBlock(this.aiMe, 'slp', null, true) && (hpFrac < 0.35 || (me.status && hpFrac < 0.6)) ? 0.5 : 0;
       case 'batonpass': return myBoosts >= 2 && this.benched(this.aiMe).length ? 0.4 : 0.01;
       case 'teleport': return 0.01;
-      case 'healingwish': case 'memento': return hpFrac < 0.25 && this.benched(this.aiMe).length ? 0.4 : 0.01;
+      case 'healingwish': case 'lunardance': case 'memento': return hpFrac < 0.25 && this.benched(this.aiMe).length ? 0.4 : 0.01;
       case 'focusenergy': return ev.focusEnergy || !safe ? 0 : 0.15;
       case 'trick': case 'switcheroo': return 0.03;
       case 'aquaring': case 'ingrain': return ev[id === 'aquaring' ? 'aquaRing' : 'ingrain'] ? 0 : (safe ? 0.15 : 0.03);
@@ -250,6 +257,12 @@ Object.assign(Battle.prototype, {
         const keys = id === 'guardsplit' ? ['def', 'spd'] : ['atk', 'spa'], sum = (s) => keys.reduce((n, k) => n + this.rawStats(s)[k], 0);
         return sum(this.aiYou) > sum(this.aiMe) * 1.3 ? 0.3 : 0;
       }
+      case 'takeheart': return me.status ? 0.45 : safe && ev.stages.spa < 2 ? 0.35 : 0.01;
+      case 'heartswap': return foeBoosts > myBoosts + 1 ? 0.5 : 0.01;
+      case 'venomdrench': return pv.stages.atk > -2 ? 0.3 : 0.03;
+      case 'partingshot': return this.benched(this.aiMe).length && pv.stages.atk > -2 && !pc.mist ? 0.3 : 0.03;
+      case 'flowershield': return this.types(this.aiMe).includes('Grass') && !this.types(this.aiYou).includes('Grass') && safe && ev.stages.def < 2 ? 0.25 : 0.01;
+      case 'magiccoat': return 0.04;
       case 'powertrick': { const r = this.rawStats(this.aiMe); return safe && !ev.powerTrick && r.def > r.atk * 1.3 ? 0.3 : 0; }
     }
     let score = 0.05;

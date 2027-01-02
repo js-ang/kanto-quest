@@ -9,17 +9,18 @@
 
 const CHARGE_TEXT = {
   fly: (n) => T`${n} flew up high!`, dig: (n) => T`${n} burrowed its way under the ground!`, dive: (n) => T`${n} hid underwater!`,
-  phantomforce: (n) => T`${n} vanished instantly!`, solarbeam: (n) => T`${n} absorbed light!`, solarblade: (n) => T`${n} absorbed light!`,
+  phantomforce: (n) => T`${n} vanished instantly!`, shadowforce: (n) => T`${n} vanished instantly!`, solarbeam: (n) => T`${n} absorbed light!`, solarblade: (n) => T`${n} absorbed light!`,
   skyattack: (n) => T`${n} became cloaked in a harsh light!`, razorwind: (n) => T`${n} whipped up a whirlwind!`,
   meteorbeam: (n) => T`${n} is overflowing with space power!`, bounce: (n) => T`${n} sprang up!`,
 };
 // Attacks that land two turns later, and how they are announced.
 const FUTURE_MOVES = { futuresight: (n) => T`${n} foresaw an attack!`, doomdesire: (n) => T`${n} chose Doom Desire as its destiny!` };
-const INVULN_MOVES = { fly: 'fly', bounce: 'fly', dig: 'dig', dive: 'dive', phantomforce: 'phantom' };
+const INVULN_MOVES = { fly: 'fly', bounce: 'fly', dig: 'dig', dive: 'dive', phantomforce: 'phantom', shadowforce: 'phantom' };
 const BIND_TEXT = {
   bind: (t, u) => T`${t} was squeezed by ${u}!`, wrap: (t, u) => T`${t} was wrapped by ${u}!`,
   firespin: (t) => T`${t} became trapped in the fiery vortex!`, whirlpool: (t) => T`${t} became trapped in the vortex!`,
   sandtomb: (t) => T`${t} became trapped by the quicksand!`, infestation: (t, u) => T`${t} has been afflicted with an infestation by ${u}!`,
+  magmastorm: (t) => T`${t} became trapped by swirling magma!`,
 };
 const SUN_MOVES = new Set(['solarbeam', 'solarblade', 'weatherball', 'synthesis', 'moonlight', 'morningsun']); // Mega Sol shows itself with these
 let METRONOME_POOL = null;
@@ -304,10 +305,10 @@ Object.assign(Battle.prototype, {
       this.push({ t: 'refresh' });
     }
 
-    // Magic Bounce sends status moves (and hazards) back at the user.
+    // Magic Bounce and Magic Coat send status moves (and hazards) back at the user.
     if (move.bounce && !move.z && !ctx.bounced && (this.targetsFoe(move) || move.target === 'foeSide') &&
-      target.hp > 0 && this.tab(tSide) === 'magicbounce') {
-      this.showAbility(tSide, 'magicbounce');
+      target.hp > 0 && (tvol.magicCoat || this.tab(tSide) === 'magicbounce')) {
+      if (!tvol.magicCoat) this.showAbility(tSide, 'magicbounce');
       this.msg(T`${this.label(tSide)} bounced the ${move.name} back!`);
       const r = this.applyStatusMove(tSide, side, move, base, { bounced: true });
       if (r === false) this.fail();
@@ -412,7 +413,12 @@ Object.assign(Battle.prototype, {
       case 'mirrorcoat': return !!vol.hurt && vol.hurt.cat === 'S' && vol.hurt.by === tSide;
       case 'comeuppance': case 'metalburst': return !!vol.hurt && vol.hurt.by === tSide;
       case 'futuresight': case 'doomdesire': return !this.spotCond(tSide).future;
-      case 'healingwish': case 'batonpass': case 'shedtail': return this.benched(side).length > 0;
+      case 'healingwish': case 'lunardance': case 'batonpass': case 'shedtail': return this.benched(side).length > 0;
+      case 'auroraveil': return ['hail', 'snow'].includes(this.weather());
+      case 'darkvoid':
+        if ((vol.tf ? vol.tf.id : mon.id) === DARKRAI) return true;
+        this.msg(T`But ${this.lower(side)} can't use the move!`);
+        return 'quiet';
       case 'teleport': return this.kind === 'wild' || this.benched(side).length > 0;
       case 'poltergeist':
         if (!target.item || target.hp <= 0) return false;
@@ -426,7 +432,7 @@ Object.assign(Battle.prototype, {
         this.loseItem(side, 'used');
         return true;
       }
-      case 'helpinghand': case 'coaching': case 'dragoncheer': case 'followme': case 'ragepowder':
+      case 'helpinghand': case 'coaching': case 'aromaticmist': case 'dragoncheer': case 'followme': case 'ragepowder':
       case 'afteryou': case 'allyswitch': case 'magneticflux': case 'quash':
         return this.double ? this.canPartner(side, tSide, rid) : false; // they need a partner (double battles)
     }
@@ -473,7 +479,7 @@ Object.assign(Battle.prototype, {
     // Accuracy and evasion stages combine.
     const accSt = ta === 'unaware' ? 0 : sv.stages.acc;
     let evaSt = aa === 'unaware' ? 0 : tv.stages.eva;
-    if ((aa === 'keeneye' || aa === 'illuminate') && evaSt > 0) evaSt = 0;
+    if (((aa === 'keeneye' || aa === 'illuminate') && evaSt > 0) || move.ignoreStages) evaSt = 0;
     const st = Math.max(-6, Math.min(6, accSt - evaSt));
     acc *= st >= 0 ? (3 + st) / 3 : 3 / (3 - st);
     if (this.field.gravity) acc *= 5 / 3;
@@ -492,7 +498,7 @@ Object.assign(Battle.prototype, {
     if (move.type === 'Ground' && move.cat !== 'X' && a === 'levitate' && !this.forcedGround(tSide)) return a;
     if (move.type === 'Fire' && a === 'flashfire') return a;
     if (move.type === 'Water' && (a === 'waterabsorb' || a === 'dryskin')) return a;
-    if (move.type === 'Electric' && (a === 'voltabsorb' || a === 'lightningrod')) return a;
+    if (move.type === 'Electric' && (a === 'voltabsorb' || a === 'lightningrod' || a === 'motordrive')) return a;
     if (move.type === 'Grass' && a === 'sapsipper') return a;
     if (move.type === 'Water' && a === 'stormdrain') return a;
     if (move.wind && a === 'windrider') return a;
@@ -558,7 +564,8 @@ Object.assign(Battle.prototype, {
       this.msg(T`The power of ${this.lower(tSide)}'s Fire-type moves rose!`);
     } else if (['lightningrod', 'stormdrain', 'sapsipper', 'windrider'].includes(a)) {
       this.changeStats(tSide, a === 'sapsipper' || a === 'windrider' ? { atk: 1 } : { spa: 1 });
-    } else if (a === 'waterabsorb' || a === 'dryskin' || a === 'voltabsorb') {
+    } else if (a === 'motordrive') this.changeStats(tSide, { spe: 1 });
+    else if (a === 'waterabsorb' || a === 'dryskin' || a === 'voltabsorb') {
       if (mon.hp >= mon.stats.hp || this.sides[tSide].vol.healBlock) this.msg(T`${this.label(tSide)}'s HP is full!`);
       else this.heal(tSide, mon.stats.hp / 4, T`${this.label(tSide)} restored HP.`);
     } else this.msg(T`It doesn't affect ${this.lower(tSide)}...`);
@@ -568,7 +575,7 @@ Object.assign(Battle.prototype, {
     const mon = this.active(side), target = this.active(tSide), vol = this.sides[side].vol;
     const src = this.sides[tSide].vol.tf;
     vol.tf = {
-      id: src ? src.id : target.id, look: src ? src.look : lookOf(target), shiny: !!(src || target).shiny,
+      id: src ? src.id : target.id, look: src ? src.look : lookOf(target), shiny: !!(src || target).shiny, kg: src ? src.kg : speciesWeight(target),
       types: [...this.types(tSide)],
       stats: { ...this.rawStats(tSide), hp: mon.stats.hp },
       moves: this.movesOf(tSide).map((m) => ({ id: m.id, pp: 5 })),
@@ -746,6 +753,7 @@ Object.assign(Battle.prototype, {
         this.msg(T`${this.label(tSide)} maxed its Attack!`);
       }
       if (ta === 'weakarmor' && move.cat === 'P') { this.showAbility(tSide); this.changeStats(tSide, { def: -1, spe: 2 }); }
+      if (ta === 'watercompaction' && move.type === 'Water') { this.showAbility(tSide); this.changeStats(tSide, { def: 2 }); }
       if (ta === 'justified' && move.type === 'Dark') { this.showAbility(tSide); this.changeStats(tSide, { atk: 1 }); }
       if (ta === 'rattled' && ['Bug', 'Ghost', 'Dark'].includes(move.type)) { this.showAbility(tSide); this.changeStats(tSide, { spe: 1 }); }
     }
@@ -1109,7 +1117,7 @@ const STATUS_MOVES = {
   },
   worryseed(side, tSide) {
     const a = this.ab(tSide);
-    if (a === 'insomnia' || a === 'truant') return false;
+    if (a === 'insomnia' || FIXED_ABILITIES.has(a)) return false;
     this.sides[tSide].vol.ability = 'insomnia';
     this.msg(T`${this.label(tSide)} acquired Insomnia!`);
     if (this.active(tSide).status === 'slp') this.cureStatus(tSide, T`${this.label(tSide)} woke up!`);
@@ -1117,7 +1125,7 @@ const STATUS_MOVES = {
   },
   gastroacid(side, tSide) {
     const tv = this.sides[tSide].vol;
-    if (tv.gastroAcid) return false;
+    if (tv.gastroAcid || this.rawAbility(tSide) === 'multitype') return false;
     tv.gastroAcid = true;
     this.msg(T`${this.label(tSide)}'s Ability was suppressed!`);
     return true;
@@ -1214,10 +1222,10 @@ const STATUS_MOVES = {
   },
   entrainment(side, tSide) {
     const a = this.ab(side), b = this.ab(tSide);
-    if (!a || a === b || b === 'truant' || UNTRACEABLE.has(a) || a === 'wonderguard' || this.active(tSide)._dmax) return false;
+    if (!a || a === b || FIXED_ABILITIES.has(b) || UNTRACEABLE.has(a) || a === 'wonderguard' || this.active(tSide)._dmax) return false;
     return this.giveAbility(tSide, a);
   },
-  simplebeam(side, tSide) { return ['simple', 'truant'].includes(this.ab(tSide)) ? false : this.giveAbility(tSide, 'simple'); },
+  simplebeam(side, tSide) { const a = this.ab(tSide); return a === 'simple' || FIXED_ABILITIES.has(a) ? false : this.giveAbility(tSide, 'simple'); },
   // Half of its HP buys the teammate that comes in a substitute.
   shedtail(side) {
     const mon = this.active(side), cost = Math.ceil(mon.stats.hp / 2);
@@ -1497,6 +1505,62 @@ const STATUS_MOVES = {
     return true;
   },
   switcheroo(side, tSide) { return STATUS_MOVES.trick.call(this, side, tSide); },
+  // ----- Sinnoh -----
+  strengthsap(side, tSide) {
+    const atk = this.stat(tSide, 'atk'), st = this.sides[tSide].vol.stages;
+    if (st.atk <= -6) return false;
+    this.changeStats(tSide, { atk: -1 }, { by: side });
+    if (this.ab(tSide) === 'liquidooze') {
+      this.showAbility(tSide, 'liquidooze');
+      this.indirect(side, atk, T`${this.label(side)} sucked up the liquid ooze!`);
+    } else this.heal(side, atk, T`${this.label(tSide)} had its energy drained!`);
+    return true;
+  },
+  venomdrench(side, tSide) {
+    if (!['psn', 'tox'].includes(this.active(tSide).status)) return false;
+    return this.changeStats(tSide, { atk: -1, spa: -1, spe: -1 }, { by: side }) || 'quiet';
+  },
+  partingshot(side, tSide) {
+    if (!this.changeStats(tSide, { atk: -1, spa: -1 }, { by: side })) return 'quiet';
+    this.startPivot(side, false);
+    return true;
+  },
+  heartswap(side, tSide) {
+    const a = this.sides[side].vol, b = this.sides[tSide].vol;
+    [a.stages, b.stages] = [b.stages, a.stages];
+    this.msg(T`${this.label(side)} switched stat changes with its target!`);
+    return true;
+  },
+  lunarblessing(side) {
+    let did = false;
+    for (const s of this.maxTargets(side)) {
+      if (!this.up(s)) continue;
+      const mon = this.active(s), sick = !!mon.status;
+      if (this.heal(s, mon.stats.hp / 4, T`${this.label(s)} restored HP.`) || sick) did = true;
+      this.cureStatus(s);
+    }
+    return did;
+  },
+  lunardance(side) {
+    this.spotCond(side).lunardance = true;
+    return true;
+  },
+  takeheart(side) {
+    const sick = !!this.active(side).status;
+    this.cureStatus(side);
+    return this.changeStats(side, { spa: 1, spd: 1 }) || sick || 'quiet';
+  },
+  magiccoat(side) {
+    this.sides[side].vol.magicCoat = true;
+    this.msg(T`${this.label(side)} shrouded itself with Magic Coat!`);
+    return true;
+  },
+  flowershield() {
+    const who = this.spots.filter((s) => this.up(s) && this.types(s).includes('Grass') && !this.sides[s].vol.invuln);
+    let did = false;
+    for (const s of who) did = this.changeStats(s, { def: 1 }) || did;
+    return who.length ? did || 'quiet' : false;
+  },
   healingwish(side) {
     this.spotCond(side).healingwish = true;
     return true;

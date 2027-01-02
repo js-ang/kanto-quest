@@ -138,6 +138,18 @@ const ITEMS = {
   prismscale:  { name: 'Prism Scale', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
   deepseatooth: { name: 'Deep Sea Tooth', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
   deepseascale: { name: 'Deep Sea Scale', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
+  // The same for Sinnoh.
+  shinystone: { name: 'Shiny Stone', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
+  duskstone: { name: 'Dusk Stone', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
+  dawnstone: { name: 'Dawn Stone', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
+  icestone: { name: 'Ice Stone', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
+  protector: { name: 'Protector', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
+  electirizer: { name: 'Electirizer', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
+  magmarizer: { name: 'Magmarizer', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
+  dubiousdisc: { name: 'Dubious Disc', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
+  reapercloth: { name: 'Reaper Cloth', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
+  razorclaw: { name: 'Razor Claw', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
+  razorfang: { name: 'Razor Fang', price: 2100, kind: 'stone', badges: 3, desc: 'Makes certain Pokémon evolve.' },
   // Key items that unlock the battle gimmicks.
   megabracelet: { name: 'Mega Bracelet', kind: 'key', gimmick: 'mega', desc: 'Lets a Pokémon holding its Mega Stone Mega Evolve in battle.' },
   zring:        { name: 'Z-Ring', kind: 'key', gimmick: 'z', desc: 'Lets a Pokémon holding a Z-Crystal use a Z-Move.' },
@@ -146,6 +158,8 @@ const ITEMS = {
   // For a complete page of the Pokédex (charmCheck in journey.js).
   shinycharm:   { name: 'Shiny Charm', kind: 'key', passive: true, unique: true, desc: 'A charm for completing the Pokédex of a region. Wild Pokémon are shiny three times as often.' },
   meteorite:    { name: 'Meteorite', kind: 'key', use: 'deoxys', desc: 'A piece of a meteorite. With it, Deoxys changes between its four forms.' },
+  rotomcatalog: { name: 'Rotom Catalog', kind: 'key', use: 'rotom', desc: 'A catalog of the devices that Rotom likes. With it, Rotom enters one of five appliances.' },
+  gracidea:     { name: 'Gracidea', kind: 'key', use: 'shaymin', desc: 'A flower that says thank you. With it, Shaymin changes between its Land Forme and its Sky Forme.' },
   maxsoup:      { name: 'Max Soup', price: 5000, kind: 'maxsoup', badges: 6, desc: 'Lets a Pokémon that has a Gigantamax form Gigantamax from now on.' },
   terashard:    { name: 'Tera Shard', price: 5000, kind: 'terashard', badges: 8, desc: "Changes a Pokémon's Tera type to the type you choose." },
   // (The Tera Den's shards, one for each type, are added below: DEN.)
@@ -157,6 +171,12 @@ const ITEMS = {
   everstone:    { name: 'Everstone', price: 3000, kind: 'hold', noEvolve: true, desc: 'Held by a Pok\u00e9mon, it stops that Pok\u00e9mon from evolving.' },
   // Hoenn's Battle Tent gives these.
   lavacookie:   { name: 'Lava Cookie', price: 350, kind: 'cure', confusion: true, desc: "Lavaridge Town's famous cookie. Cures any status problem and confusion." },
+  // Sinnoh's Underground (js/engine/dig.js). Nothing else gives these.
+  heartscale:   { name: 'Heart Scale', price: 500, kind: 'treasure', desc: 'A pretty, heart-shaped scale that glows in all colors. Sell it from the Bag for \u20bd500.' },
+  rarebone:     { name: 'Rare Bone', price: 5000, kind: 'treasure', desc: 'A bone of great value to those who study fossils. Sell it from the Bag for \u20bd5,000.' },
+  starpiece:    { name: 'Star Piece', price: 6000, kind: 'treasure', desc: 'A shard of a red gem that sparkles like a star. Sell it from the Bag for \u20bd6,000.' },
+  skullfossil:  { name: 'Skull Fossil', kind: 'fossil', revives: 408, desc: 'The fossil of a Pokémon that lived long ago. Use it to bring a Cranidos back to life.' },
+  armorfossil:  { name: 'Armor Fossil', kind: 'fossil', revives: 410, desc: 'The fossil of a Pokémon that lived long ago. Use it to bring a Shieldon back to life.' },
   // Optional XP boosts.
   expshare:     { name: 'Exp. Share', price: 3000, kind: 'key', toggle: 'expShare', unique: true, desc: 'While it is on, Pokémon that sit out a battle get full Exp. Points instead of half.' },
   luckyegg:     { name: 'Lucky Egg', price: 20000, badges: 2, kind: 'hold', xpBoost: 1.5, desc: 'Held by a Pokémon, it gives that Pokémon 1.5× Exp. Points.' },
@@ -175,7 +195,8 @@ for (const [id, m] of Object.entries(MEGA_FORMS)) {
     sceptilite: 'Sceptilite', blazikenite: 'Blazikenite', swampertite: 'Swampertite', gardevoirite: 'Gardevoirite', sablenite: 'Sablenite', mawilite: 'Mawilite',
     aggronite: 'Aggronite', medichamite: 'Medichamite', manectite: 'Manectite', sharpedonite: 'Sharpedonite', cameruptite: 'Cameruptite', altarianite: 'Altarianite',
     banettite: 'Banettite', chimechite: 'Chimechite', absolite: 'Absolite', absolitez: 'Absolite Z', glalitite: 'Glalitite', salamencite: 'Salamencite',
-    metagrossite: 'Metagrossite', latiasite: 'Latiasite', latiosite: 'Latiosite', blueorb: 'Blue Orb', redorb: 'Red Orb' }[id], kind: 'mega', unique: true, desc: m.primal ? `Held by ${pName}, it turns ${pName} into ${m.name} as soon as it comes out in battle.` : `Held by ${pName}, it lets ${pName} Mega Evolve into ${m.name}.` };
+    metagrossite: 'Metagrossite', latiasite: 'Latiasite', latiosite: 'Latiosite', staraptite: 'Staraptite', lopunnite: 'Lopunnite', garchompite: 'Garchompite', garchompitez: 'Garchompite Z', lucarionite: 'Lucarionite',
+    lucarionitez: 'Lucarionite Z', abomasite: 'Abomasite', galladite: 'Galladite', froslassite: 'Froslassite', heatranite: 'Heatranite', darkranite: 'Darkranite', blueorb: 'Blue Orb', redorb: 'Red Orb' }[id], kind: 'mega', unique: true, desc: m.primal ? `Held by ${pName}, it turns ${pName} into ${m.name} as soon as it comes out in battle.` : `Held by ${pName}, it lets ${pName} Mega Evolve into ${m.name}.` };
 }
 for (const [type, id] of Object.entries(Z_CRYSTAL_OF_TYPE)) {
   const name = { Fire: 'Firium Z', Water: 'Waterium Z', Electric: 'Electrium Z', Fighting: 'Fightinium Z', Dark: 'Darkinium Z', Psychic: 'Psychium Z',
@@ -257,6 +278,13 @@ Object.assign(ITEMS, {
   rockyhelmet: { name: 'Rocky Helmet', price: 50000, badges: 8, kind: 'hold', battle: true, fling: 60, desc: 'Held by a Pokémon, it takes 1/6 of the max HP of any Pokémon that hits it with a contact move.' },
   eviolite:    { name: 'Eviolite', price: 50000, badges: 8, kind: 'hold', battle: true, fling: 40, unevolved: true, mul: { def: 1.5, spd: 1.5 }, desc: 'Held by a Pokémon that can still evolve, it makes Defense and Sp. Def 1.5× as high.' },
 });
+// Plates and the three items of the Origin Formes: their holder's moves of these types (boost) are 1.2× as strong. A Plate works for
+// everyone, the others (boostFor) only for their own Pokémon. They also change its form (HELD_FORMS in pokemon.js).
+for (const [id, name, who, boost] of [['adamantcrystal', 'Adamant Crystal', 483, ['Steel', 'Dragon']], ['lustrousglobe', 'Lustrous Globe', 484, ['Water', 'Dragon']], ['griseouscore', 'Griseous Core', 487, ['Ghost', 'Dragon']]])
+  ITEMS[id] = { name, kind: 'hold', unique: true, boost, boostFor: who, fling: 60, desc: `Held by ${POKEMON[who].name}, it turns it into its Origin Forme and makes its ${boost[0]} and ${boost[1]} moves 1.2× as strong.` };
+for (const [type, name] of Object.entries(PLATES)) ITEMS[plateId(type)] = { name: name[0].toUpperCase() + name.slice(1) + ' Plate', kind: 'hold', unique: true, plate: type, boost: [type], fling: 90,
+  desc: `Held by a Pokémon, it makes its ${type}-type moves 1.2× as strong. It also changes Arceus to the ${type} type.` };
+const boosts = (item, mon, move) => { const it = ITEMS[item]; return !!it && !!it.boost && it.boost.includes(move.type) && (!it.boostFor || it.boostFor === mon.id); };
 const BATTLE_ITEMS = Object.keys(ITEMS).filter((k) => ITEMS[k].battle);
 
 const isTraining = (it) => ['vitamin', 'evberry', 'mint', 'bottlecap'].includes(it.kind) || !!it.power;
@@ -375,8 +403,9 @@ const CHALLENGES = [
 
 // Legendaries never appear in the grass. Once you're the Champion, you meet each one by beating its trainers in a row,
 // healed after each one (legendBattle in screens.js). They all use the smarter AI.
-// needs: the species you must have caught first. knows: a move it has when you meet it. gift: an item that comes with it. foes: { name, sprite, team, gimmick, evs? }; no two types repeat within a team.
-// The mythical ones have a single last trainer instead (oak here, Red in johto.js, Steven in hoenn.js); their texts are in LAST_TRAINER in screens.js.
+// needs: the species you must have caught first. knows: a move it has when you meet it. gift: an item that comes with it. along: another
+// Pokémon that comes with it (Phione with Manaphy). foes: { name, sprite, team, gimmick, evs? }; no two types repeat within a team.
+// Some have a single last trainer instead (oak here, Red in johto.js, Steven in hoenn.js, Cyrus in sinnoh.js); their texts are in LAST_TRAINER in screens.js.
 const ACE = (name, sprite, team, gimmick) => ({ name, sprite, team, gimmick });
 const LEGENDS = [
   { key: 'lg-zapdos', loc: 'powerplant', id: 145, level: 70, needs: [], foes: [
@@ -415,7 +444,7 @@ function legendMon(l) {
 }
 
 // Trainer sprites (Pokémon Showdown's sprite set, copied to img/trainers), by trainer class or leader name: Gen 3 for Kanto
-// and Hoenn, HeartGold and SoulSilver for Johto. Who is in both regions has a second one ('Johto Koga', a leader's `sprite` in johto.js).
+// and Hoenn, HeartGold and SoulSilver for Johto, Platinum for Sinnoh. Who is in both regions has a second one ('Johto Koga', a leader's `sprite` in johto.js).
 const TRAINER_SPRITES = {
   'Youngster': 'youngster-gen3', 'Lass': 'lass-gen3', 'Bug Catcher': 'bugcatcher-gen3', 'Hiker': 'hiker-gen3',
   'Super Nerd': 'supernerd-gen3', 'Camper': 'camper-gen3', 'Picnicker': 'picnicker-gen3', 'Black Belt': 'blackbelt-gen3',
@@ -431,6 +460,9 @@ const TRAINER_SPRITES = {
   'Roxanne': 'roxanne-gen3', 'Brawly': 'brawly-gen3', 'Wattson': 'wattson-gen3', 'Flannery': 'flannery-gen3', 'Norman': 'norman-gen3',
   'Winona': 'winona-gen3', 'Tate & Liza': 'tateandliza-gen3', 'Juan': 'juan-gen3', 'Sidney': 'sidney-gen3', 'Phoebe': 'phoebe-gen3', 'Glacia': 'glacia-gen3',
   'Drake': 'drake-gen3', 'Wallace': 'wallace-gen3', 'Steven': 'steven-gen3', 'Magma Leader': 'maxie-gen3', 'Aqua Leader': 'archie-gen3',
+  'Roark': 'roark', 'Gardenia': 'gardenia', 'Fantina': 'fantina', 'Maylene': 'maylene', 'Crasher Wake': 'crasherwake', 'Byron': 'byron', 'Candice': 'candice',
+  'Volkner': 'volkner', 'Aaron': 'aaron', 'Bertha': 'bertha', 'Flint': 'flint', 'Lucian': 'lucian', 'Cynthia': 'cynthia-gen4', 'Cyrus': 'cyrus',
+  'Cheryl': 'cheryl', 'Mira': 'mira', 'Riley': 'riley', 'Marley': 'marley', 'Buck': 'buck', 'Gentleman': 'gentleman-gen4',
 };
 function trainerSpriteUrl(key) {
   const f = TRAINER_SPRITES[key];

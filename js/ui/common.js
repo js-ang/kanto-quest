@@ -79,6 +79,7 @@ function takeHeld(mon) { // back to the Bag; returns the item, or null if there 
   if (!id) return null;
   S.bag[id] = (S.bag[id] || 0) + 1;
   mon.item = null;
+  updateStats(mon); // an item can decide its form (HELD_FORMS)
   return id;
 }
 function holdItem(mon, id) { // from the Bag; what it held goes back there
@@ -86,9 +87,10 @@ function holdItem(mon, id) { // from the Bag; what it held goes back there
   takeHeld(mon);
   S.bag[id]--;
   mon.item = id;
+  updateStats(mon);
   return true;
 }
-const swapHeld = (a, b) => { [a.item, b.item] = [b.item, a.item]; }; // or just moves it, if one holds nothing
+const swapHeld = (a, b) => { [a.item, b.item] = [b.item, a.item]; updateStats(a); updateStats(b); }; // or just moves it, if one holds nothing
 const genderSign = (m) => (m.gender ? `<span class="gender g-${m.gender}">${GENDER_SIGN[m.gender]}</span>` : '');
 function abilityLine(m) {
   const a = abilityOf(m);

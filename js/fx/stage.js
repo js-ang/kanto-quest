@@ -111,6 +111,9 @@ const Fx = (() => {
       this.len = Math.max(this.len, t + d);
       return this;
     }
+    // Last in the first turn of Fly and the like: the last motion keeps its final pose until the show is over, so its
+    // Pokémon isn't back for a moment before the battle hides it.
+    gone() { const m = this.motions.at(-1), { d, at } = m; m.d = this.len - m.t; m.at = (k, ms) => at(Math.min(1, ms / d), ms); return this; }
     camera(t, d, at) { t = Math.max(0, t + this.c); this.motions.push({ side: 'cam', u: this.u, t, d, at, on: this.now() }); this.len = Math.max(this.len, t + d); return this; }
     snd(name, o = {}) { this.sounds.push({ name, ...o, t: Math.max(0, (o.t || 0) + this.c) }); return this; }
 

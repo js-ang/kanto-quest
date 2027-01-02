@@ -111,8 +111,9 @@ function createPokemon(id, level, opts = {}) {
   for (const k of STAT_KEYS) ivs[k] = opts.strong ? RNG.int(20, 31) : RNG.int(0, 31);
   const mon = { uid: ++_uid, id, level, xp: xpForLevel(level), ivs, evs: noEvs(), nature: rollNature(), moves: defaultMoves(id, level), status: null, slp: 0, item: null,
     ability: opts.ability != null ? opts.ability : opts.noHidden ? rollAbilitySlot(id, 0) : rollAbilitySlot(id), gender: rollGender(id) };
-  const shape = id === UNOWN && RNG.int(0, UNOWN_SHAPES.length); // each of the 28 is equally likely
-  if (shape) mon.shape = UNOWN_SHAPES[shape - 1];
+  const shapes = SHAPES[id], shape = shapes && RNG.int(0, shapes.length); // Unown's letter, Burmy's cloak, Shellos's color: each is equally likely
+  if (shape) mon.shape = shapes[shape - 1];
+  if (learnKey(mon) !== id) mon.moves = defaultMoves(learnKey(mon), level);
   mon.stats = calcStats(mon);
   mon.hp = mon.stats.hp;
   return mon;
@@ -161,7 +162,7 @@ function gainXp(mon, amount, cap = 100) {
     mon.stats = calcStats(mon);
     mon.hp = Math.min(mon.stats.hp, mon.hp + (mon.stats.hp - oldMax));
     events.push({ levelUp: mon.level });
-    for (const [lv, m] of learnsetOf(mon.id)) {
+    for (const [lv, m] of learnsetOf(learnKey(mon))) {
       if (lv !== mon.level || mon.moves.some((x) => x.id === m)) continue;
       if (mon.moves.length < 4) { mon.moves.push({ id: m, pp: MOVES[m].pp }); events.push({ learn: m }); }
       else events.push({ learnPending: m });
@@ -178,20 +179,23 @@ const evolutionsOf = (id, gen = openGen) => evolutionsUpTo(POKEMON[id], gen);
 const atkDefSign = (mon) => (mon.stats.atk > mon.stats.def ? '>' : mon.stats.atk < mon.stats.def ? '<' : '=');
 // Wurmple becomes Silcoon or Cascoon: which one is settled for each of them when it's met.
 const halfOf = (mon) => (mon.uid % 2) + 1;
+// Some evolutions are only for one gender (Combee, Burmy, Gallade, Froslass).
+const rightGender = (e, mon) => !e.gender || e.gender === mon.gender;
 // Level-based evolution target (or null). `extra` ones aren't what it becomes, see shedOf.
 function levelEvolution(mon) {
-  const e = evolutionsOf(mon.id).find((x) => x.level && mon.level >= x.level && !x.extra && (!x.atkDef || x.atkDef === atkDefSign(mon)) && (!x.half || x.half === halfOf(mon)));
+  const e = evolutionsOf(mon.id).find((x) => x.level && mon.level >= x.level && !x.extra && (!x.atkDef || x.atkDef === atkDefSign(mon)) && (!x.half || x.half === halfOf(mon)) && rightGender(x, mon));
   return e ? e.to : null;
 }
 // Evolutions name their item in English ('Fire Stone', "King's Rock"); its id is firestone, kingsrock.
 const stoneId = (name) => name.toLowerCase().replace(/[^a-z]/g, '');
 function stoneEvolution(mon, itemId) {
-  const e = evolutionsOf(mon.id).find((x) => x.item && stoneId(x.item) === itemId);
+  const e = evolutionsOf(mon.id).find((x) => x.item && stoneId(x.item) === itemId && rightGender(x, mon));
   return e ? e.to : null;
 }
 function evolve(mon, toId) {
   const hpLost = mon.stats.hp - mon.hp;
   mon.id = toId;
+  if (mon.shape && !(SHAPES[toId] || []).includes(mon.shape)) delete mon.shape; // Mothim has no cloak
   mon.stats = calcStats(mon);
   mon.hp = Math.max(mon.hp > 0 ? 1 : 0, mon.stats.hp - hpLost);
 }
@@ -210,14 +214,14 @@ function shedOf(mon, fromId, party, bag) {
 // when the species has no evolution moves).
 function evolutionMove(mon) {
   const known = new Set(mon.moves.map((m) => m.id));
-  const options = learnsetOf(mon.id).filter(([lv, m]) => lv > 0 && lv <= mon.level && !known.has(m) && MOVES[m].cat !== 'X');
+  const options = learnsetOf(learnKey(mon)).filter(([lv, m]) => lv > 0 && lv <= mon.level && !known.has(m) && MOVES[m].cat !== 'X');
   options.sort((a, b) => MOVES[b[1]].pow - MOVES[a[1]].pow);
   return options.length ? options[0][1] : null;
 }
 // All moves a Pokémon could relearn at its level.
 function relearnableMoves(mon) {
   const known = new Set(mon.moves.map((m) => m.id));
-  return [...new Set(learnsetOf(mon.id).filter(([lv, m]) => lv <= mon.level && !known.has(m)).map(([, m]) => m))];
+  return [...new Set(learnsetOf(learnKey(mon)).filter(([lv, m]) => lv <= mon.level && !known.has(m)).map(([, m]) => m))];
 }
 
 // ---------- Encounters ----------
@@ -370,7 +374,7 @@ const rematchSmart = (badges, champion) => (champion || badges >= 7 ? true : bad
 // get the newest attack they have learned in place of the oldest of the four.
 function ensureAttack(mon) {
   if (mon.moves.some((m) => MOVES[m.id].cat !== 'X')) return;
-  const own = learnsetOf(mon.id).filter(([lv, m]) => lv <= mon.level && MOVES[m].cat !== 'X' && MOVES[m].pow).sort((x, y) => x[0] - y[0]).pop();
+  const own = learnsetOf(learnKey(mon)).filter(([lv, m]) => lv <= mon.level && MOVES[m].cat !== 'X' && MOVES[m].pow).sort((x, y) => x[0] - y[0]).pop();
   if (own) mon.moves[0] = { id: own[1], pp: MOVES[own[1]].pp };
 }
 

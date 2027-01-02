@@ -51,7 +51,7 @@ function tentInfoClicks(mons) {
 // Asks for some of a list, in order. clash: which two can't go together. Resolves with their places in the list, or null.
 function tentPick(mons, title, text, info, count = TENT.team, clash = (a, b) => a.id === b.id) {
   const chosen = [], rows = mons.map((m, i) => `<div class="tent-pick"><button class="pick" data-tent="${i}" aria-pressed="false">
-      ${partySprite(m, 'mini')}<span>${shinyStar(m)}<b>${monName(m)}</b> Lv${m.level} ${typeBadges(POKEMON[m.id].types)}<br><small>${info(m)}</small></span><i class="tent-no" aria-hidden="true"></i></button>
+      ${partySprite(m, 'mini')}<span>${shinyStar(m)}<b>${monName(m)}</b> Lv${m.level} ${typeBadges(speciesTypes(m))}<br><small>${info(m)}</small></span><i class="tent-no" aria-hidden="true"></i></button>
       ${tentInfo(m, i)}</div>`).join('');
   const answer = modal({ title, body: `${text}<div class="pick-list">${rows}</div>`, wide: true, pinned: true,
     buttons: [{ label: T('Start'), value: true, cls: 'primary', disabled: true }, { label: T('Not now'), value: null }] });
@@ -132,7 +132,7 @@ async function tentAfter(result, foe) {
 async function tentTrade(foe) {
   const ask = (list, title) => {
     const answer = modal({ title, wide: true, pinned: true,
-      body: `<div class="pick-list">${list.map((m, i) => `<div class="tent-pick"><button class="pick" data-mi="${i}">${partySprite(m, 'mini')}<span>${shinyStar(m)}<b>${monName(m)}</b> Lv${m.level} ${typeBadges(POKEMON[m.id].types)}<br><small>${m.moves.map((x) => MOVES[x.id].name).join(' · ')}</small></span></button>
+      body: `<div class="pick-list">${list.map((m, i) => `<div class="tent-pick"><button class="pick" data-mi="${i}">${partySprite(m, 'mini')}<span>${shinyStar(m)}<b>${monName(m)}</b> Lv${m.level} ${typeBadges(speciesTypes(m))}<br><small>${m.moves.map((x) => MOVES[x.id].name).join(' · ')}</small></span></button>
         ${tentInfo(m, i)}</div>`).join('')}</div>`,
       buttons: [...list.map((m, i) => ({ value: i, inBody: true })), { label: T('Cancel'), value: null }] });
     tentInfoClicks(list);

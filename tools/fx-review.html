@@ -7,7 +7,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Move animations: review</title>
   <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css">
+  <base href="../"> <!-- this page is one folder down -->
+  <link rel="stylesheet" href="css/style.css">
   <style>
     #review { max-width: 980px; margin: 14px auto; padding: 0 10px 20px; color: #e8ecf8; font: 700 15px Nunito, sans-serif; display: grid; gap: 10px; }
     #review .line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -43,73 +44,78 @@
   <script>
     { const kept = new Map(); Object.defineProperty(window, 'localStorage', { value: { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: (k) => kept.delete(k) } }); }
   </script>
-  <script src="../js/i18n/lang.js"></script>
-  <script src="../js/i18n/zh-text.js"></script>
-  <script src="../js/i18n/zh-names.js"></script>
-  <script src="../js/i18n/zh-moves.js"></script>
-  <script src="../js/data/types.js"></script>
-  <script src="../js/data/pokemon.js"></script>
-  <script src="../js/data/sprite-sizes.js"></script>
-  <script src="../js/data/moves.js"></script>
-  <script src="../js/data/move-desc.js"></script>
-  <script src="../js/data/learnsets.js"></script>
-  <script src="../js/data/gimmicks.js"></script>
-  <script src="../js/data/abilities.js"></script>
-  <script src="../js/data/world.js"></script>
-  <script src="../js/data/regions.js"></script>
-  <script src="../js/data/johto.js"></script>
-  <script src="../js/data/hoenn.js"></script>
-  <script src="../js/data/cloud-config.js"></script>
-  <script src="../js/engine/core.js"></script>
-  <script src="../js/engine/battle.js"></script>
-  <script src="../js/engine/battle-moves.js"></script>
-  <script src="../js/engine/battle-ai.js"></script>
-  <script src="../js/engine/battle-smart.js"></script>
-  <script src="../js/engine/tower.js"></script>
-  <script src="../js/i18n/zh-data.js"></script>
-  <script src="../js/ui/common.js"></script>
-  <script src="../js/ui/journey.js"></script>
-  <script src="../js/ui/account.js"></script>
-  <script src="../js/ui/stage-art.js"></script>
-  <script src="../js/ui/stages.js"></script>
-  <script src="../js/ui/stages-wild.js"></script>
-  <script src="../js/ui/stages-gyms.js"></script>
-  <script src="../js/ui/stages-league.js"></script>
-  <script src="../js/ui/stages-johto-wild.js"></script>
-  <script src="../js/ui/stages-johto-gyms.js"></script>
-  <script src="../js/ui/stages-johto-league.js"></script>
-  <script src="../js/ui/stages-hoenn-wild.js"></script>
-  <script src="../js/ui/stages-hoenn-gyms.js"></script>
-  <script src="../js/ui/stages-hoenn-league.js"></script>
-  <script src="../js/ui/tera-sprite.js"></script>
-  <script src="../js/fx/stage.js"></script>
-  <script src="../js/fx/sound.js"></script>
-  <script src="../js/fx/art.js"></script>
-  <script src="../js/fx/kit.js"></script>
-  <script src="../js/fx/shaders.js"></script>
-  <script src="../js/fx/shaders-forms.js"></script>
-  <script src="../js/fx/gpu.js"></script>
-  <script src="../js/fx/kit3d.js"></script>
-  <script src="../js/fx/moves-1.js"></script>
-  <script src="../js/fx/moves-2.js"></script>
-  <script src="../js/fx/moves-3.js"></script>
-  <script src="../js/fx/moves-4.js"></script>
-  <script src="../js/fx/moves-5.js"></script>
-  <script src="../js/fx/scenes-z.js"></script>
-  <script src="../js/fx/scenes-max.js"></script>
-  <script src="../js/fx/kit-rich.js"></script>
-  <script src="../js/fx/crystals.js"></script>
-  <script src="../js/fx/rich.js"></script>
-  <script src="../js/fx/rich-z.js"></script>
-  <script src="../js/fx/form-powers.js"></script>
-  <script src="../js/fx/play.js"></script>
-  <script src="../js/fx/forms.js"></script>
-  <script src="../js/ui/battle-ui.js"></script>
-  <script src="../js/ui/screens.js"></script>
+  <script src="js/i18n/lang.js"></script>
+  <script src="js/i18n/zh-text.js"></script>
+  <script src="js/i18n/zh-names.js"></script>
+  <script src="js/i18n/zh-moves.js"></script>
+  <script src="js/data/types.js"></script>
+  <script src="js/data/pokemon.js"></script>
+  <script src="js/data/sprite-sizes.js"></script>
+  <script src="js/data/moves.js"></script>
+  <script src="js/data/move-desc.js"></script>
+  <script src="js/data/learnsets.js"></script>
+  <script src="js/data/gimmicks.js"></script>
+  <script src="js/data/abilities.js"></script>
+  <script src="js/data/world.js"></script>
+  <script src="js/data/regions.js"></script>
+  <script src="js/data/johto.js"></script>
+  <script src="js/data/hoenn.js"></script>
+  <script src="js/data/sinnoh.js"></script>
+  <script src="js/data/cloud-config.js"></script>
+  <script src="js/engine/core.js"></script>
+  <script src="js/engine/battle.js"></script>
+  <script src="js/engine/battle-moves.js"></script>
+  <script src="js/engine/battle-ai.js"></script>
+  <script src="js/engine/battle-smart.js"></script>
+  <script src="js/engine/tower.js"></script>
+  <script src="js/i18n/zh-data.js"></script>
+  <script src="js/ui/common.js"></script>
+  <script src="js/ui/journey.js"></script>
+  <script src="js/ui/account.js"></script>
+  <script src="js/ui/stage-art.js"></script>
+  <script src="js/ui/stages.js"></script>
+  <script src="js/ui/stages-wild.js"></script>
+  <script src="js/ui/stages-gyms.js"></script>
+  <script src="js/ui/stages-league.js"></script>
+  <script src="js/ui/stages-johto-wild.js"></script>
+  <script src="js/ui/stages-johto-gyms.js"></script>
+  <script src="js/ui/stages-johto-league.js"></script>
+  <script src="js/ui/stages-hoenn-wild.js"></script>
+  <script src="js/ui/stages-hoenn-gyms.js"></script>
+  <script src="js/ui/stages-hoenn-league.js"></script>
+  <script src="js/ui/stages-sinnoh-wild.js"></script>
+  <script src="js/ui/stages-sinnoh-gyms.js"></script>
+  <script src="js/ui/stages-sinnoh-league.js"></script>
+  <script src="js/ui/tera-sprite.js"></script>
+  <script src="js/fx/stage.js"></script>
+  <script src="js/fx/sound.js"></script>
+  <script src="js/fx/art.js"></script>
+  <script src="js/fx/kit.js"></script>
+  <script src="js/fx/shaders.js"></script>
+  <script src="js/fx/shaders-forms.js"></script>
+  <script src="js/fx/gpu.js"></script>
+  <script src="js/fx/kit3d.js"></script>
+  <script src="js/fx/moves-1.js"></script>
+  <script src="js/fx/moves-2.js"></script>
+  <script src="js/fx/moves-3.js"></script>
+  <script src="js/fx/moves-4.js"></script>
+  <script src="js/fx/moves-5.js"></script>
+  <script src="js/fx/moves-6.js"></script>
+  <script src="js/fx/scenes-z.js"></script>
+  <script src="js/fx/scenes-max.js"></script>
+  <script src="js/fx/kit-rich.js"></script>
+  <script src="js/fx/crystals.js"></script>
+  <script src="js/fx/rich.js"></script>
+  <script src="js/fx/rich-z.js"></script>
+  <script src="js/fx/form-powers.js"></script>
+  <script src="js/fx/play.js"></script>
+  <script src="js/fx/forms.js"></script>
+  <script src="js/ui/battle-ui.js"></script>
+  <script src="js/ui/guide.js"></script>
+  <script src="js/ui/screens.js"></script>
   <script>
     const set = { old: '', side: 'p', speed: '1', view: '' }, inPhone = new URLSearchParams(location.search).has('phone'), frame = document.getElementById('phone');
     if (inPhone) document.body.classList.add('in-phone');
-    { const own = spriteUrl; spriteUrl = (id, back) => own(id, back).replace(/^img\//, '../img/'); } // this page is one folder down
     // Every animation there is: id → [name, type].
     const LIST = { ...Object.fromEntries(Object.keys(Fx.MOVES).map((id) => [id, [MOVES[id]?.name || id, MOVES[id]?.type || 'Normal']])),
       ...Object.fromEntries(Object.keys(Fx.Z).map((id) => { const k = id.slice(2), z = Z_EXCLUSIVE[k]; return [id, z ? [z.move.name, z.move.type] : [Z_MOVE_NAMES[k], k]]; })), ...Object.fromEntries(Object.keys(Fx.MAX).map((id) => { const k = id.split('-')[1], g = GMAX_FORMS[k]; return [id, g ? [g.move.name, g.type] : ['Max: ' + k, k]]; })) };
@@ -184,7 +190,7 @@
       const b = ev.target.closest('button'); if (!b) return;
       if (b.dataset.set) {
         set[b.dataset.set] = b.dataset.v; mark(); document.body.classList.toggle('phone', set.view === 'phone');
-        if (set.view === 'phone' && !frame.src) frame.src = location.pathname.split('/').pop() + '?phone';
+        if (set.view === 'phone' && !frame.src) frame.src = 'tools/fx-review.html?phone';
         return;
       }
       const all = document.querySelectorAll('[data-play]'); all.forEach((x) => { x.disabled = true; });

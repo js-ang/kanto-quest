@@ -83,6 +83,20 @@ const TOWER_BOSSES = { kanto: {
   'Glacia': { team: [124, 221, 131, 91, 362, 365], gimmick: { type: 'dmax' } },
   'Drake': { team: [227, 149, 334, 230, 330, 373], gimmick: { type: 'mega', item: 'salamencite' } },
   'Wallace': { team: [321, 73, 340, 272, 130, 350], gimmick: { type: 'tera', tera: 'Water' } },
+}, sinnoh: {
+  'Roark': { team: [208, 272, 76, 348, 142, 409], gimmick: { type: 'z', item: 'rockiumz' } },
+  'Gardenia': { team: [59, 421, 130, 470, 389, 407], gimmick: { type: 'dmax' } },
+  'Fantina': { team: [448, 354, 426, 94, 477, 429], gimmick: { type: 'z', item: 'ghostiumz' } },
+  'Maylene': { team: [237, 454, 82, 68, 308, 448], gimmick: { type: 'mega', item: 'lucarionite' } },
+  'Crasher Wake': { team: [272, 466, 130, 195, 423, 419], gimmick: { type: 'z', item: 'wateriumz' } },
+  'Byron': { team: [227, 476, 82, 437, 208, 411], gimmick: { type: 'z', item: 'steeliumz' } },
+  'Candice': { team: [308, 471, 461, 473, 460, 478], gimmick: { type: 'mega', item: 'froslassite' } },
+  'Volkner': { team: [224, 479, 135, 26, 405, 466], gimmick: { type: 'dmax' } },
+  'Aaron': { team: [267, 416, 469, 212, 452, 214], gimmick: { type: 'mega', item: 'heracronite' } },
+  'Bertha': { team: [195, 340, 472, 76, 450, 464], gimmick: { type: 'z', item: 'groundiumz' } },
+  'Flint': { team: [208, 426, 136, 78, 392, 467], gimmick: { type: 'dmax' } }, // Steelix and Drifblim: his team in Diamond and Pearl
+  'Lucian': { team: [308, 122, 437, 196, 65, 475], gimmick: { type: 'mega', item: 'galladite' } },
+  'Cynthia': { team: [442, 407, 350, 468, 448, 445], gimmick: { type: 'tera', tera: 'Dragon' } },
 } };
 const TOWER_BERRIES = BERRY_LIST.map(([id]) => id);
 function shuffled(list) {
@@ -226,10 +240,7 @@ function towerFoe(won, seed, starterId, gen = 1, size = TOWER_TEAM.single) {
         taken.add(mon.item);
       }
       if (rules.planned) mon.moves = plannedMoves(id, rules.level, !!(ITEMS[mon.item].choice || ITEMS[mon.item].noStatus));
-      if (gimmick && i === last && gimmick.type === 'z' && !mon.moves.some((m) => MOVES[m.id].type === ITEMS[mon.item].ztype && MOVES[m.id].cat !== 'X')) {
-        const own = likelyMoves(id, rules.level).find((m) => MOVES[m].type === ITEMS[mon.item].ztype);
-        if (own) mon.moves[0] = { id: own, pp: MOVES[own].pp };
-      }
+      if (gimmick && i === last && gimmick.type === 'z') ensureZAttack(mon, mon.item);
       if (gimmick && i === last && gimmick.gmax) mon.gmax = true;
       if (rules.evs) trainBoss(mon, rules.evs); else { mon.stats = calcStats(mon); mon.hp = mon.stats.hp; }
       mon.ball = 'ultraball';

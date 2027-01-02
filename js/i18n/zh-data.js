@@ -59,6 +59,25 @@ const ZH_LOCATIONS = {
   evergrande: ['冠军之路', '彩幽市的洞窟。只有最强的训练家才能到达尽头的宝可梦联盟。'],
   skypillar: ['天空之柱', '矗立在海上的古塔。塔顶高耸在云层之上。'],
   mirageisland: ['幻之岛', '很少有人见过的岛屿。它只在冠军面前现身。'],
+  // Sinnoh
+  lakeverity: ['心齐湖', '双叶镇附近的宁静湖泊。据说湖心的小岛上沉睡着感情的宝可梦。'],
+  route204: ['２０４号道路', '祝庆市和花苑镇之间的小路，两旁有池塘和树丛。'],
+  windworks: ['山谷发电厂', '风车在永不停歇的风中转动。到了星期五，飘飘球会飘到这里。'],
+  eternaforest: ['百代森林', '时间仿佛静止的昏暗古老森林。树木之间有一块长满青苔的岩石。'],
+  waywardcave: ['迷幻洞窟', '自行车道下方的昏暗洞窟，像迷宫一样，很容易迷路。'],
+  route209: ['２０９号道路', '家缘市东边的道路，有小溪流过。路旁矗立着失落之塔。'],
+  oldchateau: ['森之洋馆', '百代森林深处的无人洋馆。旧电视机里似乎住着什么。'],
+  trophygarden: ['自豪的后院', '宝可梦大宅后面的庭园。主人为这里的稀有宝可梦感到非常自豪。'],
+  greatmarsh: ['大湿地', '野原市的广阔湿地。小心脚下，不然会陷进泥里。'],
+  lakevalor: ['立志湖', '帷幕市附近的深湖。据说湖心的小岛上沉睡着意志的宝可梦。'],
+  ironisland: ['钢铁岛', '遍布旧矿道的岛屿，可以从水脉市乘船前往。'],
+  fuegoironworks: ['多多罗钢铁厂', '河边的炽热钢铁厂。熔炉里的火从不熄灭。'],
+  mtcoronet: ['天冠山', '将神奥一分为二的高山。积雪的山顶上矗立着古老的柱子。'],
+  lakeacuity: ['睿智湖', '雪峰市附近深雪中的湖泊。据说湖心的小岛上沉睡着知识的宝可梦。'],
+  route223: ['２２３号水路', '滨海市和宝可梦联盟之间的广阔海面。这里的海浪很高。'],
+  sinnohvictoryroad: ['冠军之路', '神奥宝可梦联盟前的漫长洞窟，里面有水流、雾气和岩壁。'],
+  turnbackcave: ['归途洞窟', '送行之泉旁的洞窟，据说通往另一个世界。里面的房间总在变化。'],
+  starkmountain: ['严酷山', '遥远岛屿上的火山，也是神奥最严酷的地方。只有冠军才能攀登。'],
 };
 
 // The texts of each region (regions.js).
@@ -78,20 +97,28 @@ const ZH_REGIONS = {
     championIntro: '米可利就是冠军！“让我看看你和宝可梦们的力量吧。来一场优雅的对战！”',
     afterwards: '小田卷博士送给你一个<b>大师球</b>。<b>幻之岛</b>现在已经开放，精英训练家们正在传说的宝可梦藏身的地方等着你。',
   },
+  sinnoh: {
+    name: '神奥', professor: '山梨博士', offer: '山梨博士打开了公文包。里面有三个精灵球……',
+    championIntro: '竹兰就是冠军！“我一直在等像你这样的训练家。让我看看你和宝可梦之间的羁绊吧！”',
+    afterwards: '山梨博士送给你一个<b>大师球</b>。<b>严酷山</b>现在已经开放，精英训练家们正在传说的宝可梦藏身的地方等着你。',
+  },
 };
 
 const ZH_ITEM_DESC = {
   pokeball: '用来捕捉野生宝可梦的基本款球。', greatball: '比精灵球更容易捕捉宝可梦的球。', ultraball: '性能非常高的球。', masterball: '必定能捕捉到野生宝可梦。',
   potion: '回复20点HP。', superpotion: '回复60点HP。', hyperpotion: '回复200点HP。', fullheal: '治愈所有异常状态。', revive: '让濒死的宝可梦复活，并回复一半HP。',
   firestone: '能让某些宝可梦进化。', waterstone: '能让某些宝可梦进化。', thunderstone: '能让某些宝可梦进化。', leafstone: '能让某些宝可梦进化。', moonstone: '能让某些宝可梦进化。',
-  sunstone: '能让某些宝可梦进化。', kingsrock: '能让某些宝可梦进化。', metalcoat: '能让某些宝可梦进化。', dragonscale: '能让某些宝可梦进化。', upgrade: '能让某些宝可梦进化。', prismscale: '能让某些宝可梦进化。', deepseatooth: '能让某些宝可梦进化。', deepseascale: '能让某些宝可梦进化。',
+  sunstone: '能让某些宝可梦进化。', kingsrock: '能让某些宝可梦进化。', metalcoat: '能让某些宝可梦进化。', dragonscale: '能让某些宝可梦进化。', upgrade: '能让某些宝可梦进化。', prismscale: '能让某些宝可梦进化。', deepseatooth: '能让某些宝可梦进化。', deepseascale: '能让某些宝可梦进化。', shinystone: '能让某些宝可梦进化。', duskstone: '能让某些宝可梦进化。', dawnstone: '能让某些宝可梦进化。', icestone: '能让某些宝可梦进化。', protector: '能让某些宝可梦进化。', electirizer: '能让某些宝可梦进化。', magmarizer: '能让某些宝可梦进化。', dubiousdisc: '能让某些宝可梦进化。', reapercloth: '能让某些宝可梦进化。', razorclaw: '能让某些宝可梦进化。', razorfang: '能让某些宝可梦进化。',
   megabracelet: '让携带对应超级石的宝可梦在对战中超级进化。', zring: '让携带Ｚ纯晶的宝可梦使出Ｚ招式。', dynamaxband: '让宝可梦极巨化，持续3回合。',
   meteorite: '陨石的碎片。可以让代欧奇希斯在四种形态之间变化。',
+  rotomcatalog: '洛托姆喜欢的电器的目录。可以让洛托姆进入五种电器之一。', gracidea: '表达感谢的花。可以让谢米在陆上形态和天空形态之间变化。',
   teraorb: '让宝可梦太晶化，变成自己的太晶属性。', maxsoup: '让拥有超极巨化样子的宝可梦从此可以超极巨化。', terashard: '将宝可梦的太晶属性改变成你选择的属性。',
   shinycharm: '完成一个地区的图鉴后得到的护符。遇到异色野生宝可梦的几率会变成3倍。',
   expshare: '开启后，未参加对战的宝可梦也能获得全部经验值，而不是一半。', luckyegg: '携带后，该宝可梦获得的经验值变成1.5倍。',
   nugget: '纯金做成的金珠。可以在包包里以₽5,000卖掉。', bignugget: '纯金做成的大金珠。可以在包包里以₽20,000卖掉。',
   parkball: '只能在捕虫大赛中使用的球。捉获率与超级球相同。', everstone: '让宝可梦携带后，该宝可梦将不会进化。', lavacookie: '釜炎镇的著名特产。能治愈所有异常状态和混乱。',
+  heartscale: '闪耀着七彩光芒的漂亮心形鳞片。可以从包包里以₽500的价格卖掉。', rarebone: '对研究化石的人来说非常珍贵的骨头。可以从包包里以₽5,000的价格卖掉。', starpiece: '像星星一样闪耀的红色宝石碎片。可以从包包里以₽6,000的价格卖掉。',
+  skullfossil: '很久以前的宝可梦的化石。使用后可以让头盖龙复活。', armorfossil: '很久以前的宝可梦的化石。使用后可以让盾甲龙复活。',
   leftovers: '携带后，每回合结束时回复最大HP的1/16。', lifeorb: '携带后，攻击招式的威力变成1.3倍，但每次攻击都会损失最大HP的1/10。',
   focussash: 'HP全满时携带，受到会陷入濒死的攻击时，能以1点HP撑过去。用过1次就会消失。',
   choiceband: '携带后，攻击变成1.5倍，但在替换下场前只能使用最先使出的招式。', choicespecs: '携带后，特攻变成1.5倍，但在替换下场前只能使用最先使出的招式。',
@@ -181,6 +208,17 @@ const ZH_ABILITY_DESC = {
   desolateland: '在场时阳光会变得极其强烈，水属性的攻击无法使出。',
   airlock: '在场时，天气的影响会全部消失。',
   deltastream: '在场时会刮起强风，使飞行属性的弱点消失。',
+  // Sinnoh
+  flowergift: '大晴天时，樱花儿会绽放，自己和同伴的攻击与特防提高50%。',
+  flareboost: '处于灼伤状态时，特殊招式的威力提高50%。',
+  klutz: '携带的道具没有效果。超级石和Ｚ纯晶仍然有效。',
+  heatproof: '火属性招式和灼伤造成的伤害减半。',
+  snowwarning: '出场时会下雪。',
+  motordrive: '受到电属性招式时不会受伤，反而会提高速度。',
+  slowstart: '出场后的5回合内，攻击和速度减半。',
+  baddreams: '对手睡眠时，每回合会损失最大HP的1/8。',
+  watercompaction: '受到水属性招式攻击时，防御会大幅提高。', auraguard: '受到的接触类招式伤害减半。',
+  multitype: '属性会随携带的石板改变。',
 };
 
 const ZH_WEATHER = {
@@ -227,6 +265,8 @@ const ZH_TERRAIN = {
     if (it.kind === 'mega') { const m = MEGA_FORMS[id]; return m.primal ? `让${zhMon(m.species)}携带后，一出场就会变成${N.mega[id]}。` : `让${zhMon(m.species)}携带后，可以超级进化成${N.mega[id]}。`; }
     if (it.zexclusive) { const z = Z_EXCLUSIVE[id]; return `让${zhMon(z.species)}携带后，可以将${N.moves[z.from]}升级成${N.zMoves[id]}。`; }
     if (it.kind === 'zcrystal') return `让宝可梦携带后，可以将${zhType(it.ztype)}属性招式升级成${N.zMoves[it.ztype]}。`;
+    if (it.plate) return `让宝可梦携带后，${zhType(it.plate)}属性招式的威力变成1.2倍。还能让阿尔宙斯变成${zhType(it.plate)}属性。`;
+    if (it.boostFor) return `让${zhMon(it.boostFor)}携带后，会变成起源形态，${it.boost.map(zhType).join('属性和')}属性招式的威力变成1.2倍。`;
     if (it.resist) return it.resist === 'Normal' ? '受到一般属性招式攻击时，伤害减半一次。' : `受到效果绝佳的${zhType(it.resist)}属性招式攻击时，伤害减半一次。`;
     if (it.kind === 'tm') {
       const mv = MOVES[it.move], cat = ZH_TEXT[CAT_NAME[mv.cat]];

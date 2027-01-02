@@ -175,11 +175,14 @@ const FLOATING_IDS = new Set([
   // Hoenn
   10076, 10089, // Mega Metagross and Mega Salamence, though the species stand
   269, 278, 279, 284, 291, 292, 313, 314, 329, 330, 333, 334, 337, 338, 343, 344, 351, 353, 354, 355, 358, 362, 374, 375, 380, 381, 384, 385, 386, // hoverers and flyers
+  // Sinnoh
+  414, 415, 416, 425, 426, 429, 436, 437, 455, 458, 462, 468, 469, 472, 474, 477, 478, 479, 480, 481, 482, 488, 489, 490, 491, // hoverers and flyers
+  10308, 10309, '487-origin', '492-sky', // Mega Staraptor, Mega Garchomp Z, Giratina's Origin and Shaymin's Sky Forme
 ]);
 // look: its id, or an Unown's look (lookOf). form: a Mega form's PokeAPI id.
 function setSprite(img, look, back, form = null, shiny = false) {
   const pad = img.closest('.pad');
-  if (pad) pad.classList.toggle('floating', FLOATING_IDS.has(parseInt(look)) || FLOATING_IDS.has(form));
+  if (pad) pad.classList.toggle('floating', FLOATING_IDS.has(parseInt(look)) || FLOATING_IDS.has(look) || FLOATING_IDS.has(form));
   const url = battleSpriteUrl(look, back, form, shiny);
   img._sprite = { id: form || look, shiny, url, head: (back ? HEAD_BACK : HEAD_FRONT)[form || look], scale: battleScale(form || look, back) };
   img.dataset.top = 0; // rows a Tera jewel adds above the Pokémon
@@ -281,10 +284,10 @@ function updateInfo(side) {
   const b = ui.battle.b;
   const live = b.active(side) === mon;
   const name = v.tfId ? POKEMON[v.tfId].name : monName(mon);
-  const types = mon._tera ? teraBadge(mon._tera) : typeBadges(v.tfId ? POKEMON[v.tfId].types : live ? b.baseTypes(side) : POKEMON[mon.id].types);
+  const types = mon._tera ? teraBadge(mon._tera) : typeBadges(v.tfId ? POKEMON[v.tfId].types : live ? b.baseTypes(side) : speciesTypes(mon));
   const dmax = !v.dmax ? '' : v.gmax ? T('<span class="dmax-chip">GIGANTAMAX</span>') : T('<span class="dmax-chip">DYNAMAX</span>');
   const caught = !isMine(side) && ui.battle.opts.kind === 'wild' && S.dex.caught[mon.id] ? `<span class="caught-icon" title="${T('Caught before')}">${ballPic()}</span>` : '';
-  el.style.setProperty('--ty', TYPE_COLORS[mon._tera || (v.tfId ? POKEMON[v.tfId].types : live ? b.baseTypes(side) : POKEMON[mon.id].types)[0]]);
+  el.style.setProperty('--ty', TYPE_COLORS[mon._tera || (v.tfId ? POKEMON[v.tfId].types : live ? b.baseTypes(side) : speciesTypes(mon))[0]]);
   const exp = isMine(side) ? `<div class="ib-exp"><span class="exp-tag">EXP</span><div class="bar xp"><div class="fill" style="width:${(xpFrac(mon) * 100).toFixed(1)}%"></div></div></div>` : '';
   // Double battles have flatter boxes: the types beside the name, and a status condition and the HP beside the bar.
   if (b.double) el.innerHTML = `
@@ -1236,6 +1239,7 @@ async function finishBattle() {
     if (S.party.length < 6) { S.party.push(mon); lines.push(T`${monName(mon)} joined your party!`); }
     else { S.pc.push(mon); lines.push(T`Your party is full. ${monName(mon)} was sent to the PC.`); }
     if (S.autoHeal) healMon(mon); // also when it goes to the PC
+    if (mon.id === ROTOM && !ownsItem('rotomcatalog')) { giveItem('rotomcatalog'); lines.push(T`You also found the ${ITEMS.rotomcatalog.name}!`); }
   } else if (result === 'win' && opts.trainer) {
     S.money += opts.trainer.reward;
     lines.push(opts.raid ? T`You beat the Terastallized ${opts.trainer.title}!` : T`You defeated ${opts.trainer.title}!`);

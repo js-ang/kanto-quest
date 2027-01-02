@@ -190,10 +190,10 @@ Object.assign(Fx.MOVES, {
 
 // The first turn of a two-turn move.
 Fx.CHARGE = {
-  fly: (f) => f.puff('U', { d: 200, sy: 0.85 }).wait(170).motion('U', 0, 520, (k) => ({ y: -70 * k * k })).burst('Ufoot', 'dust', { n: 18, a: -90, arc: 180 }).streaks({ d: 480, a: -80, n: 16 }).snd('whoosh', { d: 420, p: 1.2 }),
-  dig: (f) => f.shiver('U', { d: 520, a: 0.7 }).motion('U', 0, 620, (k) => ({ y: 24 * k * k, a: 1 - k * k })).burst('Ufoot', 'ground', { n: 34, a: -90, arc: 130, sp: 26, s: 4 }).snd('quake', { d: 520 }),
-  dive: (f) => f.motion('U', 0, 1060, (q) => { const k = Math.min(1, q / 0.53); return { y: -9 * Math.sin(k * 2.6) + 26 * k * k * k, a: 1 - k ** 4 }; }).wait(330).pillar('water', { at: 'Ufoot', w: 9, h: 17, n: 34, d: 460 }).rings('Ufoot', 'water', { n: 2, form: 'ring', r: 19 }),
-  phantomforce: (f) => f.shade('#0a0220', { d: 900, a: 0.5 }).core('U', 'ghost', { d: 700, s: 10, back: true }).puff('U', { d: 760, a: 0, s: 0.5, b: 0.3 }).orbit('U', 'ghost', { d: 700, n: 22, turns: 2, shrink: 0.2 }).snd('warp', { d: 620, p: 0.5 }),
+  fly: (f) => f.puff('U', { d: 200, sy: 0.85 }).wait(170).motion('U', 0, 520, (k) => ({ y: -95 * k * k })).burst('Ufoot', 'dust', { n: 18, a: -90, arc: 180 }).streaks({ d: 480, a: -80, n: 16 }).snd('whoosh', { d: 420, p: 1.2 }).gone(),
+  dig: (f) => f.shiver('U', { d: 520, a: 0.7 }).motion('U', 0, 620, (k) => ({ y: 24 * k * k, a: 1 - k * k })).burst('Ufoot', 'ground', { n: 34, a: -90, arc: 130, sp: 26, s: 4 }).snd('quake', { d: 520 }).gone(),
+  dive: (f) => f.motion('U', 0, 1060, (q) => { const k = Math.min(1, q / 0.53); return { y: -9 * Math.sin(k * 2.6) + 26 * k * k * k, a: 1 - k ** 4 }; }).wait(330).pillar('water', { at: 'Ufoot', w: 9, h: 17, n: 34, d: 460 }).rings('Ufoot', 'water', { n: 2, form: 'ring', r: 19 }).gone(),
+  phantomforce: (f) => f.shade('#0a0220', { d: 900, a: 0.5 }).core('U', 'ghost', { d: 700, s: 10, back: true }).motion('U', 0, 300, (k) => ({ s: 1 - 0.5 * k, b: 1 - 0.7 * k, a: 1 - k * k })).orbit('U', 'ghost', { d: 700, n: 22, turns: 2, shrink: 0.2 }).snd('warp', { d: 620, p: 0.5 }).gone(),
   solarbeam: (f) => f.gather('light', { d: 900, r: 24, n: 60, p: 1.1 }).glow('U', 'light', { d: 480, b: 1.6 }).wait(200),
   solarblade: (f) => f.gather('lime', { at: 'Utop', d: 760, r: 20, n: 44, p: 1.3 }).icon('sword', { at: 'Utop', r: -90, s: 13, e: 'lime', d: 520, snd: 'metal', p: 1.4 }),
   skyattack: (f) => f.glow('U', 'gold', { d: 1000, b: 1.9 }).aura('U', 'light', { d: 900, n: 46 }).snd('charge', { d: 800, p: 1 }).rings('U', 'gold', { t: 300, n: 2, r: 20 }),

@@ -4,7 +4,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ctx = vm.createContext({ console, Math, Date, JSON, Set, Map });
-for (const f of ['i18n/lang.js', 'i18n/zh-text.js', 'i18n/zh-names.js', 'i18n/zh-moves.js', 'data/types.js', 'data/pokemon.js', 'data/sprite-sizes.js', 'data/moves.js', 'data/move-desc.js', 'data/learnsets.js', 'data/gimmicks.js', 'data/abilities.js', 'data/world.js', 'data/regions.js', 'data/johto.js', 'data/hoenn.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'engine/battle-smart.js', 'engine/battle-double.js', 'engine/tower.js', 'engine/tent.js', 'engine/tera-den.js', 'i18n/zh-data.js', 'ui/tera-sprite.js']) {
+for (const f of ['i18n/lang.js', 'i18n/zh-text.js', 'i18n/zh-names.js', 'i18n/zh-moves.js', 'data/types.js', 'data/pokemon.js', 'data/sprite-sizes.js', 'data/moves.js', 'data/move-desc.js', 'data/learnsets.js', 'data/gimmicks.js', 'data/abilities.js', 'data/world.js', 'data/regions.js', 'data/johto.js', 'data/hoenn.js', 'data/sinnoh.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'engine/battle-smart.js', 'engine/battle-double.js', 'engine/tower.js', 'engine/tent.js', 'engine/dig.js', 'engine/tera-den.js', 'i18n/zh-data.js', 'ui/tera-sprite.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
 }
 const run = (code) => vm.runInContext(code, ctx);
@@ -14,7 +14,7 @@ const check = (ok, msg) => { if (!ok) { failures++; console.log('FAIL:', msg); }
 const result = run(`(() => {
   const out = { problems: [] };
   // 1. Data integrity
-  if (POKEMON.length !== 387) out.problems.push('expected 386 Pokémon, got ' + (POKEMON.length - 1));
+  if (POKEMON.length !== 494) out.problems.push('expected 493 Pokémon, got ' + (POKEMON.length - 1));
   const everyRegion = Object.values(REGIONS), leaders = everyRegion.flatMap((r) => [...r.gyms, ...r.four]);
   const newest = everyRegion.length; // Pokémon of a region that isn't in the game yet have no place to live
   for (const p of POKEMON.slice(1)) {
@@ -31,10 +31,11 @@ const result = run(`(() => {
   for (const l of LOCATIONS) {
     for (const p of wildPool(l)) { obtainable.add(p.id); if (p.legendary) out.problems.push(p.name + ' lives in the grass at ' + l.name); }
   }
-  for (const l of LEGENDS) obtainable.add(l.id);
+  for (const l of LEGENDS) { obtainable.add(l.id); if (l.along) obtainable.add(l.along); }
+  for (const k of DIG.fossils) obtainable.add(ITEMS[k].revives);
   // Evolved ones can be had by evolving. In the wild they're only where a place has "evolved" set, and never the Very Rare ones.
   for (const p of POKEMON.slice(1)) if (p.preEvo && obtainable.has(p.preEvo.id)) obtainable.add(p.id);
-  for (const l of LOCATIONS) for (const p of wildPool(l)) if (preEvoOf(p, regionOf(l).gen) && (!l.evolved || rarityTier(p, regionOf(l).gen) >= 3)) out.problems.push(p.name + ' should not live at ' + l.name);
+  for (const l of LOCATIONS) for (const p of wildPool(l)) if (preEvoOf(p, regionOf(l).gen) && (!l.evolved || (rarityTier(p, regionOf(l).gen) >= 3 && !(l.id === 'route223' && p.id === 226)))) /* Mantine is on Sinnoh's own list */ out.problems.push(p.name + ' should not live at ' + l.name);
   out.missing = POKEMON.slice(1).filter(p => p.gen <= newest && !obtainable.has(p.id)).map(p => p.name);
 
   // 3. Encounter distribution on Route 1 and Cerulean Cave
@@ -43,7 +44,7 @@ const result = run(`(() => {
   const cave = dist(LOCATIONS.find(l => l.id === 'ceruleancave'), 20000);
   out.caveTop = cave.slice(0, 5);
   out.caveRare = cave.filter(([n]) => ['Dragonite','Snorlax','Pidgey','Caterpie'].includes(n));
-  // Legendaries: each has its trainers, with six Pokémon that share no type (except the single last trainers', Oak's, Red's and Steven's), a gimmick that works, and names in Chinese.
+  // Legendaries: each has its trainers, with six Pokémon that share no type (except the single last trainers', Oak's, Red's, Steven's and Cyrus's), a gimmick that works, and names in Chinese.
   for (const l of LEGENDS) {
     const bad = (m) => out.problems.push(l.key + ' ' + m);
     if (!POKEMON[l.id].legendary || !LOCATIONS.some((x) => x.id === l.loc)) bad('id or place');
@@ -59,15 +60,16 @@ const result = run(`(() => {
       if (team.some((m) => evTotal(m) !== 2 * (f.evs || bossEvs(8)))) bad(f.name + "'s EVs");
       if (team.some((m) => !m.moves.some((x) => MOVES[x.id].cat !== 'X'))) bad(f.name + ' has a Pokémon without an attack');
       team[g.slot].item = g.item || null;
+      if (g.type === 'z') { ensureZAttack(team[g.slot], g.item); if (!team[g.slot].moves.some((m) => MOVES[m.id].type === ITEMS[g.item].ztype && MOVES[m.id].cat !== 'X')) bad(f.name + ' has no attack for the Z-Crystal'); }
       const b = new Battle({ kind: 'trainer', playerParty: [createPokemon(143, 70)], enemyParty: [team[g.slot]], trainer: { title: 'T', smart: true, gimmick: { ...g, slot: 0 } }, bag: {}, keys: { mega: 1, z: 1, dmax: 1, tera: 1 } });
       if (!b.canGimmick('e', g.type)) bad(f.name + "'s gimmick doesn't work");
       gims.push(g.type);
     }
     if (!solo && (gims.length !== 3 || new Set(gims).size !== 3)) bad('gimmicks: ' + gims.join());
   }
-  if (LEGENDS.map((l) => l.id).sort().join() !== LEGENDARY_IDS.filter((id) => genOf(id) <= newest).join()) out.problems.push('legendaries without a challenge');
+  if (LEGENDS.flatMap((l) => [l.id, ...(l.along ? [l.along] : [])]).sort().join() !== LEGENDARY_IDS.filter((id) => genOf(id) <= newest).join()) out.problems.push('legendaries without a challenge');
   for (const l of LEGENDS) for (const id of [l.id, ...l.needs]) if (!belongsTo(id, regionOf(LOCATIONS.find((x) => x.id === l.loc)).id)) out.problems.push(l.key + ': ' + POKEMON[id].name + ' is from another region');
-  if (LEGENDS.map((l) => l.key + ' ' + l.needs.length).filter((x) => !x.endsWith(' 0')).join() !== 'lg-mewtwo 3,lg-mew 150,lg-hooh 3,lg-celebi 130,lg-rayquaza 2,lg-deoxys 1,lg-jirachi 137') out.problems.push('what the legendaries need');
+  if (LEGENDS.map((l) => l.key + ' ' + l.needs.length).filter((x) => !x.endsWith(' 0')).join() !== 'lg-mewtwo 3,lg-mew 150,lg-hooh 3,lg-celebi 130,lg-rayquaza 2,lg-deoxys 1,lg-jirachi 137,lg-dialga 3,lg-palkia 3,lg-giratina 2,lg-darkrai 1,lg-arceus 150') out.problems.push('what the legendaries need');
   for (const l of LEGENDS) { const m = legendMon(l); if (m.level !== l.level || m.moves.length !== 4 || (l.knows && !m.moves.some((x) => x.id === l.knows)) || (l.gift && !ITEMS[l.gift])) out.problems.push(l.key + ': the Pokémon itself'); }
   if (!legendMon(LEGENDS.find((l) => l.id === 384)).moves.some((m) => m.id === 'dragonascent')) out.problems.push('Rayquaza without Dragon Ascent');
 
@@ -311,7 +313,7 @@ const result = run(`(() => {
     // A journey starts from nothing, so Johto itself must give every key item, type crystal, stone of its Pokémon and TM.
     for (const s of j.starters) {
       const has = new Set([...CHALLENGES.filter((c) => isIn(c, 'johto')).map((c) => c.reward), ...[...j.gyms, ...j.four].flatMap((g) => rewardItems(g.rewards, s)), ...shopOrder(s, 'johto')]);
-      const need = Object.keys(ITEMS).filter((k) => { const it = ITEMS[k]; return (it.kind === 'key' && it.use !== 'deoxys' && !it.passive) || (it.kind === 'tm' && +k.slice(2) <= LAST_TMS[1]) || (it.kind === 'stone' && POKEMON.some((p) => p && evolutionsOf(p.id, 2).some((e) => e.item && stoneId(e.item) === k))) || (it.kind === 'zcrystal' && (!it.zexclusive || belongsTo(Z_EXCLUSIVE[k].species, 'johto'))) || (it.kind === 'mega' && belongsTo(MEGA_FORMS[k].species, 'johto')); });
+      const need = Object.keys(ITEMS).filter((k) => { const it = ITEMS[k]; return (it.kind === 'key' && !it.use && !it.passive) || (it.kind === 'tm' && +k.slice(2) <= LAST_TMS[1]) || (it.kind === 'stone' && POKEMON.some((p) => p && evolutionsOf(p.id, 2).some((e) => e.item && stoneId(e.item) === k))) || (it.kind === 'zcrystal' && (!it.zexclusive || belongsTo(Z_EXCLUSIVE[k].species, 'johto'))) || (it.kind === 'mega' && belongsTo(MEGA_FORMS[k].species, 'johto')); });
       const none = need.filter((k) => !has.has(k)), free = shopOrder(s, 'johto').filter((k) => !ITEMS[k] || !ITEMS[k].price);
       if (none.length || free.length || new Set(j.shop).size !== j.shop.length) out.problems.push('Johto with ' + POKEMON[s].name + ': no source for ' + none + ', no price for ' + free);
       if (STARTER_STONES[s].some((k) => shopOrder(s, 'johto').includes(k))) out.problems.push('the Mart sells the stone of ' + POKEMON[s].name);
@@ -335,7 +337,7 @@ const result = run(`(() => {
     if ([0, 1, 2, 3, 4, 5, 6, 7, 8].map((b) => levelCap(b, false, 252, 'hoenn')).join() !== '15,22,26,31,40,42,49,52,65') out.problems.push('level caps of Hoenn');
     for (const s of h.starters) {
       const has = new Set([...CHALLENGES.filter((c) => isIn(c, 'hoenn')).map((c) => c.reward), ...[...h.gyms, ...h.four].flatMap((g) => rewardItems(g.rewards, s)), ...shopOrder(s, 'hoenn')]);
-      const need = Object.keys(ITEMS).filter((k) => { const it = ITEMS[k]; return (it.kind === 'key' && it.use !== 'deoxys' && !it.passive) || (it.kind === 'tm' && +k.slice(2) <= LAST_TMS[2]) || (it.kind === 'stone' && dex.some((p) => evolutionsOf(p.id, 3).some((e) => e.item && stoneId(e.item) === k))) || (it.kind === 'zcrystal' && Object.values(Z_CRYSTAL_OF_TYPE).includes(k)) || (it.kind === 'mega' && MEGA_FORMS[k] && belongsTo(MEGA_FORMS[k].species, 'hoenn')); });
+      const need = Object.keys(ITEMS).filter((k) => { const it = ITEMS[k]; return (it.kind === 'key' && !it.use && !it.passive) || (it.kind === 'tm' && +k.slice(2) <= LAST_TMS[2]) || (it.kind === 'stone' && dex.some((p) => evolutionsOf(p.id, 3).some((e) => e.item && stoneId(e.item) === k))) || (it.kind === 'zcrystal' && Object.values(Z_CRYSTAL_OF_TYPE).includes(k)) || (it.kind === 'mega' && MEGA_FORMS[k] && belongsTo(MEGA_FORMS[k].species, 'hoenn')); });
       const none = need.filter((k) => !has.has(k)), free = shopOrder(s, 'hoenn').filter((k) => !ITEMS[k] || !ITEMS[k].price);
       if (none.length || free.length || new Set(h.shop).size !== h.shop.length) out.problems.push('Hoenn with ' + POKEMON[s].name + ': no source for ' + none + ', no price for ' + free);
       if (STARTER_STONES[s].some((k) => shopOrder(s, 'hoenn').includes(k))) out.problems.push('the Mart sells the stone of ' + POKEMON[s].name);
@@ -344,14 +346,40 @@ const result = run(`(() => {
     for (const g of [...h.gyms, ...h.four, h.champion]) if (!TRAINER_SPRITES[g.leader] || !ZH_NAMES.people[g.leader] || (g.city && !ZH_NAMES.cities[g.city]) || (g.badge && !ZH_NAMES.badges[g.badge])) out.problems.push('picture or Chinese name of ' + g.leader);
     for (const c of CHALLENGES.filter((x) => isIn(x, 'hoenn'))) if (!TRAINER_SPRITES[c.cls] || !ZH_NAMES.people[c.name] || !ZH_NAMES.classes[c.cls]) out.problems.push('picture or Chinese name of ' + c.name);
   }
+  // Sinnoh: the same for its 151 species. Cranidos and Shieldon come from fossils, Phione with Manaphy.
+  {
+    const h = REGIONS.sinnoh, got = new Set([...h.places.flatMap(wildPool).map((p) => p.id), ...DIG.fossils.map((k) => ITEMS[k].revives)]), dex = regionSpecies('sinnoh');
+    for (let k = 0; k < 3; k++) for (const p of dex) if (preEvoOf(p, 4) && got.has(preEvoOf(p, 4).id)) got.add(p.id);
+    const left = dex.filter((p) => !p.legendary && !got.has(p.id)).map((p) => p.name);
+    if (dex.length !== 151 || h.places.length !== 18 || left.length) out.problems.push('Sinnoh: ' + dex.length + ' species, ' + h.places.length + ' places, missing ' + left);
+    for (const l of h.places) {
+      if (l.wild && wildPool(l).map((p) => p.id).join() !== l.wild.join()) out.problems.push('wild Pokémon of ' + l.name);
+      if (l.wild && !l.evolved && wildPool(l).some((p) => preEvoOf(p, 4) && l.badges < 8)) out.problems.push('evolved Pokémon at ' + l.name);
+      if (Math.abs([...wildChances(l).values()].reduce((a, b) => a + b) - 100) > 0.01) out.problems.push('chances of ' + l.name);
+      for (const t of locationTrainers(l)) for (const [id, lv] of t.team) if (!belongsTo(id, 'sinnoh') || POKEMON[id].legendary || fitLevel(POKEMON[id], lv, 4) !== lv || lv > l.levels[1] + 6) out.problems.push(t.key + ' has ' + POKEMON[id].name + ' ' + lv);
+      if (!l.trainers.every((c) => TRAINER_SPRITES[c] && ZH_NAMES.classes[c])) out.problems.push('trainer classes of ' + l.name);
+    }
+    for (const c of CHALLENGES.filter((x) => isIn(x, 'sinnoh'))) for (const [id, lv] of c.team) if (!belongsTo(id, 'sinnoh') || fitLevel(POKEMON[id], lv, 4) !== lv) out.problems.push(c.key + ' has ' + POKEMON[id].name + ' ' + lv);
+    if ([0, 1, 2, 3, 4, 5, 6, 7, 8].map((b) => levelCap(b, false, 387, 'sinnoh')).join() !== '15,22,26,31,40,42,49,52,65') out.problems.push('level caps of Sinnoh');
+    for (const s of h.starters) {
+      const has = new Set([...CHALLENGES.filter((c) => isIn(c, 'sinnoh')).map((c) => c.reward), ...[...h.gyms, ...h.four].flatMap((g) => rewardItems(g.rewards, s)), ...shopOrder(s, 'sinnoh')]);
+      const need = Object.keys(ITEMS).filter((k) => { const it = ITEMS[k]; return (it.kind === 'key' && !it.use && !it.passive) || (it.kind === 'tm' && +k.slice(2) <= LAST_TMS[3]) || (it.kind === 'stone' && dex.some((p) => evolutionsOf(p.id, 4).some((e) => e.item && stoneId(e.item) === k))) || (it.kind === 'zcrystal' && (!it.zexclusive || belongsTo(Z_EXCLUSIVE[k].species, 'sinnoh'))) || (it.kind === 'mega' && MEGA_FORMS[k] && belongsTo(MEGA_FORMS[k].species, 'sinnoh')); });
+      const none = need.filter((k) => !has.has(k)), free = shopOrder(s, 'sinnoh').filter((k) => !ITEMS[k] || !ITEMS[k].price);
+      if (none.length || free.length || new Set(h.shop).size !== h.shop.length) out.problems.push('Sinnoh with ' + POKEMON[s].name + ': no source for ' + none + ', no price for ' + free);
+      if (STARTER_STONES[s].some((k) => shopOrder(s, 'sinnoh').includes(k))) out.problems.push('the Mart sells the stone of ' + POKEMON[s].name);
+    }
+    h.gyms.forEach((g) => { if (ITEMS[g.rewards[0]].kind !== 'tm' || h.shop.includes(g.rewards[0])) out.problems.push(g.leader + "'s TM"); });
+    for (const g of [...h.gyms, ...h.four, h.champion]) if (!TRAINER_SPRITES[g.leader] || !ZH_NAMES.people[g.leader] || (g.city && !ZH_NAMES.cities[g.city]) || (g.badge && !ZH_NAMES.badges[g.badge])) out.problems.push('picture or Chinese name of ' + g.leader);
+    for (const c of CHALLENGES.filter((x) => isIn(x, 'sinnoh'))) if (!(TRAINER_SPRITES[c.cls] || TRAINER_SPRITES[c.name]) || !ZH_NAMES.people[c.name] || !ZH_NAMES.classes[c.cls]) out.problems.push('picture or Chinese name of ' + c.name);
+  }
   for (const c of CHALLENGES) {
     if (!ITEMS[c.reward]) out.problems.push('challenge reward missing ' + c.reward);
     if (!LOCATIONS.find(l => l.id === c.loc)) out.problems.push('challenge location missing ' + c.loc);
     if (!ITEMS[c.needs]) out.problems.push('challenge needs unknown ' + c.needs);
     for (const [id] of c.team) if (!POKEMON[id]) out.problems.push('challenge bad id ' + id);
   }
-  const rewarded = new Set([...CHALLENGES.map(c => c.reward), ...leaders.flatMap(g => rewardItems(g.rewards, 4)), ...shopOrder(4), ...shopOrder(155, 'johto'), ...STARTER_STONES[155], ...shopOrder(252, 'hoenn'), ...STARTER_STONES[252], ...STARTER_STONES[1], ...STARTER_STONES[7], ...LEGENDS.map((l) => l.gift), 'shinycharm']); // the Shiny Charm is for a complete Pokédex (region-test.js)
-  const later = (k) => genOf(MEGA_FORMS[k] ? MEGA_FORMS[k].species : ITEMS[k] && ITEMS[k].use === 'deoxys' ? DEOXYS : 1) > newest; // the stones, and the Meteorite, of a region that isn't in the game yet
+  const rewarded = new Set([...CHALLENGES.map(c => c.reward), ...leaders.flatMap(g => rewardItems(g.rewards, 4)), ...shopOrder(4), ...shopOrder(155, 'johto'), ...STARTER_STONES[155], ...shopOrder(252, 'hoenn'), ...STARTER_STONES[252], ...shopOrder(387, 'sinnoh'), ...STARTER_STONES[387], 'rotomcatalog', /* with the first Rotom (battle-ui.js) */ ...STARTER_STONES[1], ...STARTER_STONES[7], ...LEGENDS.map((l) => l.gift), 'shinycharm']); // the Shiny Charm is for a complete Pokédex (region-test.js)
+  const later = (k) => { const who = MEGA_FORMS[k] ? MEGA_FORMS[k].species : ITEMS[k] && ITEMS[k].use ? FORM_ITEMS[ITEMS[k].use].id : 1; return genOf(who) > newest; }; // the stones, and the items that change a form, of a region that isn't in the game yet
   for (const k of Object.keys(ITEMS)) if (!later(k) && ['mega', 'zcrystal', 'key'].includes(ITEMS[k].kind) && !rewarded.has(k)) out.problems.push('no way to get ' + ITEMS[k].name);
   for (const z of Object.values(Z_EXCLUSIVE)) if (!learnsetOf(z.species).some(([, m]) => m === z.from)) out.problems.push(POKEMON[z.species].name + " can't learn " + z.from);
 
@@ -592,7 +620,7 @@ const result = run(`(() => {
     const grown = (id) => { const e = evolutionsUpTo(POKEMON[id], gen); return e.length ? grown(e[0].to) : id; };
     const t = leagueRematchTeam(stage, s, region), ids = t.map((x) => x[0]), types = ids.map((id) => POKEMON[id].types);
     if (new Set(ids).size !== 6 || t.some((x) => x[1] !== 90) || ids.some((id) => grown(id) !== id || POKEMON[id].legendary || POKEMON[id].gen > gen)) bad('is ' + ids);
-    if (f.team.some(([id]) => !ids.includes(grown(id))) || ids[5] !== grown(f.team[f.team.length - 1][0])) bad('lacks someone of the first battle: ' + ids);
+    if (f.team.some(([id]) => !ids.includes(grown(id))) || ids[5] !== grown(f.team[f.gimmick.slot][0])) bad('lacks someone of the first battle: ' + ids);
     if (f.type) for (const w of Object.keys(TYPE_CHART).filter((x) => typeEffectiveness(x, [f.type]) > 1)) if (!types.some((x) => x.some((y) => TYPE_CHART[y].x2.includes(w)))) bad('has nothing against ' + w);
     const team = buildTeam(t, true, true, 8, bossEvs(8), gen);
     if (gim.item) team[5].item = gim.item;
@@ -827,7 +855,7 @@ const result = run(`(() => {
         eq([k._mega, n, b.field.primal].join(), 'blueorb,1,primordialsea', 'Primal Kyogre comes in'); } }
     // Deoxys changes its Forme for good, with its stats and its look. The total stays the same.
     { const m = createPokemon(DEOXYS, 50), normal = { ...m.stats }; eq(lookOf(m), DEOXYS, 'Normal Forme');
-      for (const [k, base] of Object.entries(DEOXYS_FORMS)) { m.form = k; eq(STAT_KEYS.reduce((s, x) => s + base[x], 0), POKEMON[DEOXYS].bst, k + ' Forme total'); eq(lookOf(m), '386-' + k, k + ' Forme look'); const s = calcStats(m); if (STAT_KEYS.some((x) => Math.sign(s[x] - normal[x]) !== Math.sign(base[x] - POKEMON[DEOXYS].base[x]))) out.problems.push(k + ' Forme stats'); if (!FORME_NAMES[k] || !SPRITE_SIZES['386-' + k]) out.problems.push(k + ' Forme has no name or size'); }
+      for (const [k, base] of Object.entries(DEOXYS_FORMS)) { m.form = k; eq(STAT_KEYS.reduce((s, x) => s + base[x], 0), POKEMON[DEOXYS].bst, k + ' Forme total'); eq(lookOf(m), '386-' + k, k + ' Forme look'); const s = calcStats(m); if (STAT_KEYS.some((x) => Math.sign(s[x] - normal[x]) !== Math.sign(base[x] - POKEMON[DEOXYS].base[x]))) out.problems.push(k + ' Forme stats'); if (!FORM_ITEMS.deoxys.forms[k] || !SPRITE_SIZES['386-' + k]) out.problems.push(k + ' Forme has no name or size'); }
       const saved = JSON.parse(JSON.stringify(m)); eq(saved.form, 'speed', 'the Forme is saved'); }
     // Forfeit: ends a trainer battle as a loss; wild battles ignore it.
     { const b = new Battle({ kind: 'trainer', playerParty: [createPokemon(4, 10)], enemyParty: [createPokemon(19, 10)], trainer: { title: 'T' }, bag: {} });
@@ -1061,12 +1089,61 @@ const result = run(`(() => {
         const shed = shedOf(n, 290, [n], bag); eq([shed && shed.id, shed && shed.stats.hp, shed && shed.hp, shed && shed.uid !== n.uid].join(), '292,1,1,true', 'Shedinja');
         eq([shedOf(n, 290, [n], {}), shedOf(n, 290, Array(6).fill(n), bag), shedOf(createPokemon(291, 30), 291, [n], bag)].join(), ',,', 'no Shedinja without a ball or a place');
         eq([[349, 'prismscale'], [366, 'deepseatooth'], [366, 'deepseascale'], [271, 'waterstone'], [274, 'leafstone'], [300, 'moonstone']].map(([id, item]) => (POKEMON[stoneEvolution(createPokemon(id, 30), item)] || { name: '-' }).name).join(), 'Milotic,Huntail,Gorebyss,Ludicolo,Shiftry,Delcatty', 'the evolution items of Hoenn');
-        openGen = gen3; } }
+        openGen = gen3; }
+      // The moves that came with Sinnoh.
+      r = use('crushgrip'); { const P = (hp) => { const b = fight(mon(486, 50, ['crushgrip']), mon(143, 50, ['splash'])); b.active('e').hp = Math.max(1, Math.floor(b.active('e').stats.hp * hp)); return b.movePower('p', 'e', MOVES.crushgrip); }; eq([P(1), P(0.5) >= 59 && P(0.5) <= 60, P(0)].join(), '120,true,1', 'Crush Grip'); }
+      r = use('strengthsap', { before: (b) => { b.active('p').hp = 1; } }); eq([r.me.hp, r.E.vol.stages.atk].join(), [Math.min(r.me.stats.hp, 1 + r.foe.stats.atk), -1].join(), 'Strength Sap');
+      r = use('strengthsap', { before: (b) => { b.active('p').hp = 1; b.sides.e.vol.stages.atk = -6; } }); eq(r.me.hp, 1, 'Strength Sap fails at -6');
+      r = use('auroraveil'); eq(!!r.P.auroraveil || !!(r.P.cond && r.P.cond.auroraveil), false, 'Aurora Veil needs snow');
+      { const b = fight(mon(460, 50, ['auroraveil']), mon(143, 50, ['splash'])); b.onEntry('p'); eq(b.weather(), 'snow', 'Snow Warning'); mid(() => b.turn({ type: 'move', idx: 0 })); eq(/Aurora Veil/.test(say(b)) && !/failed/.test(say(b)), true, 'Aurora Veil in snow: ' + say(b)); }
+      r = use('venomdrench'); eq(r.E.vol.stages.atk, 0, 'Venom Drench needs poison'); r = use('venomdrench', { before: (b) => { b.active('e').status = 'psn'; } }); eq([r.E.vol.stages.atk, r.E.vol.stages.spa, r.E.vol.stages.spe].join(), '-1,-1,-1', 'Venom Drench');
+      r = use('partingshot', { party: [mon(1, 50, ['tackle'])] }); eq([r.b.state, r.E.vol.stages.atk, r.E.vol.stages.spa].join(), 'pivot,-1,-1', 'Parting Shot');
+      r = use('partingshot', { party: [mon(1, 50, ['tackle'])], before: (b) => { b.sides.e.vol.stages.atk = b.sides.e.vol.stages.spa = -6; } }); eq(r.b.state === 'pivot', false, 'Parting Shot stays when nothing drops');
+      r = use('heartswap', { before: (b) => { b.sides.p.vol.stages.atk = -2; b.sides.e.vol.stages.spe = 3; } }); eq([r.P.vol.stages.atk, r.P.vol.stages.spe, r.E.vol.stages.atk, r.E.vol.stages.spe].join(), '0,3,-2,0', 'Heart Swap');
+      r = use('lunarblessing', { before: (b) => { b.active('p').hp = 1; b.active('p').status = 'par'; } }); eq([r.me.hp, r.me.status || '-'].join(), [1 + Math.floor(r.me.stats.hp / 4), '-'].join(), 'Lunar Blessing');
+      r = use('lunardance'); eq(r.me.hp > 0, true, 'Lunar Dance fails alone');
+      r = use('lunardance', { party: [mon(1, 50, ['tackle'])], before: (b, P) => { P.party[1].hp = 1; P.party[1].status = 'psn'; P.party[1].moves[0].pp = 1; } }); eq(r.me.hp, 0, 'Lunar Dance: its user faints');
+      { r.b.turn({ type: 'switch', idx: 1 }); const n = r.b.active('p'); eq([n.id, n.hp === n.stats.hp, n.status || '-', n.moves[0].pp >= MOVES.tackle.pp].join(), '1,true,-,true', 'Lunar Dance heals the next one and its PP: ' + say(r.b)); }
+      r = use('takeheart', { before: (b) => { b.active('p').status = 'brn'; } }); eq([r.me.status || '-', r.P.vol.stages.spa, r.P.vol.stages.spd].join(), '-,1,1', 'Take Heart');
+      r = use('magiccoat', { reply: 'thunderwave' }); eq([r.me.status || '-', r.foe.status || '-'].join(), '-,par', 'Magic Coat sends Thunder Wave back'); r.b.turn({ type: 'move', idx: 0 });
+      r = use('magiccoat', { reply: 'tackle' }); eq(r.me.hp < r.me.stats.hp, true, "Magic Coat doesn't stop attacks");
+      r = use('flowershield'); eq(r.P.vol.stages.def, 0, 'Flower Shield without a Grass type'); r = use('flowershield', { me: 1, foe: 43 }); eq([r.P.vol.stages.def, r.E.vol.stages.def].join(), '1,1', 'Flower Shield: every Grass type');
+      r = use('darkvoid', { before: set('e', 'owntempo'), at: 0 }); eq(r.foe.status || '-', '-', 'Dark Void: only Darkrai'); r = use('darkvoid', { me: 491, before: set('e', 'owntempo'), at: 0 }); eq(r.foe.status, 'slp', 'Dark Void');
+      r = use('shadowforce'); eq([r.foe.hp === r.foe.stats.hp, r.P.vol.invuln].join(), 'true,phantom', 'Shadow Force vanishes first');
+      r = use('shadowforce', { me: 487, foe: 94, reply: 'protect', after: 1 }); eq(r.foe.hp < r.foe.stats.hp, true, 'Shadow Force gets past Protect: ' + r.text);
+      r = use('rockwrecker'); eq(!!(r.b.forcedAction('p') || {}).recharge, true, 'Rock Wrecker recharges'); r = use('ragingfury'); eq(!!r.P.vol.lock, true, 'Raging Fury goes on');
+      r = use('magmastorm', { at: 0 }); eq(/swirling magma/.test(r.text), true, 'Magma Storm traps: ' + r.text); r = use('chatter', { before: set('e', 'insomnia'), at: 0 }); eq(!!r.E.vol.confused, true, 'Chatter confuses');
+      r = use('defendorder'); eq([r.P.vol.stages.def, r.P.vol.stages.spd].join(), '1,1', 'Defend Order'); r = use('confide'); eq(r.E.vol.stages.spa, -1, 'Confide');
+      { const b = fight(mon(448, 50, ['sacredsword']), mon(143, 50, ['splash'])), d = () => b.calcDamage('p', 'e', MOVES.sacredsword, { roll: 1 }).dmg, plain = d(); b.sides.e.vol.stages.def = 6; eq(d(), plain, 'Sacred Sword ignores Defense changes'); }
+      // The abilities that came with Sinnoh.
+      r = use('thunderbolt', { before: set('e', 'motordrive') }); eq([r.foe.hp === r.foe.stats.hp, r.E.vol.stages.spe].join(), 'true,1', 'Motor Drive');
+      { const b = fight(mon(6, 50, ['fireblast']), mon(143, 50, ['splash'])), d = () => b.calcDamage('p', 'e', MOVES.fireblast, { roll: 1 }).dmg, plain = d(); set('e', 'heatproof')(b); eq(Math.abs(d() / plain - 0.5) < 0.04, true, 'Heatproof'); }
+      r = use('splash', { before: (b) => { set('p', 'heatproof')(b); b.active('p').status = 'brn'; } }); eq(r.me.stats.hp - r.me.hp, Math.floor(r.me.stats.hp / 32), 'Heatproof: burns');
+      { const b = fight(mon(426, 50, ['airslash']), mon(143, 50, ['splash'])), d = () => b.calcDamage('p', 'e', MOVES.airslash, { roll: 1 }).dmg; b.active('p').status = 'brn'; const plain = d(); set('p', 'flareboost')(b); eq(Math.round(d() / plain * 10), 15, 'Flare Boost'); }
+      r = use('splash', { before: (b) => { set('p', 'klutz')(b); b.active('p').item = 'leftovers'; b.active('p').hp = 50; } }); eq(r.me.hp, 50, 'Klutz: Leftovers do nothing');
+      r = use('splash', { before: (b) => { set('p', 'baddreams')(b); b.active('e').status = 'slp'; b.active('e').slp = 3; } }); eq(r.foe.stats.hp - r.foe.hp, Math.floor(r.foe.stats.hp / 8), 'Bad Dreams');
+      r = use('splash', { before: set('p', 'baddreams') }); eq(r.foe.hp, r.foe.stats.hp, 'Bad Dreams leaves those awake alone');
+      { const b = fight(mon(486, 50, ['splash']), mon(143, 50, ['splash'])), full = b.speed('p'); b.onEntry('p'); eq(b.speed('p'), Math.floor(full / 2), 'Slow Start'); for (let i = 0; i < 5; i++) mid(() => b.turn({ type: 'move', idx: 0 })); eq(b.speed('p'), full, 'Slow Start ends after five turns'); }
+      r = use('gastroacid', { foe: 493 }); eq(r.b.ab('e'), 'multitype', "Gastro Acid can't take Multitype"); r = use('worryseed', { foe: 493 }); eq(r.b.ab('e'), 'multitype', "Worry Seed can't change Multitype");
+      { const b = fight(mon(421, 50, ['sunnyday', 'raindance']), mon(143, 50, ['splash'])), a = b.stat('p', 'atk'); b.updateForms(); eq(String(lookOf(b.active('p'))), '421', 'Cherrim is closed'); mid(() => b.turn({ type: 'move', idx: 0 }));
+        eq([lookOf(b.active('p')), b.types('p'), b.flowerGift('p')].join(), '421-sunshine,Grass,true', 'Cherrim opens in the sun'); mid(() => b.turn({ type: 'move', idx: 1 })); eq([lookOf(b.active('p')), b.flowerGift('p')].join(), '421,false', 'Cherrim closes in the rain'); Battle.revert(b.active('p')); eq('_form' in b.active('p'), false, 'no Cherrim form after the battle'); }
+      // Sinnoh's evolutions, and the looks a Pokémon is made with.
+      { const before = openGen; openGen = 4; const made = (id, lv, o) => Object.assign(createPokemon(id, lv), o), name = (id) => (POKEMON[id] || { name: '-' }).name;
+        eq(['M', 'F'].map((gender) => name(levelEvolution(made(412, 20, { gender })))).join(), 'Mothim,Wormadam', 'Burmy by gender'); eq(['M', 'F'].map((gender) => name(levelEvolution(made(415, 21, { gender })))).join(), '-,Vespiquen', 'Combee: only females');
+        eq(['M', 'F'].map((gender) => name(stoneEvolution(made(281, 30, { gender }), 'dawnstone'))).join(), 'Gallade,-', 'Kirlia and the Dawn Stone'); eq(['M', 'F'].map((gender) => name(stoneEvolution(made(361, 30, { gender }), 'dawnstone'))).join(), '-,Froslass', 'Snorunt and the Dawn Stone');
+        eq([[198, 'duskstone'], [200, 'duskstone'], [176, 'shinystone'], [315, 'shinystone'], [112, 'protector'], [125, 'electirizer'], [126, 'magmarizer'], [233, 'dubiousdisc'], [356, 'reapercloth'], [215, 'razorclaw'], [207, 'razorfang'], [133, 'leafstone'], [133, 'icestone']].map(([id, item]) => name(stoneEvolution(createPokemon(id, 40), item))).join(),
+          'Honchkrow,Mismagius,Togekiss,Roserade,Rhyperior,Electivire,Magmortar,Porygon-Z,Dusknoir,Weavile,Gliscor,Leafeon,Glaceon', 'the evolution items of Sinnoh');
+        openGen = 3; eq([stoneEvolution(createPokemon(112, 50), 'protector'), stoneEvolution(createPokemon(133, 40), 'leafstone')].map((x) => x || '-').join(), '-,-', 'no Rhyperior or Leafeon before Sinnoh'); openGen = 4;
+        const w = made(412, 20, { gender: 'F', shape: 'trash' }), m = made(412, 20, { gender: 'M', shape: 'sandy' }); evolve(w, 413); evolve(m, 414);
+        eq([lookOf(w), speciesTypes(w), speciesBase(w).def, learnKey(w), lookOf(m)].join(), '413-trash,Bug,Steel,95,413-trash,414', "Wormadam keeps Burmy's cloak, Mothim drops it");
+        const seen = new Set(Array.from({ length: 200 }, () => [412, 422].map((id) => lookOf(createPokemon(id, 10)))).flat()); eq([...seen].sort().join(), '412,412-sandy,412-trash,422,422-east', 'every cloak and both seas');
+        openGen = before; }
+    }
   }
   // 12. Learnsets, TMs and old saves.
   {
     for (const [n, id] of TM_LIST) if (!MOVES[id] || !ITEMS[tmId(n)]) out.problems.push('TM' + n + ' broken: ' + id);
-    eq(TM_LIST.length, 515, 'number of TMs');
+    eq(TM_LIST.length, 527, 'number of TMs');
     eq(TM_LIST.every(([n], i) => n === i + 1) && new Set(TM_LIST.map(([, m]) => m)).size === TM_LIST.length, true, 'TM numbers in order, each move once');
     for (const id of Object.keys(MOVES)) if (!TM_LIST.some(([, m]) => m === id) && !SIGNATURE_MOVES.includes(id) && !['struggle', 'spiritbreak'].includes(id)) out.problems.push('no TM for ' + id);
     for (const id of SIGNATURE_MOVES) if (!MOVES[id] || TM_LIST.some(([, m]) => m === id)) out.problems.push('a TM for the signature move ' + id);
@@ -1264,7 +1341,7 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
           const lead = p[0];
           lead.ivs = { hp: lead.ivs.hp, atk: 31, def: 0, spa: 31, spd: 0, spe: 31 }; lead.nature = 'timid'; lead.evs = { hp: 0, atk: 252, def: 0, spa: 252, spd: 0, spe: 0 };
           lead.item = 'choicescarf'; lead.moves = ['spore', 'explosion', 'icebeam', 'earthquake'].map((id) => ({ id, pp: 1 })); updateStats(lead); lead.hp = lead.stats.hp;
-          lead.ability = lead.ability === 'H' ? 0 : 'H';
+          if (!['shadowtag', 'arenatrap', 'magnetpull'].includes(abilityOf(lead))) lead.ability = lead.ability === 'H' ? 0 : 'H'; // a trap shows itself: no way out
           for (const i of [1, 2]) p[i] = { ...createPokemon(150, 70), uid: p[i].uid };
         }
         const b = battle(p, e);
@@ -1290,9 +1367,9 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
 {
   const bad = run(`(() => {
     const bad = [], ok = (c, m) => { if (!c) bad.push(m); }, dup = (l) => new Set(l).size !== l.length;
-    const met = { 1: new Set(), 2: new Set(), 3: new Set() };
+    const met = { 1: new Set(), 2: new Set(), 3: new Set(), 4: new Set() };
     // size: 6, or 4 for the streak of double battles.
-    for (const [gen, sets, size] of [[1, 22, 6], [2, 32, 6], [3, 45, 6], [3, 45, 4]]) for (let s = 0; s < (gen === 3 ? 4 : 6); s++) for (let won = 0; won < 7 * sets; won++) {
+    for (const [gen, sets, size] of [[1, 22, 6], [2, 32, 6], [3, 45, 6], [3, 45, 4], [4, 60, 6], [4, 60, 4]]) for (let s = 0; s < (gen > 2 ? 4 : 6); s++) for (let won = 0; won < 7 * sets; won++) {
       const foeAt = () => towerFoe(won, 's' + s, [1, 4, 7][s % 3], gen, size), boss = (n) => towerBossName(n, 's' + s, gen);
       const set = towerSetOf(won), r = towerRules(set), f = foeAt(), at = gen + ' regions, ' + size + ' each, seed ' + s + ' battle ' + (won + 1) + ': ';
       if (f.boss) met[gen].add(f.name);
@@ -1316,6 +1393,7 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
     ok(met[2].size === 23, 'bosses with Johto: ' + [...met[2]]);
     ok(met[3].size === 36 && HOENN_GYMS.concat(HOENN_FOUR, { leader: 'Wallace' }).every((x) => met[3].has(x.leader)), 'bosses with Hoenn: ' + [...met[3]]);
     ok(roles(3, 'champion') === 'Lance,Blue,Wallace' || roles(3, 'champion').split(',').sort().join() === 'Blue,Lance,Wallace', 'Champions with Hoenn: ' + roles(3, 'champion'));
+    ok(met[4].size === 49 && SINNOH_GYMS.concat(SINNOH_FOUR, { leader: 'Cynthia' }).every((x) => met[4].has(x.leader)) && roles(4, 'champion').split(',').sort().join() === 'Blue,Cynthia,Lance,Wallace', 'bosses with Sinnoh: ' + [...met[4]]);
     ok(roles(2, 'champion') === 'Lance,Blue' && roles(2, 'four') === 'Koga,Lorelei,Bruno,Agatha,Will,Karen' && roles(2, 'gym').split(',').length === 15, 'who is what with Johto');
     ok([0, 6, 7, 13, 21, 27, 28, 34, 48, 60].map(towerPoints).join() === '1,5,2,10,4,20,5,25,25,5', 'points');
     ok([1, 7, 8, 17, 30].map((s) => towerRules(s).level).join() === '50,50,51,60,60', 'levels');
@@ -1550,7 +1628,7 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
 {
   const dir = path.join(__dirname, '..', 'img', 'sprites');
   const urls = JSON.parse(vm.runInContext(`JSON.stringify([
-    ...[...POKEMON.slice(1).map((p) => p.id), ...Object.values(MEGA_FORMS).map((f) => f.form), ...Object.values(GMAX_FORMS).map((f) => f.form), ...UNOWN_SHAPES.map((s) => UNOWN + '-' + s), ...['sunny', 'rainy', 'snowy'].map((s) => '351-' + s), ...Object.keys(DEOXYS_FORMS).map((s) => DEOXYS + '-' + s)].flatMap((id) => [spriteUrl(id), spriteUrl(id, true), spriteUrl(id, false, true), spriteUrl(id, true, true)]),
+    ...[...POKEMON.slice(1).map((p) => p.id), ...Object.values(MEGA_FORMS).map((f) => f.form), ...Object.values(GMAX_FORMS).map((f) => f.form), ...LOOKS].flatMap((id) => [spriteUrl(id), spriteUrl(id, true), spriteUrl(id, false, true), spriteUrl(id, true, true)]),
     ...Object.keys(ITEMS).map(itemPicUrl),
     ...Object.values(REGIONS).flatMap((r) => r.gyms.map((g, i) => badgeUrl(i, r.id))), ...Object.keys(TRAINER_SPRITES).map(trainerSpriteUrl)])`, ctx));
   for (const kind of ['pokeball', 'greatball', 'ultraball', 'masterball']) urls.push(`img/balls/${kind}.png`, `img/balls/${kind}-open.png`);
@@ -1584,6 +1662,52 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
     return bad;
   })()`, ctx);
   for (const p of bad) check(false, p);
+}
+// Sinnoh's Mega forms, and the forms that an item gives: Rotom, Shaymin, the Origin Formes and Arceus with its Plates.
+{
+  const bad = vm.runInContext(`(() => {
+    const bad = [], ok = (v, what) => { if (!v) bad.push(what); }, sum = (b) => STAT_KEYS.reduce((s, k) => s + b[k], 0);
+    const mk = (id, moves, more = {}) => { const m = createPokemon(id, 50); m.ability = 0; m.nature = 'hardy'; m.ivs = Object.fromEntries(STAT_KEYS.map((k) => [k, 31])); m.moves = moves.map((x) => ({ id: x, pp: MOVES[x].pp })); Object.assign(m, more); updateStats(m); m.hp = m.stats.hp; return m; };
+    const fight = (p, e) => { const b = new Battle({ kind: 'trainer', playerParty: [].concat(p), enemyParty: [].concat(e), trainer: { title: 'T' }, bag: {}, keys: { mega: true } }); b.start(); return b; };
+    const real = { staraptite: [10308, 'Fighting,Flying', 'contrary'], lopunnite: [10088, 'Normal,Fighting', 'scrappy'], garchompite: [10058, 'Dragon,Ground', 'sandforce'], garchompitez: [10309, 'Dragon', 'levitate'], lucarionite: [10059, 'Fighting,Steel', 'adaptability'], lucarionitez: [10310, 'Fighting,Steel', 'auraguard'],
+      abomasite: [10060, 'Grass,Ice', 'snowwarning'], galladite: [10068, 'Psychic,Fighting', 'innerfocus'], froslassite: [10285, 'Ice,Ghost', 'snowwarning'], heatranite: [10311, 'Fire,Steel', 'watercompaction'], darkranite: [10312, 'Dark', 'baddreams'] };
+    for (const [key, [form, types, ability]] of Object.entries(real)) {
+      const f = MEGA_FORMS[key], m = mk(f.species, ['splash'], { item: key }), b = fight(m, mk(129, ['splash']));
+      b.turn({ type: 'move', idx: 0, gimmick: 'mega' });
+      ok(f.form === form && genOf(f.species) === 4 && m._mega === key && b.types('p').join() === types && b.ab('p') === ability, f.name + ': ' + b.types('p') + ' ' + b.ab('p'));
+      ok(sum(f.base) === POKEMON[f.species].bst + 100 && f.base.hp === POKEMON[f.species].base.hp, f.name + "'s base stats");
+    }
+    // Every look has its data, its size and a total like the species (the Sky and Origin Formes keep it, Rotom's appliances gain 80).
+    for (const look of LOOKS) { const id = parseInt(look), d = LOOK_DATA[look]; ok(SPRITE_SIZES[look], look + ' has no size'); if (d && d.base) ok(sum(d.base) === POKEMON[id].bst + (id === ROTOM ? 80 : 0), look + ' total ' + sum(d.base)); }
+    // Rotom: types, stats and its own move; the same Rotom afterwards.
+    for (const [form, move] of Object.entries(ROTOM_MOVES)) { const m = mk(ROTOM, ['shockwave'], { form }); ok(speciesTypes(m).join() === 'Electric,' + { heat: 'Fire', wash: 'Water', frost: 'Ice', fan: 'Flying', mow: 'Grass' }[form] && lookOf(m) === '479-' + form && MOVES[move] && abilityOf(m) === 'levitate' && m.stats.spa > mk(ROTOM, ['shockwave']).stats.spa, form + ' Rotom'); }
+    // Shaymin: its Sky Forme, until it freezes.
+    { const m = mk(SHAYMIN, ['splash'], { form: 'sky' }), spe = m.stats.spe, b = fight(m, mk(129, ['splash']));
+      ok(b.types('p').join() === 'Grass,Flying' && b.ab('p') === 'serenegrace' && learnsetOf(learnKey(m)).some(([, x]) => x === 'airslash') && !learnsetOf(SHAYMIN).some(([, x]) => x === 'airslash') && learnsetOf(SHAYMIN).some(([, x]) => x === 'synthesis'), 'Sky Forme');
+      b.events = []; b.inflict('p', 'frz', false, null);
+      ok(m.status === 'frz' && !m.form && b.types('p').join() === 'Grass' && b.ab('p') === 'naturalcure' && m.stats.spe < spe && b.events.some((e) => e.t === 'form' && e.look === SHAYMIN), 'a frozen Shaymin'); }
+    // The Origin Formes: what they hold makes them, boosts two types, and stays with them.
+    for (const [id, item, types, mv, ability] of [[483, 'adamantcrystal', 'Steel,Dragon', 'flashcannon', 'pressure'], [484, 'lustrousglobe', 'Water,Dragon', 'surf', 'pressure'], [487, 'griseouscore', 'Ghost,Dragon', 'shadowball', 'levitate']]) {
+      const m = mk(id, [mv], { item }), b = fight(m, mk(143, ['knockoff'])), plain = mk(id, [mv]);
+      ok(lookOf(m) === id + '-origin' && b.types('p').join() === types && b.ab('p') === ability && lookOf(plain) === id, POKEMON[id].name + "'s Origin Forme " + b.types('p') + ' ' + b.ab('p'));
+      ok(boosts(item, m, MOVES[mv]) && boosts(item, m, MOVES.dragonclaw) && !boosts(item, m, MOVES.tackle) && !boosts(item, mk(149, ['splash']), MOVES.dragonclaw), POKEMON[id].name + "'s boost");
+      b.turn({ type: 'move', idx: 0 }); ok(m.item === item && !b.removableItem('p'), POKEMON[id].name + ' loses its item'); ok(lookOf(mk(483, ['splash'], { item: 'flameplate' })) === 483, 'a Plate does nothing for Dialga');
+    }
+    // Arceus: 17 Plates, 17 types, Judgment follows; a boost of a fifth for anyone.
+    ok(Object.keys(HELD_FORMS[ARCEUS]).length === 17 && TYPES.filter((t) => t !== 'Normal').every((t) => ITEMS[plateId(t)]), 'the Plates');
+    for (const t of TYPES.filter((x) => x !== 'Normal')) { const m = mk(ARCEUS, ['judgment'], { item: plateId(t) }), b = fight(m, mk(143, ['splash'])); ok(b.types('p').join() === t && lookOf(m) === '493-' + t.toLowerCase() && b.resolveMove('p', MOVES.judgment).type === t && sum(speciesBase(m)) === 720, 'Arceus with the ' + ITEMS[plateId(t)].name); }
+    { const m = mk(ARCEUS, ['judgment']), b = fight(m, mk(143, ['splash'])); ok(b.types('p').join() === 'Normal' && b.resolveMove('p', MOVES.judgment).type === 'Normal' && lookOf(m) === ARCEUS, 'Arceus without a Plate'); }
+    const hit = (me, foe, i = 0) => withRng(() => 0.5, () => { const b = fight(me, foe); b.turn({ type: 'move', idx: i }); return foe.stats.hp - foe.hp; });
+    { const a = hit(mk(6, ['flamethrower']), mk(143, ['splash'])), b = hit(mk(6, ['flamethrower'], { item: 'flameplate' }), mk(143, ['splash'])); ok(Math.abs(b / a - 1.2) < 0.04, 'the Flame Plate: ' + a + ' ' + b); }
+    // Aura Guard halves contact moves only; Water Compaction raises Defense by two stages.
+    { const z = (mv, mega) => withRng(() => 0.5, () => { const foe = mk(448, ['splash'], { item: 'lucarionitez' }), b = fight(mk(143, [mv, 'splash']), foe); foe._mega = mega ? 'lucarionitez' : null; if (mega) foe.stats = calcStats(foe); const ab = b.ab('e'), hp = foe.hp; if (mega === 2) b.sides.e.vol.ability = 'innerfocus'; b.turn({ type: 'move', idx: 0 }); return [hp - foe.hp, ab]; });
+      const [a, ab] = z('bodyslam', 1), [b] = z('bodyslam', 2), [c] = z('earthquake', 1), [d] = z('earthquake', 2); ok(ab === 'auraguard' && Math.abs(a / b - 0.5) < 0.06 && c === d, 'Aura Guard: ' + [a, b, c, d]); }
+    { const foe = mk(485, ['splash'], { item: 'heatranite' }), b = fight(mk(129, ['watergun', 'splash'], { }), foe); foe._mega = 'heatranite'; foe.stats = calcStats(foe); withRng(() => 0.5, () => b.turn({ type: 'move', idx: 0 })); ok(b.sides.e.vol.stages.def === 2, 'Water Compaction'); }
+    // Ditto weighs what the form it copies weighs, and looks like it.
+    { const b = fight(mk(132, ['transform']), mk(487, ['splash'], { item: 'griseouscore' })); b.turn({ type: 'move', idx: 0 }); ok(b.sides.p.vol.tf && b.sides.p.vol.tf.kg === 650 && b.sides.p.vol.tf.look === '487-origin' && b.types('p').join() === 'Ghost,Dragon', 'Ditto as Origin Giratina'); }
+    return bad;
+  })()`, ctx);
+  for (const p of bad) check(false, 'forms: ' + p);
 }
 // Shiny Pokémon: 1 in 4,096, three times as often with the Shiny Charm, never from createPokemon itself (trainers made from a
 // seed would change). Evolving, a Shedinja left behind, saving and the Tower's and the Tent's copies keep it, and Transform copies it.
@@ -1746,6 +1870,79 @@ let contestCheck;
     return [...new Set(bad)].slice(0, 10);
   })())`));
   for (const x of bad) check(false, 'Battle Tent: ' + x);
+}
+// The Underground: what a wall holds never goes over the limit, blows do what they should, and a visit gives exactly what was dug out.
+{
+  const bad = JSON.parse(run(`JSON.stringify((() => {
+    const bad = [], ok = (v, what) => { if (!v) bad.push(what); }, { cols, rows } = DIG;
+    ok(signatureOf('sinnoh').id === DIG.id && DIG.pay <= 300, 'the signature place');
+    ok([...DIG.fossils, ...DIG.stones, 'heartscale', 'rarebone', 'starpiece'].every((k) => ITEMS[k]) && DIG.fossils.every((k) => belongsTo(ITEMS[k].revives, 'sinnoh')), 'the finds');
+    const plates = Object.keys(PLATES).map(plateId), kinds = new Set();
+    for (const [lv, badges, own, least, most] of [[5, 0, [], 0.3, 0.55], [25, 3, [], 0.3, 0.55], [60, 8, plates, 0.3, 0.55], [90, 8, plates, 0.28, 0.55]]) {
+      let sum = 0; const runs = 300;
+      for (let n = 0; n < runs; n++) {
+        const dig = digWall(lv, badges, own), worth = (l) => l.reduce((s, f) => s + digWorth(f), 0);
+        ok(dig.finds.length >= 1 && dig.finds.length <= 4 && worth(dig.finds) <= DIG.pay * lv, 'the limit at Lv ' + lv);
+        ok(dig.dirt.length === cols * rows && dig.dirt.every((d) => d >= 1 && d <= 6), 'every square is covered');
+        ok(dig.finds.every((f) => f.x >= 0 && f.y >= 0 && f.x + f.w <= cols && f.y + f.h <= rows), 'finds lie inside the wall');
+        for (const a of dig.finds) { kinds.add(digKind(a.item)); for (const b of dig.finds) ok(a === b || a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, 'finds overlap'); }
+        ok(badges >= 3 || !dig.finds.some((f) => digKind(f.item) === 'stone'), 'stones before the third badge');
+        ok(own.length || !dig.finds.some((f) => digKind(f.item) === 'plate'), 'Plates only for the Champion');
+        // A player who uncovers what they have seen a part of, and otherwise digs where the dirt is thin.
+        while (!digOver(dig)) {
+          const want = dig.dirt.map((d) => (d ? 0.25 + 0.5 / d : 0));
+          for (const f of dig.finds) { const at = []; for (let y = f.y; y < f.y + f.h; y++) for (let x = f.x; x < f.x + f.w; x++) at.push(y * cols + x); if (!f.found && at.some((i) => !dig.dirt[i])) for (const i of at) if (dig.dirt[i]) want[i] = 3; }
+          let best = [-1];
+          for (const t in DIG.tools) for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+            let v = 0;
+            for (const [a, b, k] of DIG.tools[t].hits) if (x + a >= 0 && x + a < cols && y + b >= 0 && y + b < rows) { const i = (y + b) * cols + x + a; v += want[i] * Math.min(k, dig.dirt[i]); }
+            v = (v / DIG.tools[t].cost) * (0.7 + RNG.next() * 0.6);
+            if (v > best[0]) best = [v, t, x, y];
+          }
+          const wall = dig.wall, before = dig.dirt.reduce((a, b) => a + b);
+          const fresh = digHit(dig, ...best.slice(1));
+          ok(dig.wall === Math.max(0, wall - DIG.tools[best[1]].cost) && dig.dirt.reduce((a, b) => a + b) <= before, 'a blow costs strength');
+          ok(fresh.every((f) => f.found), 'what a blow uncovers is found');
+        }
+        for (const f of dig.finds) { let open = true; for (let y = f.y; y < f.y + f.h; y++) for (let x = f.x; x < f.x + f.w; x++) if (dig.dirt[y * cols + x]) open = false; ok(open === f.found, 'found means completely uncovered'); }
+        ok(digHit(dig, 'hammer', 1, 1).length === 0, 'nothing more after the end');
+        sum += worth(dig.finds.filter((f) => f.found)) / (DIG.pay * lv) / runs;
+      }
+      ok(sum > least && sum < most, 'a dig at Lv ' + lv + ' pays ' + sum.toFixed(2) + ' of the most');
+    }
+    ok(['heartscale', 'rarebone', 'starpiece', 'stone', 'fossil', 'plate'].every((k) => kinds.has(k)), 'everything turns up: ' + [...kinds]);
+    return [...new Set(bad)].slice(0, 10);
+  })())`));
+  for (const x of bad) check(false, 'The Underground: ' + x);
+}
+let digCheck;
+// Whole digs and fossils with a stand-in for the screens.
+{
+  const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'ui', 'dig.js'), 'utf8');
+  digCheck = run(`(async () => {
+    const bad = [], ok = (v, what) => { if (!v) bad.push(what); };
+    for (let n = 0; n < 60; n++) {
+      const S = { party: Array.from({ length: 1 + (n % 6) }, () => createPokemon(387, 12 + n)), pc: [], bag: {}, badges: n % 9, champion: n % 9 === 8 }, ui = {}, CALM_STAGE = { matches: true };
+      const before = JSON.stringify(S.party), T = (s, ...v) => (typeof s === 'string' ? s : String.raw(s, ...v)), money = String, teamAverage = () => S.party.reduce((s, m) => s + m.level, 0) / S.party.length;
+      const ownsItem = (k) => S.bag[k] > 0, saveGame = () => {}, render = () => {}, itemPic = () => '', spriteImg = () => '', scrollTo = () => {}, sleep = async () => {}, listText = (l) => l.join(), markCaught = (id) => { S.caught = id; };
+      const el = { style: {}, classList: { add() {} } }, $id = (id) => (id === 'dig-canvas' ? null : el), modal = async () => false, alertModal = async () => {}, confirmModal = async () => true;
+      ${source}
+      digEnter();
+      const dig = digRun.dig;
+      for (let k = 0; digRun && !digRun.over && k < 99; k++) { digRun.tool = RNG.pick(['hammer', 'pickaxe']); if (n % 5 === 4 && k === 6) await digStop(); else digBlow(RNG.int(0, 9), RNG.int(0, 7)); }
+      for (let k = 0; k < 20; k++) await null;
+      const got = {};
+      for (const f of dig.finds) if (f.found) got[f.item] = (got[f.item] || 0) + f.count;
+      ok(digRun === null && ui.screen === 'hub' && JSON.stringify(got) === JSON.stringify(S.bag), 'the Bag gets what was dug out');
+      ok(JSON.stringify(S.party) === before, 'the party stays the same');
+      const fossil = RNG.pick(DIG.fossils), room = S.party.length < 6;
+      S.bag[fossil] = 1;
+      await reviveFossil(fossil);
+      const mon = (room ? S.party : S.pc).slice(-1)[0];
+      ok(mon && mon.id === ITEMS[fossil].revives && mon.level === Math.min(20, 12 + n) && !S.bag[fossil] && S.caught === mon.id, 'a fossil comes back to life');
+    }
+    return JSON.stringify([...new Set(bad)]);
+  })()`);
 }
 let tentCheck;
 // Whole visits with a stand-in for the screens: your own Pokémon stay as they were, and only three wins pay.
@@ -1996,7 +2193,7 @@ let itemCheck;
     is('Gengar', all(mk(94, ['splash'])).none.map((x) => x[0]).sort(), ['Fighting', 'Normal']);
     is('Gengar against Scrappy', all(mk(94, ['splash']), mk(115, ['splash'], { ab: 'scrappy' })).none, []);
     for (let id = 1; id < POKEMON.length; id++) {
-      const got = all(mk(id, ['splash'])), want = TYPES.map((t) => [t, typeEffectiveness(t, POKEMON[id].types)]), text = (l) => l.map(([t, n]) => t + n).sort();
+      const one = mk(id, ['splash']), got = all(one), want = TYPES.map((t) => [t, typeEffectiveness(t, speciesTypes(one))]), text = (l) => l.map(([t, n]) => t + n).sort();
       is(POKEMON[id].name + ' weak', text(got.weak), text(want.filter((x) => x[1] > 1)));
       is(POKEMON[id].name + ' resists', text(got.resist), text(want.filter((x) => x[1] > 0 && x[1] < 1)));
       is(POKEMON[id].name + ' no effect', text(got.none), text(want.filter((x) => x[1] === 0)));
@@ -2205,7 +2402,8 @@ let itemCheck;
 }
 check(result.missing.length === 0, 'not obtainable: ' + result.missing.join(', '));
 console.log(JSON.stringify(result, null, 1).slice(0, 4000));
-tentCheck.then((bad) => { for (const x of JSON.parse(bad)) check(false, 'Battle Tent visit: ' + x); }, (e) => check(false, 'Battle Tent visit: ' + e.stack))
+digCheck.then((bad) => { for (const x of JSON.parse(bad)) check(false, 'A dig: ' + x); }, (e) => check(false, 'A dig: ' + e.stack))
+  .then(() => tentCheck).then((bad) => { for (const x of JSON.parse(bad)) check(false, 'Battle Tent visit: ' + x); }, (e) => check(false, 'Battle Tent visit: ' + e.stack))
   .then(() => contestCheck).then((bad) => { for (const x of JSON.parse(bad)) check(false, 'Contest run: ' + x); }, (e) => check(false, 'Contest run: ' + e.stack))
   .then(() => itemCheck).then((bad) => { for (const x of JSON.parse(bad)) check(false, 'Held items: ' + x); }, (e) => check(false, 'Held items: ' + e.stack)).then(() => {
   console.log(failures ? `\n${failures} problem(s)` : '\nAll checks passed');
