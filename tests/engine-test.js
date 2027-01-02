@@ -1138,7 +1138,7 @@ const result = run(`(() => {
       r = use('relicsong', { me: 648 }); eq([lookOf(r.me), r.me.stats.atk > r.me.stats.spa, r.b.types('p')].join(), '648-pirouette,true,Normal,Fighting', "Relic Song changes Meloetta's form"); withRng(() => 0.5, () => r.b.turn({ type: 'move', idx: 0 })); eq([lookOf(r.me), r.b.types('p')].join(), '648,Normal,Psychic', 'Relic Song changes it back');
       Battle.revert(r.me); eq('_form' in r.me, false, 'no Pirouette Forme after the battle'); r = use('relicsong'); eq(lookOf(r.me), 143, 'Relic Song changes only Meloetta');
       { const b = fight(mon(643, 50, ['fusionflare']), mon(143, 50, ['splash'])), p = () => b.movePower('p', 'e', MOVES.fusionflare), plain = p(); b.field.fusion = { id: 'fusionbolt', turn: b.field.turn }; eq([plain, p()].join(), '100,200', 'Fusion Flare after Fusion Bolt'); b.field.fusion = { id: 'fusionbolt', turn: b.field.turn - 1 }; eq(p(), 100, 'Fusion Flare the turn after'); b.field.fusion = { id: 'fusionflare', turn: b.field.turn }; eq(p(), 100, 'Fusion Flare after another'); }
-      { const b = fight(mon(6, 50, ['fireblast']), mon(143, 50, ['splash'])), d = () => b.calcDamage('p', 'e', MOVES.fireblast, { roll: 1 }).dmg, plain = d(); b.field.watersport = 5; eq(Math.abs(d() - plain / 3) <= 1.5, true, 'Water Sport weakens Fire'); }
+      { const b = fight(mon(6, 50, ['fireblast']), mon(143, 50, ['splash'])), d = () => b.calcDamage('p', 'e', MOVES.fireblast, { roll: 1 }).dmg, plain = d(); b.field.watersport = 5; const off = d() - plain / 3; eq(off > -2 && off < 3, true, 'Water Sport weakens Fire'); /* every hit has 2 points that don't depend on the power */ }
       r = use('watersport'); eq(r.b.field.watersport, 4, 'Water Sport'); r = use('watersport', { after: 4 }); eq([r.b.field.watersport, /Water Sport have faded/.test(r.text)].join(), '0,true', 'Water Sport ends');
       r = use('craftyshield', { reply: 'thunderwave' }); eq(r.me.status || '-', '-', 'Crafty Shield stops status moves: ' + r.text); r = use('craftyshield', { reply: 'tackle' }); eq(r.me.hp < r.me.stats.hp, true, 'Crafty Shield lets attacks through');
       r = use('craftyshield', { reply: 'perishsong' }); eq(!!r.P.vol.perish, true, 'Crafty Shield lets Perish Song through');
@@ -1409,9 +1409,9 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
 {
   const bad = run(`(() => {
     const bad = [], ok = (c, m) => { if (!c) bad.push(m); }, dup = (l) => new Set(l).size !== l.length;
-    const met = { 1: new Set(), 2: new Set(), 3: new Set(), 4: new Set() };
+    const met = { 1: new Set(), 2: new Set(), 3: new Set(), 4: new Set(), 5: new Set() };
     // size: 6, or 4 for the streak of double battles.
-    for (const [gen, sets, size] of [[1, 22, 6], [2, 32, 6], [3, 45, 6], [3, 45, 4], [4, 60, 6], [4, 60, 4]]) for (let s = 0; s < (gen > 2 ? 4 : 6); s++) for (let won = 0; won < 7 * sets; won++) {
+    for (const [gen, sets, size] of [[1, 22, 6], [2, 32, 6], [3, 45, 6], [3, 45, 4], [4, 60, 6], [4, 60, 4], [5, 75, 6], [5, 75, 4]]) for (let s = 0; s < (gen > 2 ? 4 : 6); s++) for (let won = 0; won < 7 * sets; won++) {
       const foeAt = () => towerFoe(won, 's' + s, [1, 4, 7][s % 3], gen, size), boss = (n) => towerBossName(n, 's' + s, gen);
       const set = towerSetOf(won), r = towerRules(set), f = foeAt(), at = gen + ' regions, ' + size + ' each, seed ' + s + ' battle ' + (won + 1) + ': ';
       if (f.boss) met[gen].add(f.name);
@@ -1436,6 +1436,7 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
     ok(met[3].size === 36 && HOENN_GYMS.concat(HOENN_FOUR, { leader: 'Wallace' }).every((x) => met[3].has(x.leader)), 'bosses with Hoenn: ' + [...met[3]]);
     ok(roles(3, 'champion') === 'Lance,Blue,Wallace' || roles(3, 'champion').split(',').sort().join() === 'Blue,Lance,Wallace', 'Champions with Hoenn: ' + roles(3, 'champion'));
     ok(met[4].size === 49 && SINNOH_GYMS.concat(SINNOH_FOUR, { leader: 'Cynthia' }).every((x) => met[4].has(x.leader)) && roles(4, 'champion').split(',').sort().join() === 'Blue,Cynthia,Lance,Wallace', 'bosses with Sinnoh: ' + [...met[4]]);
+    ok(met[5].size === 62 && UNOVA_GYMS.concat(UNOVA_FOUR, { leader: 'Iris' }).every((x) => met[5].has(x.leader)) && roles(5, 'champion').split(',').sort().join() === 'Blue,Cynthia,Iris,Lance,Wallace', 'bosses with Unova: ' + [...met[5]]);
     ok(roles(2, 'champion') === 'Lance,Blue' && roles(2, 'four') === 'Koga,Lorelei,Bruno,Agatha,Will,Karen' && roles(2, 'gym').split(',').length === 15, 'who is what with Johto');
     ok([0, 6, 7, 13, 21, 27, 28, 34, 48, 60].map(towerPoints).join() === '1,5,2,10,4,20,5,25,25,5', 'points');
     ok([1, 7, 8, 17, 30].map((s) => towerRules(s).level).join() === '50,50,51,60,60', 'levels');

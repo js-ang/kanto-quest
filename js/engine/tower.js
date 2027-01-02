@@ -97,6 +97,20 @@ const TOWER_BOSSES = { kanto: {
   'Flint': { team: [208, 426, 136, 78, 392, 467], gimmick: { type: 'dmax' } }, // Steelix and Drifblim: his team in Diamond and Pearl
   'Lucian': { team: [308, 122, 437, 196, 65, 475], gimmick: { type: 'mega', item: 'galladite' } },
   'Cynthia': { team: [442, 407, 350, 468, 448, 445], gimmick: { type: 'tera', tera: 'Dragon' } },
+}, unova: {
+  'Cheren': { team: [598, 609, 573, 626, 628, 508], gimmick: { type: 'z', item: 'normaliumz' } },
+  'Roxie': { team: [530, 593, 110, 591, 545, 569], gimmick: { type: 'dmax' } },
+  'Burgh': { team: [530, 565, 637, 617, 589, 542], gimmick: { type: 'z', item: 'buginiumz' } },
+  'Elesa': { team: [497, 623, 587, 181, 523, 604], gimmick: { type: 'mega', item: 'eelektrossite' } },
+  'Clay': { team: [598, 609, 553, 537, 450, 530], gimmick: { type: 'mega', item: 'excadrite' } },
+  'Skyla': { team: [604, 530, 528, 227, 628, 581], gimmick: { type: 'z', item: 'flyiniumz' } },
+  'Drayden': { team: [625, 598, 621, 330, 635, 612], gimmick: { type: 'z', item: 'dragoniumz' } },
+  'Marlon': { team: [553, 598, 565, 321, 537, 593], gimmick: { type: 'z', item: 'wateriumz' } },
+  'Shauntal': { team: [553, 478, 563, 426, 623, 609], gimmick: { type: 'mega', item: 'chandelurite' } },
+  'Grimsley': { team: [637, 510, 553, 625, 630, 560], gimmick: { type: 'mega', item: 'scraftinite' } },
+  'Caitlin': { team: [625, 518, 561, 579, 475, 576], gimmick: { type: 'dmax' } },
+  'Marshal': { team: [561, 609, 538, 539, 620, 534], gimmick: { type: 'z', item: 'fightiniumz' } },
+  'Iris': { team: [635, 621, 567, 306, 131, 612], gimmick: { type: 'tera', tera: 'Dragon' } },
 } };
 const TOWER_BERRIES = BERRY_LIST.map(([id]) => id);
 function shuffled(list) {
