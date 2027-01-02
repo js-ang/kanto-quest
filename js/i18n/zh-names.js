@@ -36,6 +36,17 @@ const ZH_NAMES = {
     '钳尾蝎', '龙王蝎', '不良蛙', '毒骷蛙', '尖牙笼', '荧光鱼', '霓虹鱼', '小球飞鱼', '雪笠怪', '暴雪王', '玛狃拉', '自爆磁怪', '大舌舔', '超甲狂犀', '巨蔓藤', '电击魔兽',
     '鸭嘴炎兽', '波克基斯', '远古巨蜓', '叶伊布', '冰伊布', '天蝎王', '象牙猪', '多边兽乙型', '艾路雷朵', '大朝北鼻', '黑夜魔灵', '雪妖女', '洛托姆', '由克希', '艾姆利多',
     '亚克诺姆', '帝牙卢卡', '帕路奇亚', '席多蓝恩', '雷吉奇卡斯', '骑拉帝纳', '克雷色利亚', '霏欧纳', '玛纳霏', '达克莱伊', '谢米', '阿尔宙斯',
+    '比克提尼', '藤藤蛇', '青藤蛇', '君主蛇', '暖暖猪', '炒炒猪', '炎武王', '水水獭', '双刃丸', '大剑鬼', '探探鼠', '步哨鼠', '小约克', '哈约克', '长毛狗', '扒手猫',
+    '酷豹', '花椰猴', '花椰猿', '爆香猴', '爆香猿', '冷水猴', '冷水猿', '食梦梦', '梦梦蚀', '豆豆鸽', '咕咕鸽', '高傲雉鸡', '斑斑马', '雷电斑马', '石丸子', '地幔岩',
+    '庞岩怪', '滚滚蝙蝠', '心蝙蝠', '螺钉地鼠', '龙头地鼠', '差不多娃娃', '搬运小匠', '铁骨土人', '修建老匠', '圆蝌蚪', '蓝蟾蜍', '蟾蜍王', '投摔鬼', '打击鬼', '虫宝包',
+    '宝包茧', '保姆虫', '百足蜈蚣', '车轮球', '蜈蚣王', '木棉球', '风妖精', '百合根娃娃', '裙儿小姐', '野蛮鲈鱼', '黑眼鳄', '混混鳄', '流氓鳄', '火红不倒翁', '达摩狒狒',
+    '沙铃仙人掌', '石居蟹', '岩殿居蟹', '滑滑小子', '头巾混混', '象征鸟', '哭哭面具', '迭失棺', '原盖海龟', '肋骨海龟', '始祖小鸟', '始祖大鸟', '破破袋', '灰尘山', '索罗亚',
+    '索罗亚克', '泡沫栗鼠', '奇诺栗鼠', '哥德宝宝', '哥德小童', '哥德小姐', '单卵细胞球', '双卵细胞球', '人造细胞卵', '鸭宝宝', '舞天鹅', '迷你冰', '多多冰', '双倍多多冰',
+    '四季鹿', '萌芽鹿', '电飞鼠', '盖盖虫', '骑士蜗牛', '哎呀球菇', '败露球菇', '轻飘飘', '胖嘟嘟', '保姆曼波', '电电虫', '电蜘蛛', '种子铁球', '坚果哑铃', '齿轮儿',
+    '齿轮组', '齿轮怪', '麻麻小鱼', '麻麻鳗', '麻麻鳗鱼王', '小灰怪', '大宇怪', '烛光灵', '灯火幽灵', '水晶灯火灵', '牙牙', '斧牙龙', '双斧战龙', '喷嚏熊', '冻原熊',
+    '几何雪花', '小嘴蜗', '敏捷虫', '泥巴鱼', '功夫鼬', '师父鼬', '赤面龙', '泥偶小人', '泥偶巨人', '驹刀小兵', '劈斩司令', '爆炸头水牛', '毛头小鹰', '勇士雄鹰', '秃鹰丫头',
+    '秃鹰娜', '熔蚁兽', '铁蚁', '单首龙', '双首暴龙', '三首恶龙', '燃烧虫', '火神蛾', '勾帕路翁', '代拉基翁', '毕力吉翁', '龙卷云', '雷电云', '莱希拉姆', '捷克罗姆',
+    '土地云', '酋雷姆', '凯路迪欧', '美洛耶塔', '盖诺赛克特',
   ],
   types: {
     Normal: '一般', Fire: '火', Water: '水', Electric: '电', Grass: '草', Ice: '冰', Fighting: '格斗', Poison: '毒', Ground: '地面', Flying: '飞行', Psychic: '超能力',
@@ -118,6 +129,11 @@ const ZH_NAMES = {
     magiccoat: '魔法反射', partingshot: '抛下狠话', aromaticmist: '芳香薄雾', flowershield: '鲜花防守', chatter: '喋喋不休', attackorder: '攻击指令', defendorder: '防御指令', rockwrecker: '岩石炮',
     mysticalpower: '神秘之力', roaroftime: '时光咆哮', spacialrend: '亚空裂斩', magmastorm: '熔岩风暴', crushgrip: '捏碎', shadowforce: '暗影潜袭', lunarblessing: '新月祈祷', lunardance: '新月舞',
     takeheart: '勇气填充', heartswap: '心灵互换', darkvoid: '暗黑洞', seedflare: '种子闪光', judgment: '制裁光砾',
+    // Unova
+    vcreate: 'Ｖ热焰', searingshot: '火焰弹', nightdaze: '暗黑爆破', hornleech: '木角', geargrind: '齿轮飞盘', shiftgear: '换档', gearup: '辅助齿轮', watershuriken: '飞水手里剑', headcharge: '爆炸头突击',
+    firelash: '火焰鞭', fierydance: '火之舞', bleakwindstorm: '枯叶风暴', wildboltstorm: '鸣雷风暴', sandsearstorm: '热沙风暴', blueflare: '青焰', fusionflare: '交错火焰', boltstrike: '雷击', fusionbolt: '交错闪电',
+    glaciate: '冰封世界', secretsword: '神秘之剑', relicsong: '古老之歌', technoblast: '高科技光炮', bide: '忍耐', naturalgift: '自然之恩', tailslap: '扫尾拍打', watersport: '玩水', circlethrow: '巴投',
+    rototiller: '耕地', craftyshield: '戏法防守',
   },
   abilities: {
     adaptability: '适应力', aerilate: '飞行皮肤', aftermath: '诱爆', analytic: '分析', angerpoint: '愤怒穴位', anticipation: '危险预知', arenatrap: '沙穴',
@@ -145,6 +161,8 @@ const ZH_NAMES = {
     colorchange: '变色', protean: '变幻自如', sharpness: '锋锐', refrigerate: '冰冻皮肤', primordialsea: '始源之海', desolateland: '终结之地', airlock: '气闸', deltastream: '德尔塔气流',
     // Sinnoh
     flowergift: '花之礼', flareboost: '受热激升', klutz: '笨拙', heatproof: '耐热', snowwarning: '降雪', motordrive: '电气引擎', slowstart: '慢启动', baddreams: '梦魇', multitype: '多属性', watercompaction: '遇水凝固', auraguard: '波导防护',
+    // Unova
+    defeatist: '软弱', illusion: '幻觉', ironbarbs: '铁刺', mummy: '木乃伊', slushrush: '拨雪', teravolt: '兆级电压', turboblaze: '涡轮火焰', victorystar: '胜利之星', zenmode: '达摩模式',
   },
   // The TMs are named after their move (zh-data.js).
   items: {

@@ -1,5 +1,5 @@
 // Learnsets and TMs from the latest games: Scarlet/Violet where the Pokémon is in it, else Sword/Shield,
-// else Let's Go Pikachu/Eevee, or Brilliant Diamond/Shining Pearl from Johto on (the game is noted after each line).
+// else Let's Go Pikachu/Eevee, Brilliant Diamond/Shining Pearl from Johto on, or Ultra Sun/Ultra Moon (the game is noted after each line).
 // LEARNSETS: 'level:move ...' per species. Level 0 means an evolution move: learned when the Pokémon
 // evolves into this species. Extras on top of the real lists: Volt Tackle for Pikachu at 30 and
 // Psychic for Mew at 50 (for their exclusive Z-Crystals), and Metal Claw at 10 for the Charmander line.
@@ -499,6 +499,162 @@ const LEARNSETS = {
   492: '1:growth 10:magicalleaf 19:leechseed 28:synthesis 37:sweetscent 46:playrough 55:worryseed 64:grassyterrain 73:energyball 82:sweetkiss 91:healingwish 100:seedflare', // Shaymin (SV)
   '492-sky': '1:growth 10:magicalleaf 19:leechseed 28:quickattack 37:sweetscent 46:playrough 55:worryseed 64:airslash 73:energyball 82:sweetkiss 91:leafstorm 100:seedflare', // its Sky Forme
   493: '1:cosmicpower 1:seismictoss 10:gravity 20:earthpower 30:hypervoice 40:extremespeed 50:healingwish 60:futuresight 70:recover 80:hyperbeam 90:perishsong 100:judgment', // Arceus (SV)
+  494: '1:confusion 1:flamecharge 1:focusenergy 1:quickattack 1:vcreate 7:workup 14:incinerate 21:storedpower 28:headbutt 35:endure 42:zenheadbutt 49:inferno 56:reversal 63:searingshot 70:doubleedge 77:flareblitz 84:overheat 91:finalgambit', // Victini (SwSh)
+  495: '1:tackle 4:leer 7:vinewhip 10:wrap 13:growth 16:magicalleaf 19:leechseed 22:megadrain 25:slam 28:leafblade 31:coil 34:gigadrain 37:gastroacid 40:leafstorm', // Snivy (SV)
+  496: '1:leer 1:tackle 1:vinewhip 1:wrap 13:growth 16:magicalleaf 20:leechseed 24:megadrain 28:slam 32:leafblade 36:coil 40:gigadrain 44:gastroacid 48:leafstorm', // Servine (SV)
+  497: '1:leer 1:tackle 1:vinewhip 1:wrap 13:growth 16:magicalleaf 20:leechseed 24:megadrain 28:slam 32:leafblade 38:coil 44:gigadrain 50:gastroacid 56:leafstorm', // Serperior (SV)
+  498: '1:tackle 3:tailwhip 7:ember 9:endure 13:defensecurl 15:flamecharge 19:smog 21:rollout 25:takedown 27:heatcrash 31:assurance 33:flamethrower 37:headsmash 39:roar 43:flareblitz', // Tepig (SV)
+  499: '0:armthrust 1:ember 1:endure 1:tackle 1:tailwhip 13:defensecurl 15:flamecharge 20:smog 23:rollout 28:takedown 31:heatcrash 36:assurance 39:flamethrower 44:headsmash 47:roar 52:flareblitz', // Pignite (SV)
+  500: '1:armthrust 1:ember 1:endure 1:hammerarm 1:tackle 1:tailwhip 13:defensecurl 15:flamecharge 20:smog 23:rollout 28:takedown 31:heatcrash 38:assurance 43:flamethrower 50:headsmash 55:roar 62:flareblitz', // Emboar (SV)
+  501: '1:tackle 5:tailwhip 7:watergun 11:soak 13:focusenergy 17:razorshell 19:furycutter 23:waterpulse 25:aerialace 29:aquajet 31:encore 35:aquatail 37:retaliate 41:swordsdance 43:hydropump', // Oshawott (SV)
+  502: '1:soak 1:tackle 1:tailwhip 1:watergun 13:focusenergy 18:razorshell 21:furycutter 26:waterpulse 29:aerialace 34:aquajet 37:encore 42:aquatail 45:retaliate 50:swordsdance 53:hydropump', // Dewott (SV)
+  503: '0:slash 1:megahorn 1:soak 1:tackle 1:tailwhip 1:watergun 13:focusenergy 18:razorshell 21:furycutter 25:waterpulse 29:aerialace 34:aquajet 39:encore 46:aquatail 51:retaliate 58:swordsdance 63:hydropump', // Samurott (SV)
+  504: '1:tackle 3:leer 6:bite 8:bide 11:detect 13:sandattack 16:crunch 18:hypnosis 21:superfang 23:afteryou 26:focusenergy 28:workup 31:hyperfang 33:nastyplot 36:meanlook 38:batonpass 41:slam', // Patrat (USUM)
+  505: '1:bite 1:confuseray 1:leer 1:lowkick 1:rototiller 1:tackle 8:bide 11:detect 13:sandattack 16:crunch 18:hypnosis 22:superfang 25:afteryou 29:focusenergy 32:psychup 36:hyperfang 39:nastyplot 43:meanlook 46:batonpass 50:slam', // Watchog (USUM)
+  506: '1:leer 1:tackle 4:workup 8:bite 12:retaliate 17:babydolleyes 20:playrough 24:crunch 28:takedown 32:helpinghand 36:reversal 40:roar 44:lastresort 48:gigaimpact', // Lillipup (SwSh)
+  507: '1:bite 1:leer 1:tackle 1:workup 12:retaliate 19:babydolleyes 24:playrough 30:crunch 36:takedown 42:helpinghand 48:reversal 54:roar 60:lastresort 66:gigaimpact', // Herdier (SwSh)
+  508: '1:bite 1:firefang 1:icefang 1:leer 1:tackle 1:thunderfang 1:workup 12:retaliate 19:babydolleyes 24:playrough 30:crunch 38:takedown 46:helpinghand 54:reversal 62:roar 70:lastresort 78:gigaimpact', // Stoutland (SwSh)
+  509: '1:growl 1:scratch 4:sandattack 5:fakeout 12:furyswipes 16:torment 21:assurance 24:honeclaws 28:suckerpunch 32:nastyplot 36:nightslash 40:playrough', // Purrloin (SwSh)
+  510: '1:fakeout 1:growl 1:sandattack 1:scratch 12:furyswipes 16:torment 23:assurance 28:honeclaws 34:suckerpunch 40:nastyplot 46:nightslash 52:playrough', // Liepard (SwSh)
+  511: '1:playnice 1:scratch 4:leer 7:lick 10:vinewhip 13:furyswipes 16:leechseed 19:bite 22:seedbomb 25:torment 28:fling 31:acrobatics 34:grassknot 37:recycle 40:naturalgift 43:crunch', // Pansage (USUM)
+  512: '1:furyswipes 1:leer 1:lick 1:seedbomb', // Simisage (USUM)
+  513: '1:playnice 1:scratch 4:leer 7:lick 10:incinerate 13:furyswipes 16:yawn 19:bite 22:flameburst 25:amnesia 28:fling 31:acrobatics 34:fireblast 37:recycle 40:naturalgift 43:crunch', // Pansear (USUM)
+  514: '1:flameburst 1:furyswipes 1:leer 1:lick', // Simisear (USUM)
+  515: '1:playnice 1:scratch 4:leer 7:lick 10:watergun 13:furyswipes 16:watersport 19:bite 22:scald 25:taunt 28:fling 31:acrobatics 34:brine 37:recycle 40:naturalgift 43:crunch', // Panpour (USUM)
+  516: '1:furyswipes 1:leer 1:lick 1:scald', // Simipour (USUM)
+  517: '1:defensecurl 1:storedpower 4:hypnosis 8:psybeam 12:imprison 16:moonlight 20:magiccoat 24:zenheadbutt 28:calmmind 32:yawn 36:psychic 40:moonblast 44:dreameater 48:futuresight 52:wonderroom', // Munna (SwSh)
+  518: '1:calmmind 1:defensecurl 1:dreameater 1:futuresight 1:hypnosis 1:imprison 1:magiccoat 1:moonblast 1:moonlight 1:psybeam 1:psychic 1:psychicterrain 1:storedpower 1:wonderroom 1:yawn 1:zenheadbutt', // Musharna (SwSh)
+  519: '1:growl 1:gust 4:leer 8:quickattack 12:taunt 16:aircutter 20:swagger 24:featherdance 28:detect 32:airslash 36:roost 40:tailwind 44:skyattack', // Pidove (SwSh)
+  520: '1:growl 1:gust 1:leer 1:quickattack 12:taunt 16:aircutter 20:swagger 26:featherdance 34:detect 38:airslash 44:roost 50:tailwind 56:skyattack', // Tranquill (SwSh)
+  521: '1:growl 1:gust 1:leer 1:quickattack 12:taunt 16:aircutter 20:swagger 26:featherdance 36:detect 42:airslash 50:roost 58:tailwind 66:skyattack', // Unfezant (SwSh)
+  522: '1:quickattack 4:tailwhip 8:charge 11:shockwave 15:thunderwave 18:flamecharge 22:spark 25:stomp 29:discharge 33:agility 35:wildcharge 40:thrash', // Blitzle (SV)
+  523: '1:charge 1:quickattack 1:tailwhip 1:thunderwave 11:shockwave 18:flamecharge 25:spark 31:stomp 36:discharge 42:agility 47:wildcharge 53:thrash', // Zebstrika (SV)
+  524: '1:sandattack 1:tackle 4:harden 8:stealthrock 12:mudslap 16:smackdown 20:irondefense 24:headbutt 28:rockslide 32:rockblast 36:sandstorm 40:stoneedge 44:explosion', // Roggenrola (SwSh)
+  525: '0:powergem 1:harden 1:sandattack 1:stealthrock 1:tackle 12:mudslap 16:smackdown 20:irondefense 24:headbutt 30:rockslide 36:rockblast 42:sandstorm 48:stoneedge 54:explosion', // Boldore (SwSh)
+  526: '1:harden 1:powergem 1:sandattack 1:stealthrock 1:tackle 12:mudslap 16:smackdown 20:irondefense 24:headbutt 30:rockslide 36:rockblast 42:sandstorm 48:stoneedge 54:explosion', // Gigalith (SwSh)
+  527: '1:attract 1:gust 5:confusion 10:endeavor 15:aircutter 20:imprison 25:assurance 30:amnesia 35:airslash 40:psychic 45:calmmind 50:futuresight 55:simplebeam', // Woobat (SwSh)
+  528: '1:attract 1:confusion 1:endeavor 1:gust 15:aircutter 20:imprison 25:assurance 30:amnesia 35:airslash 40:psychic 45:calmmind 50:futuresight 55:simplebeam', // Swoobat (SwSh)
+  529: '1:mudslap 1:rapidspin 4:scratch 8:honeclaws 12:furyswipes 16:metalclaw 20:sandstorm 24:crushclaw 28:rockslide 32:dig 36:swordsdance 40:drillrun 44:earthquake 48:fissure', // Drilbur (SV)
+  530: '0:horndrill 1:honeclaws 1:mudslap 1:rapidspin 1:scratch 12:furyswipes 16:metalclaw 20:sandstorm 24:crushclaw 28:rockslide 34:dig 40:swordsdance 46:drillrun 52:earthquake 58:fissure', // Excadrill (SV)
+  531: '1:playnice 1:pound 4:disarmingvoice 9:babydolleyes 12:helpinghand 16:growl 20:zenheadbutt 24:lifedew 28:afteryou 32:takedown 36:simplebeam 40:hypervoice 44:healpulse 48:doubleedge 52:entrainment 56:mistyterrain 60:lastresort', // Audino (SwSh)
+  532: '1:leer 1:pound 4:lowkick 8:rockthrow 12:focusenergy 16:bulkup 20:rockslide 24:slam 28:scaryface 32:dynamicpunch 36:hammerarm 40:stoneedge 44:superpower 48:focuspunch', // Timburr (SV)
+  533: '1:leer 1:lowkick 1:pound 1:rockthrow 12:focusenergy 16:bulkup 20:rockslide 24:slam 30:scaryface 36:dynamicpunch 42:hammerarm 48:stoneedge 54:superpower 60:focuspunch', // Gurdurr (SV)
+  534: '1:leer 1:lowkick 1:pound 1:rockthrow 12:focusenergy 16:bulkup 20:rockslide 24:slam 30:scaryface 36:dynamicpunch 42:hammerarm 48:stoneedge 54:superpower 60:focuspunch', // Conkeldurr (SV)
+  535: '1:echoedvoice 1:growl 4:acid 8:supersonic 12:mudshot 16:round 20:bubblebeam 24:flail 28:uproar 32:aquaring 36:hypervoice 40:muddywater 44:raindance 48:hydropump', // Tympole (SwSh)
+  536: '1:acid 1:echoedvoice 1:growl 1:supersonic 12:mudshot 16:round 20:bubblebeam 24:flail 30:uproar 37:aquaring 42:hypervoice 48:muddywater 54:raindance 60:hydropump', // Palpitoad (SwSh)
+  537: '0:drainpunch 1:acid 1:echoedvoice 1:gastroacid 1:growl 1:supersonic 12:mudshot 16:round 20:bubblebeam 24:flail 30:uproar 39:aquaring 46:hypervoice 54:muddywater 62:raindance 70:hydropump', // Seismitoad (SwSh)
+  538: '1:bind 1:leer 5:focusenergy 10:circlethrow 15:wideguard 20:revenge 25:bulkup 30:stormthrow 35:vitalthrow 40:seismictoss 45:endure 50:reversal 55:superpower', // Throh (SwSh)
+  539: '1:leer 1:rocksmash 5:focusenergy 10:doublekick 15:quickguard 20:lowsweep 25:bulkup 30:retaliate 35:brickbreak 40:counter 45:endure 50:reversal 55:closecombat', // Sawk (SwSh)
+  540: '1:stringshot 1:tackle 8:bugbite 15:razorleaf 22:strugglebug 29:endure 31:stickyweb 36:bugbuzz 43:flail', // Sewaddle (SV)
+  541: '0:protect 1:bugbite 1:razorleaf 1:stringshot 1:tackle 22:strugglebug 29:endure 31:stickyweb 36:bugbuzz 43:flail', // Swadloon (SV)
+  542: '0:slash 1:bugbite 1:falseswipe 1:razorleaf 1:stringshot 1:tackle 22:strugglebug 29:fellstinger 32:helpinghand 36:leafblade 39:xscissor 43:entrainment 46:swordsdance 50:leafstorm', // Leavanny (SV)
+  543: '1:defensecurl 1:poisonsting 4:rollout 8:protect 12:poisontail 16:screech 20:bugbite 24:venoshock 28:takedown 32:agility 36:toxic 40:venomdrench 44:doubleedge', // Venipede (SwSh)
+  544: '0:irondefense 1:defensecurl 1:poisonsting 1:protect 1:rollout 12:poisontail 16:screech 20:bugbite 26:venoshock 32:takedown 38:agility 44:toxic 50:venomdrench 56:doubleedge', // Whirlipede (SwSh)
+  545: '1:batonpass 1:defensecurl 1:irondefense 1:poisonsting 1:protect 1:rollout 12:poisontail 16:screech 20:bugbite 26:venoshock 34:takedown 42:agility 50:toxic 58:venomdrench 66:doubleedge 74:megahorn', // Scolipede (SwSh)
+  546: '1:absorb 1:helpinghand 3:fairywind 6:stunspore 12:megadrain 15:razorleaf 18:growth 21:poisonpowder 24:gigadrain 27:charm 30:leechseed 33:cottonspore 36:energyball 39:sunnyday 42:endeavor 45:cottonguard 48:solarbeam', // Cottonee (SV)
+  547: '1:absorb 1:charm 1:cottonguard 1:cottonspore 1:endeavor 1:energyball 1:fairywind 1:gigadrain 1:growth 1:gust 1:helpinghand 1:hurricane 1:leechseed 1:megadrain 1:memento 1:moonblast 1:poisonpowder 1:razorleaf 1:solarbeam 1:stunspore 1:sunnyday 1:tailwind', // Whimsicott (SV)
+  548: '1:absorb 1:growth 3:helpinghand 6:stunspore 9:megadrain 12:charm 15:magicalleaf 18:sleeppowder 21:gigadrain 24:leechseed 27:afteryou 30:energyball 33:synthesis 36:sunnyday 39:entrainment 42:leafstorm', // Petilil (SV)
+  549: '0:petaldance 1:absorb 1:afteryou 1:charm 1:energyball 1:entrainment 1:gigadrain 1:growth 1:helpinghand 1:leafstorm 1:leechseed 1:megadrain 1:petalblizzard 1:quiverdance 1:sleeppowder 1:stunspore 1:sunnyday 1:synthesis 1:teeterdance 5:magicalleaf', // Lilligant (SV)
+  550: '1:tailwhip 1:watergun 4:tackle 8:flail 12:aquajet 16:bite 20:scaryface 24:headbutt 28:soak 32:crunch 36:takedown 40:finalgambit 44:wavecrash 48:thrash 52:doubleedge 56:headsmash', // Basculin (SV)
+  551: '1:leer 1:powertrip 3:sandattack 6:honeclaws 9:sandtomb 12:scaryface 15:bite 18:torment 21:dig 24:swagger 27:crunch 30:sandstorm 33:foulplay 36:earthquake 39:thrash', // Sandile (SV)
+  552: '1:honeclaws 1:leer 1:powertrip 1:sandattack 9:sandtomb 12:scaryface 15:bite 18:torment 21:dig 24:swagger 27:crunch 32:sandstorm 35:foulplay 42:earthquake 47:thrash', // Krokorok (SV)
+  553: '1:honeclaws 1:leer 1:powertrip 1:sandattack 9:sandtomb 12:scaryface 15:bite 18:torment 21:dig 24:swagger 27:crunch 32:sandstorm 35:foulplay 44:earthquake 51:thrash 58:outrage', // Krookodile (SV)
+  554: '1:ember 1:tackle 4:taunt 8:bite 12:incinerate 16:workup 20:firefang 24:headbutt 28:firepunch 32:uproar 36:bellydrum 40:flareblitz 44:thrash 48:superpower', // Darumaka (SwSh)
+  555: '0:hammerarm 1:bite 1:ember 1:tackle 1:taunt 12:incinerate 16:workup 20:firefang 24:headbutt 28:firepunch 32:uproar 38:bellydrum 44:flareblitz 50:thrash 56:superpower', // Darmanitan (SwSh)
+  556: '1:absorb 1:afteryou 1:ingrain 1:peck 1:spikyshield 4:growth 8:megadrain 12:leechseed 16:suckerpunch 20:pinmissile 24:gigadrain 28:sweetscent 32:synthesis 36:petalblizzard 40:cottonspore 44:sunnyday 48:solarbeam 52:acupressure 56:petaldance 60:cottonguard', // Maractus (SwSh)
+  557: '1:furycutter 1:sandattack 4:withdraw 8:smackdown 12:bugbite 16:flail 20:slash 24:rockslide 28:stealthrock 32:rockblast 36:xscissor 40:rockpolish 44:shellsmash 48:rockwrecker', // Dwebble (SwSh)
+  558: '1:furycutter 1:sandattack 1:smackdown 1:withdraw 12:bugbite 16:flail 20:slash 24:rockslide 28:stealthrock 32:rockblast 38:xscissor 44:rockpolish 50:shellsmash 56:rockwrecker', // Crustle (SwSh)
+  559: '1:leer 1:lowkick 4:payback 8:headbutt 12:sandattack 16:facade 20:torment 24:beatup 28:scaryface 32:brickbreak 36:swagger 40:crunch 44:highjumpkick 48:focuspunch 52:headsmash', // Scraggy (SV)
+  560: '1:headbutt 1:leer 1:lowkick 1:payback 12:sandattack 16:facade 20:torment 24:beatup 28:scaryface 32:brickbreak 36:swagger 42:crunch 48:highjumpkick 54:focuspunch 60:headsmash', // Scrafty (SV)
+  561: '1:confusion 1:gust 5:gravity 10:hypnosis 15:aircutter 20:psybeam 25:whirlwind 30:cosmicpower 35:airslash 40:psychic 45:tailwind 50:lightscreen 50:reflect 55:skyattack 60:skillswap', // Sigilyph (SwSh)
+  562: '1:astonish 1:protect 4:haze 8:nightshade 12:disable 16:willowisp 20:craftyshield 24:hex 28:meanlook 32:grudge 36:curse 40:shadowball 44:darkpulse 48:guardsplit 48:powersplit 52:destinybond', // Yamask (SwSh)
+  563: '0:shadowclaw 1:astonish 1:haze 1:nightshade 1:protect 1:scaryface 12:disable 16:willowisp 20:craftyshield 24:hex 28:meanlook 32:grudge 38:curse 44:shadowball 50:darkpulse 56:guardsplit 56:powersplit 62:destinybond', // Cofagrigus (SwSh)
+  564: '1:watergun 1:withdraw 3:protect 6:aquajet 9:smackdown 12:ancientpower 15:bite 18:wideguard 21:brine 24:rockslide 27:crunch 30:curse 33:irondefense 36:aquatail 39:raindance 42:hydropump 45:shellsmash', // Tirtouga (SwSh)
+  565: '1:aquajet 1:protect 1:watergun 1:withdraw 9:smackdown 12:ancientpower 15:bite 18:wideguard 21:brine 24:rockslide 27:crunch 30:curse 33:irondefense 36:aquatail 41:raindance 46:hydropump 51:shellsmash', // Carracosta (SwSh)
+  566: '1:leer 1:quickattack 3:rockthrow 6:wingattack 9:dragonbreath 12:ancientpower 15:pluck 18:quickguard 21:uturn 24:rockslide 27:scaryface 30:crunch 33:agility 36:tailwind 39:dragonclaw 42:thrash 45:endeavor', // Archen (SwSh)
+  567: '1:leer 1:quickattack 1:rockthrow 1:wingattack 9:dragonbreath 12:ancientpower 15:pluck 18:quickguard 21:uturn 24:rockslide 27:scaryface 30:crunch 33:agility 36:tailwind 41:dragonclaw 46:thrash 51:endeavor', // Archeops (SwSh)
+  568: '1:poisongas 1:pound 3:recycle 6:acidspray 9:amnesia 12:clearsmog 15:toxicspikes 18:sludge 21:stockpile 21:swallow 24:takedown 27:sludgebomb 30:toxic 33:belch 37:painsplit 39:gunkshot 42:explosion', // Trubbish (SwSh)
+  569: '1:acidspray 1:metalclaw 1:poisongas 1:pound 1:recycle 1:takedown 9:amnesia 12:clearsmog 15:toxicspikes 18:sludge 21:stockpile 21:swallow 24:bodyslam 27:sludgebomb 30:toxic 33:belch 39:painsplit 43:gunkshot 48:explosion', // Garbodor (SwSh)
+  570: '1:leer 1:scratch 4:torment 8:honeclaws 12:furyswipes 16:scaryface 20:taunt 24:knockoff 28:faketears 32:agility 36:imprison 40:nightdaze 44:nastyplot 48:foulplay', // Zorua (SV)
+  571: '0:nightslash 1:honeclaws 1:leer 1:scratch 1:torment 1:uturn 12:furyswipes 20:taunt 24:knockoff 28:faketears 34:agility 40:imprison 46:nightdaze 52:nastyplot 58:foulplay', // Zoroark (SV)
+  572: '1:babydolleyes 1:pound 4:helpinghand 8:echoedvoice 12:sing 16:charm 20:swift 24:encore 28:afteryou 32:tailslap 36:tickle 40:slam 44:hypervoice 48:lastresort', // Minccino (SV)
+  573: '0:tailslap 1:afteryou 1:babydolleyes 1:bulletseed 1:charm 1:echoedvoice 1:encore 1:helpinghand 1:hypervoice 1:lastresort 1:pound 1:rockblast 1:sing 1:slam 1:swift 1:tickle', // Cinccino (SV)
+  574: '1:confusion 1:pound 4:playnice 8:tickle 12:psybeam 16:charm 20:psyshock 24:hypnosis 28:faketears 33:psychup 36:psychic 40:flatter 44:futuresight 48:magicroom', // Gothita (SV)
+  575: '1:confusion 1:playnice 1:pound 1:tickle 12:psybeam 16:charm 20:psyshock 24:hypnosis 28:faketears 35:psychup 46:flatter 52:futuresight 58:magicroom', // Gothorita (SV)
+  576: '1:confusion 1:playnice 1:pound 1:tickle 12:psybeam 16:charm 20:psyshock 24:hypnosis 28:faketears 35:psychup 40:psychic 48:flatter 56:futuresight 64:magicroom', // Gothitelle (SV)
+  577: '1:confusion 1:protect 4:recover 8:endeavor 12:psybeam 16:charm 20:psyshock 24:lightscreen 24:reflect 28:allyswitch 33:painsplit 36:psychic 40:skillswap 44:futuresight 48:wonderroom', // Solosis (SV)
+  578: '1:confusion 1:endeavor 1:protect 1:recover 12:psybeam 16:charm 20:psyshock 24:lightscreen 24:reflect 28:allyswitch 35:painsplit 40:psychic 46:skillswap 52:futuresight 58:wonderroom', // Duosion (SV)
+  579: '0:hammerarm 1:confusion 1:endeavor 1:protect 1:recover 12:psybeam 16:charm 20:psyshock 24:lightscreen 24:reflect 28:allyswitch 35:painsplit 40:psychic 48:skillswap 56:futuresight 64:wonderroom', // Reuniclus (SV)
+  580: '1:watergun 6:defog 9:wingattack 13:waterpulse 15:aerialace 19:bubblebeam 21:featherdance 24:aquaring 27:airslash 30:roost 34:raindance 37:tailwind 41:bravebird 46:hurricane', // Ducklett (SV)
+  581: '1:defog 1:watergun 1:wingattack 13:waterpulse 15:aerialace 19:bubblebeam 21:featherdance 24:aquaring 27:airslash 30:roost 34:raindance 40:tailwind 47:bravebird 55:hurricane', // Swanna (SV)
+  582: '1:astonish 1:harden 4:taunt 8:mist 12:icywind 16:avalanche 20:hail 24:iciclespear 28:uproar 32:acidarmor 36:mirrorcoat 40:icebeam 44:blizzard 48:sheercold', // Vanillite (SwSh)
+  583: '1:astonish 1:harden 1:mist 1:taunt 12:icywind 16:avalanche 20:hail 24:iciclespear 28:uproar 32:acidarmor 38:mirrorcoat 44:icebeam 50:blizzard 56:sheercold', // Vanillish (SwSh)
+  584: '1:astonish 1:freezedry 1:harden 1:iciclecrash 1:mist 1:taunt 1:weatherball 12:icywind 16:avalanche 20:hail 24:iciclespear 28:uproar 32:acidarmor 38:mirrorcoat 44:icebeam 52:blizzard 60:sheercold', // Vanilluxe (SwSh)
+  585: '1:tackle 4:growl 7:sandattack 10:doublekick 13:leechseed 16:bulletseed 20:takedown 24:zenheadbutt 28:energyball 32:charm 37:doubleedge 42:solarbeam', // Deerling (SV)
+  586: '0:hornleech 1:growl 1:megahorn 1:sandattack 1:tackle 10:doublekick 13:leechseed 16:bulletseed 20:takedown 24:zenheadbutt 28:energyball 36:charm 44:doubleedge 52:solarbeam', // Sawsbuck (SV)
+  587: '1:nuzzle 1:tailwhip 5:doubleteam 10:quickattack 15:thundershock 20:charge 25:acrobatics 30:spark 35:encore 40:voltswitch 45:lightscreen 50:discharge 55:agility', // Emolga (SwSh)
+  588: '1:leer 1:peck 4:furycutter 8:endure 12:falseswipe 16:acidspray 20:headbutt 24:flail 28:scaryface 32:xscissor 36:swordsdance 40:takedown 44:bugbuzz 48:doubleedge', // Karrablast (SwSh)
+  589: '1:doubleedge 1:endure 1:fellstinger 1:flail 1:furycutter 1:leer 1:peck 1:quickguard 1:scaryface 1:takedown 12:falseswipe 16:acidspray 20:headbutt 24:reversal 28:irondefense 32:xscissor 36:swordsdance 40:ironhead 44:bugbuzz 48:gigaimpact 52:metalburst', // Escavalier (SwSh)
+  590: '1:absorb 1:astonish 4:growth 8:stunspore 12:megadrain 16:synthesis 20:clearsmog 24:sweetscent 28:gigadrain 32:ingrain 36:toxic 40:ragepowder 44:solarbeam 48:spore', // Foongus (SV)
+  591: '1:absorb 1:astonish 1:growth 1:stunspore 12:megadrain 16:synthesis 20:clearsmog 24:sweetscent 28:gigadrain 32:ingrain 36:toxic 42:ragepowder 48:solarbeam 54:spore', // Amoonguss (SV)
+  592: '1:absorb 1:watergun 4:poisonsting 8:nightshade 12:waterpulse 16:raindance 20:hex 24:brine 28:recover 32:shadowball 36:whirlpool 41:hydropump 44:destinybond 48:waterspout', // Frillish (SwSh)
+  593: '1:absorb 1:acidarmor 1:nightshade 1:poisonsting 1:watergun 12:waterpulse 16:raindance 20:hex 24:brine 28:recover 32:shadowball 36:whirlpool 43:hydropump 48:destinybond 54:waterspout', // Jellicent (SwSh)
+  594: '1:playnice 1:pound 5:aquaring 9:aquajet 13:helpinghand 13:wideguard 21:protect 25:waterpulse 29:healingwish 33:soak 37:wish 41:brine 45:safeguard 49:whirlpool 55:hydropump', // Alomomola (SV)
+  595: '1:absorb 1:furycutter 4:electroweb 8:bugbite 12:stringshot 16:thunderwave 20:electroball 24:agility 28:suckerpunch 32:slash 37:discharge 40:screech 44:gastroacid 48:bugbuzz', // Joltik (SV)
+  596: '0:stickyweb 1:absorb 1:bugbite 1:electroweb 1:furycutter 12:stringshot 16:thunderwave 20:electroball 24:agility 28:suckerpunch 32:slash 39:discharge 44:screech 50:gastroacid 56:bugbuzz', // Galvantula (SV)
+  597: '1:harden 1:tackle 5:metalclaw 10:pinmissile 15:ingrain 20:flashcannon 25:ironhead 30:selfdestruct 35:irondefense 41:curse 45:gyroball 50:explosion', // Ferroseed (SwSh)
+  598: '0:powerwhip 1:harden 1:metalclaw 1:pinmissile 1:tackle 15:ingrain 20:flashcannon 25:ironhead 30:selfdestruct 35:irondefense 43:curse 49:gyroball 56:explosion', // Ferrothorn (SwSh)
+  599: '1:thundershock 1:visegrip 4:bind 8:charge 12:chargebeam 16:metalsound 20:autotomize 24:discharge 28:screech 32:geargrind 36:lockon 40:shiftgear 44:zapcannon 48:hyperbeam', // Klink (SwSh)
+  600: '1:bind 1:charge 1:thundershock 1:visegrip 12:chargebeam 16:metalsound 20:autotomize 24:discharge 28:screech 32:geargrind 36:lockon 42:shiftgear 48:zapcannon 54:hyperbeam', // Klang (SwSh)
+  601: '1:bind 1:charge 1:gearup 1:magneticflux 1:thundershock 1:visegrip 12:chargebeam 16:metalsound 20:autotomize 24:discharge 28:screech 32:geargrind 36:lockon 42:shiftgear 48:zapcannon 56:hyperbeam 64:electricterrain', // Klinklang (SwSh)
+  602: '1:chargebeam 1:spark 1:tackle 1:thunderwave', // Tynamo (SV)
+  603: '0:crunch 1:chargebeam 1:headbutt 1:spark 1:thunderwave 9:bind 19:acid 29:discharge 44:thunderbolt 49:acidspray 54:coil 59:wildcharge 64:gastroacid 69:zapcannon 74:thrash', // Eelektrik (SV)
+  604: '1:acid 1:coil 1:crunch 1:crushclaw 1:discharge 1:gastroacid 1:headbutt 1:thrash 1:zapcannon 5:wildcharge', // Eelektross (SV)
+  605: '1:confusion 1:growl 6:imprison 12:teleport 18:psybeam 24:guardsplit 24:powersplit 30:headbutt 36:zenheadbutt 43:recover 48:calmmind 54:wonderroom 60:psychic', // Elgyem (SwSh)
+  606: '1:confusion 1:growl 1:imprison 1:psychicterrain 1:teleport 18:psybeam 24:guardsplit 24:powersplit 30:headbutt 36:zenheadbutt 45:recover 52:calmmind 60:wonderroom 68:psychic', // Beheeyem (SwSh)
+  607: '1:astonish 1:smog 4:ember 8:minimize 12:confuseray 16:hex 20:willowisp 24:firespin 28:nightshade 32:curse 36:shadowball 40:inferno 44:imprison 48:painsplit 52:overheat 56:memento', // Litwick (SV)
+  608: '1:astonish 1:ember 1:minimize 1:smog 12:confuseray 16:hex 20:willowisp 24:firespin 28:nightshade 32:curse 36:shadowball 40:inferno 46:imprison 52:painsplit 58:overheat 64:memento', // Lampent (SV)
+  609: '1:astonish 1:confuseray 1:curse 1:ember 1:firespin 1:hex 1:imprison 1:inferno 1:memento 1:minimize 1:nightshade 1:overheat 1:painsplit 1:shadowball 1:smog 1:willowisp', // Chandelure (SV)
+  610: '1:leer 1:scratch 3:bite 6:falseswipe 9:assurance 12:taunt 15:slash 18:dragonclaw 21:scaryface 24:crunch 27:dragondance 30:breakingswipe 33:focusenergy 36:dragonpulse 39:swordsdance 42:outrage 45:guillotine 48:gigaimpact', // Axew (SV)
+  611: '1:bite 1:falseswipe 1:leer 1:scratch 9:assurance 12:taunt 15:slash 18:dragonclaw 21:scaryface 24:crunch 27:dragondance 30:breakingswipe 33:focusenergy 36:dragonpulse 41:swordsdance 46:outrage 51:guillotine 56:gigaimpact', // Fraxure (SV)
+  612: '1:bite 1:falseswipe 1:leer 1:scratch 9:assurance 12:taunt 15:slash 18:dragonclaw 21:scaryface 24:crunch 27:dragondance 30:breakingswipe 33:focusenergy 36:dragonpulse 41:swordsdance 46:outrage 53:guillotine 60:gigaimpact', // Haxorus (SV)
+  613: '1:growl 1:powdersnow 3:endure 6:furyswipes 9:icywind 12:playnice 15:brine 18:frostbreath 21:slash 24:flail 27:charm 30:snowscape 33:thrash 36:rest 39:blizzard 42:sheercold', // Cubchoo (SV)
+  614: '0:iciclecrash 1:aquajet 1:charm 1:endure 1:furyswipes 1:growl 1:powdersnow 9:icywind 12:playnice 15:brine 18:frostbreath 21:slash 24:flail 27:swagger 30:snowscape 33:thrash 36:rest 41:blizzard 46:sheercold 51:superpower', // Beartic (SV)
+  615: '1:bind 1:iceshard 4:confuseray 8:rapidspin 12:icywind 16:haze 16:mist 20:ancientpower 24:aurorabeam 28:slash 32:nightslash 36:freezedry 40:lightscreen 40:reflect 44:recover 48:icebeam 52:acidarmor 56:solarbeam 60:sheercold', // Cryogonal (SV)
+  616: '1:absorb 1:protect 4:acid 8:curse 12:megadrain 16:strugglebug 20:yawn 24:acidarmor 28:gigadrain 32:guardswap 36:bodyslam 40:recover 44:bugbuzz 48:finalgambit', // Shelmet (SwSh)
+  617: '1:absorb 1:acid 1:acidarmor 1:acidspray 1:bodyslam 1:curse 1:doubleteam 1:guardswap 1:quickattack 1:watershuriken 1:yawn 12:megadrain 16:strugglebug 20:swift 24:agility 28:gigadrain 32:powerswap 36:uturn 40:recover 44:bugbuzz 48:finalgambit 52:toxic', // Accelgor (SwSh)
+  618: '1:mudslap 1:tackle 1:thundershock 1:watergun 5:endure 10:mudshot 15:revenge 20:charge 25:suckerpunch 30:electricterrain 35:bounce 40:muddywater 45:discharge 50:flail 55:fissure', // Stunfisk (SwSh)
+  619: '1:detect 1:pound 5:fakeout 10:reversal 15:furyswipes 20:quickguard 25:forcepalm 30:uturn 35:drainpunch 40:honeclaws 45:aurasphere 51:bounce 55:calmmind 60:highjumpkick', // Mienfoo (SV)
+  620: '1:detect 1:fakeout 1:pound 1:quickguard 1:reversal 15:furyswipes 20:wideguard 25:forcepalm 30:uturn 35:drainpunch 40:honeclaws 45:aurasphere 53:bounce 59:calmmind 66:highjumpkick', // Mienshao (SV)
+  621: '1:leer 1:scratch 5:bite 10:dragontail 15:metalclaw 20:scaryface 25:slash 30:dragonclaw 35:honeclaws 40:crunch 45:ironhead 50:outrage 55:superpower', // Druddigon (SwSh)
+  622: '1:astonish 1:mudslap 4:defensecurl 8:pound 12:shadowpunch 16:curse 20:nightshade 24:stompingtantrum 28:irondefense 32:megapunch 36:shadowball 40:heavyslam 44:phantomforce 48:hammerarm 52:earthquake 56:dynamicpunch', // Golett (SV)
+  623: '1:astonish 1:defensecurl 1:focuspunch 1:highhorsepower 1:mudslap 1:pound 12:shadowpunch 16:curse 20:nightshade 24:stompingtantrum 28:irondefense 32:megapunch 36:shadowball 40:heavyslam 46:phantomforce 52:hammerarm 58:earthquake 64:dynamicpunch', // Golurk (SV)
+  624: '1:leer 1:scratch 5:furycutter 10:metalclaw 15:torment 20:scaryface 25:assurance 30:metalsound 35:slash 40:nightslash 45:irondefense 50:retaliate 55:ironhead 60:swordsdance 65:guillotine', // Pawniard (SV)
+  625: '1:furycutter 1:leer 1:metalburst 1:metalclaw 1:scratch 15:torment 20:scaryface 25:assurance 30:metalsound 35:slash 40:nightslash 45:irondefense 50:retaliate 57:ironhead 64:swordsdance 71:guillotine', // Bisharp (SV)
+  626: '1:leer 1:tackle 5:focusenergy 10:furyattack 15:revenge 20:scaryface 25:hornattack 30:reversal 35:throatchop 40:headcharge 45:swordsdance 50:megahorn 55:gigaimpact', // Bouffalant (SwSh)
+  627: '1:leer 1:peck 6:honeclaws 12:wingattack 18:tailwind 24:scaryface 30:aerialace 36:slash 42:whirlwind 48:crushclaw 55:airslash 60:defog 66:thrash 72:bravebird', // Rufflet (SV)
+  628: '0:superpower 1:honeclaws 1:leer 1:peck 1:skyattack 1:wingattack 18:tailwind 24:scaryface 30:aerialace 36:slash 42:whirlwind 48:crushclaw 57:airslash 64:defog 72:thrash', // Braviary (SV)
+  629: '1:gust 1:leer 6:flatter 12:pluck 18:tailwind 24:knockoff 30:irondefense 36:whirlwind 42:airslash 48:darkpulse 54:nastyplot 60:defog 66:attract 72:bravebird', // Vullaby (SV)
+  630: '0:bonerush 1:flatter 1:gust 1:leer 1:pluck 1:skyattack 1:toxic 18:tailwind 24:knockoff 30:irondefense 36:whirlwind 42:airslash 48:darkpulse 57:nastyplot 64:defog 72:attract 80:bravebird', // Mandibuzz (SV)
+  631: '1:lick 1:tackle 5:furyswipes 10:incinerate 15:bugbite 20:spitup 20:stockpile 20:swallow 25:slash 30:bind 35:firelash 40:honeclaws 45:amnesia 50:firespin 55:inferno 60:flareblitz', // Heatmor (SwSh)
+  632: '1:furycutter 1:sandattack 4:visegrip 8:metalclaw 12:beatup 16:bugbite 20:bite 24:agility 28:dig 32:xscissor 36:crunch 40:metalsound 44:ironhead 48:entrainment 52:irondefense 56:guillotine', // Durant (SwSh)
+  633: '1:focusenergy 1:tackle 4:dragonbreath 8:bite 12:roar 16:assurance 20:headbutt 24:workup 28:slam 32:crunch 36:scaryface 40:dragonpulse 44:bodyslam 48:hypervoice 52:dragonrush 56:nastyplot 60:outrage', // Deino (SV)
+  634: '1:bite 1:doublehit 1:dragonbreath 1:focusenergy 1:tackle 12:roar 16:assurance 20:headbutt 24:workup 28:slam 32:crunch 36:scaryface 40:dragonpulse 44:bodyslam 48:hypervoice 54:dragonrush 60:nastyplot 66:outrage', // Zweilous (SV)
+  635: '1:bite 1:doublehit 1:dragonbreath 1:focusenergy 1:tackle 1:triattack 12:roar 16:assurance 20:headbutt 24:workup 28:slam 32:crunch 36:scaryface 40:dragonpulse 44:bodyslam 48:hypervoice 54:dragonrush 60:nastyplot 68:outrage 76:hyperbeam', // Hydreigon (SV)
+  636: '1:ember 1:stringshot 6:flamecharge 12:strugglebug 18:flamewheel 24:bugbite 30:screech 36:leechlife 42:bugbuzz 48:takedown 54:amnesia 60:doubleedge 66:flareblitz', // Larvesta (SV)
+  637: '0:quiverdance 1:doubleedge 1:ember 1:fierydance 1:firespin 1:flamecharge 1:flareblitz 1:gust 1:stringshot 1:strugglebug 1:takedown 1:whirlwind 18:flamewheel 24:bugbite 30:screech 36:leechlife 42:bugbuzz 48:heatwave 54:amnesia 62:hurricane 70:fireblast 78:ragepowder', // Volcarona (SV)
+  638: '1:helpinghand 1:leer 1:quickattack 1:workup 7:metalclaw 14:quickguard 21:doublekick 28:retaliate 35:metalburst 42:takedown 49:sacredsword 56:swordsdance 63:ironhead 70:closecombat', // Cobalion (SV)
+  639: '1:helpinghand 1:leer 1:quickattack 1:workup 7:smackdown 14:quickguard 21:doublekick 28:retaliate 35:rockslide 42:takedown 49:sacredsword 56:swordsdance 63:stoneedge 70:closecombat', // Terrakion (SV)
+  640: '1:helpinghand 1:leer 1:quickattack 1:takedown 1:workup 7:magicalleaf 14:quickguard 21:doublekick 28:retaliate 35:gigadrain 42:synthesis 49:sacredsword 56:swordsdance 63:leafblade 70:closecombat', // Virizion (SV)
+  641: '1:astonish 1:gust 5:leer 10:swagger 15:bite 20:aircutter 25:agility 30:tailwind 35:airslash 40:crunch 45:extrasensory 50:uproar 55:hammerarm 60:raindance 65:hurricane 70:thrash 77:bleakwindstorm', // Tornadus (SV)
+  642: '1:astonish 1:thundershock 5:leer 10:swagger 15:bite 20:shockwave 25:agility 30:charge 35:voltswitch 40:crunch 45:discharge 50:uproar 55:hammerarm 60:raindance 65:thunder 70:thrash 75:wildboltstorm', // Thundurus (SV)
+  643: '1:ancientpower 1:dragonbreath 1:firefang 1:nobleroar 8:slash 16:crunch 24:extrasensory 32:dragonpulse 40:flamethrower 48:fusionflare 56:hypervoice 64:fireblast 72:imprison 80:outrage 88:blueflare', // Reshiram (SV)
+  644: '1:ancientpower 1:dragonbreath 1:nobleroar 1:thunderfang 8:slash 16:crunch 24:zenheadbutt 32:dragonclaw 40:thunderbolt 48:fusionbolt 56:hypervoice 64:thunder 72:imprison 80:outrage 88:boltstrike', // Zekrom (SV)
+  645: '1:sandtomb 1:smackdown 5:leer 10:block 15:bulldoze 20:rocktomb 30:imprison 35:rockslide 40:earthpower 45:extrasensory 50:stoneedge 55:hammerarm 60:sandstorm 65:earthquake 70:outrage 75:fissure 80:sandsearstorm', // Landorus (SV)
+  646: '1:ancientpower 1:dragonbreath 1:freezedry 1:nobleroar 8:slash 16:endeavor 24:dragonpulse 32:icebeam 40:hypervoice 48:scaryface 56:blizzard 64:imprison 72:outrage 80:glaciate 88:sheercold', // Kyurem (SV)
+  647: '1:aquajet 1:helpinghand 1:leer 1:secretsword 1:workup 7:bubblebeam 14:quickguard 21:doublekick 28:retaliate 35:aquatail 42:takedown 49:sacredsword 56:swordsdance 63:hydropump 70:closecombat', // Keldeo (SV)
+  648: '1:confusion 1:quickattack 1:round 1:sing 21:teeterdance 26:acrobatics 31:psybeam 36:echoedvoice 43:uturn 50:relicsong 57:psychic 64:hypervoice 71:roleplay 78:closecombat 85:perishsong', // Meloetta (SV)
+  649: '1:furycutter 1:quickattack 7:screech 14:metalclaw 21:fellstinger 28:flamecharge 35:metalsound 42:xscissor 49:magnetrise 56:bugbuzz 63:simplebeam 70:zapcannon 77:lockon 84:technoblast 91:selfdestruct', // Genesect (SwSh)
   // The other cloaks of Wormadam
   '413-sandy': '1:bugbite 1:protect 1:quiverdance 1:suckerpunch 1:tackle 10:protect 15:bugbite 20:stringshot 23:confusion 26:rockblast 29:harden 32:psybeam 35:infestation 38:flail 41:attract 44:psychic 47:fissure 50:bugbuzz', // (BDSP)
   '413-trash': '1:bugbite 1:metalburst 1:protect 1:quiverdance 1:suckerpunch 1:tackle 10:protect 15:bugbite 20:stringshot 23:confusion 26:metalburst 29:metalsound 32:psybeam 35:infestation 38:flail 41:attract 44:psychic 47:ironhead 50:bugbuzz', // (BDSP)
@@ -1026,6 +1182,162 @@ const TM_COMPAT = {
   491: '6 7 17 18 23 25 29 30 32 34 36 42 43 47 49 50 54 58 61 62 70 73 82 83 85 86 87 88 94 103 105 107 109 114 120 129 135 140 143 148 152 158 163 166 171 174 177 181 192 199 203 221 224',
   492: '1 7 19 20 25 32 33 40 47 49 56 59 65 70 71 79 81 85 88 103 111 113 119 120 127 132 133 137 152 159 163 168 171 194 203 204 205 206',
   493: '1 4 6 7 11 13 17 20 22 23 25 28 29 30 32 33 34 36 41 44 46 47 49 50 51 54 56 58 59 61 62 64 65 66 70 74 75 77 78 79 81 82 83 84 85 86 87 88 89 92 93 94 97 99 100 101 102 103 104 105 107 109 110 111 112 113 114 115 116 117 118 119 120 121 123 125 126 129 133 135 136 137 138 139 141 142 143 147 148 149 150 151 152 156 157 158 160 161 162 163 165 166 168 169 170 171 172 178 203 204 210 215 217 220',
+  494: '7 24 25 32 41 43 47 49 54 58 59 60 67 68 70 75 79 81 82 85 87 98 103 107 109 114 118 119 120 122 125 126 130 132 134 141 147 152 157 158 161 163 165 166 168 191 217',
+  495: '1 7 20 25 27 32 33 47 49 56 70 71 74 75 81 85 87 88 103 111 119 129 130 137 146 159 168 171 181 194 204 206',
+  496: '1 7 20 25 27 32 33 47 49 56 70 71 74 75 81 85 87 88 103 111 119 129 130 137 146 159 168 171 181 194 204 206',
+  497: '1 6 7 20 25 27 32 33 44 47 49 56 66 70 71 74 75 81 85 87 88 103 111 115 119 129 130 137 146 152 155 156 159 163 168 171 181 194 200 204 206 222',
+  498: '1 5 7 20 24 25 36 38 47 49 55 59 66 67 70 81 84 85 87 103 107 118 121 125 130 141 144 147 157 165 168 171 172 180 189 204 205 207 224',
+  499: '1 5 6 7 12 20 24 25 28 36 38 39 43 47 49 55 58 59 64 66 67 68 70 73 81 83 84 85 86 87 103 107 118 121 125 130 134 141 144 147 150 157 158 165 167 168 171 172 180 181 186 189 192 204 205 207 213 224',
+  500: '1 5 6 7 12 20 24 25 28 36 38 39 43 47 49 55 58 59 64 66 67 68 70 73 81 83 84 85 86 87 89 99 103 107 118 121 125 130 134 141 144 147 149 150 152 153 157 158 163 165 167 168 171 172 179 180 181 186 188 189 192 204 205 207 213 224 225',
+  501: '1 7 11 18 22 25 27 32 34 43 46 47 50 52 55 57 65 70 77 81 85 87 88 103 105 110 122 123 130 135 142 143 145 171 181 196 208',
+  502: '1 7 11 18 22 25 27 32 34 43 46 47 50 52 55 57 58 65 70 77 81 85 87 88 103 105 110 122 123 130 135 142 143 145 171 181 184 196 208',
+  503: '1 6 7 11 18 22 25 27 28 32 34 43 46 47 50 52 53 55 57 58 65 66 70 77 81 85 87 88 103 105 106 110 122 123 130 135 142 143 145 152 154 163 171 181 184 196 208 229',
+  504: '7 25 43 49 50 70 81 85 88 103 114 126 175',
+  505: '7 25 43 49 50 70 75 81 82 85 88 103 114 125 126 152 158 163 166 175 203',
+  506: '2 7 8 9 10 25 30 36 47 49 50 55 63 70 82 85 103 108 114 117 126 127 130 134 147 152 191',
+  507: '2 7 8 9 10 25 30 36 47 49 50 55 63 70 82 85 103 108 114 117 123 126 127 130 134 147 152 191',
+  508: '2 7 8 9 10 25 30 36 47 49 50 55 63 70 82 84 85 99 103 108 114 117 123 126 127 130 134 147 152 163 166 191',
+  509: '2 3 7 18 25 30 32 47 49 50 60 61 62 70 71 81 82 85 87 94 102 103 109 114 117 122 127 132 140',
+  510: '2 3 7 18 25 30 32 47 49 50 60 61 62 70 71 81 82 85 87 94 102 103 109 114 117 122 127 132 140 152 163 221',
+  511: '7 14 18 25 36 39 43 49 61 70 81 85 87 103 119 168 175',
+  512: '7 14 18 25 36 39 43 49 58 61 70 81 85 86 87 103 119 152 158 163 168 175',
+  513: '7 14 18 25 36 38 39 43 49 61 70 81 85 87 103 107 125 141 157 168 175',
+  514: '7 14 18 25 36 38 39 43 49 58 61 70 81 85 86 87 103 107 125 141 152 157 158 163 168 175',
+  515: '7 14 18 25 36 39 43 50 61 70 77 81 85 87 103 123 135 143 175 188',
+  516: '7 14 18 25 36 39 43 50 58 61 70 77 81 85 86 87 103 123 135 143 152 158 163 175 188',
+  517: '7 25 32 36 41 47 50 54 59 70 74 75 79 82 85 86 92 98 103 109 114 119 120 128 129 130 161 180 217',
+  518: '7 25 32 36 41 47 50 54 59 70 74 75 79 82 85 86 92 98 103 109 114 119 120 128 129 130 138 152 161 163 180 217',
+  519: '4 7 25 32 47 49 50 60 65 70 85 87 97 103 118 191',
+  520: '4 7 25 32 47 49 50 60 65 70 85 87 97 103 118 191',
+  521: '4 7 25 32 47 49 50 60 65 70 85 87 97 103 118 152 160 163 164 191',
+  522: '1 4 7 12 20 23 25 32 38 47 48 49 50 53 66 70 72 75 82 85 96 103 126 130 132 136 147 166 171 173 191 204 205 210 211',
+  523: '1 4 7 12 20 23 25 28 32 38 47 48 49 50 53 66 70 72 75 82 85 87 96 103 126 130 132 136 147 152 157 163 166 171 172 173 186 191 204 205 210 211',
+  524: '7 25 28 36 47 51 70 76 85 86 89 93 103 104 116 121 133 149 150 176',
+  525: '7 25 28 36 47 51 70 76 84 85 86 89 93 101 103 104 116 121 133 149 150 176',
+  526: '7 25 28 36 47 51 70 76 84 85 86 89 93 99 101 103 104 116 121 133 149 150 152 163 168 176 193 221',
+  527: '2 3 7 14 18 25 32 41 47 50 54 59 60 65 70 74 75 82 85 87 92 97 98 103 109 111 114 118 119 120 128 129 130 132 140 161 180 191 217',
+  528: '2 3 7 14 18 25 32 41 47 50 54 59 60 63 65 70 74 75 82 85 87 92 97 98 103 109 111 114 118 119 120 128 129 130 132 140 152 161 163 180 191 217',
+  529: '1 5 7 25 27 28 31 35 36 43 47 49 51 55 58 61 70 83 84 85 86 88 103 104 105 106 116 130 133 149 171 176 186 204 215 223 224',
+  530: '1 5 6 7 25 27 28 31 35 36 43 47 49 51 53 55 58 61 66 70 76 83 84 85 86 88 99 103 104 105 106 116 130 133 149 152 158 163 170 171 176 186 204 215 221 223 224',
+  531: '7 12 25 34 37 43 47 49 50 54 55 59 66 67 68 69 70 73 74 75 79 81 82 84 85 98 103 114 117 120 122 123 125 126 128 129 130 135 139 141 143 147 152 161 163 166 168 191 221',
+  532: '1 6 7 12 18 25 36 39 43 47 49 50 55 58 64 67 68 69 70 73 81 83 85 86 87 103 130 134 150 158 167 171 179 181 192 204 213 224',
+  533: '1 6 7 12 18 25 36 39 43 47 49 50 55 58 64 67 68 69 70 73 81 83 85 86 87 103 130 134 150 158 167 171 179 181 186 192 204 213 224',
+  534: '1 6 7 12 18 25 28 36 39 43 47 49 50 55 58 64 66 67 68 69 70 73 76 81 83 84 85 86 87 103 130 134 149 150 152 158 163 167 171 179 181 186 192 204 213 224 225 229',
+  535: '7 25 34 35 47 50 70 85 103 117 123 133 142 148 188 191 193 209 214',
+  536: '7 25 28 34 35 47 50 70 85 103 116 117 123 133 142 148 188 191 193 209 214',
+  537: '7 12 25 28 34 35 36 43 45 47 50 55 58 69 70 73 81 83 84 85 86 103 110 116 117 123 133 142 148 149 152 158 163 188 191 193 209 214',
+  538: '6 7 12 25 28 36 39 43 47 49 50 55 58 59 64 66 67 68 69 70 81 83 84 85 86 87 103 130 134 149 150 152 158',
+  539: '6 7 12 25 28 36 39 43 47 49 50 55 58 59 64 67 68 69 70 81 83 85 86 87 103 130 134 149 150 152 158 167 221',
+  540: '1 2 7 15 20 21 25 33 47 49 50 70 71 81 85 103 104 111 119 132 137 162 168 171 182 185 194 211 219',
+  541: '1 2 7 15 20 21 25 33 47 49 50 70 71 75 81 85 103 104 111 119 132 137 162 168 171 182 185 194 211 219',
+  542: '1 2 4 7 12 15 20 21 25 33 47 49 50 56 57 61 65 70 71 74 75 81 83 85 88 103 104 105 111 119 129 130 131 132 137 152 159 162 163 168 171 181 182 185 194 211 212 219 221',
+  543: '4 7 25 29 45 47 49 70 83 85 90 91 103 104 148 168 180',
+  544: '4 7 25 29 45 47 49 70 83 85 90 91 103 104 148 168 180',
+  545: '4 7 25 28 29 36 45 47 49 53 55 70 83 84 85 86 88 90 91 103 104 105 132 148 149 152 163 168 180 221',
+  546: '2 3 7 25 32 47 49 70 71 79 81 85 87 103 111 119 122 130 137 139 168 171 194 205',
+  547: '2 3 7 18 25 32 43 47 49 60 70 71 75 79 81 85 87 103 111 113 114 119 120 122 127 130 137 139 152 160 161 163 168 171 194 205',
+  548: '2 7 20 25 33 47 49 56 70 71 81 85 103 111 119 122 130 131 159 168 171 194',
+  549: '2 7 20 25 33 47 49 56 70 71 75 81 85 88 103 111 119 122 130 131 137 152 159 163 168 171 190 193 194 203 206 227',
+  550: '1 4 6 7 10 11 22 25 32 34 35 47 50 52 59 63 70 77 85 87 103 108 110 123 134 135 142 143 152 163 171 196 200 204 205 208 209',
+  551: '1 5 6 7 8 9 18 25 28 30 35 36 43 47 51 55 58 61 62 66 70 81 84 85 86 87 94 103 108 116 130 133 148 149 150 171 172 176 177 199 204 215 219 224',
+  552: '1 5 6 7 8 9 12 18 25 27 28 30 35 36 39 43 44 47 51 55 58 61 62 66 70 78 81 84 85 86 87 94 103 108 116 130 133 148 149 150 171 172 176 177 181 192 199 200 204 205 215 219 222 224',
+  553: '1 5 6 7 8 9 12 18 25 27 28 30 35 36 39 43 44 47 51 55 58 61 62 64 66 70 78 81 84 85 86 87 94 102 103 108 115 116 130 133 148 149 150 152 156 158 163 167 171 172 176 177 179 181 186 192 199 200 204 205 215 219 221 222 224',
+  554: '7 8 18 24 25 36 43 47 49 55 58 59 60 67 70 81 85 86 87 103 107 118 122 125 141 157 165 168 180 191',
+  555: '7 8 18 24 25 28 36 43 47 49 55 58 59 60 64 66 67 70 81 85 86 87 89 99 103 104 107 109 118 120 122 125 134 141 149 150 152 157 158 163 165 168 180 191 217',
+  556: '7 25 47 49 50 56 70 71 73 81 83 85 90 103 111 117 119 130 137 159 168 191 193 221',
+  557: '7 25 28 36 47 51 55 61 70 76 83 85 86 88 90 103 104 105 116 149 150 168 176',
+  558: '7 25 28 36 47 51 55 61 70 76 83 84 85 86 88 89 90 103 104 105 116 121 149 150 152 163 168 176 190',
+  559: '1 3 6 7 12 13 18 20 25 30 36 39 43 44 47 49 50 55 58 59 62 64 67 68 69 70 73 78 81 83 85 86 87 94 99 100 103 104 108 115 122 128 130 148 150 158 167 171 172 179 181 183 191 192 199 204 205 213 221 224 229',
+  560: '1 3 6 7 12 13 18 20 25 30 36 39 43 44 47 49 50 55 58 59 62 64 66 67 68 69 70 73 78 80 81 83 85 86 87 88 94 99 100 103 104 108 115 122 128 130 134 148 150 152 156 158 163 167 171 172 177 179 181 183 191 192 199 204 205 213 221 224 229',
+  561: '7 18 25 32 34 41 47 50 54 59 65 70 74 75 79 82 85 92 93 94 97 98 103 109 114 118 119 120 129 135 152 161 163 168 217',
+  562: '3 7 18 25 29 47 50 59 70 85 91 92 94 98 103 104 107 109 114 119 120 129 140 161',
+  563: '3 6 7 18 25 29 47 50 59 61 70 81 85 89 91 92 94 98 103 104 107 109 114 119 120 129 140 151 152 161 163',
+  564: '7 25 28 34 35 36 47 50 51 55 59 66 70 76 77 85 86 103 104 108 110 116 123 133 135 142 143 149 150 188 208 209',
+  565: '7 12 25 28 34 35 36 47 50 51 55 59 66 70 76 77 85 86 99 103 104 108 110 116 123 133 135 142 143 149 150 152 158 163 188 208 209',
+  566: '4 6 7 14 25 28 32 36 47 51 55 59 60 61 70 76 78 85 86 87 103 104 108 115 116 118 133 149 150 191',
+  567: '4 6 7 14 25 28 32 36 47 51 55 59 60 61 65 70 76 78 85 86 87 97 103 104 108 115 116 118 133 149 150 152 156 158 163 191',
+  568: '7 18 25 45 47 49 50 70 71 73 76 85 90 91 94 102 103 111 128 148 214',
+  569: '7 18 25 43 45 47 49 50 66 70 71 73 76 84 85 89 90 91 94 102 103 111 120 126 128 148 152 158 163 168 214',
+  570: '1 3 4 6 7 17 18 25 29 30 32 42 43 47 49 50 55 60 61 62 70 81 85 87 88 92 94 103 109 114 117 122 129 130 140 148 171 172 177 181 195 199 202 203 219',
+  571: '1 3 4 6 7 12 17 18 25 27 29 30 32 39 42 43 47 49 50 55 58 60 61 62 66 70 81 85 87 88 92 94 103 108 109 114 117 120 122 125 129 130 140 148 152 158 163 171 172 175 177 181 195 199 202 203 219 221',
+  572: '1 2 3 5 7 18 20 22 25 32 43 47 49 50 55 56 60 70 71 79 81 82 85 102 103 117 122 126 127 129 130 132 171 181 183 191 205 212 227',
+  573: '1 2 3 5 7 18 20 22 25 32 43 47 49 50 55 56 60 70 71 75 76 79 81 82 85 102 103 117 122 124 126 127 129 130 132 152 158 163 166 171 181 183 191 204 205 212 227',
+  574: '2 3 7 16 18 25 32 36 41 43 47 50 54 59 62 70 74 75 81 82 85 86 87 92 94 98 103 109 114 119 120 126 129 130 138 140 161 171 178 203 217 218 228',
+  575: '2 3 7 16 18 25 32 36 41 43 47 50 54 59 62 70 74 75 80 81 82 85 86 87 92 94 98 103 109 114 119 120 126 129 130 138 140 161 171 178 203 217 218 228',
+  576: '2 3 7 16 18 25 32 36 39 41 43 47 50 54 58 59 62 66 70 74 75 80 81 82 85 86 87 92 94 98 103 109 114 119 120 126 129 130 138 140 152 158 161 163 171 178 203 217 218 228',
+  577: '2 7 16 17 25 32 36 41 42 47 49 50 54 59 70 74 75 82 85 86 92 93 98 103 104 109 114 119 120 122 129 130 138 161 166 171 178 180 202 203 205 217 218',
+  578: '2 7 16 17 25 32 36 41 42 47 49 50 54 59 70 74 75 82 85 86 92 93 98 103 104 109 114 119 120 122 129 130 138 161 166 171 178 180 202 203 205 217 218',
+  579: '2 7 16 17 25 32 36 41 42 43 47 49 50 54 59 66 67 68 69 70 73 74 75 81 82 85 86 92 93 98 103 104 109 114 119 120 122 129 130 138 152 158 161 163 166 171 178 180 181 192 202 203 205 217 218 228',
+  580: '7 11 19 20 22 25 27 32 34 40 47 50 65 70 85 97 103 110 113 123 130 135 160 164 171 204 205 208 216',
+  581: '7 11 14 19 20 22 25 27 32 34 40 47 50 65 70 85 97 103 110 113 123 130 135 142 152 160 163 164 171 181 193 196 204 205 208 216 227',
+  582: '7 25 34 46 47 50 70 75 85 87 92 93 103 104 117 135 143 187 191',
+  583: '7 25 34 46 47 50 70 75 85 87 92 93 103 104 117 135 143 187 191',
+  584: '7 25 34 46 47 50 70 75 85 87 92 93 103 104 117 135 143 152 163 187 191 193',
+  585: '1 2 3 4 7 20 25 28 33 47 49 50 55 56 59 66 70 71 75 81 82 85 103 111 114 119 127 130 132 137 147 159 168 171 194 204 205',
+  586: '1 2 3 4 7 20 25 28 33 47 49 50 53 55 56 59 66 70 71 75 81 82 84 85 88 103 111 114 119 127 130 132 137 147 152 159 163 168 171 186 194 204 205 206 221 224',
+  587: '2 4 7 14 25 32 43 47 48 50 60 65 70 72 75 82 85 87 96 103 119 122 126 130 132 147 166 168 211',
+  588: '6 7 25 47 50 57 70 83 85 88 103 104 105 106 111 119 122 162',
+  589: '4 6 7 25 47 50 53 57 70 83 85 87 88 99 103 104 105 106 111 119 122 134 152 158 162 163 167',
+  590: '7 25 33 45 47 49 50 56 62 66 70 71 81 85 103 111 119 131 137 148 159 168 171 175',
+  591: '6 7 25 29 33 45 47 49 50 56 62 66 70 71 81 84 85 103 111 119 131 137 148 152 159 163 168 171 175',
+  592: '7 25 29 34 47 50 70 77 79 85 87 92 94 103 107 109 111 114 119 120 123 135 142 143 148 161 188 208 214',
+  593: '7 25 29 34 47 50 70 77 79 85 87 92 94 103 107 109 111 114 119 120 123 135 142 143 148 152 161 163 188 208 209 214',
+  594: '1 7 11 14 22 25 34 47 50 52 59 66 70 75 77 85 98 103 110 114 120 123 127 129 130 132 135 139 142 143 152 163 171 188 196 200 202 208 227',
+  595: '4 7 15 18 21 23 25 32 47 48 50 70 72 75 82 83 85 95 103 105 111 119 126 130 147 162 166 171 182 185 211 219',
+  596: '4 7 15 18 21 23 25 32 47 48 50 70 72 75 82 83 85 95 103 105 111 119 126 130 147 152 162 163 166 171 173 182 185 211 219 221',
+  597: '7 25 47 49 56 70 71 82 83 85 90 93 99 103 104 111 116 119 126 168 180',
+  598: '7 25 28 47 49 51 56 61 70 71 81 82 83 85 88 89 90 93 99 103 104 111 116 119 121 126 152 163 166 168 180',
+  599: '7 25 47 48 51 70 82 85 93 101 103 104 126 147 163 191',
+  600: '7 25 47 48 51 70 82 85 93 101 103 104 126 147 163 191',
+  601: '7 25 47 48 51 70 82 85 93 101 103 104 126 136 147 152 161 163 166 191',
+  602: '23 82 171 173 181',
+  603: '1 6 7 9 13 14 23 25 47 48 50 60 66 70 72 75 82 85 93 96 103 108 111 126 136 147 166 171 173 181 183 185 211 221',
+  604: '1 6 7 9 13 14 17 23 25 28 29 32 36 44 47 48 49 50 58 59 60 64 66 67 68 70 72 73 75 78 81 82 84 85 86 89 93 96 103 108 110 111 115 121 125 126 136 147 152 156 163 166 167 171 173 181 183 185 192 210 211 221',
+  605: '4 7 18 25 36 41 47 50 54 59 70 74 75 82 85 86 92 94 98 103 109 114 119 120 126 129 140 161 191',
+  606: '4 7 18 25 36 41 47 50 54 59 70 74 75 82 85 86 92 93 94 98 103 109 114 119 120 126 129 138 140 152 161 163 191 217',
+  607: '7 17 18 24 25 29 38 42 47 49 70 85 87 92 94 103 107 109 114 118 119 120 125 129 141 157 161 165 168 171 174 177 195 198 202 203 207 219 224',
+  608: '7 17 18 24 25 29 38 42 47 49 70 85 87 92 94 103 107 109 114 118 119 120 125 129 141 157 161 165 168 171 174 177 195 198 199 202 203 207 219 224',
+  609: '7 17 18 20 24 25 29 38 42 47 49 70 85 87 92 94 103 107 109 114 118 119 120 125 129 141 152 157 161 163 165 168 171 174 177 195 198 199 202 203 207 219 224',
+  610: '1 6 7 20 25 27 28 30 32 36 43 44 47 49 50 55 57 58 61 70 78 83 84 85 87 88 99 100 103 105 108 115 123 134 152 156 169 171 172 200 204 205 222 226',
+  611: '1 6 7 12 20 25 27 28 30 32 36 43 44 47 49 50 55 57 58 61 70 78 83 84 85 87 88 99 100 103 105 108 115 123 134 152 156 169 171 172 200 204 205 222 226',
+  612: '1 6 7 12 20 25 27 28 30 32 36 39 43 44 47 49 50 55 57 58 61 66 70 78 81 83 84 85 86 87 88 99 100 103 105 108 115 123 134 149 152 156 158 163 167 169 171 172 200 204 205 222 226',
+  613: '1 2 5 7 10 11 12 18 20 22 25 27 28 30 31 34 35 36 43 46 47 50 52 55 61 66 69 70 81 85 86 87 89 103 105 108 110 121 122 123 127 135 143 171 187 192 205',
+  614: '1 2 5 6 7 10 11 12 18 20 22 25 27 28 30 31 34 35 36 43 46 47 50 52 55 58 61 64 66 69 70 81 85 86 87 88 89 103 105 108 110 121 122 123 127 134 135 143 149 150 152 158 163 167 171 172 187 192 204 205 221 224 225',
+  615: '1 6 7 11 14 17 22 25 34 46 47 50 52 66 70 74 75 83 85 93 103 104 124 135 143 152 163 168 171 174 187 212',
+  616: '7 25 35 45 47 50 66 70 85 90 91 95 103 111 119 122 132 148 162',
+  617: '4 7 25 32 35 45 47 50 51 60 66 70 73 85 90 91 95 103 111 119 122 132 134 148 152 158 162 163',
+  618: '7 25 28 35 36 47 50 51 55 62 70 82 84 85 86 96 103 116 123 126 133 136 148 149 150 166 188 191 209 211 214',
+  619: '1 4 7 12 14 20 25 27 32 36 39 43 47 49 50 55 58 60 64 70 73 81 83 85 87 88 103 112 129 130 132 134 150 158 167 171 181 192 203 213 229',
+  620: '1 4 7 12 14 20 25 27 32 36 39 43 47 49 50 55 58 60 64 70 73 81 83 85 87 88 103 112 124 129 130 132 134 150 152 158 163 167 171 181 184 192 203 204 212 213 229',
+  621: '6 7 8 9 25 28 30 36 43 47 49 50 55 61 66 67 68 70 78 84 85 86 87 93 94 99 102 103 108 115 116 118 123 125 148 149 152 156 158 163',
+  622: '1 5 7 12 17 18 25 28 29 34 36 39 42 43 47 49 50 51 55 58 66 67 68 69 70 73 74 81 84 85 86 92 103 104 114 116 120 121 130 133 135 149 151 158 171 178 179 180 181 192 198 203 204 215 224',
+  623: '1 5 7 12 17 18 23 25 28 29 34 36 39 42 43 47 49 50 51 55 58 59 66 67 68 69 70 73 74 81 84 85 86 89 92 93 97 103 104 109 114 116 120 121 126 130 133 135 149 150 151 152 158 163 167 168 171 178 179 180 181 186 189 192 198 203 204 215 224 225',
+  624: '1 6 7 12 18 25 27 30 31 36 39 43 47 50 51 55 57 58 61 62 65 70 81 82 83 85 87 88 93 94 99 103 104 105 116 150 170 171 177 199 223',
+  625: '1 6 7 12 18 25 27 30 31 36 39 43 47 50 51 55 57 58 61 62 65 70 81 82 83 85 87 88 93 94 99 103 104 105 116 134 150 152 158 163 170 171 177 199 221 223',
+  626: '6 7 25 28 35 36 47 49 50 53 59 66 70 83 84 85 86 87 88 99 103 123 128 134 147 149 150 152 156 167 186 191 221',
+  627: '1 4 6 7 14 25 27 32 36 40 47 49 50 59 60 61 64 65 66 70 85 86 97 103 113 118 130 160 164 167 171 197 204 216',
+  628: '1 4 6 7 14 25 27 31 32 36 40 47 49 50 59 60 61 64 65 66 70 85 86 97 99 103 113 118 130 134 152 160 163 164 167 171 197 204 216',
+  629: '1 3 6 7 18 25 30 32 36 40 47 49 50 60 62 65 70 85 87 94 97 103 104 113 114 118 140 164 171 175 177 181 191 197 199 203 204 216 221',
+  630: '1 3 6 7 14 18 25 27 30 32 36 40 47 49 50 51 60 62 65 70 85 87 94 97 103 104 113 114 118 140 152 160 163 164 171 175 177 181 191 197 199 203 204 216 221',
+  631: '7 12 18 24 25 36 43 47 49 50 55 61 66 67 68 70 73 84 85 87 103 107 111 118 125 128 141 152 157 158 165 168 221',
+  632: '4 7 9 25 36 47 51 55 61 70 82 84 85 86 93 99 103 104 105 108 119 130 132 150 152',
+  633: '1 6 7 8 9 10 18 25 30 44 47 49 50 59 66 70 82 85 87 94 103 108 115 117 133 140 156 169 171 172 177 203 226',
+  634: '1 6 7 8 9 10 18 25 30 44 47 49 50 59 66 70 82 84 85 87 94 103 108 115 117 130 133 140 156 169 171 172 177 199 203 226',
+  635: '1 6 7 8 9 10 14 18 24 25 28 30 36 44 47 49 50 59 60 66 70 74 82 84 85 86 87 93 94 97 100 103 108 113 115 116 117 118 123 125 130 133 140 141 142 149 150 152 156 158 163 169 171 172 177 197 199 200 203 221 222 226',
+  636: '1 7 14 15 20 21 24 25 38 47 49 59 60 66 70 75 85 95 103 107 111 118 120 125 128 129 141 147 157 162 165 168 171 182 185 204 219',
+  637: '1 7 14 15 20 21 24 25 38 40 47 49 50 59 60 65 66 70 75 83 85 95 97 103 107 111 113 118 120 125 128 129 141 147 152 157 160 162 163 165 168 171 182 185 197 204 219',
+  638: '1 6 7 25 27 31 32 47 48 49 50 51 53 57 58 59 65 66 70 74 82 83 85 87 88 89 93 99 103 104 105 112 116 121 129 130 134 150 152 158 163 167 170 171 172 184 203 204 213 223 229',
+  639: '1 6 7 25 27 28 32 36 47 51 53 57 58 59 65 66 70 74 76 83 84 85 86 87 88 99 103 105 112 116 129 130 133 134 149 150 152 158 163 167 171 172 179 186 203 204 213 229',
+  640: '1 6 7 20 25 27 32 33 47 49 53 56 57 58 59 65 66 70 71 74 75 81 85 87 88 103 105 111 112 119 129 130 134 150 152 158 159 163 167 168 171 172 184 190 194 203 204 213 229',
+  641: '1 4 6 7 14 18 22 25 34 40 43 47 49 50 51 52 58 60 62 64 65 66 70 80 81 85 87 94 97 103 108 113 118 120 134 140 148 152 158 160 163 171 179 181 191 193 199 214',
+  642: '1 4 6 7 14 18 23 25 30 43 47 48 49 50 53 58 59 60 62 64 66 68 70 72 81 82 85 87 93 94 96 97 103 108 120 126 136 140 147 148 152 158 163 166 171 173 179 181 191 193 199 210 211 214',
+  643: '1 6 7 8 24 25 32 36 38 43 44 47 49 50 59 61 66 70 74 75 78 85 86 89 92 97 100 103 107 108 113 114 115 117 118 120 125 130 133 141 150 152 156 157 158 163 165 168 169 171 172 189 193 197 200 204 215 222 226',
+  644: '1 6 7 9 23 25 32 36 43 44 47 48 49 50 58 59 61 66 68 70 72 74 75 78 82 85 86 89 92 93 97 100 103 108 113 114 115 116 117 120 126 130 133 136 147 150 152 156 158 163 166 169 171 172 173 174 192 193 197 200 204 210 222 226',
+  645: '1 5 6 7 25 28 35 36 43 47 49 50 51 55 58 60 64 66 70 81 84 85 86 87 88 92 97 103 108 116 120 129 133 140 148 149 150 152 156 158 163 171 176 178 179 193 214 215',
+  646: '1 6 7 10 25 27 32 34 36 43 44 46 47 49 50 52 59 61 66 70 74 75 78 85 86 89 92 93 97 99 100 103 114 115 117 120 130 133 135 143 150 152 156 158 163 169 171 172 187 193 197 200 205 222 226',
+  647: '1 7 11 12 20 22 25 27 32 34 47 49 50 53 57 58 65 70 74 83 85 87 88 103 105 110 112 123 129 130 132 134 142 150 152 158 163 167 171 172 184 196 202 203 204 209 213 229',
+  648: '2 3 7 12 14 16 19 25 32 39 43 47 49 50 54 58 59 60 61 67 68 69 70 73 75 79 80 81 82 85 88 98 103 109 114 117 119 120 126 127 129 130 132 134 150 152 158 161 163 166 167 171 178 181 192 203 212 213 227',
+  649: '7 25 32 47 59 60 61 70 74 75 82 85 93 94 95 97 99 102 103 104 105 111 119 120 125 126 135 143 152 162 163 166 168 211',
   '413-sandy': '7 18 25 28 36 47 49 50 51 55 70 85 98 103 111 114 116 120 149 152 162 163 168 203',
   '413-trash': '7 18 25 47 49 50 55 70 85 93 98 103 111 114 116 120 152 162 163 168 180 203',
 };
@@ -1038,309 +1350,320 @@ const SIGNATURE_MOVES = ['conversion', 'conversion2', 'lovelykiss', 'ragingbull'
   'sketch', 'aeroblast', 'sacredfire', 'milkdrink', 'chillyreception', 'twinbeam', 'hyperdrill', 'triplekick',
   'mistball', 'lusterpurge', 'originpulse', 'precipiceblades', 'dragonascent', 'doomdesire', 'psychoboost',
   'chatter', 'attackorder', 'defendorder', 'rockwrecker', 'mysticalpower', 'roaroftime', 'spacialrend', 'magmastorm', 'crushgrip', 'shadowforce',
-  'lunarblessing', 'lunardance', 'takeheart', 'heartswap', 'darkvoid', 'seedflare', 'judgment'];
+  'lunarblessing', 'lunardance', 'takeheart', 'heartswap', 'darkvoid', 'seedflare', 'judgment',
+  'vcreate', 'searingshot', 'nightdaze', 'hornleech', 'geargrind', 'shiftgear', 'gearup', 'watershuriken', 'headcharge', 'firelash', 'fierydance',
+  'bleakwindstorm', 'wildboltstorm', 'sandsearstorm', 'blueflare', 'fusionflare', 'boltstrike', 'fusionbolt', 'glaciate', 'secretsword', 'relicsong',
+  'technoblast'];
 const EXTRA_TMS = {
-  acupressure: '72-73 84-85 118-119 211 213 307-308 451-454',
-  afteryou: '35-36 43-47 79-80 143 151 173 175-176 179-182 185 191-192 194-195 199 213 218-219 241 287-289 322-324 352 427-428 438 446 468',
-  bellydrum: '4-6 35-36 60-62 79-80 104-105 108 126 143 173 183-184 186 199 216-217 240 263-264 296-298 335 363-365 446 463 467',
-  bind: '1-3 23-24 69-73 95 108 114 127 130 138-139 147-149 151 206 208 213 224 336 345-346 350 352 356 358 367-368 384 386 425-426 433 455 463 465 477',
-  block: '3 74-76 79-80 89 95 102-103 112 131 143 151 158-160 185 199 205 208 232 241-242 248 289 299 306 317 321 331-332 346 348 361-362 365 376-379 382-383 389 411 423 437-438 460 463-465 473 476 478 486',
-  copycat: '35-36 39-40 113 122 124 133-136 173-174 183-185 196-197 238 242 298 300-301 311-312 327 427-428 438-440 447-448 470-471 481',
-  covet: '19-20 25-28 35-40 52-53 56-59 83 106-107 113 115 122 124-126 133-136 143 151 155-157 161-162 172-176 183-185 190 196-197 209-210 213 216-217 236-240 242 261-264 287-289 298 300-301 311-312 314-315 325-327 380 390-395 399-400 406-407 417 424 427-428 431-432 438-440 446 466-468 470-471 489-490 492',
-  crushclaw: '27-28 111-112 115 155-157 215 252-257 287-289 335 347-348 461 464',
-  cut: '1-6 15 19-20 27-34 43-47 50-53 69-73 83 98-99 108 112 114-115 123 127 141 149 151 152-162 182 190-192 196-197 207-208 212 214-217 227 243-245 248 251 252-257 263-264 274-275 286-292 302 304-306 315 331-332 341-342 347-348 352 357 359 371-373 375-376 380-381 383 386 387-395 399-400 402 406-407 409 416-417 424-428 431-432 434-435 443-445 451-452 454-455 461 463-465 472 475 483-484 487 491 493',
-  defensecurl: '1-9 19-20 25-36 39-40 52-53 56-57 60-62 74-76 95 108 113 143 151 155-157 161-162 172-176 179-181 183-190 194-195 200 204-206 208-211 213 215-224 231-233 241-242 251 258-260 263-264 273-275 280-282 293-295 298-301 304-306 311-312 316-317 320-323 327 335 337-338 351-352 358 362-365 371-373 375-379 382-383 385 399-400 417 420-421 424 427-429 438 440 446 461 463 468 473-476 492',
-  disable: '23-24 29-34 37-40 48-49 54-55 64-65 79-80 86-89 92-94 96-97 108 115-117 150 167-168 174 199 230 234 280-282 302 327 331-332 335 351-356 358 361-362 425-426 433 442 463 475 477-478 491',
-  doublehit: '84-85 110 115 123 127 169 190 203 212 215 335 341-342 393-395 418-419 424 427-428 461 473',
-  doubleteam: '1-9 12 15-128 130-131 133-151 152-200 203-234 236-251 252-264 267 269-359 361-373 375-386 387-400 402-411 413-414 416-493',
-  echoedvoice: '1-6 21-22 25-26 29-36 39-40 50-53 77-80 84-87 104-105 113 124 131 133-136 151 152-154 161-164 172-176 179-181 186 196-197 199-200 203 231-232 238 241-242 249-251 255-260 263-264 270-272 276-282 293-295 300-301 311-312 320-323 333-334 358-359 363-365 384 393-400 402 417-419 429 431-433 440-441 468 470-471 475 483-484 487 493',
-  explosion: '74-76 81-82 88-95 100-103 109-110 151 185 204-205 208 211 219 222 273-275 299 316-317 323-324 337-338 343-344 362 375-379 425-426 434-435 437-438 462-463 476 482 485',
+  acupressure: '72-73 84-85 118-119 211 213 307-308 451-454 556',
+  afteryou: '35-36 43-47 79-80 143 151 173 175-176 179-182 185 191-192 194-195 199 213 218-219 241 287-289 322-324 352 427-428 438 446 468 504-508 517-518 527-528 531 535-537 548-549 556 562-563 572-573 577-579 590-591 605-606',
+  bellydrum: '4-6 35-36 60-62 79-80 104-105 108 126 143 173 183-184 186 199 216-217 240 263-264 296-298 335 363-365 446 463 467 554-555',
+  bind: '1-3 23-24 69-73 95 108 114 127 130 138-139 147-149 151 206 208 213 224 336 345-346 350 352 356 358 367-368 384 386 425-426 433 455 463 465 477 495-497 538 592-593 599-601 603-604 615 631',
+  block: '3 74-76 79-80 89 95 102-103 112 131 143 151 158-160 185 199 205 208 232 241-242 248 289 299 306 317 321 331-332 346 348 361-362 365 376-379 382-383 389 411 423 437-438 460 463-465 473 476 478 486 500 503 524-526 532-534 538-539 553 557-558 562-565 598 622-623 629-630 638-640 645',
+  copycat: '35-36 39-40 113 122 124 133-136 173-174 183-185 196-197 238 242 298 300-301 311-312 327 427-428 438-440 447-448 470-471 481 501-503 509-510 570-571',
+  covet: '19-20 25-28 35-40 52-53 56-59 83 106-107 113 115 122 124-126 133-136 143 151 155-157 161-162 172-176 183-185 190 196-197 209-210 213 216-217 236-240 242 261-264 287-289 298 300-301 311-312 314-315 325-327 380 390-395 399-400 406-407 417 424 427-428 431-432 438-440 446 466-468 470-471 489-490 492 498-516 531 546-549 570-576 587 613-614 647-648',
+  crushclaw: '27-28 111-112 115 155-157 215 252-257 287-289 335 347-348 461 464 529-530 604 621 627-628',
+  cut: '1-6 15 19-20 27-34 43-47 50-53 69-73 83 98-99 108 112 114-115 123 127 141 149 151 152-162 182 190-192 196-197 207-208 212 214-217 227 243-245 248 251 252-257 263-264 274-275 286-292 302 304-306 315 331-332 341-342 347-348 352 357 359 371-373 375-376 380-381 383 386 387-395 399-400 402 406-407 409 416-417 424-428 431-432 434-435 443-445 451-452 454-455 461 463-465 472 475 483-484 487 491 493 495-497 501-505 509-516 529-530 540-542 545 548-553 557-558 566-567 570-571 586-589 595-596 598 604 610-614 621 624-632 638-640 643-644 646-647',
+  defensecurl: '1-9 19-20 25-36 39-40 52-53 56-57 60-62 74-76 95 108 113 143 151 155-157 161-162 172-176 179-181 183-190 194-195 200 204-206 208-211 213 215-224 231-233 241-242 251 258-260 263-264 273-275 280-282 293-295 298-301 304-306 311-312 316-317 320-323 327 335 337-338 351-352 358 362-365 371-373 375-379 382-383 385 399-400 417 420-421 424 427-429 438 440 446 461 463 468 473-476 492 498-500 517-518 543-545 590-591 622-623',
+  disable: '23-24 29-34 37-40 48-49 54-55 64-65 79-80 86-89 92-94 96-97 108 115-117 150 167-168 174 199 230 234 280-282 302 327 331-332 335 351-356 358 361-362 425-426 433 442 463 475 477-478 491 562-563 595-596 605-606',
+  doublehit: '84-85 110 115 123 127 169 190 203 212 215 335 341-342 393-395 418-419 424 427-428 461 473 633-635',
+  doubleteam: '1-9 12 15-128 130-131 133-151 152-200 203-234 236-251 252-264 267 269-359 361-373 375-386 387-400 402-411 413-414 416-493 494-601 603-649',
+  echoedvoice: '1-6 21-22 25-26 29-36 39-40 50-53 77-80 84-87 104-105 113 124 131 133-136 151 152-154 161-164 172-176 179-181 186 196-197 199-200 203 231-232 238 241-242 249-251 255-260 263-264 270-272 276-282 293-295 300-301 311-312 320-323 333-334 358-359 363-365 384 393-400 402 417-419 429 431-433 440-441 468 470-471 475 483-484 487 493 498-500 509-510 519-521 531 535-537 572-573 585-586 605-606 613-614 635 643-644 646 648',
+  explosion: '74-76 81-82 88-95 100-103 109-110 151 185 204-205 208 211 219 222 273-275 299 316-317 323-324 337-338 343-344 362 375-379 425-426 434-435 437-438 462-463 476 482 485 524-526 568-569 577-579 582-584 597-598 615 645 649',
   extremespeed: '59 147-149 243-245 263-264 384 386 448 468 493',
-  fakeout: '7-9 25-26 52-53 86-87 106-107 115 122 124 172 190 215 225 236-238 271-272 274-275 296-297 300-302 307-308 327 352 390-392 424 427-428 431-432 439 453-454 461',
-  feint: '25-26 52-53 83 106-107 123 125 127 141 193 207 212 214-215 227-229 236-237 239 255-257 286 296-297 302 307-308 319 328-330 335-336 352 359 391-392 434-435 447-448 453-454 461 466 469 472 475',
-  flail: '7-9 25-28 37-38 43-47 52-53 74-76 83-85 95 98-99 114 116-119 127 129-130 133-136 140-141 143 152-154 158-160 170-172 182 185 196-197 204-206 208 211 214 220-224 230-232 263-264 270-272 287-292 324 327-330 335 339-340 349-350 369-370 393-395 413 417 427-428 431-432 438 446 456-457 465 470-471 473 480',
-  focusenergy: '15 19-22 29-34 56-57 66-68 83 104-107 115-117 123 126-128 133-136 151 161-162 168 196-197 212 216-217 223-224 230-232 236-237 240 246-248 255-257 276-277 288-289 296-297 318-319 322-323 328-330 359 371-373 390-392 402 408-411 425-426 434-435 448 467 470-471',
+  fakeout: '7-9 25-26 52-53 86-87 106-107 115 122 124 172 190 215 225 236-238 271-272 274-275 296-297 300-302 307-308 327 352 390-392 424 427-428 431-432 439 453-454 461 509-510 559-560 574-576 619-620',
+  feint: '25-26 52-53 83 106-107 123 125 127 141 193 207 212 214-215 227-229 236-237 239 255-257 286 296-297 302 307-308 319 328-330 335-336 352 359 391-392 434-435 447-448 453-454 461 466 469 472 475 522-523 616-617 619-620',
+  flail: '7-9 25-28 37-38 43-47 52-53 74-76 83-85 95 98-99 114 116-119 127 129-130 133-136 140-141 143 152-154 158-160 170-172 182 185 196-197 204-206 208 211 214 220-224 230-232 263-264 270-272 287-292 324 327-330 335 339-340 349-350 369-370 393-395 413 417 427-428 431-432 438 446 456-457 465 470-471 473 480 504-505 535-537 540-542 550 557-558 564-565 572-573 588-589 613-614 618 632',
+  focusenergy: '15 19-22 29-34 56-57 66-68 83 104-107 115-117 123 126-128 133-136 151 161-162 168 196-197 212 216-217 223-224 230-232 236-237 240 246-248 255-257 276-277 288-289 296-297 318-319 322-323 328-330 359 371-373 390-392 402 408-411 425-426 434-435 448 467 470-471 494 501-505 519-521 532-534 538-539 551-555 610-612 619-620 626 633-635',
   followme: '35-36 125-126 161-162 175-176 239-240 385 417 447-448 466-468',
-  furyattack: '15 21-22 32-34 78 83-85 111-112 118-119 127 214 221 227 232 333-334 393-398 441 464 473',
-  furyswipes: '4-6 19-20 27-31 46-47 50-57 155-157 161-162 167-168 190 215-217 264 271-272 288-292 300-302 335 352 390-392 399-400 416 418-419 424 431-432 434-435 461',
-  glare: '23-24 206 336',
-  growl: '1-6 21-22 25-26 29-31 35-36 50-53 77-80 84-87 104-105 113 115 131 133-136 152-154 161-164 172 175-176 179-181 187-189 196-197 199-200 203 209-210 231-232 241-242 255-260 263-264 270-272 276-282 300-301 303 311-312 320-323 325-326 333-334 358 363-365 393-402 417-419 429 431-433 441 468 470-471 475',
-  growth: '1-3 43-47 69-71 103 114 182 191-192 273-275 285-286 314-315 322-323 331-332 357 387-389 406-407 413 420-421 455 459-460 465 492',
-  guillotine: '98-99 127 207 341-342 472',
-  harden: '11-12 14-15 74-76 88-89 95 98-99 120-121 127 140-141 143 185 207-208 211 214 218-219 222 266-269 273-275 290-292 299 304-306 337-338 341-344 347-348 369 422-423 438 472 476',
-  headbutt: '1-9 12 15-128 130-131 133-151 152-162 165-169 172-176 179-190 193-197 199-200 203-217 220-222 225-226 228-234 236-237 239-249 252-264 270-275 280-282 285-289 293-312 316-317 320-332 335-336 339-340 343-344 346-348 351-357 359 361-365 369 371-379 382-386 387-395 399-400 403-405 408-411 417-419 422-424 427-429 431-432 434-435 438-440 443-454 458-478 480-487 491-493',
-  hornattack: '32-34 111-112 118-119 128 138-139 214 221 232 464 473',
-  horndrill: '30-34 77-78 86-87 111-112 118-119 128 131 139 148-149 151 464',
-  howl: '37-38 58-59 155-157 228-229 243 261-262 293-295 309-310 322-323 403-405 447-448',
-  hyperfang: '19-20 399-400 417',
-  lastresort: '19-20 35-36 39-40 52-53 83 113 115 133-137 143 151 161-162 173-176 190 196-197 206 209-210 216-217 231-234 242 251 255-257 263-264 300-301 303 311-312 327 335 351-352 358 380-381 385 399-400 417 424 427-428 431-433 440 446 468 470-471 474 482 489-493',
-  leer: '4-6 21-24 32-34 56-59 66-68 83 90-91 98-99 104-105 107 111-112 115-117 123 125-126 128 130 136 138-141 144-149 155-160 177-178 209-210 212 214-217 227-230 234 239-240 243-248 252-254 261-262 302 309-310 318-319 331-332 335 341-342 355-357 359 361-362 371-373 386 390-392 403-405 408-409 434-435 451-452 459-461 464 466-467 475 477-478 485',
-  lockon: '81-82 137 223-224 233 299 377-379 462 474 476',
-  meanlook: '41-42 88-89 92-94 124 163-164 169 197-198 200 203 238 280-282 302 355-356 359 429-430 475 477',
-  megakick: '4-9 25-26 31 34-36 39-40 54-57 61-68 76 80 94 96-97 104-108 112-113 115 122 124-126 141 143 149-151 157-160 172-176 180-181 183-186 190 195 199 209-210 215-217 225 236-242 248 252-257 259-260 271-272 274-275 280-282 286-289 293-297 302-303 306-308 311-314 326-327 330 332 335 352 356 377-379 383 385-386 424 427-428 446-448 453-454 460-461 463-464 466-468 475 477 486',
-  megapunch: '4-9 25-26 31 34-36 39-40 54-57 61-68 74-76 80 94 96-97 104-108 112-113 115 122 124-126 143 149-151 157-160 165-166 172-176 180-181 183-186 190 195 199 209-210 215-217 225 236-242 248 252-257 259-260 271-272 280-282 286-289 293-297 302-303 306-308 311-314 326-327 330-332 335 352 356 377-379 383 385-386 424 427-428 446-448 453-454 459-461 463-464 466-468 475 477 486',
+  furyattack: '15 21-22 32-34 78 83-85 111-112 118-119 127 214 221 227 232 333-334 393-398 441 464 473 588-589 626-630',
+  furyswipes: '4-6 19-20 27-31 46-47 50-57 155-157 161-162 167-168 190 215-217 264 271-272 288-292 300-302 335 352 390-392 399-400 416 418-419 424 431-432 434-435 461 509-516 529-530 570-571 613-614 619-620 631',
+  glare: '23-24 206 336 495-497 621',
+  growl: '1-6 21-22 25-26 29-31 35-36 50-53 77-80 84-87 104-105 113 115 131 133-136 152-154 161-164 172 175-176 179-181 187-189 196-197 199-200 203 209-210 231-232 241-242 255-260 263-264 270-272 276-282 300-301 303 311-312 320-323 325-326 333-334 358 363-365 393-402 417-419 429 431-433 441 468 470-471 475 509-510 519-521 531 535-537 572-573 585-586 605-606 613-614',
+  growth: '1-3 43-47 69-71 103 114 182 191-192 273-275 285-286 314-315 322-323 331-332 357 387-389 406-407 413 420-421 455 459-460 465 492 495-497 546-549 556 590-591',
+  guillotine: '98-99 127 207 341-342 472 610-612 624-625 632',
+  harden: '11-12 14-15 74-76 88-89 95 98-99 120-121 127 140-141 143 185 207-208 211 214 218-219 222 266-269 273-275 290-292 299 304-306 337-338 341-344 347-348 369 422-423 438 472 476 524-526 582-584 597-598 610-612 636-637',
+  headbutt: '1-9 12 15-128 130-131 133-151 152-162 165-169 172-176 179-190 193-197 199-200 203-217 220-222 225-226 228-234 236-237 239-249 252-264 270-275 280-282 285-289 293-312 316-317 320-332 335-336 339-340 343-344 346-348 351-357 359 361-365 369 371-379 382-386 387-395 399-400 403-405 408-411 417-419 422-424 427-429 431-432 434-435 438-440 443-454 458-478 480-487 491-493 494 524-526 550 554-555 559-560 585-586 588-589 603-606 624-626 633-635',
+  hornattack: '32-34 111-112 118-119 128 138-139 214 221 232 464 473 588-589 626',
+  horndrill: '30-34 77-78 86-87 111-112 118-119 128 131 139 148-149 151 464 530',
+  howl: '37-38 58-59 155-157 228-229 243 261-262 293-295 309-310 322-323 403-405 447-448 506-508',
+  hyperfang: '19-20 399-400 417 504-505',
+  lastresort: '19-20 35-36 39-40 52-53 83 113 115 133-137 143 151 161-162 173-176 190 196-197 206 209-210 216-217 231-234 242 251 255-257 263-264 300-301 303 311-312 327 335 351-352 358 380-381 385 399-400 417 424 427-428 431-433 440 446 468 470-471 474 482 489-493 494 504-508 531 572-573 585-587 647-649',
+  leer: '4-6 21-24 32-34 56-59 66-68 83 90-91 98-99 104-105 107 111-112 115-117 123 125-126 128 130 136 138-141 144-149 155-160 177-178 209-210 212 214-217 227-230 234 239-240 243-248 252-254 261-262 302 309-310 318-319 331-332 335 341-342 355-357 359 361-362 371-373 386 390-392 403-405 408-409 434-435 451-452 459-461 464 466-467 475 477-478 485 495-497 504-508 511-516 519-521 532-534 538-539 551-553 559-560 566-567 570-571 588-589 610-612 621 624-630 638-642 645 647',
+  lockon: '81-82 137 223-224 233 299 377-379 462 474 476 524-526 599-601 649',
+  meanlook: '41-42 88-89 92-94 124 163-164 169 197-198 200 203 238 280-282 302 355-356 359 429-430 475 477 495-497 504-505 551-553 562-563 574-576 624-625 629-630',
+  megakick: '4-9 25-26 31 34-36 39-40 54-57 61-68 76 80 94 96-97 104-108 112-113 115 122 124-126 141 143 149-151 157-160 172-176 180-181 183-186 190 195 199 209-210 215-217 225 236-242 248 252-257 259-260 271-272 274-275 280-282 286-289 293-297 302-303 306-308 311-314 326-327 330 332 335 352 356 377-379 383 385-386 424 427-428 446-448 453-454 460-461 463-464 466-468 475 477 486 494 531-534 537-539 552-555 559-560 571 613-614 619-620 622-623',
+  megapunch: '4-9 25-26 31 34-36 39-40 54-57 61-68 74-76 80 94 96-97 104-108 112-113 115 122 124-126 143 149-151 157-160 165-166 172-176 180-181 183-186 190 195 199 209-210 215-217 225 236-242 248 252-257 259-260 271-272 280-282 286-289 293-297 302-303 306-308 311-314 326-327 330-332 335 352 356 377-379 383 385-386 424 427-428 446-448 453-454 459-461 463-464 466-468 475 477 486 494 531-534 537-539 552-555 559-560 571 579 613-614 619-623',
   mimic: '1-9 12 15-128 130-131 133-151 152-200 203-234 236-251 252-264 267 269-359 361-373 375-386 407 424 429-430 438-439 441 461-478',
-  minimize: '35-36 40 88-89 113 120-121 211 242 425-426 440',
-  payday: '25-26 31 34 52-57 78-80 86-87 112 133-136 143 150-151 187-189 196-197 199 300-301 446 464 470-471',
-  perishsong: '39-40 86-87 92-94 104-105 124 131 174 183-184 186 198 200 238 251 298 333-334 358-359 402 429-430 493',
-  playnice: '25-26 39-40 172 216-217 311-314',
-  pound: '35-36 39-40 60-62 88-89 96-97 113 115 122 124 151 173-176 186 192 238 242 252-254 274-275 293-295 307-308 316-317 393-395 401-402 427-428 439-440 456-457 468 486',
-  quickattack: '16-22 25-26 37-38 41-42 77-78 83-85 118-119 123 125 127 133-136 155-157 161-162 169 172 177-178 190 193 196-198 207 212 215 225 237 239 243 252-257 273-279 283-284 309-314 328-330 335 359 396-400 403-405 417-419 424 427-428 430-432 447-448 461 466 469-472 491-492',
-  rage: '1-9 12 15-128 130-131 133-151 158-160 169 182 186 196-197 199 206 208-210 212 228-230 233-234 242 267 276-277 318-319 333-334 371-373 462-467 470-471 474',
-  rapidspin: '7-9 27-28 72-73 90-91 106-107 120-121 140-141 204-205 225 232 236-237 324 327 343-344 347-348',
-  razorwind: '1-3 12 16-18 21-22 41-42 49 83 116-117 123 141-142 144-146 149 151 158-160 169 197 203 207 212 225 227 230 252-254 273-275 335 357 359 418-419 472',
-  recover: '64-65 120-121 137 150 194-195 218-219 222 233 249-251 302 307-308 345-346 350 352 358 380-381 386 422-423 433 474 493',
-  recycle: '35-36 39-40 63-65 79-82 96-97 100-101 113 120-122 124 137 143 150-151 163-164 173-174 199 203 225 233 238 242 280-282 307-308 325-327 337-338 343-344 352 358 385-386 425-426 433 436-437 439-440 446 462 474-475 480-482 488 493',
-  reflecttype: '73 92-94 120-121 138-139 151 351-352 380',
-  retaliate: '19-20 35-36 39-40 52-53 56-59 66-68 83 104-108 113 115 128 133-136 143 151 161-162 176 190 196-198 203 206 209-210 214-217 228-229 234 236-237 241-242 246-248 261-264 273-275 286-289 293-297 300-302 307-308 318-319 327 332 335-336 342 351-352 359 380-381 391-392 397-400 424 427-428 430-432 442 446-448 452-454 461 463 468 470-471 475 486 491 493',
-  round: '1-9 12 15-128 130-131 133-151 152-200 203-234 236-251 252-264 267 269-359 361-373 375-386 387-400 402-411 413-414 416-493',
-  safeguard: '1-3 12 26-28 35-40 45 58-59 63-65 72-73 79-80 86-87 96-97 113 115 122-123 131 146-151 152-154 165-166 173-176 179-182 191-192 194-196 199 202 212-213 222 242 249-251 252-254 267 280-282 285-286 300-301 327 333-334 337-338 343-344 350 357-358 360-362 368-370 377-383 385-386 387-389 413-414 420-421 433 436-437 439-440 456-457 459-460 468 475 478 480-484 486-490 492-493',
-  scratch: '4-6 27-31 46-47 50-57 140-141 158-162 190 215-217 255-257 287-292 302 335 347-348 352 359 390-392 424 431-432 434-435 461',
-  screech: '19-20 23-24 39-40 42 46-57 72-73 81-82 88-91 95 100-101 104-105 108-110 124-126 140-141 143 151 158-160 163-171 174 179-181 186 190 193 197-198 200 206-208 215 222-224 239-240 246-248 252-254 258-260 275 291-295 304-306 318-319 329-330 336 347-348 352-354 367 402 408-411 416 424 429-430 434-435 446-448 451-454 461-463 466-467 469 472',
-  selfdestruct: '39-40 74-76 88-95 100-103 109-110 143 150-151 185 204-205 208 211 218-219 222 233 273-275 299 316-317 320-321 323-324 337-338 343-344 362 375-379 425-426 438 446 462-463 474 476 482 485',
-  shellsmash: '7-9 90-91 138-139 213 219 324 366-368 387-389',
-  sing: '35-36 39-40 113 124 131 173-174 183-184 238 242 280-282 298 300-301 303 311-312 316-317 327 333-334 361-362 393-395 402 441 470-471 475 478',
+  minimize: '35-36 40 88-89 113 120-121 211 242 425-426 440 607-609',
+  payday: '25-26 31 34 52-57 78-80 86-87 112 133-136 143 150-151 187-189 196-197 199 300-301 446 464 470-471 509-510',
+  perishsong: '39-40 86-87 92-94 104-105 124 131 174 183-184 186 198 200 238 251 298 333-334 358-359 402 429-430 493 648',
+  playnice: '25-26 39-40 172 216-217 311-314 511-516 531 574-576 594 613-614',
+  pound: '35-36 39-40 60-62 88-89 96-97 113 115 122 124 151 173-176 186 192 238 242 252-254 274-275 293-295 307-308 316-317 393-395 401-402 427-428 439-440 456-457 468 486 531-534 568-569 572-576 594 619-620 622-623',
+  quickattack: '16-22 25-26 37-38 41-42 77-78 83-85 118-119 123 125 127 133-136 155-157 161-162 169 172 177-178 190 193 196-198 207 212 215 225 237 239 243 252-257 273-279 283-284 309-314 328-330 335 359 396-400 403-405 417-419 424 427-428 430-432 447-448 461 466 469-472 491-492 494 509-510 519-523 566-567 587 617 638-640 648-649',
+  rage: '1-9 12 15-128 130-131 133-151 158-160 169 182 186 196-197 199 206 208-210 212 228-230 233-234 242 267 276-277 318-319 333-334 371-373 462-467 470-471 474 522-523 550-555 626',
+  rapidspin: '7-9 27-28 72-73 90-91 106-107 120-121 140-141 204-205 225 232 236-237 324 327 343-344 347-348 529-530 615',
+  razorwind: '1-3 12 16-18 21-22 41-42 49 83 116-117 123 141-142 144-146 149 151 158-160 169 197 203 207 212 225 227 230 252-254 273-275 335 357 359 418-419 472 519-521 540-542 610-612',
+  recover: '64-65 120-121 137 150 194-195 218-219 222 233 249-251 302 307-308 345-346 350 352 358 380-381 386 422-423 433 474 493 577-579 592-593 605-606 615-617',
+  recycle: '35-36 39-40 63-65 79-82 96-97 100-101 113 120-122 124 137 143 150-151 163-164 173-174 199 203 225 233 238 242 280-282 307-308 325-327 337-338 343-344 352 358 385-386 425-426 433 436-437 439-440 446 462 474-475 480-482 488 493 511-516 568-569 574-576 599-601 605-606 631 648-649',
+  reflecttype: '73 92-94 120-121 138-139 151 351-352 380 618',
+  retaliate: '19-20 35-36 39-40 52-53 56-59 66-68 83 104-108 113 115 128 133-136 143 151 161-162 176 190 196-198 203 206 209-210 214-217 228-229 234 236-237 241-242 246-248 261-264 273-275 286-289 293-297 300-302 307-308 318-319 327 332 335-336 342 351-352 359 380-381 391-392 397-400 424 427-428 430-432 442 446-448 452-454 461 463 468 470-471 475 486 491 493 501-508 531-534 538-539 542 551-553 559-560 570-573 585-586 619-621 624-630 632 638-640 647-648',
+  round: '1-9 12 15-128 130-131 133-151 152-200 203-234 236-251 252-264 267 269-359 361-373 375-386 387-400 402-411 413-414 416-493 494-601 603-649',
+  safeguard: '1-3 12 26-28 35-40 45 58-59 63-65 72-73 79-80 86-87 96-97 113 115 122-123 131 146-151 152-154 165-166 173-176 179-182 191-192 194-196 199 202 212-213 222 242 249-251 252-254 267 280-282 285-286 300-301 327 333-334 337-338 343-344 350 357-358 360-362 368-370 377-383 385-386 387-389 413-414 420-421 433 436-437 439-440 456-457 459-460 468 475 478 480-484 486-490 492-493 494-497 517-518 527-528 531 540-542 546-549 556 561-563 572-579 585-586 592-594 605-609 622-623 636-640 643-644 646-648',
+  scratch: '4-6 27-31 46-47 50-57 140-141 158-162 190 215-217 255-257 287-292 302 335 347-348 352 359 390-392 424 431-432 434-435 461 509-516 529-530 570-571 610-612 621 624-625',
+  screech: '19-20 23-24 39-40 42 46-57 72-73 81-82 88-91 95 100-101 104-105 108-110 124-126 140-141 143 151 158-160 163-171 174 179-181 186 190 193 197-198 200 206-208 215 222-224 239-240 246-248 252-254 258-260 275 291-295 304-306 318-319 329-330 336 347-348 352-354 367 402 408-411 416 424 429-430 434-435 446-448 451-454 461-463 466-467 469 472 501-505 509-510 522-523 535-537 540-545 556 569 588-589 595-596 599-601 605-606 624-625 632-637 649',
+  selfdestruct: '39-40 74-76 88-95 100-103 109-110 143 150-151 185 204-205 208 211 218-219 222 233 273-275 299 316-317 320-321 323-324 337-338 343-344 362 375-379 425-426 438 446 462-463 474 476 482 485 526 568-569 582-584 597-598 615 622-623 645 649',
+  shellsmash: '7-9 90-91 138-139 213 219 324 366-368 387-389 557-558 564-565',
+  sing: '35-36 39-40 113 124 131 173-174 183-184 238 242 280-282 298 300-301 303 311-312 316-317 327 333-334 361-362 393-395 402 441 470-471 475 478 572-573 648',
   slackoff: '79-80 199 287-289 390-392 449-450',
-  slam: '23-26 69-71 86-87 95 98-99 108 114 138-139 147-149 161-162 183-185 190 194-195 208 226 231-232 252-254 298 303 357 408-409 424 438 455 458 463 465',
-  slash: '4-6 27-28 46-47 50-53 83 98-99 123 127 140-141 158-162 207 212 214-217 227 252-257 264 287-289 291-292 319 335 341-342 347-348 352 359 383 402 416 418-419 431-432 434-435 443-445 451-452 461 469 472 475 483-484 487-488',
+  slam: '23-26 69-71 86-87 95 98-99 108 114 138-139 147-149 161-162 183-185 190 194-195 208 226 231-232 252-254 298 303 357 408-409 424 438 455 458 463 465 495-497 504-505 532-534 564-565 572-573 633-635',
+  slash: '4-6 27-28 46-47 50-53 83 98-99 123 127 140-141 158-162 207 212 214-217 227 252-257 264 287-289 291-292 319 335 341-342 347-348 352 359 383 402 416 418-419 431-432 434-435 443-445 451-452 461 469 472 475 483-484 487-488 503 509-510 529-530 542 557-558 588-589 595-596 610-615 621 624-625 627-628 631 643-644 646 649',
   smokescreen: '4-6 109-110 116-117 126 155-157 218-219 230 240 244 293-295 324 434-435 442 467',
-  snore: '1-12 15-128 130-131 133-151 152-200 203-234 236-251 252-359 361-373 375-386 387-493',
+  snore: '1-12 15-128 130-131 133-151 152-200 203-234 236-251 252-359 361-373 375-386 387-493 494-601 603-649',
   softboiled: '35-36 113 151 173 175-176 242 468',
-  spitup: '23-24 39-40 71 86-89 109-110 171 194-195 211 218-219 279 303 316-317 322-323 336 345-346 363-365 387-389 422-423 425-426 449-450 455',
+  spitup: '23-24 39-40 71 86-89 109-110 171 194-195 211 218-219 279 303 316-317 322-323 336 345-346 363-365 387-389 422-423 425-426 449-450 455 631',
   splash: '35-36 60-62 116-117 129-130 173 183-184 186-189 202 225-226 230 298 320-321 325-326 349-350 360 370 427-428 456-458',
-  stockpile: '23-24 39-40 71 86-89 109-110 143 171 194-195 211 218-219 279 303 316-317 322-323 336 345-346 363-365 387-389 422-423 425-426 446 449-450 455',
-  stomp: '77-80 98-99 103 108 111-112 115 128 199 203 234 241 244 246-248 258-260 293-295 304-306 322-323 357 377-379 408-409 459-460 463-464 486',
-  strength: '1-9 20 23-36 39-40 54-59 61-62 66-68 74-80 86-89 94-95 98-99 102-108 111-113 115 125-128 130-131 134-136 142-143 149-151 153-154 156-157 159-160 162 166 180-181 183-186 190 195 199 203-210 212-217 219-222 229 231-232 236-237 241-244 248-250 252-260 262 264 271-272 274-275 286-289 294-297 299 301 303-310 316-317 319-324 327-330 332 335-336 340-342 344 346 348 352 356-357 359 363-365 371-373 375-379 382-384 386 387-392 394-395 400 402-405 408-411 418-419 423-424 428 435 437 443-454 460-461 463-467 470-473 475-477 483-487 491 493',
-  supersonic: '12 29-34 41-42 48-49 72-73 81-82 84-85 90-91 108 118-119 138-139 142 147-149 163-166 169-171 183-184 193 211 223-224 226 258-260 276-279 284 293-295 298 329-330 366-368 370 393-395 441 458 462-463 469 489-490',
-  swagger: '1-9 12 15-128 130-131 133-151 152-200 203-234 236-251 252-264 267 269-359 361-373 375-386 387-400 402-411 413-414 416-493',
-  swallow: '23-24 39-40 71 86-89 109-110 143 171 194-195 218-219 279 303 316-317 322-323 336 345-346 363-365 387-389 422-423 425-426 446 449-450 455',
-  sweetscent: '1-3 12 15 43-49 69-71 114 124 151 152-154 165-166 182 187-189 191-192 204-205 213 216-217 238 241 251 270-272 283-284 303 314-315 357 407 415-416 420-421 455 465 492',
-  tackle: '1-3 7-12 16-20 29-34 37-38 48-49 74-82 90-91 95 100-101 106-107 109-112 120-121 128-130 133-137 143 152-166 173-176 179-181 183-185 187-189 191-193 196-197 199 203-205 208-211 214 216-217 220-222 226 228-229 231-234 236-237 240-242 246-248 258-269 273-275 285-286 296-297 299-301 304-306 309-310 313-314 322-323 327 337-338 349-351 369-370 374-376 387-389 394-405 410-414 418-421 436-437 443-446 449-450 458 462 464 468-471 473-474 476',
-  tailwhip: '7-9 19-20 25-26 29-31 37-38 52-55 77-78 104-105 111-113 115 118-119 128 133-136 152-154 172 183-184 187-190 194-197 209-210 242 263-264 298 300-301 352 417-419 424 431-432 464 470-471',
-  teeterdance: '43-45 122 182 270-272 293-295 326-327 331-332 427-428 439',
-  thrash: '32-34 56-59 77-78 84-85 104-105 108 111-112 124 127-128 130 155-160 214 216-217 221 234 246-248 318-321 327 339-340 371-373 387-389 408-409 443-445 463-464 473',
-  tickle: '25-26 35-36 43-45 66-73 98-99 114 122 131 133-136 138-139 172-173 182-184 190 196-197 263-264 270-272 287-289 298 300-303 320-321 340 345-346 349-350 360 387-389 420-421 424 439 456-457 465 470-471',
-  triattack: '21-22 35-36 39-40 51 63-65 79-80 82 84-85 90-91 96-97 113 120-121 137 150-151 175-176 199 233 242 380-381 462 468 474 476 480-482',
-  visegrip: '98-99 127 303 341-342',
-  whirlwind: '12 16-18 21-22 41-42 49 83-85 142-146 151 163-164 169 193 198 227 249-250 267 269 275-277 284 293-297 325-326 357 396-398 408-409 430 446 449-452 469',
-  workup: '1-9 16-22 27-28 35-36 39-40 50-53 56-57 62 66-68 83-85 106-108 113 115 128 133-136 143 151 152-164 173-176 183-184 190 196-197 203 209-210 214 216-217 234 236-237 241-242 252-260 263-264 276-277 286-289 293-298 300-301 307-308 327 335 351-352 387-400 424 427-428 431-432 440-441 446-448 453-454 463 468 470-471 475 493',
-  wrap: '23-24 69-73 108 147-149 213 224 336 345-346 350 358 386 433 463',
-  yawn: '7-9 54-55 79-80 133-136 143 175-176 194-197 199 206 216-219 230 258-262 287-289 316-317 322-324 358 363-365 369 393-395 399-400 422-423 433 449-450 468 470-471 480',
-  blazekick: '6 106 151 256-257 390-392 447-448',
-  ember: '4-6 37-38 58-59 77-78 126 136 146 155-157 218-219 228-229 240 244 255-257 322-324 351 371-373 390-392 467',
-  flameburst: '4-6 37-38 58-59 126 155-157 218-219 240 255-257 309-310 322-324 434-435 467',
-  flamewheel: '19-20 58-59 77-78 126 155-157 240 244 322-324 390-392 467',
-  incinerate: '4-6 31 34-40 58-59 66-68 74-80 88-89 104-105 108-113 115 126 128 130 136 142-143 146-151 155-157 173-176 199 206 209-210 218-219 223-224 228-229 240 242 244 248 250 255-257 261-262 287-289 293-295 302-303 306 322-324 330 334-335 338 351-352 359 371-373 383-384 390-392 408-411 430 434-435 440 443-446 463-464 467-468 482-485 491 493',
-  inferno: '4-6 37-38 77-78 155-157 218-219 228-229 324 429',
+  stockpile: '23-24 39-40 71 86-89 109-110 143 171 194-195 211 218-219 279 303 316-317 322-323 336 345-346 363-365 387-389 422-423 425-426 446 449-450 455 568-569 631',
+  stomp: '77-80 98-99 103 108 111-112 115 128 199 203 234 241 244 246-248 258-260 293-295 304-306 322-323 357 377-379 408-409 459-460 463-464 486 522-523 626',
+  strength: '1-9 20 23-36 39-40 54-59 61-62 66-68 74-80 86-89 94-95 98-99 102-108 111-113 115 125-128 130-131 134-136 142-143 149-151 153-154 156-157 159-160 162 166 180-181 183-186 190 195 199 203-210 212-217 219-222 229 231-232 236-237 241-244 248-250 252-260 262 264 271-272 274-275 286-289 294-297 299 301 303-310 316-317 319-324 327-330 332 335-336 340-342 344 346 348 352 356-357 359 363-365 371-373 375-379 382-384 386 387-392 394-395 400 402-405 408-411 418-419 423-424 428 435 437 443-454 460-461 463-467 470-473 475-477 483-487 491 493 497-500 503 505 507-508 524-526 529-530 532-534 537-539 545 552-555 557-560 564-565 579 598 604 610-614 619-623 626-628 632-635 638-648',
+  supersonic: '12 29-34 41-42 48-49 72-73 81-82 84-85 90-91 108 118-119 138-139 142 147-149 163-166 169-171 183-184 193 211 223-224 226 258-260 276-279 284 293-295 298 329-330 366-368 370 393-395 441 458 462-463 469 489-490 527-528 535-537',
+  swagger: '1-9 12 15-128 130-131 133-151 152-200 203-234 236-251 252-264 267 269-359 361-373 375-386 387-400 402-411 413-414 416-493 494-601 603-649',
+  swallow: '23-24 39-40 71 86-89 109-110 143 171 194-195 218-219 279 303 316-317 322-323 336 345-346 363-365 387-389 422-423 425-426 446 449-450 455 568-569 631',
+  sweetscent: '1-3 12 15 43-49 69-71 114 124 151 152-154 165-166 182 187-189 191-192 204-205 213 216-217 238 241 251 270-272 283-284 303 314-315 357 407 415-416 420-421 455 465 492 495-497 548-549 556 590-591',
+  tackle: '1-3 7-12 16-20 29-34 37-38 48-49 74-82 90-91 95 100-101 106-107 109-112 120-121 128-130 133-137 143 152-166 173-176 179-181 183-185 187-189 191-193 196-197 199 203-205 208-211 214 216-217 220-222 226 228-229 231-234 236-237 240-242 246-248 258-269 273-275 285-286 296-297 299-301 304-306 309-310 313-314 322-323 327 337-338 349-351 369-370 374-376 387-389 394-405 410-414 418-421 436-437 443-446 449-450 458 462 464 468-471 473-474 476 495-508 524-526 540-542 550 554-555 585-586 597-598 602-604 618 626 631 633-635',
+  tailwhip: '7-9 19-20 25-26 29-31 37-38 52-55 77-78 104-105 111-113 115 118-119 128 133-136 152-154 172 183-184 187-190 194-197 209-210 242 263-264 298 300-301 352 417-419 424 431-432 464 470-471 498-503 522-523 550 572-573 587',
+  teeterdance: '43-45 122 182 270-272 293-295 326-327 331-332 427-428 439 549 648',
+  thrash: '32-34 56-59 77-78 84-85 104-105 108 111-112 124 127-128 130 155-160 214 216-217 221 234 246-248 318-321 327 339-340 371-373 387-389 408-409 443-445 463-464 473 498-500 522-523 550-555 566-567 603-604 613-614 626-628 636-637 641-642',
+  tickle: '25-26 35-36 43-45 66-73 98-99 114 122 131 133-136 138-139 172-173 182-184 190 196-197 263-264 270-272 287-289 298 300-303 320-321 340 345-346 349-350 360 387-389 420-421 424 439 456-457 465 470-471 511-516 546-547 572-576 587 594 631',
+  triattack: '21-22 35-36 39-40 51 63-65 79-80 82 84-85 90-91 96-97 113 120-121 137 150-151 175-176 199 233 242 380-381 462 468 474 476 480-482 606 635 649',
+  visegrip: '98-99 127 303 341-342 599-601 632',
+  whirlwind: '12 16-18 21-22 41-42 49 83-85 142-146 151 163-164 169 193 198 227 249-250 267 269 275-277 284 293-297 325-326 357 396-398 408-409 430 446 449-452 469 561 627-630 637',
+  workup: '1-9 16-22 27-28 35-36 39-40 50-53 56-57 62 66-68 83-85 106-108 113 115 128 133-136 143 151 152-164 173-176 183-184 190 196-197 203 209-210 214 216-217 234 236-237 241-242 252-260 263-264 276-277 286-289 293-298 300-301 307-308 327 335 351-352 387-400 424 427-428 431-432 440-441 446-448 453-454 463 468 470-471 475 493 494-508 511-516 519-521 531-534 538-539 554-555 559-560 572-573 585-586 619-620 626-628 633-635 638-640 647-648',
+  wrap: '23-24 69-73 108 147-149 213 224 336 345-346 350 358 386 433 463 495-497 631',
+  yawn: '7-9 54-55 79-80 133-136 143 175-176 194-197 199 206 216-219 230 258-262 287-289 316-317 322-324 358 363-365 369 393-395 399-400 422-423 433 449-450 468 470-471 480 498-500 506-510 513-514 517-518 531 554-555 613-614 616-618',
+  blazekick: '6 106 151 256-257 390-392 447-448 494 620 649',
+  ember: '4-6 37-38 58-59 77-78 126 136 146 155-157 218-219 228-229 240 244 255-257 322-324 351 371-373 390-392 467 498-500 554-555 607-609 636-637',
+  flameburst: '4-6 37-38 58-59 126 155-157 218-219 240 255-257 309-310 322-324 434-435 467 494 513-514 607-609 631',
+  flamewheel: '19-20 58-59 77-78 126 155-157 240 244 322-324 390-392 467 554-555 636-637',
+  incinerate: '4-6 31 34-40 58-59 66-68 74-80 88-89 104-105 108-113 115 126 128 130 136 142-143 146-151 155-157 173-176 199 206 209-210 218-219 223-224 228-229 240 242 244 248 250 255-257 261-262 287-289 293-295 302-303 306 322-324 330 334-335 338 351-352 359 371-373 383-384 390-392 408-411 430 434-435 440 443-446 463-464 467-468 482-485 491 493 494 498-500 513-514 531 551-555 559-560 570-571 607-612 621 629-631 633-637 641-643',
+  inferno: '4-6 37-38 77-78 155-157 218-219 228-229 324 429 494 607-609 631',
   lavaplume: '126 136 155-157 218-219 240 244 322-324 383 467 485',
-  aquajet: '7-9 55 86-87 140-141 147-149 158-160 183-184 211 283-284 298 318-319 341-342 347-348 370 395 400 418-419',
-  aquaring: '7-9 72-73 86-87 90-91 118-119 134 170-171 183-184 222 226 278-279 320-321 350 363-368 370 382 393-395 418-419 456-458 484 489-490',
-  aquatail: '7-9 23-24 31 34 54-55 79-80 86-87 108 111-112 115 118-119 130-131 134 141-142 147-151 158-162 171 183-184 194-195 199 206-208 211 226 248-249 258-260 306 336 339-340 348 350 352 363-365 367-369 373 382 384 399-400 418-419 445 451-452 456-457 463-464 471-472 484 487 493',
-  brine: '7-9 54-55 72-73 79-80 86-87 90-91 98-99 116-117 120-121 130-131 134 138-141 151 170-171 199 211 222-224 226 230 245 249 278-279 297 318-321 345-350 363-370 382 393-395 418-419 422-423 456-457 484 489-490 493',
-  bubblebeam: '7-9 19-20 30-31 33-36 39-40 52-55 60-62 72-73 79-80 86-87 90-91 98-99 104-105 108 112-113 115-121 124 130-131 134 138-141 143-144 147-151 158-160 170-171 173 183-184 186 199 211 222-224 226 230 242 245 270-272 283-284 298 341-342 393-395 458 463-464 489-490',
+  aquajet: '7-9 55 86-87 140-141 147-149 158-160 183-184 211 283-284 298 318-319 341-342 347-348 370 395 400 418-419 501-503 550 564-565 580-581 594 614 647',
+  aquaring: '7-9 72-73 86-87 90-91 118-119 134 170-171 183-184 222 226 278-279 320-321 350 363-368 370 382 393-395 418-419 456-458 484 489-490 515-516 535-537 580-581 594',
+  aquatail: '7-9 23-24 31 34 54-55 79-80 86-87 108 111-112 115 118-119 130-131 134 141-142 147-151 158-162 171 183-184 194-195 199 206-208 211 226 248-249 258-260 306 336 339-340 348 350 352 363-365 367-369 373 382 384 399-400 418-419 445 451-452 456-457 463-464 471-472 484 487 493 495-497 501-505 515-516 545 550-553 564-567 572-573 603-604 610-612 618 621 633-635 647',
+  brine: '7-9 54-55 72-73 79-80 86-87 90-91 98-99 116-117 120-121 130-131 134 138-141 151 170-171 199 211 222-224 226 230 245 249 278-279 297 318-321 345-350 363-370 382 393-395 418-419 422-423 456-457 484 489-490 493 501-503 515-516 550 564-565 580-581 592-594 613-614',
+  bubblebeam: '7-9 19-20 30-31 33-36 39-40 52-55 60-62 72-73 79-80 86-87 90-91 98-99 104-105 108 112-113 115-121 124 130-131 134 138-141 143-144 147-151 158-160 170-171 173 183-184 186 199 211 222-224 226 230 242 245 270-272 283-284 298 341-342 393-395 458 463-464 489-490 535-537 550 580-581 592-593 647',
   crabhammer: '98-99 207 341-342 472',
-  dive: '7-9 54-55 60-62 72-73 79-80 86-87 90-91 98-99 116-121 130-131 134 138-139 141 149-151 158-160 170-171 183-184 186 194-195 199 211 223-224 226 230 245 249 258-260 271-272 318-321 339-340 342 349-350 363-370 380-382 384 393-395 400 418-419 422-423 456-458 484 489-490 493',
-  lifedew: '7-9 35-36 90-91 113 131 150-151 175-176 222 242 250-251 280-282 315 350 385 406-407 448 468 475',
-  razorshell: '80 90-91 98-99 141 151 199 341-342',
-  soak: '54-55 118-119 170-171 183-184 223-224 278-279 283-284 298 320-321 370 418-419 456-457',
-  watergun: '7-9 19-20 30-31 33-36 39-40 52-55 60-62 72-73 79-80 86-87 90-91 98-99 104-105 108 112-113 115-121 124 130-131 134 138-141 143-144 147-151 158-160 170-171 183-184 186 194-195 199 211 222-224 226 230-232 242 245 258-260 270-272 278-279 283-284 298 320-321 339-342 347-348 350-351 363-370 393-395 400 418-419 422-423 456-458 463-464 489-490',
-  wavecrash: '7-9 230 395 418-419',
-  withdraw: '7-9 80 90-91 138-139 213 324 387-389',
-  discharge: '25-26 81-82 100-101 125 135 137 145 170-172 179-181 233 239 243 299 309-312 403-405 417 462 466 474 476 479',
-  magnetrise: '25-26 81-82 100-101 125 135 137 151 172 179-181 205 208 233 239 243 299 303-306 309-312 375-376 379 403-405 410-411 417 447-448 462 466 474 476 483',
-  magneticflux: '101 145 181 462 476',
-  nuzzle: '25-26 172 311-312 417',
-  shockwave: '19-20 25-26 29-36 39-40 52-53 63-65 81-82 88-89 100-101 108-115 122 125 128 131 135 137 143 145 147-151 161-162 170-176 179-181 190 200 203 206 209-211 233-234 239 241-243 248-251 263-264 278-282 287-289 293-295 299-302 304-306 309-314 316-317 325-327 335 351-354 358-359 377-386 399-400 403-405 408-411 417 424-429 431-433 439-440 442 446 462-466 468 474-476 478-484 486-487 491 493',
-  spark: '25-26 81-82 100-101 170-172 233 239 243 299 309-312 339-340 403-405 417 462 474 476',
-  thundershock: '25-26 81-82 100-101 125 135 137 145 172 179-181 233 239 243 403-405 417 462 466 474 479',
-  zapcannon: '25-26 35-36 39-40 52-53 63-65 79-82 88-89 92-94 96-97 100-101 109-113 115 120-122 125 128 130-131 135-137 143 145 147-151 170-176 179-181 190 196-197 199-200 203 205-206 209-210 216-217 233 239 241-243 249-250 299 377-379 386 424 429 462 464 466 468 474 476',
-  absorb: '41-47 102-103 114 140-141 167-169 182 187-189 191-192 252-254 267 270-275 285-286 290-292 315 331-332 387-389 402 406-407 465',
-  ingrain: '1-3 43-45 69-71 102-103 114 152-154 182 191-192 222 315 331-332 345-346 407 455 459-460 465',
-  leafblade: '71 83 151 154 182 251 253-254 274-275 357 470 475',
-  leechseed: '1-3 43-47 102-103 114 152-154 182 187-189 191-192 251 252-254 270-275 285-286 315 331-332 346 357 387-389 407 420-421 455 459-460 465 470 492',
-  megadrain: '1-3 12 15 23-24 41-49 69-73 88-89 92-94 102-103 114 140-141 151 169 182 187-189 191-192 252-254 267 270-275 285-286 315 345-346 387-389 406-407 465',
-  petaldance: '1-3 43-45 154 182 192 315 407 421',
-  powerwhip: '1-3 69-71 103 108 114 130 151 315 346 407 455 463 465',
-  razorleaf: '1-3 43-45 69-71 83 152-154 182 191-192 270-272 274-275 315 357 387-389 406-407 413 420-421 455 459-460 470',
-  sleeppowder: '1-3 12 43-49 69-71 102-103 114 182 187-189 315 406-407 455 465',
-  spore: '46-47 285-286',
-  stunspore: '12 43-49 69-71 102-103 114 182 187-189 267 284-286 315 406-407 455 465',
-  synthesis: '1-3 43-47 69-71 102-103 114 151 152-154 182 187-189 191-192 251 252-254 270-275 285-286 315 331-332 345-346 357 387-389 406-407 413 420-421 455 459-460 465 470 492',
-  vinewhip: '1-3 69-71 114 152-154 455 465',
-  woodhammer: '103 185 389 459-460',
-  worryseed: '1-3 43-47 54-55 69-71 102-103 114 151 152-154 182 187-189 191-192 251 252-254 273-275 285-286 315 331-332 345-346 357 387-389 406-407 413 420-421 455 459-460 465 470 492',
-  aurorabeam: '72-73 86-87 90-91 116-117 131 134 138-141 223-225 230 245 363-365 456-457 488',
-  freezedry: '131 144 220-221 225 362 471 473',
-  iceshard: '86-87 90-91 131 144 215 220-221 225 231-232 361-362 459-461 471 473 478',
-  iciclecrash: '91 215 220-221 361-362 461 473 478',
-  mist: '7-9 60-62 131 134 144 147-150 170-171 186 194-195 220-222 245 249 270-272 278-279 283-284 320-321 333-334 349-350 393-395 422-423 459-460 473 488',
-  powdersnow: '124 144 220-221 238 351 361-365 459-460 473 478',
-  sheercold: '87 131 144 225 245 362-365 382 459-460',
+  dive: '7-9 54-55 60-62 72-73 79-80 86-87 90-91 98-99 116-121 130-131 134 138-139 141 149-151 158-160 170-171 183-184 186 194-195 199 211 223-224 226 230 245 249 258-260 271-272 318-321 339-340 342 349-350 363-370 380-382 384 393-395 400 418-419 422-423 456-458 484 489-490 493 501-503 515-516 537 550 564-565 580-581 592-594 614',
+  lifedew: '7-9 35-36 90-91 113 131 150-151 175-176 222 242 250-251 280-282 315 350 385 406-407 448 468 475 531',
+  razorshell: '80 90-91 98-99 141 151 199 341-342 501-503 565 589',
+  soak: '54-55 118-119 170-171 183-184 223-224 278-279 283-284 298 320-321 370 418-419 456-457 501-503 550 594',
+  watergun: '7-9 19-20 30-31 33-36 39-40 52-55 60-62 72-73 79-80 86-87 90-91 98-99 104-105 108 112-113 115-121 124 130-131 134 138-141 143-144 147-151 158-160 170-171 183-184 186 194-195 199 211 222-224 226 230-232 242 245 258-260 270-272 278-279 283-284 298 320-321 339-342 347-348 350-351 363-370 393-395 400 418-419 422-423 456-458 463-464 489-490 501-503 515-516 550 564-565 580-581 592-593 618',
+  wavecrash: '7-9 230 395 418-419 550',
+  withdraw: '7-9 80 90-91 138-139 213 324 387-389 557-558 564-565',
+  discharge: '25-26 81-82 100-101 125 135 137 145 170-172 179-181 233 239 243 299 309-312 403-405 417 462 466 474 476 479 522-523 587 595-596 599-601 603-604 618 642',
+  magnetrise: '25-26 81-82 100-101 125 135 137 151 172 179-181 205 208 233 239 243 299 303-306 309-312 375-376 379 403-405 410-411 417 447-448 462 466 474 476 483 522-523 530 582-584 595-604 618 624-625 636-638 644 649',
+  magneticflux: '101 145 181 462 476 601',
+  nuzzle: '25-26 172 311-312 417 587',
+  shockwave: '19-20 25-26 29-36 39-40 52-53 63-65 81-82 88-89 100-101 108-115 122 125 128 131 135 137 143 145 147-151 161-162 170-176 179-181 190 200 203 206 209-211 233-234 239 241-243 248-251 263-264 278-282 287-289 293-295 299-302 304-306 309-314 316-317 325-327 335 351-354 358-359 377-386 399-400 403-405 408-411 417 424-429 431-433 439-440 442 446 462-466 468 474-476 478-484 486-487 491 493 494 504-508 517-518 522-523 527-528 561-563 572-579 587 592-593 595-596 599-601 603-612 618 621-623 633-635 642 644 648-649',
+  spark: '25-26 81-82 100-101 170-172 233 239 243 299 309-312 339-340 403-405 417 462 474 476 522-523 587 602-604 618',
+  thundershock: '25-26 81-82 100-101 125 135 137 145 172 179-181 233 239 243 403-405 417 462 466 474 479 587 599-601 618 642',
+  zapcannon: '25-26 35-36 39-40 52-53 63-65 79-82 88-89 92-94 96-97 100-101 109-113 115 120-122 125 128 130-131 135-137 143 145 147-151 170-176 179-181 190 196-197 199-200 203 205-206 209-210 216-217 233 239 241-243 249-250 299 377-379 386 424 429 462 464 466 468 474 476 599-601 603-604 649',
+  absorb: '41-47 102-103 114 140-141 167-169 182 187-189 191-192 252-254 267 270-275 285-286 290-292 315 331-332 387-389 402 406-407 465 546-549 556 590-593 595-596 616-617 636-637',
+  ingrain: '1-3 43-45 69-71 102-103 114 152-154 182 191-192 222 315 331-332 345-346 407 455 459-460 465 548-549 556 590-591 597-598',
+  leafblade: '71 83 151 154 182 251 253-254 274-275 357 470 475 495-497 542 549 640',
+  leechseed: '1-3 43-47 102-103 114 152-154 182 187-189 191-192 251 252-254 270-275 285-286 315 331-332 346 357 387-389 407 420-421 455 459-460 465 470 492 495-497 511-512 546-549 556 585-586 597-598',
+  megadrain: '1-3 12 15 23-24 41-49 69-73 88-89 92-94 102-103 114 140-141 151 169 182 187-189 191-192 252-254 267 270-275 285-286 315 345-346 387-389 406-407 465 495-497 546-549 556 590-591 616-617',
+  petaldance: '1-3 43-45 154 182 192 315 407 421 549 556',
+  powerwhip: '1-3 69-71 103 108 114 130 151 315 346 407 455 463 465 536-537 598',
+  razorleaf: '1-3 43-45 69-71 83 152-154 182 191-192 270-272 274-275 315 357 387-389 406-407 413 420-421 455 459-460 470 540-542 546-547',
+  sleeppowder: '1-3 12 43-49 69-71 102-103 114 182 187-189 315 406-407 455 465 548-549',
+  spore: '46-47 285-286 590-591',
+  stunspore: '12 43-49 69-71 102-103 114 182 187-189 267 284-286 315 406-407 455 465 546-549 590-591',
+  synthesis: '1-3 43-47 69-71 102-103 114 151 152-154 182 187-189 191-192 251 252-254 270-275 285-286 315 331-332 345-346 357 387-389 406-407 413 420-421 455 459-460 465 470 492 495-497 511-512 540-542 548-549 556 585-586 590-591 640',
+  vinewhip: '1-3 69-71 114 152-154 455 465 495-497 511-512',
+  woodhammer: '103 185 389 459-460 556',
+  worryseed: '1-3 43-47 54-55 69-71 102-103 114 151 152-154 182 187-189 191-192 251 252-254 273-275 285-286 315 331-332 345-346 357 387-389 406-407 413 420-421 455 459-460 465 470 492 495-497 511-512 517-518 540-542 546-549 556 585-586 590-591 597-598 640',
+  aurorabeam: '72-73 86-87 90-91 116-117 131 134 138-141 223-225 230 245 363-365 456-457 488 615',
+  freezedry: '131 144 220-221 225 362 471 473 584 615 646',
+  iceshard: '86-87 90-91 131 144 215 220-221 225 231-232 361-362 459-461 471 473 478 582-584 615',
+  iciclecrash: '91 215 220-221 361-362 461 473 478 582-584 614',
+  mist: '7-9 60-62 131 134 144 147-150 170-171 186 194-195 220-222 245 249 270-272 278-279 283-284 320-321 333-334 349-350 393-395 422-423 459-460 473 488 535-537 582-584 592-594 615',
+  powdersnow: '124 144 220-221 238 351 361-365 459-460 473 478 582-584 613-614',
+  sheercold: '87 131 144 225 245 362-365 382 459-460 582-584 613-615 646',
   axekick: '106 308',
-  counter: '4-9 19-20 25-36 39-40 46-47 54-57 61-68 74-76 80 94 96-97 104-108 111-113 115 122-126 143 150-151 152-154 157-160 165-166 172-176 180-181 185-186 190 194-195 199 202 204-207 209-210 212 214-217 225 227-229 231-232 236-242 248 252-262 270-272 276-277 286-289 293-297 302-303 306-308 311-314 316-317 326-327 331-332 335 341-342 352 356 359-360 377-379 383 386 390-392 410-411 422-424 438 440 446-448 453-454 461 463-464 466-468 472 477',
+  counter: '4-9 19-20 25-36 39-40 46-47 54-57 61-68 74-76 80 94 96-97 104-108 111-113 115 122-126 143 150-151 152-154 157-160 165-166 172-176 180-181 185-186 190 194-195 199 202 204-207 209-210 212 214-217 225 227-229 231-232 236-242 248 252-262 270-272 276-277 286-289 293-297 302-303 306-308 311-314 316-317 326-327 331-332 335 341-342 352 356 359-360 377-379 383 386 390-392 410-411 422-424 438 440 446-448 453-454 461 463-464 466-468 472 477 532-534 539 551-553 557-560 570-571 588-589 610-612',
   crosschop: '54-57 66-68 125-126 216-217 239-240 296-297 447-448 453-454 466-467',
-  detect: '16-18 21-22 25-36 39-42 52-53 56-57 61-62 66-68 83 104-107 123 125-126 133-136 142 144-151 152-164 169 172-178 186 190 193 196-198 207 209-210 212 214-215 220-221 225 227-229 234 236-237 239-240 243-251 252-257 296-297 302 307-308 335 352 359 386 396-398 424 430 447-448 461 466-473 482',
-  doublekick: '25-26 29-34 58-59 77-78 104-106 133-136 155-157 194-197 203 234 252-254 256-257 335 390-392 403-405 427-428 470-471',
-  dynamicpunch: '4-9 25-28 31 34-36 39-40 54-57 62-68 74-76 80 88-89 94 96-97 104-108 112-113 115 122 124-126 143 149-151 157-162 165-166 180-181 183-186 190 194-195 199 209-210 215-217 238-242 248 252-254 256-257 259-260 271-272 286-289 293-297 299 302-303 306-308 311-314 316-317 326-327 331-332 335 352 356 375-379 383 385-386 424 453-454 461 463-464 466-467 476-477',
-  finalgambit: '19-20 50-51 56-57 83 213 290-292 335-336 396-398 447-448',
-  hammerarm: '74-76 98-99 108 112 115 125 143 185 217 239 241 260 287-289 293-295 376-379 383 408-409 463-464 466 486',
-  highjumpkick: '106-107 236-237 257 307-308 428 447-448',
-  machpunch: '106-107 126 165-166 236-237 240 286 391-392 467',
-  quickguard: '41-42 66-68 107 122-123 169 190 212 237 252-254 276-277 307-308 335 390-392 424 447-448 453-454 475',
-  revenge: '19-20 56-57 66-68 83 106-107 127-128 151 190 204-205 211 214 237 248 256-257 275 296-297 332 335 342 355-356 396-398 416 424 447-450 453-454 461 475 477 486',
-  rocksmash: '1-9 15 19-20 25-36 46-47 50-51 54-59 61-62 66-68 74-76 80 89 94-95 98-99 104-108 111-115 123 125-128 130-131 134-136 138-146 149-151 153-154 156-157 159-160 162 166 175-176 180-181 183-186 190 194-197 199 203-210 212-222 227-229 231-232 236-237 239-250 252-264 271-275 286-289 294-297 299 301-308 316-317 319-324 327-330 334-336 340-342 344 346-348 352 356-357 359 363-365 369 371-373 375-379 382-384 386 387-392 394-395 399-400 402 408-411 418-419 423-424 427-428 434-435 437 443-454 460-461 463-468 470-473 475-477 483-487 491 493',
-  seismictoss: '4-9 25-28 31 34-36 39-40 54-57 61-68 74-76 80 94 96-97 104-108 112-113 115 122 124-127 139 141 143 150-151 157-160 172-176 180-181 183-186 190 195 199 209-210 214 216-217 224-225 236-242 248 252-257 259-260 272 286-289 293-297 302-303 306-308 311-314 326-327 331-332 335 348 352 356 377-379 383 386 424 440 463-464 466-468 477 493',
-  stormthrow: '127',
-  submission: '4-9 25-28 31 34-36 39-40 54-57 61-68 74-76 80 94 96-97 104-108 112-113 115 122 124-127 139 141 143 150-151 155-157 186 242 390-392 463-464 466-467',
-  superpower: '31 34 59 62 66-68 74-76 98-99 106 111-112 127 136 141 143 149 151 158-160 183-184 209-210 212 216-217 220-221 231-232 246-248 257-260 286 296-297 304-306 324 327-330 332 341-342 348 359 377-379 386 387-389 399-400 405 408-409 430 446 449-450 464 473 486',
-  vitalthrow: '66-68 127 296-297',
-  acid: '23-24 43-45 69-73 108 182 213 331-332 345-346 463',
-  acidarmor: '72-73 88-89 134 218-219 316-317 422-423 489-490',
-  belch: '23-24 69-71 79-80 86-89 108-110 126 143 199 240-241 316-317 326 331-332 336 340 434-435 446 453-454 463 467',
-  clearsmog: '54-55 69-71 92-94 109-110 116-117 126 218-219 230 240 316-317 320-321 324 351 422-423 425-426 467',
-  coil: '23-24 162 206 336 350 367-368',
-  gastroacid: '23-24 43-45 69-71 143 151 182 213 316-317 336 345-346 455',
+  detect: '16-18 21-22 25-36 39-42 52-53 56-57 61-62 66-68 83 104-107 123 125-126 133-136 142 144-151 152-164 169 172-178 186 190 193 196-198 207 209-210 212 214-215 220-221 225 227-229 234 236-237 239-240 243-251 252-257 296-297 302 307-308 335 352 359 386 396-398 424 430 447-448 461 466-473 482 501-505 519-521 532-534 559-560 570-571 619-620',
+  doublekick: '25-26 29-34 58-59 77-78 104-106 133-136 155-157 194-197 203 234 252-254 256-257 335 390-392 403-405 427-428 470-471 522-523 539 585-586 638-640 647',
+  dynamicpunch: '4-9 25-28 31 34-36 39-40 54-57 62-68 74-76 80 88-89 94 96-97 104-108 112-113 115 122 124-126 143 149-151 157-162 165-166 180-181 183-186 190 194-195 199 209-210 215-217 238-242 248 252-254 256-257 259-260 271-272 286-289 293-297 299 302-303 306-308 311-314 316-317 326-327 331-332 335 352 356 375-379 383 385-386 424 453-454 461 463-464 466-467 476-477 532-534 622-623',
+  finalgambit: '19-20 50-51 56-57 83 213 290-292 335-336 396-398 447-448 494 550 616-617',
+  hammerarm: '74-76 98-99 108 112 115 125 143 185 217 239 241 260 287-289 293-295 376-379 383 408-409 463-464 466 486 500 532-534 554-555 579 622-623 641-642 645',
+  highjumpkick: '106-107 236-237 257 307-308 428 447-448 559-560 619-620',
+  machpunch: '106-107 126 165-166 236-237 240 286 391-392 467 532-534',
+  quickguard: '41-42 66-68 107 122-123 169 190 212 237 252-254 276-277 307-308 335 390-392 424 447-448 453-454 475 539 559-560 566-567 589 619-620 624-625 638-640 647',
+  revenge: '19-20 56-57 66-68 83 106-107 127-128 151 190 204-205 211 214 237 248 256-257 275 296-297 332 335 342 355-356 396-398 416 424 447-450 453-454 461 475 477 486 501-505 532-534 538-539 550 552-553 559-560 563 570-571 589 597-598 618-621 624-626 638-642 647',
+  rocksmash: '1-9 15 19-20 25-36 46-47 50-51 54-59 61-62 66-68 74-76 80 89 94-95 98-99 104-108 111-115 123 125-128 130-131 134-136 138-146 149-151 153-154 156-157 159-160 162 166 175-176 180-181 183-186 190 194-197 199 203-210 212-222 227-229 231-232 236-237 239-250 252-264 271-275 286-289 294-297 299 301-308 316-317 319-324 327-330 334-336 340-342 344 346-348 352 356-357 359 363-365 369 371-373 375-379 382-384 386 387-392 394-395 399-400 402 408-411 418-419 423-424 427-428 434-435 437 443-454 460-461 463-468 470-473 475-477 483-487 491 493 494 497-503 505-508 510-516 523-526 529-530 532-534 536-539 543-545 552-555 557-560 564-567 571 579 586 589 597-601 604 610-614 619-635 638-648',
+  seismictoss: '4-9 25-28 31 34-36 39-40 54-57 61-68 74-76 80 94 96-97 104-108 112-113 115 122 124-127 139 141 143 150-151 157-160 172-176 180-181 183-186 190 195 199 209-210 214 216-217 224-225 236-242 248 252-257 259-260 272 286-289 293-297 302-303 306-308 311-314 326-327 331-332 335 348 352 356 377-379 383 386 424 440 463-464 466-468 477 493 538',
+  stormthrow: '127 538',
+  submission: '4-9 25-28 31 34-36 39-40 54-57 61-68 74-76 80 94 96-97 104-108 112-113 115 122 124-127 139 141 143 150-151 155-157 186 242 390-392 463-464 466-467 529-530',
+  superpower: '31 34 59 62 66-68 74-76 98-99 106 111-112 127 136 141 143 149 151 158-160 183-184 209-210 212 216-217 220-221 231-232 246-248 257-260 286 296-297 304-306 324 327-330 332 341-342 348 359 377-379 386 387-389 399-400 405 408-409 430 446 449-450 464 473 486 498-500 503 508 512 514 516 526 532-534 538-539 545 550 553-555 565 579 604 610-614 621-623 626-628 631-635 638-642 645 647',
+  vitalthrow: '66-68 127 296-297 538 619-620',
+  acid: '23-24 43-45 69-73 108 182 213 331-332 345-346 463 535-537 603-604 607-609 616-617',
+  acidarmor: '72-73 88-89 134 218-219 316-317 422-423 489-490 577-579 582-584 592-593 607-609 615-617',
+  belch: '23-24 69-71 79-80 86-89 108-110 126 143 199 240-241 316-317 326 331-332 336 340 434-435 446 453-454 463 467 513-514 568-569 626 631 633-635',
+  clearsmog: '54-55 69-71 92-94 109-110 116-117 126 218-219 230 240 316-317 320-321 324 351 422-423 425-426 467 568-569 590-591 607-609',
+  coil: '23-24 162 206 336 350 367-368 495-497 603-604',
+  gastroacid: '23-24 43-45 69-71 143 151 182 213 316-317 336 345-346 455 495-497 511-516 536-537 590-591 595-596 603-604 616-617 631',
   poisonfang: '23-24 29-31 41-42 48-49 169 261-262 303 318-319 336 451-452',
-  poisongas: '88-89 92-94 96-97 109-110 240 316-317 434-435',
-  poisonpowder: '1-3 12 43-49 69-71 102-103 114 152-154 182 187-189 269 285-286 414 465',
-  poisonsting: '13-15 23-24 27-34 72-73 167-168 207 211 265-269 315 331-332 407 416 451-454 472',
-  sludge: '1-3 88-89 109-110 258-260 316-317 422-423',
-  smog: '92-94 109-110 126 136 218-219 228-229 240 316-317 324 434-435 467',
-  bonerush: '104-105 448',
-  fissure: '6 9 23-24 27-28 31 34 50-51 61-62 66-68 74-76 79-80 95 104-105 108 111-112 115 128 131 143 151 186 199 208 220-221 231-232 320-321 323-324 328-330 339-340 363-365 383 410-411 422-423 446 449-450 463-464 473',
-  mudbomb: '23-24 50-51 54-55 60-62 88-89 113 186 190 194-195 207 220-221 242 258-260 300-301 322-323 339-340 422-424 440 453-454 472-473',
-  sandattack: '16-18 27-28 50-51 74-76 83 111-112 133-136 138-141 179-181 190 196-197 207 227 234 255-257 261-264 290-292 296-297 328-332 347-348 396-398 424 431-432 443-445 449-452 464 470-472',
+  poisongas: '88-89 92-94 96-97 109-110 240 316-317 434-435 568-569',
+  poisonpowder: '1-3 12 43-49 69-71 102-103 114 152-154 182 187-189 269 285-286 414 465 546-547 590-591',
+  poisonsting: '13-15 23-24 27-34 72-73 167-168 207 211 265-269 315 331-332 407 416 451-454 472 543-545 592-593 595-596',
+  sludge: '1-3 88-89 109-110 258-260 316-317 422-423 568-569',
+  smog: '92-94 109-110 126 136 218-219 228-229 240 316-317 324 434-435 467 498-500 607-609',
+  bonerush: '104-105 448 630',
+  fissure: '6 9 23-24 27-28 31 34 50-51 61-62 66-68 74-76 79-80 95 104-105 108 111-112 115 128 131 143 151 186 199 208 220-221 231-232 320-321 323-324 328-330 339-340 363-365 383 410-411 422-423 446 449-450 463-464 473 529-530 618 645',
+  mudbomb: '23-24 50-51 54-55 60-62 88-89 113 186 190 194-195 207 220-221 242 258-260 300-301 322-323 339-340 422-424 440 453-454 472-473 535-537 618',
+  sandattack: '16-18 27-28 50-51 74-76 83 111-112 133-136 138-141 179-181 190 196-197 207 227 234 255-257 261-264 290-292 296-297 328-332 347-348 396-398 424 431-432 443-445 449-452 464 470-472 504-510 522-526 551-553 557-560 568-569 585-586 632',
   drillpeck: '21-22 84-85 145 177-178 198 225 227 393-395 430',
-  gust: '12 16-18 41-42 49 83 144 146 169 193 198 245 249-250 267 269 278-279 284 290-292 328-330 357 414-416 425-426 430 456-457 469',
-  mirrormove: '16-18 21-22 83-85 163-164 175-176 198 255-257 276-277 333-334 396-398 430 441 468',
-  peck: '15 21-22 32-34 83-87 118-119 144-146 163-164 175-178 198 221 225 227 255-257 276-277 333-334 393-395 430 441 468 473',
-  pluck: '16-22 41-42 83-85 144-146 151 163-164 169 177-178 198 225 227 250 276-279 333-334 393-400 430 441 468',
-  roost: '6 12 15-18 21-22 41-42 49 83-85 123 142 144-146 149 151 163-166 169 176-178 193 198 206-207 212 226-227 249-250 267 269 276-279 284 291 313-314 329-330 333-334 357 373 380-381 393-398 414 416 430 441 468-469 472',
-  skyattack: '16-18 21-22 83-85 142 144-146 151 163-164 169 176-178 198 225 227 249-250 276-279 333-334 398 430 441 468 472',
-  wingattack: '4-6 16-18 41-42 123 142 146 149 163-164 169 193 198 207 212 226-227 276-279 396-398 430 458 469 472',
-  allyswitch: '35-36 39-40 50-51 63-65 77-78 92-94 96-99 113 121-122 124 137 150-151 177-178 196 199-200 203 205 233 236-237 242 251 280-282 292 302 325-326 337-338 343-344 353-356 358 375-376 380-381 385-386 413 425-426 429 433 436-437 439 442 462 468 474-482 488',
-  confusion: '7-9 12 32-34 48-49 54-55 63-65 79-80 96-97 102-103 114 122 124 150-151 163-164 174 187-189 196 199-200 203 234 238 251 269 280-282 307-308 325-326 337-338 343-344 358 368 375-376 380-381 385 413-414 429 433 436-437 439 465 475 480-482 488',
-  cosmicpower: '35-36 120-121 151 177-178 300-301 337-338 343-344 351 358 375-376 384-386 427-428 433 493',
-  dreameater: '12 35-36 38-40 49 52-53 63-65 79-80 92-94 96-97 102-103 108 113 121-122 124 131 137 150-151 163-164 173-178 190 193 196-200 203 206-207 215 228-229 233-234 238 242 249-251 280-282 292 300-302 307-308 316-317 325-327 333-334 337-338 343-344 353-356 358-359 380-381 385-386 413-414 424-426 429-433 436-437 439-440 442 461 463 468-469 472 474-475 477-482 487-488 491 493',
-  extrasensory: '37-38 102-103 155-157 163-164 175-176 200 234 243-245 249-250 274-275 293-295 315 325-326 343-344 358 406-407 429 436-437 468 480-482',
-  guardswap: '63-65 96-97 122 137 150-151 177-178 194-195 197 203 218-219 227 233 282 303 307-308 343-344 351 436-437 474 488',
-  healpulse: '35-36 39-40 79-80 113 152-154 173-174 199 242 280-282 358 370 380-381 420-421 448 475',
-  healingwish: '35-38 113 122 242 251 282 358 380 385 420-421 427-428 439 481 492-493',
-  hypnosis: '37-38 41-42 52-55 60-62 77-78 92-94 96-97 102-103 122 163-164 169 186 193 200 234 280-282 327 337-338 349-350 358 425-426 429 431-433 436-437 439 442 469 475 491',
-  mirrorcoat: '7-9 72-73 100-101 144 202-203 222 226 245 258-260 325-326 345-346 349-350 360 386 422-423 428 458 462 471',
-  powerswap: '37-38 63-65 102-103 114 122 126 137 150-151 177-178 196 203 233 240 273-275 282 307-308 333-334 337-338 343-344 436-437 465 467 474 488',
-  psychocut: '64-65 96-97 103 121 123-124 141 150-151 212 215 251 307-308 327 359 375-376 380-381 461 475 480-482 488',
-  roleplay: '35-40 54-57 63-68 94 96-97 106-107 122 124 128 150-151 173-174 185 190 228-229 234 236-238 257 296-297 302 307-308 325-327 331-332 352-354 359 380 386 390-392 424 438-439 441 447-448 453-454 459-460 480-482',
-  teleport: '12 35-36 39-40 49 59 63-65 79-82 90-91 96-97 100-103 113 120-122 124-126 137 150-151 177-178 199 233 242 280-282 344 386 462 466-467 474-475',
-  wonderroom: '35-36 54-55 63-65 79-80 92-94 121-122 124 137 150-151 173 197 199-200 233 238 249 251 280-282 302 334 338 343-344 352 355-356 381 386 429 436-437 439 442 474-475 477 480-482 491',
-  furycutter: '1-6 15 27-28 31 34 46-47 55 76 80 83 98-99 104-105 112 115 118-119 123 127 141 149 151 152-154 156-157 159-162 190 199 207 212 214-217 227 248 252-254 256-257 263-264 274-275 286-292 302 304-306 315 318-319 328-332 335-336 341-342 347-348 352 357 359 365 371-373 375-376 380-381 383-384 395 399-400 402-405 407 416 418-419 424 428 431-432 434-435 443-445 447-448 451-455 461 464 470 472-473 475 483-484 487-488 493',
-  megahorn: '34 78 86-87 111-112 118-119 128 131 151 167-168 214 234 359 464',
-  pinmissile: '15 28 91 135 139 151 167-168 204-205 211 214 263-264 315 331-332 406-407 416 451-452',
-  quiverdance: '12 49 182 267 269 284 413-414',
-  ragepowder: '12 46-49 114 167-168 187-189 455 465',
-  signalbeam: '9 12 25-26 35-36 48-49 54-55 63-65 79-82 86-87 91 96-97 100-101 116-122 124-125 131 134-135 137 144-145 150-151 167-168 170-173 175-181 193 196 199 203 205 211 223-226 230 233-234 238-239 243 245 249-251 267 269 280-284 302 307-313 325-326 328-330 337-338 343-344 358 362-365 368 375-376 378 382 385-386 393-395 403-405 413-414 416 433 436-437 439 456-458 462 466 468-469 471 474-475 478-482 488-490 493',
-  stringshot: '1-3 10-15 46-49 127 151 165-168 193 204-205 213 223-224 226 265-269 283-284 290-292 313-314 345-348 401-402 412-416 422-423 469',
-  twineedle: '15 90-91 167-168 451-452',
-  ancientpower: '4-6 50-51 74-76 95 98-99 102-105 111-112 114 131 138-142 144-146 150-151 152-154 158-160 175-176 193-195 199 206 208 213 218-222 231-232 246-251 258-260 299 303-306 318-319 322-324 337-338 341-348 352 369 377-379 382-385 408-411 422-423 436-437 464-465 468-469 473 476 483-487 489-490 493',
-  rockpolish: '74-76 95 111-112 138-142 151 185 205 207-208 213 219 222 232 246-248 299 304-306 323 337-338 343-348 369 375-379 383 389 408-411 436-438 464 472 476 486',
-  rockthrow: '74-76 95 111-112 138-142 185 208 213 218-219 246-248 258-260 299 337-338 377 438 464 476',
-  rollout: '7-9 25-28 35-36 39-40 74-76 81-82 95 100-103 108-113 120-121 138-141 143 151 155-157 161-162 165-166 172-176 183-185 194-195 204-206 208 211 213 216-219 222 225 231-232 237 241-242 258-260 263-264 273-275 293-295 298-301 304-306 311-312 316-317 320-324 327 335 337-338 352 358 361-365 372-373 375-379 383 390-392 399-400 417 420-421 425-426 432-433 436-438 440 446 462-464 468 476 478',
-  wideguard: '46-47 68 74-76 95 99 106 122 142 208 226 237 258-260 278-279 296-297 299 357 387-389 410-411 458 475-476 486',
-  astonish: '21-22 41-42 50-51 92-94 169 190 198 200 203 206 211 234 261-262 270-275 293-295 302-303 320-321 328-330 333-334 345-346 352-356 358 361-362 396-398 424-426 429-430 433-435 453-454 477-479',
-  destinybond: '92-94 109-110 200 202 211 225 228-229 280-282 316-319 331-332 353-356 360 416 425-426 429 442 475 477-478 487',
-  lick: '86-89 92-94 108 124 143 209-210 216-217 238 336 352 446 463',
-  shadowpunch: '88-89 93-94 356 477',
+  gust: '12 16-18 41-42 49 83 144 146 169 193 198 245 249-250 267 269 278-279 284 290-292 328-330 357 414-416 425-426 430 456-457 469 519-521 527-528 547 561 580-581 629-630 637 641',
+  mirrormove: '16-18 21-22 83-85 163-164 175-176 198 255-257 276-277 333-334 396-398 430 441 468 561 580-581 629-630',
+  peck: '15 21-22 32-34 83-87 118-119 144-146 163-164 175-178 198 221 225 227 255-257 276-277 333-334 393-395 430 441 468 473 556 588-589 627-628',
+  pluck: '16-22 41-42 83-85 144-146 151 163-164 169 177-178 198 225 227 250 276-279 333-334 393-400 430 441 468 519-521 527-528 561 566-567 580-581 627-630',
+  roost: '6 12 15-18 21-22 41-42 49 83-85 123 142 144-146 149 151 163-166 169 176-178 193 198 206-207 212 226-227 249-250 267 269 276-279 284 291 313-314 329-330 333-334 357 373 380-381 393-398 414 416 430 441 468-469 472 519-521 527-528 561 566-567 580-581 587 627-630 635 637 643-644 646',
+  skyattack: '16-18 21-22 83-85 142 144-146 151 163-164 169 176-178 198 225 227 249-250 276-279 333-334 398 430 441 468 472 519-521 528 561 567 581 628 630',
+  wingattack: '4-6 16-18 41-42 123 142 146 149 163-164 169 193 198 207 212 226-227 276-279 396-398 430 458 469 472 566-567 580-581 627-628',
+  allyswitch: '35-36 39-40 50-51 63-65 77-78 92-94 96-99 113 121-122 124 137 150-151 177-178 196 199-200 203 205 233 236-237 242 251 280-282 292 302 325-326 337-338 343-344 353-356 358 375-376 380-381 385-386 413 425-426 429 433 436-437 439 442 462 468 474-482 488 517-518 523 527-528 531 562-563 566-567 574-579 582-584 600-601 605-609 619-620 622-623 648-649',
+  confusion: '7-9 12 32-34 48-49 54-55 63-65 79-80 96-97 102-103 114 122 124 150-151 163-164 174 187-189 196 199-200 203 234 238 251 269 280-282 307-308 325-326 337-338 343-344 358 368 375-376 380-381 385 413-414 429 433 436-437 439 465 475 480-482 488 494 527-528 561 574-579 605-606 648',
+  cosmicpower: '35-36 120-121 151 177-178 300-301 337-338 343-344 351 358 375-376 384-386 427-428 433 493 561 576 605-606',
+  dreameater: '12 35-36 38-40 49 52-53 63-65 79-80 92-94 96-97 102-103 108 113 121-122 124 131 137 150-151 163-164 173-178 190 193 196-200 203 206-207 215 228-229 233-234 238 242 249-251 280-282 292 300-302 307-308 316-317 325-327 333-334 337-338 343-344 353-356 358-359 380-381 385-386 413-414 424-426 429-433 436-437 439-440 442 461 463 468-469 472 474-475 477-482 487-488 491 493 505 509-510 517-518 527-528 531 540-542 546-549 561-563 574-579 592-593 605-609 648',
+  extrasensory: '37-38 102-103 155-157 163-164 175-176 200 234 243-245 249-250 274-275 293-295 315 325-326 343-344 358 406-407 429 436-437 468 480-482 554-555 570-571 641 643 645',
+  guardswap: '63-65 96-97 122 137 150-151 177-178 194-195 197 203 218-219 227 233 282 303 307-308 343-344 351 436-437 474 488 494 517-518 555 563-565 574-579 605-606 616-617',
+  healpulse: '35-36 39-40 79-80 113 152-154 173-174 199 242 280-282 358 370 380-381 420-421 448 475 531 574-576 594',
+  healingwish: '35-38 113 122 242 251 282 358 380 385 420-421 427-428 439 481 492-493 517-518 531 548-549 594',
+  hypnosis: '37-38 41-42 52-55 60-62 77-78 92-94 96-97 102-103 122 163-164 169 186 193 200 234 280-282 327 337-338 349-350 358 425-426 429 431-433 436-437 439 442 469 475 491 504-505 517-521 561 574-576',
+  mirrorcoat: '7-9 72-73 100-101 144 202-203 222 226 245 258-260 325-326 345-346 349-350 360 386 422-423 428 458 462 471 495-497 574-576 582-584 594',
+  powerswap: '37-38 63-65 102-103 114 122 126 137 150-151 177-178 196 203 233 240 273-275 282 307-308 333-334 337-338 343-344 436-437 465 467 474 488 494 517-518 555 561 563 577-579 605-606 617',
+  psychocut: '64-65 96-97 103 121 123-124 141 150-151 212 215 251 307-308 327 359 375-376 380-381 461 475 480-482 488 510 527-528 561 612 624-625',
+  roleplay: '35-40 54-57 63-68 94 96-97 106-107 122 124 128 150-151 173-174 185 190 228-229 234 236-238 257 296-297 302 307-308 325-327 331-332 352-354 359 380 386 390-392 424 438-439 441 447-448 453-454 459-460 480-482 494 509-516 531 549 562-563 574-579 605-606 619-620 624-625 641-642 645 648',
+  teleport: '12 35-36 39-40 49 59 63-65 79-82 90-91 96-97 100-103 113 120-122 124-126 137 150-151 177-178 199 233 242 280-282 344 386 462 466-467 474-475 605-606',
+  wonderroom: '35-36 54-55 63-65 79-80 92-94 121-122 124 137 150-151 173 197 199-200 233 238 249 251 280-282 302 334 338 343-344 352 355-356 381 386 429 436-437 439 442 474-475 477 480-482 491 517-518 562-563 577-579 605-606 648',
+  furycutter: '1-6 15 27-28 31 34 46-47 55 76 80 83 98-99 104-105 112 115 118-119 123 127 141 149 151 152-154 156-157 159-162 190 199 207 212 214-217 227 248 252-254 256-257 263-264 274-275 286-292 302 304-306 315 318-319 328-332 335-336 341-342 347-348 352 357 359 365 371-373 375-376 380-381 383-384 395 399-400 402-405 407 416 418-419 424 428 431-432 434-435 443-445 447-448 451-455 461 464 470 472-473 475 483-484 487-488 493 501-503 543-545 557-558 588-589 595-596 624-625 632 649',
+  megahorn: '34 78 86-87 111-112 118-119 128 131 151 167-168 214 234 359 464 503 545 586 588-589 626 638-640 647',
+  pinmissile: '15 28 91 135 139 151 167-168 204-205 211 214 263-264 315 331-332 406-407 416 451-452 543-545 556 595-598',
+  quiverdance: '12 49 182 267 269 284 413-414 549 637',
+  ragepowder: '12 46-49 114 167-168 187-189 455 465 590-591 637',
+  signalbeam: '9 12 25-26 35-36 48-49 54-55 63-65 79-82 86-87 91 96-97 100-101 116-122 124-125 131 134-135 137 144-145 150-151 167-168 170-173 175-181 193 196 199 203 205 211 223-226 230 233-234 238-239 243 245 249-251 267 269 280-284 302 307-313 325-326 328-330 337-338 343-344 358 362-365 368 375-376 378 382 385-386 393-395 403-405 413-414 416 433 436-437 439 456-458 462 466 468-469 471 474-475 478-482 488-490 493 494 505 517-518 522-523 527-528 531 540-545 561 574-579 582-584 587-589 595-596 599-601 603-606 615-617 622-623 635-637 644 646 648-649',
+  stringshot: '1-3 10-15 46-49 127 151 165-168 193 204-205 213 223-224 226 265-269 283-284 290-292 313-314 345-348 401-402 412-416 422-423 469 540-542 595-596 636-637',
+  twineedle: '15 90-91 167-168 451-452 543-545 589',
+  ancientpower: '4-6 50-51 74-76 95 98-99 102-105 111-112 114 131 138-142 144-146 150-151 152-154 158-160 175-176 193-195 199 206 208 213 218-222 231-232 246-251 258-260 299 303-306 318-319 322-324 337-338 341-348 352 369 377-379 382-385 408-411 422-423 436-437 464-465 468-469 473 476 483-487 489-490 493 561 564-567 615 643-644 646',
+  rockpolish: '74-76 95 111-112 138-142 151 185 205 207-208 213 219 222 232 246-248 299 304-306 323 337-338 343-348 369 375-379 383 389 408-411 436-438 464 472 476 486 524-526 557-558 564-567 569 597-601 622-625 632 638-639 645 649',
+  rockthrow: '74-76 95 111-112 138-142 185 208 213 218-219 246-248 258-260 299 337-338 377 438 464 476 532-534 564-567 645',
+  rollout: '7-9 25-28 35-36 39-40 74-76 81-82 95 100-103 108-113 120-121 138-141 143 151 155-157 161-162 165-166 172-176 183-185 194-195 204-206 208 211 213 216-219 222 225 231-232 237 241-242 258-260 263-264 273-275 293-295 298-301 304-306 311-312 316-317 320-324 327 335 337-338 352 358 361-365 372-373 375-379 383 390-392 399-400 417 420-421 425-426 432-433 436-438 440 446 462-464 468 476 478 498-500 543-545 554-555 564-565 568-569 577-579 590-591 597-598 622-623',
+  wideguard: '46-47 68 74-76 95 99 106 122 142 208 226 237 258-260 278-279 296-297 299 357 387-389 410-411 458 475-476 486 524-526 532-534 538 557-558 564-565 594 620',
+  astonish: '21-22 41-42 50-51 92-94 169 190 198 200 203 206 211 234 261-262 270-275 293-295 302-303 320-321 328-330 333-334 345-346 352-356 358 361-362 396-398 424-426 429-430 433-435 453-454 477-479 511-516 562-563 577-579 582-584 587 590-591 605-609 618 622-623 633-635 641-642',
+  destinybond: '92-94 109-110 200 202 211 225 228-229 280-282 316-319 331-332 353-356 360 416 425-426 429 442 475 477-478 487 562-563 592-593 605-606',
+  lick: '86-89 92-94 108 124 143 209-210 216-217 238 336 352 446 463 506-508 511-516 631',
+  shadowpunch: '88-89 93-94 356 477 622-623',
   shadowsneak: '88-89 167-168 200 280-282 292 302 352-356 429 442 475 477 487',
-  dragonbreath: '4-6 58-59 95 116-117 130-131 142 147-149 151 208 230 248-250 252-254 329-330 333-334 349-350 371-373 380-381 443-445 483-484 487',
-  dragonrush: '4-6 111-112 147-149 206 249 304-306 329-330 333-334 371-373 443-445 464',
-  dualchop: '56-57 62 66-68 125-126 151 181 212 239-240 254 256-257 391-392 424 444-445 447-448 453-454 466-467 475',
-  twister: '6 12 16-18 21-22 41-42 49 83 95 116-117 120-121 130 142 144-149 151 163-164 169 176-178 198 208 226-227 230 237 249-250 267 269 275-279 284 329-330 333-334 350 357 371-373 380-381 384 396-398 414 430 441 443-445 456-458 468 483-484 487 493',
-  assurance: '15 19-22 41-42 50-53 56-57 68 84-85 109-110 115 123 128 142 151 169 197-198 203 211-212 214 223-227 232 246-248 252-257 261-262 274-275 303 318-319 331-332 336 359 408-409 416 427-428 430-432 434-435 451-454 461 482',
-  bite: '4-9 19-20 23-24 29-31 41-42 52-53 58-59 115 130 133-136 138-139 142-143 158-160 169 196-197 206 209-210 215 220-221 228-229 234 243-248 258-262 294-295 303 309-310 318-319 328-330 336 359 361-362 367 371-373 387-389 403-405 417-419 431-432 434-435 443-452 455 461 470-471 473 478',
-  feintattack: '16-18 21-22 37-42 50-53 84-85 126-127 163-164 169 174 177-178 185 193 197-198 207 209-210 215-217 228-229 240 274-275 287-292 296-297 300-303 327-332 352-356 359 367 430-432 436-438 442 451-455 461 467 469 472 477 491',
-  flatter: '29-34 96-97 158-160 179-181 198 302 314 417 427-428 430 453-454 481',
-  memento: '37-38 50-51 88-89 109-110 187-189 200 218-219 225 280-282 355-356 381 422-423 425-426 429 434-435 442 475 477 480',
-  nightslash: '27-28 51-53 56-57 83 98-99 123 141 167-169 198 207 212 214 216-217 227 252-257 273-275 287-292 319 335-336 341-342 359 402-405 430 434-435 451-452 461 469 472 475',
-  payback: '15 23-24 37-38 41-42 52-53 56-57 62 66-68 72-73 85 88-95 109-112 122 124 128 130 142 151 169 186 190 197-198 200 204-205 207-211 215-217 224 227-229 238 246-248 261-262 273-275 279 297 300-303 306 318-319 325-326 331-332 335-336 341-342 353-356 359 362 408-409 419 424-432 434-437 442 447-448 451-457 461 464-465 472 477-478 482 485-487 491 493',
-  suckerpunch: '19-20 23-24 32-34 50-51 69-71 74-76 92-94 100-101 106 115 122 151 161-162 167-168 170-171 177-178 185 197-198 200 203 222 228-229 234 237 251 261-262 273-275 287-289 292 300-303 327 331-332 336 352-356 359 367 380 413 425-426 429-432 434-435 438-439 442 453-454 477-479 491',
-  switcheroo: '23-24 53 97 187-190 264 309-312 331-332 335-336 341-342 361-362 386 390-392 418-419 424 427-428 478',
+  dragonbreath: '4-6 58-59 95 116-117 130-131 142 147-149 151 208 230 248-250 252-254 329-330 333-334 349-350 371-373 380-381 443-445 483-484 487 566-567 633-635 643-644 646',
+  dragonrush: '4-6 111-112 147-149 206 249 304-306 329-330 333-334 371-373 443-445 464 633-635',
+  dualchop: '56-57 62 66-68 125-126 151 181 212 239-240 254 256-257 391-392 424 444-445 447-448 453-454 466-467 475 539 559-560 610-612 619-620 624-625 648',
+  twister: '6 12 16-18 21-22 41-42 49 83 95 116-117 120-121 130 142 144-149 151 163-164 169 176-178 198 208 226-227 230 237 249-250 267 269 275-279 284 329-330 333-334 350 357 371-373 380-381 384 396-398 414 430 441 443-445 456-458 468 483-484 487 493 495-497',
+  assurance: '15 19-22 41-42 50-53 56-57 68 84-85 109-110 115 123 128 142 151 169 197-198 203 211-212 214 223-227 232 246-248 252-257 261-262 274-275 303 318-319 331-332 336 359 408-409 416 427-428 430-432 434-435 451-454 461 482 498-505 509-510 527-528 545 550-553 556 559-560 566-567 570-571 597-601 610-614 620 624-630 633-635 641-642 649',
+  bite: '4-9 19-20 23-24 29-31 41-42 52-53 58-59 115 130 133-136 138-139 142-143 158-160 169 196-197 206 209-210 215 220-221 228-229 234 243-248 258-262 294-295 303 309-310 318-319 328-330 336 359 361-362 367 371-373 387-389 403-405 417-419 431-432 434-435 443-452 455 461 470-471 473 478 504-508 511-516 543-545 550-555 564-567 610-612 621 632-635 641-642',
+  feintattack: '16-18 21-22 37-42 50-53 84-85 126-127 163-164 169 174 177-178 185 193 197-198 207 209-210 215-217 228-229 240 274-275 287-292 296-297 300-303 327-332 352-356 359 367 430-432 436-438 442 451-455 461 467 469 472 477 491 509-510 557-560 570-571 574-576 585-586 588-591 595-596 621 624-625 629-632',
+  flatter: '29-34 96-97 158-160 179-181 198 302 314 417 427-428 430 453-454 481 527-528 574-576 629-630',
+  memento: '37-38 50-51 88-89 109-110 187-189 200 218-219 225 280-282 355-356 381 422-423 425-426 429 434-435 442 475 477 480 546-547 562-563 570-571 607-609',
+  nightslash: '27-28 51-53 56-57 83 98-99 123 141 167-169 198 207 212 214 216-217 227 252-257 273-275 287-292 319 335-336 341-342 359 402-405 430 434-435 451-452 461 469 472 475 501-503 509-510 519-521 557-558 571 588-589 610-615 621 624-625 631',
+  payback: '15 23-24 37-38 41-42 52-53 56-57 62 66-68 72-73 85 88-95 109-112 122 124 128 130 142 151 169 186 190 197-198 200 204-205 207-211 215-217 224 227-229 238 246-248 261-262 273-275 279 297 300-303 306 318-319 325-326 331-332 335-336 341-342 353-356 359 362 408-409 419 424-432 434-437 442 447-448 451-457 461 464-465 472 477-478 482 485-487 491 493 506-516 532-534 537-545 551-553 555 559-560 562-563 568-571 574-576 590-591 597-598 607-612 618-621 624-626 629-630 635 641-646 648',
+  suckerpunch: '19-20 23-24 32-34 50-51 69-71 74-76 92-94 100-101 106 115 122 151 161-162 167-168 170-171 177-178 185 197-198 200 203 222 228-229 234 237 251 261-262 273-275 287-289 292 300-303 327 331-332 336 352-356 359 367 380 413 425-426 429-432 434-435 438-439 442 453-454 477-479 491 498-500 509-510 556 570-571 595-596 618 621 624-625 631',
+  switcheroo: '23-24 53 97 187-190 264 309-312 331-332 335-336 341-342 361-362 386 390-392 418-419 424 427-428 478 540-542 546-547 566-567',
   bulletpunch: '66-68 106-107 212 236-237 296-297 307-308 375-376 447-448 453-454',
-  irontail: '4-9 19-20 23-38 52-59 63-65 77-80 83 86-87 95 104-105 108 111-113 115 125-126 128 130-131 133-137 142 147-151 152-162 172-173 179-181 183-184 190 194-197 199 203 206-208 210 215 228-229 231-234 240-249 252-254 258-264 286 298 300-301 304-306 309-312 324-326 330 334-336 348-350 352 359 363-365 373 383-384 387-392 399-400 403-405 408-411 417-419 424 427-428 431-432 434-435 443-445 447-452 459-461 463-464 466-467 470-472 474 480-483 487 493',
+  irontail: '4-9 19-20 23-38 52-59 63-65 77-80 83 86-87 95 104-105 108 111-113 115 125-126 128 130-131 133-137 142 147-151 152-162 172-173 179-181 183-184 190 194-197 199 203 206-208 210 215 228-229 231-234 240-249 252-254 258-264 286 298 300-301 304-306 309-312 324-326 330 334-336 348-350 352 359 363-365 373 383-384 387-392 399-400 403-405 408-411 417-419 424 427-428 431-432 434-435 443-445 447-452 459-461 463-464 466-467 470-472 474 480-483 487 493 495-505 509-516 531 545 551-553 559-560 564-567 572-573 587 603-604 610-612 621 635 641-642 645',
   meteormash: '35-36 375-376 385-386 447-448',
-  mirrorshot: '81-82 205 462',
-  steelwing: '6 16-18 21-22 41-42 83-85 123 142 144-146 149 151 163-164 169 176-178 193 198 207 212 225 227 249-250 276-279 329-330 333-334 357 373 380-381 395-398 430 441 468-469 472 487',
-  babydolleyes: '37-38 133-136 161-162 172-173 175-176 196-197 216-217 220-221 242 263-264 300-301 370 403-405 417 427-428 468 470-471 473',
-  moonblast: '35-36 43-45 89 163-164 173 175-176 182 282 333-334 337 385 468 488',
-  moonlight: '35-36 43-45 102-103 173 182 197 269 302 313-314 337 488',
-  sweetkiss: '25-26 35-36 39-40 113 124 172-176 238 242 301 311-312 315 370 380 407 417 427-428 440 456-457 468 492',
+  mirrorshot: '81-82 205 462 582-584 597-601',
+  steelwing: '6 16-18 21-22 41-42 83-85 123 142 144-146 149 151 163-164 169 176-178 193 198 207 212 225 227 249-250 276-279 329-330 333-334 357 373 380-381 395-398 430 441 468-469 472 487 519-521 527-528 542 561 566-567 580-581 605-606 627-630 635 643-644 646',
+  babydolleyes: '37-38 133-136 161-162 172-173 175-176 196-197 216-217 220-221 242 263-264 300-301 370 403-405 417 427-428 468 470-471 473 506-508 531 572-573',
+  moonblast: '35-36 43-45 89 163-164 173 175-176 182 282 333-334 337 385 468 488 517-518 547',
+  moonlight: '35-36 43-45 102-103 173 182 197 269 302 313-314 337 488 517-518',
+  sweetkiss: '25-26 35-36 39-40 113 124 172-176 238 242 301 311-312 315 370 380 407 417 427-428 440 456-457 468 492 531',
   // New with Johto (TM463 and up), also for the older Pokémon that could learn them
-  attract: '1-9 12 15-80 83-99 102-128 130-131 133-136 138-143 147-149 151-200 203-232 234 236-242 246-248 252-264 267 269-289 291 293-336 339-342 345-359 361-373 380-381 387-400 402-411 413-414 416-435 438-461 463-473 475-478 485 488',
-  cometpunch: '56-57 66-68 107 115 122 150 165-166 181',
-  healbell: '35-36 39-40 113 124 131 133-136 144 149 151 170-171 174-176 179-181 196-197 200 209-210 238 241-242 251 261-262 282 300-301 325-326 333-334 358 402 427-429 433 440 463 468 470-471 480 489-490',
-  hiddenpower: '1-9 12 15-128 130-131 133-201 203-234 236-251 252-264 267 269-359 361-373 375-386 387-400 402-414 416-493',
-  morningsun: '12 48-49 58-59 70-71 77-78 114 123 146 175-176 191-192 196 212 267 338 420-421 465 468',
+  attract: '1-9 12 15-80 83-99 102-128 130-131 133-136 138-143 147-149 151-200 203-232 234 236-242 246-248 252-264 267 269-289 291 293-336 339-342 345-359 361-373 380-381 387-400 402-411 413-414 416-435 438-461 463-473 475-478 485 488 495-598 603-621 624-637 641-642 645',
+  cometpunch: '56-57 66-68 107 115 122 150 165-166 181 532-534',
+  healbell: '35-36 39-40 113 124 131 133-136 144 149 151 170-171 174-176 179-181 196-197 200 209-210 238 241-242 251 261-262 282 300-301 325-326 333-334 358 402 427-429 433 440 463 468 470-471 480 489-490 517-518 531 542 548-549 574-576 648',
+  hiddenpower: '1-9 12 15-128 130-131 133-201 203-234 236-251 252-264 267 269-359 361-373 375-386 387-400 402-414 416-493 494-601 603-649',
+  morningsun: '12 48-49 58-59 70-71 77-78 114 123 146 175-176 191-192 196 212 267 338 420-421 465 468 519-521 636-637',
   present: '25-26 35-36 39-40 113 172-176 183-184 209-210 225 241-242 298 440 468',
-  tearfullook: '185 311-312 370 438',
-  wish: '25-26 35-36 39-40 124 133-136 172-178 196-197 203 238 280-282 300-301 311-312 314 327 358-359 370-373 380 385 433 463 468 470-471 475',
+  tearfullook: '185 311-312 370 438 504-505',
+  wish: '25-26 35-36 39-40 124 133-136 172-178 196-197 203 238 280-282 300-301 311-312 314 327 358-359 370-373 380 385 433 463 468 470-471 475 519-521 531 594',
   eruption: '155-157 244 323-324 383 485',
   octazooka: '116-117 223-224 230 302',
-  cottonguard: '179-181 187-189 333-334 354',
-  cottonspore: '179-181 187-189 315 331-332 406-407',
-  armthrust: '214 296-297',
-  crosspoison: '15 41-42 46-47 68 72-73 123 141 151 167-169 207 212 254 347-348 416 451-452 454 472',
+  cottonguard: '179-181 187-189 333-334 354 546-547 556 626',
+  cottonspore: '179-181 187-189 315 331-332 406-407 546-547 556',
+  armthrust: '214 296-297 499-500',
+  crosspoison: '15 41-42 46-47 68 72-73 123 141 151 167-169 207 212 254 347-348 416 451-452 454 472 545 569 595-596',
   toxicthread: '167-168',
-  bounce: '35-36 39-40 77-78 106 116-119 129-130 151 167-168 170-171 174 183-184 186-190 211 223-226 230 232 234 255-257 275 298 318-321 325-326 339-340 359 367-370 424 427-428 453-454 456-458 489-490',
-  defog: '6 12 15-18 21-22 41-42 49 83 123 142 144-146 149 151 163-164 166 169 176 178 193 198 207 212 225-227 249-250 255-257 267 269 273-279 284 291 313-314 329-330 333-334 351 357-358 373 380-381 384 393-398 414 416 425-426 430 434-435 441 455-457 468-469 472 479 487 493',
-  guardsplit: '63-65 111-112 213 327 343-344 380 410-411 464',
-  powersplit: '96-97 122 213 283-284 343-344 381 439',
+  bounce: '35-36 39-40 77-78 106 116-119 129-130 151 167-168 170-171 174 183-184 186-190 211 223-226 230 232 234 255-257 275 298 318-321 325-326 339-340 359 367-370 424 427-428 453-454 456-458 489-490 494 522-523 535-537 550 556 566-567 570-571 585-586 594-596 603-604 618-620 638 640 647',
+  defog: '6 12 15-18 21-22 41-42 49 83 123 142 144-146 149 151 163-164 166 169 176 178 193 198 207 212 225-227 249-250 255-257 267 269 273-279 284 291 313-314 329-330 333-334 351 357-358 373 380-381 384 393-398 414 416 425-426 430 434-435 441 455-457 468-469 472 479 487 493 495-497 519-521 527-528 532-534 546-547 561 566-567 580-581 587 615 627-630 635 637 641-645',
+  guardsplit: '63-65 111-112 213 327 343-344 380 410-411 464 562-563 605-606 616-617',
+  powersplit: '96-97 122 213 283-284 343-344 381 439 562-563 605-609',
   powertrick: '63-68 204-205 207 213 307-308 343-344 472',
-  psychoshift: '63-65 163-164 175-178 198 327 380-381 386 430 468 488',
-  fellstinger: '15 46-47 168 211 283-284 331-332 402 416 451-452',
-  infestation: '12 15 23-24 43-45 48-49 69-73 88-89 92-94 102-103 109-110 114 122 151 165-168 182 187-189 194-195 213 218-219 267 269 283-284 313-314 316-317 336 345-346 354-356 367-368 402 413-414 416 422-423 439 442 451-452 455 465 477',
-  silverwind: '12 15 49 123 151 163-166 176-178 187-189 193 212 214 251 267 269 275 284 290-292 313-314 329-330 357 402 414 416 425-426 442 456-457 468-469 487 493',
-  stickyweb: '167-168 213 283-284 402',
-  headsmash: '32-34 95 185 208 222 231-232 299 304-306 369 408-409 476',
-  beatup: '4-6 23-24 29-34 50-51 56-57 115 151 190 203 215 228-229 273-275 416 424 461',
+  psychoshift: '63-65 163-164 175-178 198 327 380-381 386 430 468 488 527-528 561',
+  fellstinger: '15 46-47 168 211 283-284 331-332 402 416 451-452 542 589 649',
+  infestation: '12 15 23-24 43-45 48-49 69-73 88-89 92-94 102-103 109-110 114 122 151 165-168 182 187-189 194-195 213 218-219 267 269 283-284 313-314 316-317 336 345-346 354-356 367-368 402 413-414 416 422-423 439 442 451-452 455 465 477 535-537 543-545 562-563 568-569 577-579 588-589 595-596 616-618 632 649',
+  silverwind: '12 15 49 123 151 163-166 176-178 187-189 193 212 214 251 267 269 275 284 290-292 313-314 329-330 357 402 414 416 425-426 442 456-457 468-469 487 493 540-542 637',
+  stickyweb: '167-168 213 283-284 402 540-542 596',
+  headsmash: '32-34 95 185 208 222 231-232 299 304-306 369 408-409 476 498-500 550 559-560 566-567 633-635',
+  beatup: '4-6 23-24 29-34 50-51 56-57 115 151 190 203 215 228-229 273-275 416 424 461 546-547 551-553 559-560 584 624-625 632 634-635',
   comeuppance: '228-229 430',
-  honeclaws: '4-6 27-34 46-47 50-57 98-99 140-142 149 151 158-162 167-168 190 207 215-217 248 254-257 263-264 271-272 287-292 302 304-306 330 334-335 341-342 347-348 352 359 371-373 375-376 379-381 383-384 390-392 394-395 402 416 424 431-432 434-435 443-445 448 451-452 461 472 483-484 487 493',
+  honeclaws: '4-6 27-34 46-47 50-57 98-99 140-142 149 151 158-162 167-168 190 207 215-217 248 254-257 263-264 271-272 287-292 302 304-306 330 334-335 341-342 347-348 352 359 371-373 375-376 379-381 383-384 390-392 394-395 402 416 424 431-432 434-435 443-445 448 451-452 461 472 483-484 487 493 509-516 529-530 542 551-553 557-558 566-567 570-571 597-598 604 610-614 619-621 624-625 627-628 631-632 638 643-644 646 648-649',
   quash: '31 34 99 151 198-199 230 243-245 289 302 393-395 416 430 442 493',
-  torment: '23-24 31 34 41-42 52-53 56-57 63-65 85 88-89 91-97 100-101 109-110 122 124 130 142 150-151 169 185 197-198 200 207-210 215-217 227-229 246-248 261-262 274-275 280-282 294-295 299 302-303 318-319 325-326 353-356 358-359 362 386 390-392 410-411 419 429-435 439 441-442 451-454 461 466-467 472 475-478 482 485 491',
-  autotomize: '74-76 204-205 208 227 304-306',
-  fairywind: '35-36 113 173 175-176 187-189 242 303 468',
+  torment: '23-24 31 34 41-42 52-53 56-57 63-65 85 88-89 91-97 100-101 109-110 122 124 130 142 150-151 169 185 197-198 200 207-210 215-217 227-229 246-248 261-262 274-275 280-282 294-295 299 302-303 318-319 325-326 353-356 358-359 362 386 390-392 410-411 419 429-435 439 441-442 451-454 461 466-467 472 475-478 482 485 491 495-497 509-518 527-528 551-553 555 559-560 566-567 570-571 574-576 621 624-625 629-630 633-635 641-642',
+  autotomize: '74-76 204-205 208 227 304-306 524-526 568-569 582-584 599-601',
+  fairywind: '35-36 113 173 175-176 187-189 242 303 468 546-547',
   // Hoenn
   boomburst: '276-277 295 329-330 441',
-  entrainment: '86-87 223-224 234 311-312 358 370 427-428 433',
-  mindreader: '60-62 96-97 106-107 144 186 236-237 283-284 286 290-292 307-308 315 406-407 447-448',
-  nobleroar: '321',
+  entrainment: '86-87 223-224 234 311-312 358 370 427-428 433 531 542 548-549 632',
+  mindreader: '60-62 96-97 106-107 144 186 236-237 283-284 286 290-292 307-308 315 406-407 447-448 540-542 616-617',
+  nobleroar: '321 643-644 646',
   shedtail: '254',
-  simplebeam: '54-55 83 177-178 263-264 300-301 325-326 381',
-  mysticalfire: '6 35-38 77-78 122 136 146 151 175-176 250 280-282 380-381 429 467-468 475',
-  waterspout: '7-9 223-224 320-321 382',
-  aromatherapy: '35-36 45-47 113 152-154 173 187-189 242 314-315 407 416 420-421 440 492',
+  simplebeam: '54-55 83 177-178 263-264 300-301 325-326 381 527-528 531 605-606 649',
+  mysticalfire: '6 35-38 77-78 122 136 146 151 175-176 250 280-282 380-381 429 467-468 475 494 555 607-609 637 643',
+  waterspout: '7-9 223-224 320-321 382 592-593',
+  aromatherapy: '35-36 45-47 113 152-154 173 187-189 242 314-315 407 416 420-421 440 492 548-549 585-586',
   leafage: '252-254 387-389 420-421 459-460',
-  spikyshield: '332',
-  frostbreath: '87 91 124 131 144 151 225 238 361-365 378 459-460 471 478',
-  hail: '7-9 54-55 60-62 72-73 79-80 86-87 90-91 98-99 113 115-121 124 130-131 134 138-141 144-145 147-151 158-160 170-171 183-184 186 194-195 199 211 215 220-222 225-226 230 238 242 245 249 258-260 270-272 278-279 298 318-321 337 339-342 349-351 359 361-370 378 382 393-395 418-419 422-423 440 456-461 471 473 478 484 489-490 493',
-  forcepalm: '286 296-297 307-308 447-448',
+  spikyshield: '332 511-512 556',
+  frostbreath: '87 91 124 131 144 151 225 238 361-365 378 459-460 471 478 582-584 613-615',
+  hail: '7-9 54-55 60-62 72-73 79-80 86-87 90-91 98-99 113 115-121 124 130-131 134 138-141 144-145 147-151 158-160 170-171 183-184 186 194-195 199 211 215 220-222 225-226 230 238 242 245 249 258-260 270-272 278-279 298 318-321 337 339-342 349-351 359 361-370 378 382 393-395 418-419 422-423 440 456-461 471 473 478 484 489-490 493 501-503 515-516 535-537 550 580-584 592-594 613-615 646-647',
+  forcepalm: '286 296-297 307-308 447-448 532-534 619-620',
   headlongrush: '297 389',
-  magicroom: '40 63-65 96-97 122 124 150-151 177-178 196 200 234 238 251 280-282 337 353-354 380 385 429 439 475 480-482 488',
+  magicroom: '40 63-65 96-97 122 124 150-151 177-178 196 200 234 238 251 280-282 337 353-354 380 385 429 439 475 480-482 488 561 574-576 648',
   tailglow: '313 490',
-  grudge: '37-38 92-94 109-110 200 280-282 292 353-356 429 442 475 477',
-  powertrip: '56-57 331-332 335 393-395',
-  metalburst: '111-112 302-306 410-411 464 483',
+  grudge: '37-38 92-94 109-110 200 280-282 292 353-356 429 442 475 477 562-563',
+  powertrip: '56-57 331-332 335 393-395 551-553',
+  metalburst: '111-112 302-306 410-411 464 483 589 625 632 638',
   // Sinnoh
-  confide: '1-9 12 15-128 130-131 133-200 203-234 236-264 267 269-359 361-373 375-400 402-411 413-414 416-493',
+  confide: '1-9 12 15-128 130-131 133-200 203-234 236-264 267 269-359 361-373 375-400 402-411 413-414 416-493 494-601 603-649',
   ragingfury: '58-59 392',
-  aquacutter: '475',
-  leaftornado: '71 275 357 455',
-  strengthsap: '43-45 69-71 182 187-189 426',
-  auroraveil: '124 144 151 225 238 378 460 471 478',
-  sacredsword: '475',
-  venomdrench: '29-34 41-42 73 89 109-110 151 168-169 211 316-317 336 407 434-435 452-454',
-  magiccoat: '35-36 39-40 63-65 72-73 79-82 96-97 100-101 120-122 124 137 150-154 163-164 173-178 196 199-200 203 206 222 233 238 251 280-282 299 302 307-308 325-326 337-338 343-344 350 352-354 358-359 380-381 385-386 411 425-429 433 439 462 468 474-476 480-482 487-488 493',
+  aquacutter: '475 501-503',
+  leaftornado: '71 275 357 455 495-497',
+  strengthsap: '43-45 69-71 182 187-189 426 592-593',
+  auroraveil: '124 144 151 225 238 378 460 471 478 582-584 615',
+  sacredsword: '475 501-503 638-640 647',
+  venomdrench: '29-34 41-42 73 89 109-110 151 168-169 211 316-317 336 407 434-435 452-454 527-528 535-537 543-545 568-569 617',
+  magiccoat: '35-36 39-40 63-65 72-73 79-82 96-97 100-101 120-122 124 137 150-154 163-164 173-178 196 199-200 203 206 222 233 238 251 280-282 299 302 307-308 325-326 337-338 343-344 350 352-354 358-359 380-381 385-386 411 425-429 433 439 462 468 474-476 480-482 487-488 493 494 517-518 527-528 531 540-542 561-563 574-579 582-584 592-594 599-601 605-606 615 622-623 648-649',
   partingshot: '441',
   aromaticmist: '416',
   flowershield: '192 420-421',
+  // Unova
+  bide: '25-26 98-99 138-139 165-166 172 191-192 204-206 213-214 222 241 258-260 273-275 290-292 307-308 328-330 361-362 393-395 401-402 417 478 504-505 532-534 538-539 548-549 564-565 590-591 613-614 616-618',
+  naturalgift: '1-9 12 15-128 130-131 133-200 203-234 236-264 267 269-359 361-373 375-400 402-411 413-414 416-493 495-497 511-516 546-549 582-586',
+  tailslap: '37-38 151 190 263-264 418-419 424 434-435 572-573',
+  watersport: '54-55 60-62 86-87 118-119 158-160 183-184 186 226 271-272 278-279 283-284 298 315 339-340 350 363-365 368-370 380 393-395 399-400 406-407 418-419 458 489-490 501-503 515-516 580-581 592-594',
+  circlethrow: '62 115 293-295 427-428 447-448 538',
+  rototiller: '27-28 46-47 51 95 111-112 208 264 331-332 400 428 464 505 530 557-558',
+  craftyshield: '358 562-563',
 };
 TM_COMPAT['492-sky'] = TM_COMPAT[492];
 const OFFICIAL_TMS = TM_LIST.length; // 229
@@ -1375,7 +1698,7 @@ function tmNumbersOf(id) {
 }
 const tmId = (n) => 'tm' + String(n).padStart(3, '0');
 // The last TM each region came with, in the order of the regions. A finished region's Mart and Pokédex leave out the later ones.
-const LAST_TMS = [462, 495, 515, 527];
+const LAST_TMS = [462, 495, 515, 527, 534];
 const tmsUpTo = (gen) => TM_LIST.filter(([n]) => n <= (LAST_TMS[gen - 1] || Infinity));
 const TM_MOVE = Object.fromEntries(TM_LIST.map(([n, m]) => [tmId(n), m]));
 function canLearnTm(mon, itemId) { const n = +itemId.slice(2); return tmNumbersOf(learnKey(mon)).has(n); }

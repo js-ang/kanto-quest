@@ -219,6 +219,16 @@ const ZH_ABILITY_DESC = {
   baddreams: '对手睡眠时，每回合会损失最大HP的1/8。',
   watercompaction: '受到水属性招式攻击时，防御会大幅提高。', auraguard: '受到的接触类招式伤害减半。',
   multitype: '属性会随携带的石板改变。',
+  // Unova
+  defeatist: 'HP剩一半或更少时，攻击和特攻减半。',
+  illusion: '出场时会变成队伍中最后一只健康的宝可梦的样子，直到受到攻击。',
+  ironbarbs: '接触到自己的对手会损失最大HP的1/8。',
+  mummy: '接触到自己的宝可梦，特性也会变成木乃伊。',
+  slushrush: '冰雹或下雪时速度翻倍，并且不会受到冰雹的伤害。',
+  teravolt: '使出招式时，无视对手的防御类特性。',
+  turboblaze: '使出招式时，无视对手的防御类特性。',
+  victorystar: '自己和同伴的招式命中率提高10%。',
+  zenmode: '回合结束时，如果HP剩一半或更少，就会改变样子。HP多于一半时会恢复。',
 };
 
 const ZH_WEATHER = {

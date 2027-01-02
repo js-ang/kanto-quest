@@ -263,6 +263,8 @@ Object.assign(Battle.prototype, {
   },
   // What the trainer believes about one of your Pokémon.
   smartGuess(real) {
+    const out = this.teamSpots('p').find((s) => this.active(s) === real), g = out && this.sides[out].vol.guise;
+    if (g) real = { ...real, id: g.id, shape: null, form: null, _form: null, ability: 0 }; // it believes an Illusion
     const known = this.seen.out.has(real.uid);
     if (!known) { // a stand-in with a full HP bar, like the one that's out
       const g = this.smartGuess({ ...this.active(this.double && this.sides.p.active < 0 ? 'p2' : 'p'), _dmax: null, _mega: null, _tera: null });

@@ -142,7 +142,6 @@ Object.assign(Battle.prototype, {
     const pal = this.ally(side), waits = (s) => this.up(s) && this.queue.some((q) => q.side === s);
     switch (id) {
       case 'followme': case 'ragepowder': return true;
-      case 'magneticflux': return this.teamSpots(this.team(side)).some((s) => this.up(s) && ['plus', 'minus'].includes(this.ab(s)));
       case 'helpinghand': return waits(pal);
       case 'afteryou': case 'quash': return waits(tSide);
       case 'dragoncheer': return this.up(pal) && !this.sides[pal].vol.focusEnergy && !this.sides[pal].vol.cheer;
@@ -210,7 +209,7 @@ Object.assign(Battle.prototype, {
     const foes = this.foes(me).filter((f) => this.up(f)), pal = this.up(this.ally(me)) ? this.ally(me) : null;
     const usable = this.usableMoves(me), mold = this.moldBreaking, list = [];
     if (!usable.length || !foes.length) return [{ act: { type: 'move', idx: -1, target: foes[0] }, value: 0.01, on: {}, hits: {} }];
-    this.moldBreaking = this.ab(me) === 'moldbreaker' ? me : null;
+    this.moldBreaking = this.breaker(me);
     try {
       const threat = this.pairThreat(me), mon = this.active(me), left = (s) => this.active(s).hp / this.active(s).stats.hp;
       const score = (f, mv) => this.duel(me, f, () => this.scoreMove(mv, { dmg: threat.dmg, mv: threat.each[f].mv }));
@@ -425,7 +424,7 @@ Object.assign(STATUS_MOVES, {
   },
   magneticflux(side) {
     let did = false;
-    for (const s of this.maxTargets(side)) if (this.up(s) && this.ab(s) === 'plus') did = this.changeStats(s, { def: 1, spd: 1 }) || did;
+    for (const s of this.maxTargets(side)) if (this.up(s) && ['plus', 'minus'].includes(this.ab(s))) did = this.changeStats(s, { def: 1, spd: 1 }) || did;
     return did || 'quiet';
   },
 });

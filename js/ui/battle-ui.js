@@ -26,10 +26,11 @@ function startBattle(opts) {
   // spot: whose turn it is to choose (always 'p' in single battles). acts: what has been chosen for this turn, by spot.
   ui.battle = { b, opts, startLevels, menu: 'busy', skip: null, view: b.each(() => ({})), moveSel: null, gimmick: null, spot: 'p', acts: {} };
   const foes = b.teamSpots('e').map((s) => b.active(s)), mine = b.teamSpots('p').map((s) => b.active(s));
-  for (const m of foes) markSeen(m.id);
+  for (const s of b.teamSpots('e')) markSeen((b.sides[s].vol.guise || b.active(s)).id);
   renderBattle();
   const intro = [{ t: 'pause', ms: 950 }]; // platforms slide in
-  const names = (list) => list.map(monName), send = (team, list) => ({ t: 'sends', list: list.map((mon, i) => ({ t: 'send', side: b.teamSpots(team)[i], mon, hp: mon.hp, max: mon.stats.hp })) });
+  const names = (list) => b.teamSpots(list === foes ? 'e' : 'p').map((s) => b.shownName(s));
+  const send = (team, list) => ({ t: 'sends', list: list.map((mon, i) => { const side = b.teamSpots(team)[i]; return { t: 'send', side, mon, hp: mon.hp, max: mon.stats.hp, guise: b.sides[side].vol.guise }; }) });
   if (opts.kind === 'wild' || opts.raid) {
     const p = POKEMON[opts.enemy[0].id];
     intro.push({ t: 'reveal' });
@@ -178,6 +179,8 @@ const FLOATING_IDS = new Set([
   // Sinnoh
   414, 415, 416, 425, 426, 429, 436, 437, 455, 458, 462, 468, 469, 472, 474, 477, 478, 479, 480, 481, 482, 488, 489, 490, 491, // hoverers and flyers
   10308, 10309, '487-origin', '492-sky', // Mega Staraptor, Mega Garchomp Z, Giratina's Origin and Shaymin's Sky Forme
+  // Unova
+  517, 518, 527, 528, 547, 561, 562, 567, 577, 578, 579, 582, 583, 584, 587, 592, 593, 599, 600, 601, 602, 603, 604, 608, 609, 615, 628, 635, 637, 641, 642, 645, // hoverers and flyers
 ]);
 // look: its id, or an Unown's look (lookOf). form: a Mega form's PokeAPI id.
 function setSprite(img, look, back, form = null, shiny = false) {
@@ -284,18 +287,19 @@ function updateInfo(side) {
   const b = ui.battle.b;
   const live = b.active(side) === mon;
   const name = v.tfId ? POKEMON[v.tfId].name : monName(mon);
-  const types = mon._tera ? teraBadge(mon._tera) : typeBadges(v.tfId ? POKEMON[v.tfId].types : live ? b.baseTypes(side) : speciesTypes(mon));
+  const itsTypes = v.guise ? v.guise.types : v.tfId ? POKEMON[v.tfId].types : live ? b.baseTypes(side) : speciesTypes(mon);
+  const types = mon._tera ? teraBadge(mon._tera) : typeBadges(itsTypes), sex = v.guise ? genderSign(v.guise) : v.tfId ? '' : genderSign(mon);
   const dmax = !v.dmax ? '' : v.gmax ? T('<span class="dmax-chip">GIGANTAMAX</span>') : T('<span class="dmax-chip">DYNAMAX</span>');
   const caught = !isMine(side) && ui.battle.opts.kind === 'wild' && S.dex.caught[mon.id] ? `<span class="caught-icon" title="${T('Caught before')}">${ballPic()}</span>` : '';
-  el.style.setProperty('--ty', TYPE_COLORS[mon._tera || (v.tfId ? POKEMON[v.tfId].types : live ? b.baseTypes(side) : speciesTypes(mon))[0]]);
+  el.style.setProperty('--ty', TYPE_COLORS[mon._tera || itsTypes[0]]);
   const exp = isMine(side) ? `<div class="ib-exp"><span class="exp-tag">EXP</span><div class="bar xp"><div class="fill" style="width:${(xpFrac(mon) * 100).toFixed(1)}%"></div></div></div>` : '';
   // Double battles have flatter boxes: the types beside the name, and a status condition and the HP beside the bar.
   if (b.double) el.innerHTML = `
-    <div class="ib-name"><span class="ib-who">${name}${v.tfId ? '' : genderSign(mon)}${shinyStar({ shiny: looksShiny(v) })}</span>${caught}<span class="ib-types">${dmax || types}</span><span class="ib-lv">Lv${mon.level}</span></div>
+    <div class="ib-name"><span class="ib-who">${name}${sex}${shinyStar({ shiny: looksShiny(v) })}</span>${caught}<span class="ib-types">${dmax || types}</span><span class="ib-lv">Lv${mon.level}</span></div>
     <div class="ib-hp">${statusChip(mon.status) || '<span class="hp-tag">HP</span>'}${v.confused ? confusedChip() : ''}<div class="bar hp"><div class="fill"></div></div>${isMine(side) ? '<div class="ib-num"></div>' : ''}</div>
     <div class="ib-stats"></div>${exp}`;
   else el.innerHTML = `
-    <div class="ib-name"><span>${name}${v.tfId ? '' : genderSign(mon)}${shinyStar({ shiny: looksShiny(v) })}</span>${caught}<span class="ib-lv">Lv${mon.level}</span></div>
+    <div class="ib-name"><span>${name}${sex}${shinyStar({ shiny: looksShiny(v) })}</span>${caught}<span class="ib-lv">Lv${mon.level}</span></div>
     <div class="ib-sub">${types} ${dmax} ${statusChip(mon.status)}${v.confused ? confusedChip() : ''}</div>
     <div class="ib-hp"><span class="hp-tag">HP</span><div class="bar hp"><div class="fill"></div></div></div>
     ${isMine(side) ? `<div class="ib-foot"><div class="ib-stats"></div><div class="ib-num"></div></div>
@@ -540,9 +544,9 @@ async function catchAnim(caught, shakes, kind = 'pokeball', critical = false, si
 }
 
 async function sendOut(e) {
-  const view = ui.battle.view;
-  view[e.side] = { mon: e.mon, hp: e.hp, max: e.max, dmax: e.tfId ? view[e.side].dmax : false, tfId: e.tfId || null, tfLook: e.tfLook || null, tfShiny: !!e.tfShiny, confused: e.confused, stages: view[e.side].stages };
-  if (!isMine(e.side)) markSeen(e.mon.id);
+  const view = ui.battle.view, g = e.guise || null; // who a Pokémon with Illusion looks like
+  view[e.side] = { mon: e.mon, hp: e.hp, max: e.max, dmax: e.tfId ? view[e.side].dmax : false, tfId: e.tfId || (g && g.id), tfLook: e.tfLook || (g && g.look), tfShiny: !!(g ? g.shiny : e.tfShiny), guise: g, confused: e.confused, stages: view[e.side].stages };
+  if (!isMine(e.side)) markSeen((g || e.mon).id);
   const img = $id('spr-' + e.side);
   if (e.tfId) { // Transform: flash and swap
     const ready = picture(battleSpriteUrl(e.tfLook, isMine(e.side), null, e.tfShiny));
@@ -557,9 +561,9 @@ async function sendOut(e) {
   }
   img.classList.remove('faint', 'broken', 'appear', 'recall', 'shadowed', 'offscreen', 'subbed');
   img.classList.add('gone');
-  const form = e.mon._mega ? MEGA_FORMS[e.mon._mega].form : null;
-  await picture(battleSpriteUrl(lookOf(e.mon), isMine(e.side), form, e.mon.shiny));
-  setSprite(img, lookOf(e.mon), isMine(e.side), form, e.mon.shiny);
+  const form = e.mon._mega ? MEGA_FORMS[e.mon._mega].form : null, look = g ? g.look : lookOf(e.mon), shiny = looksShiny(view[e.side]);
+  await picture(battleSpriteUrl(look, isMine(e.side), form, shiny));
+  setSprite(img, look, isMine(e.side), form, shiny);
   syncPad(e.side, e.mon);
   const crystal = e.mon._tera && crystallize(e.side, e.mon._tera);
   await throwBall(e.side, ballOf(e.mon));
@@ -569,7 +573,7 @@ async function sendOut(e) {
   updateInfo(e.side);
   $id('info-' + e.side).classList.remove('hidden');
   await sleep(420);
-  if (e.mon.shiny) await shinyFx(e.side);
+  if (shiny) await shinyFx(e.side);
 }
 // A shiny Pokémon comes out: stars twinkle around it (Fx.shiny).
 async function shinyFx(side) {
@@ -635,7 +639,7 @@ function activeEffects(b) {
   if (f.primal) out.push({ key: f.primal });
   else if (f.weather) out.push({ key: f.weather, turns: f.weatherTurns });
   if (f.terrain) out.push({ key: f.terrain, turns: f.terrainTurns });
-  for (const key of ['trickroom', 'wonderroom', 'magicroom', 'gravity']) if (f[key]) out.push({ key, turns: f[key] });
+  for (const key of ['trickroom', 'wonderroom', 'magicroom', 'gravity', 'watersport']) if (f[key]) out.push({ key, turns: f[key] });
   for (const side of ['p', 'e']) {
     const c = b.sides[side].cond;
     for (const key of SIDE_EFFECTS) {
@@ -847,11 +851,14 @@ async function play(events) {
       case 'zpower': await moveFx({ side: e.side, move: 'zpower', mtype: 'Normal', big: true }, {}, Fx.zpowerOf(events.slice(events.indexOf(e)).find((x) => x.t === 'attack' && x.side === e.side))); break;
       case 'protect': if (e.kind === 'maxguard') await moveFx({ side: e.side, move: 'maxguard', mtype: 'Normal', big: true }); break;
       case 'field': view.weather = e.weather; showField(e.weather, e.terrain); await sleep(300); break;
-      case 'form': { // Castform: a flash, and it looks different
-        const img = $id('spr-' + e.side);
+      case 'form': { // Castform: a flash, and it looks different. unmask: the end of an Illusion
+        const img = $id('spr-' + e.side), v = view[e.side];
+        if (e.unmask) { Object.assign(v, { tfId: null, tfLook: null, tfShiny: false, guise: null }); if (!isMine(e.side)) markSeen(v.mon.id); }
         await picture(battleSpriteUrl(e.look, isMine(e.side), null, looksShiny(view[e.side])));
         restartClass(img, 'flash', 500);
         setSprite(img, e.look, isMine(e.side), null, looksShiny(view[e.side]));
+        if (v.mon._tera) await crystallize(e.side, v.mon._tera);
+        if (e.unmask) updateInfo(e.side);
         await sleep(450);
         break;
       }
@@ -1005,7 +1012,7 @@ function effectHtml(i) {
     const eff = moveEffect(i, foes[0]);
     return [eff ? eff[0] : '', eff ? ` <i class="sign" aria-hidden="true">${eff[1]}</i> ${eff[2]}` : ''];
   }
-  const each = foes.map((s) => [moveEffect(i, s), monName(b.active(s))]).filter(([eff]) => eff);
+  const each = foes.map((s) => [moveEffect(i, s), b.shownName(s)]).filter(([eff]) => eff);
   return ['pair', each.map(([eff, name]) => `<span class="${eff[0]}" title="${eff[2]}"><i class="sign" aria-hidden="true">${eff[1]}</i>${name}<span class="sr-only"> ${eff[2]}</span></span>`).join('')];
 }
 // Who a move hits, when that's more than one.
@@ -1089,10 +1096,10 @@ function renderControls() {
     setMode('fight mode-aim');
     const i = ui.battle.moveSel, can = b.targetChoices(spot, shownMove(i));
     const target = (s) => {
-      const mon = b.active(s), mine = isMine(s), eff = mine ? null : moveEffect(i, s);
+      const mine = isMine(s), mon = (!mine && b.sides[s].vol.guise) || b.active(s), eff = mine ? null : moveEffect(i, s);
       if (!b.up(s)) return '<span></span>';
       const note = s === spot ? T('Uses the move') : mine ? T('Your partner') : eff ? `<i class="sign" aria-hidden="true">${eff[1]}</i> ${eff[2]}` : '';
-      return `<button class="gba-btn aim-btn ${mine ? 'own' : 'foe'}" data-bact="aim" data-side="${s}" ${can.includes(s) ? '' : 'disabled'}>${partySprite(mon, 'mini')}<span class="aim-text"><b>${shinyStar(mon)}${monName(mon)}</b><small class="mv-eff ${eff ? eff[0] : ''}">${note}</small></span></button>`;
+      return `<button class="gba-btn aim-btn ${mine ? 'own' : 'foe'}" data-bact="aim" data-side="${s}" ${can.includes(s) ? '' : 'disabled'}>${partySprite(mon, 'mini')}<span class="aim-text"><b>${shinyStar(mon)}${mine ? monName(mon) : b.shownName(s)}</b><small class="mv-eff ${eff ? eff[0] : ''}">${note}</small></span></button>`;
     };
     el.innerHTML = `<div class="aim-box">${['e', 'e2', 'p', 'p2'].map(target).join('')}${back}</div>
       <div class="move-info" id="move-info" aria-live="polite">${moveInfoHtml(i)}</div>`;

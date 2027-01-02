@@ -14,7 +14,7 @@ const check = (ok, msg) => { if (!ok) { failures++; console.log('FAIL:', msg); }
 const result = run(`(() => {
   const out = { problems: [] };
   // 1. Data integrity
-  if (POKEMON.length !== 494) out.problems.push('expected 493 Pokémon, got ' + (POKEMON.length - 1));
+  if (POKEMON.length !== 650) out.problems.push('expected 649 Pokémon, got ' + (POKEMON.length - 1));
   const everyRegion = Object.values(REGIONS), leaders = everyRegion.flatMap((r) => [...r.gyms, ...r.four]);
   const newest = everyRegion.length; // Pokémon of a region that isn't in the game yet have no place to live
   for (const p of POKEMON.slice(1)) {
@@ -1127,6 +1127,46 @@ const result = run(`(() => {
       r = use('gastroacid', { foe: 493 }); eq(r.b.ab('e'), 'multitype', "Gastro Acid can't take Multitype"); r = use('worryseed', { foe: 493 }); eq(r.b.ab('e'), 'multitype', "Worry Seed can't change Multitype");
       { const b = fight(mon(421, 50, ['sunnyday', 'raindance']), mon(143, 50, ['splash'])), a = b.stat('p', 'atk'); b.updateForms(); eq(String(lookOf(b.active('p'))), '421', 'Cherrim is closed'); mid(() => b.turn({ type: 'move', idx: 0 }));
         eq([lookOf(b.active('p')), b.types('p'), b.flowerGift('p')].join(), '421-sunshine,Grass,true', 'Cherrim opens in the sun'); mid(() => b.turn({ type: 'move', idx: 1 })); eq([lookOf(b.active('p')), b.flowerGift('p')].join(), '421,false', 'Cherrim closes in the rain'); Battle.revert(b.active('p')); eq('_form' in b.active('p'), false, 'no Cherrim form after the battle'); }
+      // The moves that came with Unova.
+      r = use('bide', { reply: 'tackle' }); eq([r.P.vol.bide && r.P.vol.bide.dmg > 0, r.foe.hp === r.foe.stats.hp, (r.b.forcedAction('p') || {}).idx].join(), 'true,true,0', 'Bide stores energy');
+      r = use('bide', { reply: 'tackle', after: 2 }); eq([r.foe.stats.hp - r.foe.hp > 0, !!r.P.vol.bide, !!r.P.vol.lock].join(), 'true,false,false', 'Bide pays back: ' + r.text); eq(r.foe.stats.hp - r.foe.hp <= 2 * (r.me.stats.hp - r.me.hp), true, 'Bide pays back twice the damage');
+      r = use('bide', { foe: 94, reply: 'shadowball', after: 2, before: set('e', 'owntempo') }); eq(r.foe.hp, r.foe.stats.hp, 'Bide without damage fails: ' + r.text);
+      r = use('naturalgift'); eq(r.foe.hp, r.foe.stats.hp, 'Natural Gift needs a Berry'); r = use('naturalgift', { foe: 94, before: (b) => { b.active('p').item = 'liechiberry'; } }); eq([r.foe.hp < r.foe.stats.hp, !!r.me.item].join(), 'true,false', 'Natural Gift uses up the Berry and takes its type: ' + r.text);
+      for (const id of Object.keys(ITEMS).filter((i) => /berry$/.test(i))) eq(!!NATURAL_GIFTS[id] && TYPES.includes(NATURAL_GIFTS[id][0]), true, 'Natural Gift with ' + id);
+      r = use('relicsong', { me: 648 }); eq([lookOf(r.me), r.me.stats.atk > r.me.stats.spa, r.b.types('p')].join(), '648-pirouette,true,Normal,Fighting', "Relic Song changes Meloetta's form"); withRng(() => 0.5, () => r.b.turn({ type: 'move', idx: 0 })); eq([lookOf(r.me), r.b.types('p')].join(), '648,Normal,Psychic', 'Relic Song changes it back');
+      Battle.revert(r.me); eq('_form' in r.me, false, 'no Pirouette Forme after the battle'); r = use('relicsong'); eq(lookOf(r.me), 143, 'Relic Song changes only Meloetta');
+      { const b = fight(mon(643, 50, ['fusionflare']), mon(143, 50, ['splash'])), p = () => b.movePower('p', 'e', MOVES.fusionflare), plain = p(); b.field.fusion = { id: 'fusionbolt', turn: b.field.turn }; eq([plain, p()].join(), '100,200', 'Fusion Flare after Fusion Bolt'); b.field.fusion = { id: 'fusionbolt', turn: b.field.turn - 1 }; eq(p(), 100, 'Fusion Flare the turn after'); b.field.fusion = { id: 'fusionflare', turn: b.field.turn }; eq(p(), 100, 'Fusion Flare after another'); }
+      { const b = fight(mon(6, 50, ['fireblast']), mon(143, 50, ['splash'])), d = () => b.calcDamage('p', 'e', MOVES.fireblast, { roll: 1 }).dmg, plain = d(); b.field.watersport = 5; eq(Math.abs(d() / plain - 1 / 3) < 0.03, true, 'Water Sport weakens Fire'); }
+      r = use('watersport'); eq(r.b.field.watersport, 4, 'Water Sport'); r = use('watersport', { after: 4 }); eq([r.b.field.watersport, /Water Sport have faded/.test(r.text)].join(), '0,true', 'Water Sport ends');
+      r = use('craftyshield', { reply: 'thunderwave' }); eq(r.me.status || '-', '-', 'Crafty Shield stops status moves: ' + r.text); r = use('craftyshield', { reply: 'tackle' }); eq(r.me.hp < r.me.stats.hp, true, 'Crafty Shield lets attacks through');
+      r = use('craftyshield', { reply: 'perishsong' }); eq(!!r.P.vol.perish, true, 'Crafty Shield lets Perish Song through');
+      r = use('rototiller'); eq(r.P.vol.stages.atk, 0, 'Rototiller without a Grass type'); r = use('rototiller', { me: 1, foe: 43 }); eq([r.P.vol.stages.atk, r.P.vol.stages.spa, r.E.vol.stages.atk, r.E.vol.stages.spa].join(), '1,1,1,1', 'Rototiller: every Grass type');
+      for (const [id, x, y] of [['gearup', 'atk', 'spa'], ['magneticflux', 'def', 'spd']]) { for (const a of ['plus', 'minus']) { r = use(id, { before: set('p', a) }); eq([r.P.vol.stages[x], r.P.vol.stages[y]].join(), '1,1', id + ' with ' + a); } r = use(id); eq(r.P.vol.stages[x], 0, id + ' without Plus or Minus'); }
+      r = use('shiftgear'); eq([r.P.vol.stages.spe, r.P.vol.stages.atk].join(), '2,1', 'Shift Gear'); r = use('vcreate'); eq([r.P.vol.stages.def, r.P.vol.stages.spd, r.P.vol.stages.spe].join(), '-1,-1,-1', 'V-create');
+      r = use('glaciate'); eq(r.E.vol.stages.spe, -1, 'Glaciate'); r = use('firelash'); eq(r.E.vol.stages.def, -1, 'Fire Lash'); r = use('fierydance', { at: 0.3 }); eq(r.P.vol.stages.spa, 1, 'Fiery Dance');
+      r = use('hornleech', { before: (b) => { b.active('p').hp = 1; } }); eq(r.me.hp > 1, true, 'Horn Leech heals'); r = use('headcharge'); eq(r.me.hp < r.me.stats.hp, true, 'Head Charge hurts its user');
+      { const b = fight(mon(143, 50, ['circlethrow']), [mon(143, 50, ['splash']), mon(1, 50, ['splash'])]); mid(() => b.turn({ type: 'move', idx: 0 })); eq(b.active('e').id, 1, 'Circle Throw drags the next one out: ' + say(b)); }
+      { const b = fight(mon(647, 50, ['secretsword']), mon(143, 50, ['splash'])), d = () => b.calcDamage('p', 'e', MOVES.secretsword, { roll: 1 }).dmg, plain = d(); b.sides.e.vol.stages.spd = 6; eq(d(), plain, 'Secret Sword ignores Sp. Def'); b.sides.e.vol.stages.def = 6; eq(d() < plain, true, 'Secret Sword counts Defense'); }
+      for (const id of ['bleakwindstorm', 'wildboltstorm', 'sandsearstorm']) { const b = fight(mon(641, 50, [id]), mon(143, 50, ['splash'])); const c = () => withRng(() => 0.995, () => { b.active('e').hp = b.active('e').stats.hp; b.turn({ type: 'move', idx: 0 }); return b.active('e').hp < b.active('e').stats.hp; }); const dry = c(); b.field.weather = 'rain'; b.field.weatherTurns = 5; eq([dry, c()].join(), 'false,true', id + ' never misses in rain'); }
+      // The abilities that came with Unova.
+      r = use('tackle', { before: set('e', 'ironbarbs') }); eq(r.me.stats.hp - r.me.hp, Math.floor(r.me.stats.hp / 8), 'Iron Barbs'); r = use('tackle', { before: set('e', 'mummy') }); eq(r.b.ab('p'), 'mummy', 'Mummy spreads by contact'); r = use('earthquake', { before: set('e', 'mummy') }); eq(r.b.ab('p') === 'mummy', false, 'Mummy needs contact');
+      r = use('tackle', { me: 493, before: set('e', 'mummy') }); eq(r.b.ab('p'), 'multitype', "Mummy can't change Multitype");
+      { const b = fight(mon(566, 50, ['tackle', 'psychic']), mon(143, 50, ['splash'])), d = (i) => b.calcDamage('p', 'e', MOVES[i], { roll: 1 }).dmg; set('p', 'defeatist')(b); const full = [d('tackle'), d('psychic')]; b.active('p').hp = Math.floor(b.active('p').stats.hp / 2); eq([d('tackle') / full[0], d('psychic') / full[1]].every((x) => Math.abs(x - 0.5) < 0.05), true, 'Defeatist'); }
+      { const b = fight(mon(614, 50, ['splash']), mon(143, 50, ['splash'])); set('p', 'slushrush')(b); const full = b.speed('p'); b.field.weather = 'snow'; eq(b.speed('p'), full * 2, 'Slush Rush in snow'); b.field.weather = 'hail'; b.field.weatherTurns = 5; mid(() => b.turn({ type: 'move', idx: 0 })); eq(b.active('p').hp, b.active('p').stats.hp, 'Slush Rush: no harm from hail'); }
+      for (const a of ['teravolt', 'turboblaze']) { r = use('earthquake', { foe: 92, before: (b) => { set('p', a)(b); set('e', 'levitate')(b); } }); eq(r.foe.hp < r.foe.stats.hp, true, a + ' goes past Levitate'); }
+      { const miss = (a) => { const b = fight(mon(494, 50, ['zapcannon']), mon(143, 50, ['splash'])); set('p', a)(b); return withRng(() => 0.52, () => { b.turn({ type: 'move', idx: 0 }); return b.active('e').hp === b.active('e').stats.hp; }); }; eq([miss('pickup'), miss('victorystar')].join(), 'true,false', 'Victory Star: 50% becomes 55%'); }
+      { const b = fight(mon(555, 50, ['splash', 'recover']), mon(143, 50, ['splash'])), me = b.active('p'); set('p', 'zenmode')(b); mid(() => b.turn({ type: 'move', idx: 0 })); eq(lookOf(me), 555, 'Zen Mode waits'); me.hp = Math.floor(me.stats.hp / 2); const hp = me.stats.hp, atk = me.stats.atk; mid(() => b.turn({ type: 'move', idx: 0 }));
+        eq([lookOf(me), b.types('p'), me.stats.hp === hp, me.stats.atk < atk, me.stats.spa > atk / 2].join(), '555-zen,Fire,Psychic,true,true,true', 'Zen Mode at half HP: ' + say(b)); mid(() => b.turn({ type: 'move', idx: 1 })); eq([lookOf(me), me.stats.atk === atk].join(), '555,true', 'Zen Mode ends above half'); me._form = 'zen'; Battle.revert(me); eq(['_form' in me, me.stats.atk === atk].join(), 'false,true', 'no Zen Mode after the battle'); }
+      // Illusion: the last teammate's name, look and types, until an attack hits. Wild ones and those without a team have none.
+      { const pair = () => { const z = mon(571, 50, ['splash']), b = new Battle({ kind: 'trainer', playerParty: [mon(143, 50, ['tackle', 'splash', 'transform'])], enemyParty: [z, mon(1, 50, ['splash']), mon(9, 50, ['splash'])], trainer: { title: 'T' }, bag: {}, keys: {} }); b.start(); b.chooseEnemyAction = () => ({ type: 'move', idx: 0 }); return b; };
+        let b = pair(); eq(abilityOf(b.active('e')), 'illusion', 'Zoroark has Illusion'); eq([b.sides.e.vol.guise && b.sides.e.vol.guise.id, b.shownName('e'), b.label('e').includes('Blastoise')].join(), '9,Blastoise,true', 'Illusion shows the last one');
+        mid(() => b.turn({ type: 'move', idx: 1 })); eq(!!b.sides.e.vol.guise, true, 'Illusion stays'); mid(() => b.turn({ type: 'move', idx: 2 })); eq(!!b.sides.p.vol.tf, false, "Transform can't copy an Illusion");
+        b.events.length = 0; mid(() => b.turn({ type: 'move', idx: 0 })); eq([!!b.sides.e.vol.guise, b.events.some((x) => x.t === 'form' && x.unmask && String(x.look) === '571'), /illusion wore off/.test(say(b)), b.shownName('e')].join(), 'false,true,true,Zoroark', 'an attack ends the Illusion: ' + say(b));
+        b = pair(); b.sides.e.vol.ability = 'pickup'; b.updateForms(); eq(!!b.sides.e.vol.guise, false, 'Illusion ends without the ability');
+        b = new Battle({ kind: 'trainer', playerParty: [mon(143, 50, ['tackle'])], enemyParty: [mon(571, 50, ['splash'])], trainer: { title: 'T' }, bag: {}, keys: {} }); b.start(); eq(!!b.sides.e.vol.guise, false, 'no Illusion alone');
+        b = new Battle({ kind: 'wild', playerParty: [mon(571, 50, ['tackle']), mon(25, 50, ['tackle'])], enemyParty: [mon(571, 50, ['splash'])], bag: {}, keys: {} }); b.start(); eq([!!b.sides.e.vol.guise, (b.sides.p.vol.guise || {}).id].join(), 'false,25', 'a wild Zoroark shows itself, yours is disguised'); }
+      // Weather Ball and Judgment keep their own type with Pixilate.
+      for (const id of ['weatherball', 'judgment']) { const b = fight(mon(493, 50, [id]), mon(143, 50, ['splash'])); set('p', 'pixilate')(b); eq(b.abilityMove('p', MOVES[id]).type, 'Normal', id + ' with Pixilate'); }
       // Sinnoh's evolutions, and the looks a Pokémon is made with.
       { const before = openGen; openGen = 4; const made = (id, lv, o) => Object.assign(createPokemon(id, lv), o), name = (id) => (POKEMON[id] || { name: '-' }).name;
         eq(['M', 'F'].map((gender) => name(levelEvolution(made(412, 20, { gender })))).join(), 'Mothim,Wormadam', 'Burmy by gender'); eq(['M', 'F'].map((gender) => name(levelEvolution(made(415, 21, { gender })))).join(), '-,Vespiquen', 'Combee: only females');
@@ -1143,7 +1183,7 @@ const result = run(`(() => {
   // 12. Learnsets, TMs and old saves.
   {
     for (const [n, id] of TM_LIST) if (!MOVES[id] || !ITEMS[tmId(n)]) out.problems.push('TM' + n + ' broken: ' + id);
-    eq(TM_LIST.length, 527, 'number of TMs');
+    eq(TM_LIST.length, 534, 'number of TMs');
     eq(TM_LIST.every(([n], i) => n === i + 1) && new Set(TM_LIST.map(([, m]) => m)).size === TM_LIST.length, true, 'TM numbers in order, each move once');
     for (const id of Object.keys(MOVES)) if (!TM_LIST.some(([, m]) => m === id) && !SIGNATURE_MOVES.includes(id) && !['struggle', 'spiritbreak'].includes(id)) out.problems.push('no TM for ' + id);
     for (const id of SIGNATURE_MOVES) if (!MOVES[id] || TM_LIST.some(([, m]) => m === id)) out.problems.push('a TM for the signature move ' + id);
@@ -1476,7 +1516,7 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
     says('mistyterrain', "can't get status conditions", (() => { const b = fresh(); terrain('misty')(b); return !b.canStatus('e', 'par'); })());
     // Weather and accuracy or healing.
     const acc = (id, w, me = 143) => { const b = fresh(me); if (w) weather(w)(b); return b.accuracy('p', MOVES[id], 'e'); };
-    says('raindance', 'Thunder and Hurricane never miss', acc('thunder', 'rain') === 0 && acc('hurricane', 'rain') === 0);
+    says('raindance', 'Thunder, Hurricane, Bleakwind Storm, Wildbolt Storm and Sandsear Storm never miss', ['thunder', 'hurricane', 'bleakwindstorm', 'wildboltstorm', 'sandsearstorm'].every((id) => acc(id, 'rain') === 0));
     says('sunnyday', 'only 50% accurate', acc('thunder', 'sun') === 50 && acc('hurricane', 'sun') === 50);
     says('snowscape', 'Blizzard never misses', acc('blizzard', 'snow') === 0 && acc('blizzard', 'hail') === 0);
     const healed = (w) => { const b = fresh(), m = b.active('p'); if (w) weather(w)(b); m.hp = 1; STATUS_MOVES.synthesis.call(b, 'p'); return (m.hp - 1) / m.stats.hp; };
@@ -1644,6 +1684,31 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
     check(Math.max(...light) - Math.min(...light) < .06, f + ' flashes: brightness ' + light.map((x) => x.toFixed(2)));
   }
 }
+// A back sprite has the colors of its own front: normal ones on the normal back, shiny ones on the shiny back.
+// (PokeAPI's shiny backs of Plusle, Clamperl and some of Unova had the normal colors.)
+{
+  const dir = path.join(__dirname, '..', 'img', 'sprites');
+  // The GIF up to its first picture, which is enough and much faster.
+  const first = (name) => {
+    const b = fs.readFileSync(path.join(dir, name + '.gif')), skip = (p) => { while (b[p]) p += b[p] + 1; return p + 1; };
+    let p = 13 + (b[10] & 128 ? 3 * (2 << (b[10] & 7)) : 0);
+    while (b[p] === 0x21) p = skip(p + 2);
+    return new Uint8Array(Buffer.concat([b.subarray(0, skip(p + 11 + (b[p + 9] & 128 ? 3 * (2 << (b[p + 9] & 7)) : 0))), Buffer.from([0x3b])]));
+  };
+  ctx.firstGif = first;
+  const bad = vm.runInContext(`(() => {
+    const colors = (name) => { const m = new Map(); for (const c of decodeGif(firstGif(name)).frames[0].px) if (c) m.set(c, (m.get(c) || 0) + 1); return m; };
+    const gap = (a, b) => { let sum = 0, n = 0; for (const [c, k] of a) { let d = 1e9; for (const q of b.keys()) d = Math.min(d, Math.hypot((c & 255) - (q & 255), (c >> 8 & 255) - (q >> 8 & 255), (c >> 16 & 255) - (q >> 16 & 255))); sum += d * k; n += k; } return sum / n; };
+    const wrong = [];
+    for (let id = 1; id < POKEMON.length; id++) {
+      const front = colors(id), shiny = colors('shiny/' + id), back = colors('back/' + id), shinyBack = colors('back/shiny/' + id);
+      if (gap(back, front) > gap(back, shiny) + 2) wrong.push('the back of ' + POKEMON[id].name + ' has shiny colors');
+      if (gap(shinyBack, shiny) > gap(shinyBack, front) + 2) wrong.push('the shiny back of ' + POKEMON[id].name + ' has normal colors');
+    }
+    return JSON.stringify(wrong);
+  })()`, ctx);
+  for (const w of JSON.parse(bad)) check(false, w);
+}
 // Unown: all 28 shapes turn up, each has its size, a saved one keeps it, nobody else has one, and Transform copies it.
 {
   const bad = vm.runInContext(`(() => {
@@ -1678,7 +1743,7 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
       ok(sum(f.base) === POKEMON[f.species].bst + 100 && f.base.hp === POKEMON[f.species].base.hp, f.name + "'s base stats");
     }
     // Every look has its data, its size and a total like the species (the Sky and Origin Formes keep it, Rotom's appliances gain 80).
-    for (const look of LOOKS) { const id = parseInt(look), d = LOOK_DATA[look]; ok(SPRITE_SIZES[look], look + ' has no size'); if (d && d.base) ok(sum(d.base) === POKEMON[id].bst + (id === ROTOM ? 80 : 0), look + ' total ' + sum(d.base)); }
+    for (const look of LOOKS) { const id = parseInt(look), d = LOOK_DATA[look]; ok(SPRITE_SIZES[look], look + ' has no size'); if (d && d.base) ok(sum(d.base) === POKEMON[id].bst + ({ [ROTOM]: 80, [DARMANITAN]: 60 }[id] || 0), look + ' total ' + sum(d.base)); }
     // Rotom: types, stats and its own move; the same Rotom afterwards.
     for (const [form, move] of Object.entries(ROTOM_MOVES)) { const m = mk(ROTOM, ['shockwave'], { form }); ok(speciesTypes(m).join() === 'Electric,' + { heat: 'Fire', wash: 'Water', frost: 'Ice', fan: 'Flying', mow: 'Grass' }[form] && lookOf(m) === '479-' + form && MOVES[move] && abilityOf(m) === 'levitate' && m.stats.spa > mk(ROTOM, ['shockwave']).stats.spa, form + ' Rotom'); }
     // Shaymin: its Sky Forme, until it freezes.

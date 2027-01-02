@@ -180,6 +180,8 @@ const Z_STATUS_EFFECTS = {
   aromaticmist: { stat: { spd: 2 } }, auroraveil: { stat: { spe: 1 } }, confide: { stat: { spd: 1 } }, darkvoid: { reset: true }, defendorder: { stat: { def: 1 } },
   flowershield: { stat: { def: 1 } }, heartswap: { crit2: true }, magiccoat: { stat: { spd: 2 } }, partingshot: { healNext: true }, strengthsap: { stat: { def: 1 } },
   venomdrench: { stat: { def: 1 } },
+  // Unova
+  craftyshield: { stat: { spd: 1 } }, gearup: { stat: { spa: 1 } }, rototiller: { stat: { atk: 1 } }, shiftgear: { reset: true }, watersport: { stat: { spd: 1 } },
 };
 
 // ---------- Dynamax / Max Moves ----------
