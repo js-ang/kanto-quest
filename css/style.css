@@ -473,6 +473,11 @@ canvas:is(.backdrop, .platform) { image-rendering: pixelated; }
 @media (max-width: 350px) { .stages.own .pips { display: none; } }
 .stages .up td:last-child { color: #7fb0ff; } .stages .down td:last-child { color: #ff8a8a; }
 .ib-num { text-align: right; font-size: clamp(11px, 2.6cqw, 25px); font-weight: 700; margin-top: .2cqw; text-shadow: 0 .2cqw .4cqw rgba(0,0,0,.6); }
+/* The tags go beside the HP number, so your box never grows over the foe's platform, where Poké Balls land. */
+.ib-foot { display: flex; align-items: center; gap: .8cqw; margin-top: .2cqw; }
+.ib-foot .ib-stats { flex: 1; min-width: 0; margin: 0; column-gap: .3cqw; }
+.ib-foot .st-chip { padding: 0 .45cqw; }
+.ib-foot .ib-num { margin: 0 0 0 auto; white-space: nowrap; }
 .ib-exp { display: flex; align-items: center; gap: .6cqw; margin-top: .2cqw; }
 .exp-tag { font-size: clamp(6px, 1.1cqw, 11px); font-weight: 700; color: #bfe6ff; }
 .infobox .bar.xp { height: clamp(3px, .7cqw, 6px); background: rgba(0,0,0,.45); margin: 0; border-radius: 99px; }
@@ -1084,8 +1089,8 @@ h2, h3 { color: #fff; }
   .ib-sub .type, .ib-sub .status, :lang(zh) .ib-sub .type, :lang(zh) .ib-sub .status, .dmax-chip { font-size: calc(10 * var(--p)); padding: calc(2 * var(--p)) calc(6 * var(--p)); }
   .ib-hp { padding: calc(2 * var(--p)) calc(6 * var(--p)); gap: calc(4 * var(--p)); }
   .ib-stats { gap: calc(2 * var(--p)) calc(3 * var(--p)); margin-top: calc(3 * var(--p)); }
-  .st-chip { font-size: calc(10 * var(--p)); padding: 0 calc(5 * var(--p)); }
-  @media (max-width: 345px) { .ib-stats { gap: calc(2 * var(--p)); margin-inline: -3px; } .st-chip { font-size: calc(9 * var(--p)); padding: 0 calc(3 * var(--p)); letter-spacing: -.2px; } }
+  .st-chip, .ib-foot .st-chip { font-size: calc(10 * var(--p)); padding: 0 calc(5 * var(--p)); }
+  @media (max-width: 345px) { .ib-stats { gap: calc(2 * var(--p)); margin-inline: -3px; } .st-chip, .ib-foot .st-chip { font-size: calc(9 * var(--p)); padding: 0 calc(3 * var(--p)); letter-spacing: -.2px; } }
   .hp-tag { font-size: calc(10 * var(--p)); }
   .infobox .bar.hp { height: calc(8 * var(--p)); }
   .ib-num { font-size: calc(16 * var(--p)); line-height: 1.2; }

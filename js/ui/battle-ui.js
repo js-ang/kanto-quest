@@ -295,9 +295,8 @@ function updateInfo(side) {
     <div class="ib-name"><span>${name}${v.tfId ? '' : genderSign(mon)}${shinyStar({ shiny: looksShiny(v) })}</span>${caught}<span class="ib-lv">Lv${mon.level}</span></div>
     <div class="ib-sub">${types} ${dmax} ${statusChip(mon.status)}${v.confused ? confusedChip() : ''}</div>
     <div class="ib-hp"><span class="hp-tag">HP</span><div class="bar hp"><div class="fill"></div></div></div>
-    <div class="ib-stats"></div>
-    ${isMine(side) ? `<div class="ib-num"></div>
-      ${exp}` : ''}`;
+    ${isMine(side) ? `<div class="ib-foot"><div class="ib-stats"></div><div class="ib-num"></div></div>
+      ${exp}` : '<div class="ib-stats"></div>'}`;
   el.title = isMine(side) ? T('Tap to see its stats') : T('Tap to see its type matchups and stat changes');
   setHpVisual(side, v.hp);
   showStages(side);
