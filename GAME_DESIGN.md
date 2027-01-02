@@ -2309,6 +2309,7 @@ Put these on the start page, with a suggestion:
 | Johto | `main` | everything | |
 | Hoenn | `main` | everything | |
 | Sinnoh | `main` | everything | |
+| Unova | `region-unova` | 1. Start page | 2. Foundation |
 
 #### Johto: progress
 
@@ -2726,3 +2727,163 @@ Cheryl, Mira, Riley, Marley and Buck are the five who travel with you in the rea
 4. **Forms, as in the real games.** Burmy and Wormadam have three cloaks, Shellos and Gastrodon two colors, fixed when you meet them. Cherrim opens in the sun. Changed with an item outside battle: Rotom's five appliances (Rotom Catalog, from Old Chateau), Shaymin Sky (Gracidea, comes with Shaymin). Changed by what it holds: Giratina, Dialga and Palkia in their Origin Formes (each item comes with its Pokémon), and Arceus's 17 other types (plates from the Underground).
 5. **Cyrus** guards Arceus.
 6. **Hisui's forms and evolutions stay out** (such as Hisuian Sneasel). They belong to the question §22 already has for Galar.
+
+#### Unova: progress
+
+Branch `region-unova`. Tick a part in the same commit that finishes it.
+
+- [x] 1. Start page
+- [ ] 2. Foundation
+- [ ] 3. Species
+- [ ] 4. Moves and abilities
+- [ ] 5. Animations
+- [ ] 6. Sprites
+- [ ] 7. Megas and other forms
+- [ ] 8. Places
+- [ ] 9. Stages
+- [ ] 10. Gyms and League
+- [ ] 11. After the Champion
+- [ ] 12. Balance
+- [ ] 13. Last check
+
+#### Unova: the approved start page
+
+The user approved this on 2027-01-02, with N before Kyurem and the eight suggestions under "Decided for Unova".
+
+The teams are those of Black 2 and White 2 (first battles, Normal Mode), with levels fitted to Kanto's curve. 156 Pokémon: 494–649. None has an older relative. Starters: Snivy, Tepig, Oshawott.
+
+**Places.** The lists are the wild Pokémon. Route trainers use their whole families. Evolved Pokémon are wild only in the last four places.
+
+| Place | Badges | Levels | Wild Pokémon | Legendary |
+|---|---|---|---|---|
+| Route 20 | 0 | 2–5 | Patrat, Purrloin, Pidove, Sewaddle | |
+| Dreamyard | 0 | 3–8 | Lillipup, Munna, Blitzle, Pansage, Pansear, Panpour | Victini |
+| Wellspring Cave | 1 | 8–13 | Roggenrola, Woobat, Drilbur, Basculin | |
+| Pinwheel Forest | 1 | 10–16 | Timburr, Tympole, Venipede, Cottonee, Petilil, Throh, Sawk | Virizion |
+| Desert Resort | 2 | 15–21 | Sandile, Darumaka, Dwebble, Scraggy, Maractus, Sigilyph, Tepig | |
+| Relic Castle | 2 | 18–25 | Yamask, Sandile, Tirtouga, Archen, Larvesta | |
+| Route 5 | 3 | 20–28 | Minccino, Trubbish, Gothita, Solosis, Emolga, Foongus, Audino | Tornadus |
+| Lostlorn Forest | 3 | 20–28 | Deerling, Cottonee, Petilil, Venipede, Audino, Zorua, Snivy | Meloetta |
+| Driftveil Outskirts | 4 | 24–32 | Ducklett, Vanillite, Frillish, Basculin, Minccino, Alomomola, Oshawott | |
+| Chargestone Cave | 5 | 25–35 | Joltik, Ferroseed, Klink, Tynamo, Roggenrola, Drilbur | Cobalion |
+| Celestial Tower | 5 | 25–35 | Litwick, Elgyem, Gothita, Solosis | |
+| Moor of Icirrus | 6 | 30–40 | Stunfisk, Tympole, Karrablast, Shelmet | Keldeo |
+| Twist Mountain | 6 | 30–40 | Cubchoo, Cryogonal, Heatmor, Durant, Woobat, Timburr | |
+| Dragonspiral Tower | 7 | 32–42 | Golett, Mienfoo, Druddigon, Axew, Vanillite, Deerling | Reshiram, Zekrom |
+| Route 11 | 8 | 44–54 | Pawniard, Rufflet, Vullaby, Bouffalant, Zebstrika, Amoonguss, Liepard | Thundurus |
+| Victory Road | 8 | 44–54 | Boldore, Gurdurr, Excadrill, Mienfoo, Druddigon, Heatmor, Durant, Deino | Terrakion |
+| Giant Chasm | 8 | 44–54 | Vanillite, Vanillish, Cubchoo, Beartic, Cryogonal, Audino, Swanna | Kyurem, Genesect |
+| Nature Preserve | Champion | 50–65 | every Unova species with a base total of 420 or more | Landorus |
+
+- **Very Rare (1%):** the three starters, Deino and Larvesta.
+- **Rare:** Throh, Sawk, Sigilyph, Tirtouga, Archen, Zorua, Emolga, Alomomola, Axew, Druddigon, Cryogonal, Heatmor, Durant, Bouffalant.
+- **Double battles:** `doubles: { wild: 10, trainers: 20 }`. Black 2 and White 2 have no double gym in Normal Mode.
+
+**Gyms**
+
+| # | Leader | Team | Gives | Gimmick |
+|---|---|---|---|---|
+| 1 | Cheren, Aspertia City (Normal) | Patrat 11, Lillipup 13 | Work Up | |
+| 2 | Roxie, Virbank City (Poison) | Koffing 18, Whirlipede 20 | Venoshock, Mega Bracelet, starter's stone | |
+| 3 | Burgh, Castelia City (Bug) | Swadloon 22, Dwebble 22, Leavanny 24 | Struggle Bug | |
+| 4 | Elesa, Nimbasa City (Electric) | Emolga 27, Flaaffy 27, Zebstrika 29 | Volt Switch, Z-Ring, Poisonium Z, Buginium Z, Electrium Z | |
+| 5 | Clay, Driftveil City (Ground) | Krokorok 36, Sandslash 36, Excadrill 38 | Bulldoze, Groundium Z | Mega Excadrill |
+| 6 | Skyla, Mistralton City (Flying) | Swoobat 38, Skarmory 38, Swanna 40 | Acrobatics, Dynamax Band, Flyinium Z | Z-Move (Swanna) |
+| 7 | Drayden, Opelucid City (Dragon) | Druddigon 45, Flygon 45, Haxorus 47 | Dragon Tail, Dragonium Z | Z-Move (Haxorus) |
+| 8 | Marlon, Humilau City (Water) | Carracosta 48, Wailord 48, Jellicent 50 | Scald, Tera Orb | Dynamax (Jellicent) |
+
+**League**
+
+| Battle | Team | Gives | Gimmick |
+|---|---|---|---|
+| Shauntal (Ghost) | Cofagrigus 50, Drifblim 50, Golurk 51, Chandelure 53 | Ghostium Z | Mega Chandelure |
+| Grimsley (Dark) | Liepard 51, Krookodile 52, Scrafty 53, Bisharp 55 | Darkinium Z | Mega Scrafty (not his ace, like Aaron's) |
+| Caitlin (Psychic) | Musharna 52, Reuniclus 53, Sigilyph 53, Gothitelle 57 | Psychium Z | Dynamax (Gothitelle) |
+| Marshal (Fighting) | Throh 53, Sawk 53, Mienshao 54, Conkeldurr 58 | Fightinium Z | Z-Move (Conkeldurr) |
+| Champion Iris | Hydreigon 55, Druddigon 54, Archeops 55, Aggron 55, Lapras 56, Haxorus 63 | Master Ball | Tera Dragon (Haxorus) |
+
+**Mega Stones and Z-Crystals.** All 8 official new Mega forms: Emboar, Excadrill, Audino, Scolipede, Scrafty, Eelektross, Chandelure, Golurk. One Gigantamax form: Garbodor (G-Max Malodor); the Mart sells Max Soup. No exclusive Z-Crystals.
+- Only Tepig's line has a Mega. Roxie gives Excadrite (with Snivy), Emboarite (Tepig) or Scolipite (Oshawott). The Mart sells the other two from 8 badges.
+- Normalium Z is in the Mart.
+
+| Reward | Place | Trainer | Team |
+|---|---|---|---|
+| Audinite | Route 5 | Beauty Celine | Minccino 27, Liepard 28, Audino 30 |
+| Scraftinite | Twist Mountain | Black Belt Gunther | Gurdurr 37, Sawk 38, Scrafty 40 |
+| Chandelurite | Celestial Tower | Channeler Ottilie | Cofagrigus 39, Gothorita 40, Chandelure 42 |
+| Golurkite | Dragonspiral Tower | Hiker Barnaby | Mienfoo 40, Druddigon 41, Golurk 43 |
+| Eelektrossite | Victory Road | Hugh | Unfezant 50, Bouffalant 51, Eelektross 54 |
+| Grassium Z | Pinwheel Forest | Cilan | Maractus 31, Whimsicott 32, Simisage 34 |
+| Firium Z | Desert Resort | Chili | Darumaka 31, Heatmor 32, Simisear 34 |
+| Waterium Z | Wellspring Cave | Cress | Basculin 31, Palpitoad 32, Simipour 34 |
+| Fairium Z | Lostlorn Forest | Bianca | Stoutland 32, Musharna 33, Whimsicott 34 |
+| Steelium Z | Chargestone Cave | Colress | Ferroseed 36, Galvantula 37, Klang 39 |
+| Icium Z | Twist Mountain | Brycen | Vanillish 37, Cryogonal 37, Beartic 39 |
+| Rockium Z | Dragonspiral Tower | N | Archeops 41, Zoroark 42, Carracosta 43 |
+
+Brycen's team is his official one from Black and White. The other teams are ours. N's three are from his last battle there, and Hugh's three are Pokémon he really has.
+
+**Legendaries.** Aces at Lv 88–90 (two each of 88, 89 and 90, in this order); the last Pokémon uses the gimmick.
+
+| Legendary | Ace | Team | Gimmick |
+|---|---|---|---|
+| Cobalion 70 | Alaric | Klinklang, Amoonguss, Drifblim, Vanilluxe, Wailord, Emboar | Mega |
+| Cobalion 70 | Bettina (F) | Ferrothorn, Crustle, Swampert, Electrode, Garbodor, Braviary | Z-Move (Flyinium Z) |
+| Cobalion 70 | Caspian | Accelgor, Clefable, Lumineon, Sigilyph, Eelektross, Hydreigon | Tera |
+| Terrakion 70 | Daphne (F) | Snorlax, Zebstrika, Weezing, Hitmonchan, Archeops, Seismitoad | Z-Move (Waterium Z) |
+| Terrakion 70 | Edmund | Feraligatr, Mr. Mime, Amoonguss, Klinklang, Vanilluxe, Krookodile | Dynamax |
+| Terrakion 70 | Felicity (F) | Solrock, Jellicent, Mandibuzz, Victreebel, Throh, Excadrill | Mega |
+| Virizion 70 | Godfrey | Simisear, Seismitoad, Machamp, Kangaskhan, Reuniclus, Galvantula | Tera |
+| Virizion 70 | Hazel (F) | Basculin, Venusaur, Darmanitan, Hydreigon, Hitmonlee, Audino | Mega |
+| Virizion 70 | Ignatius | Mismagius, Donphan, Beheeyem, Mandibuzz, Sawk, Gigalith | Z-Move (Rockium Z) |
+| Tornadus 70 | Josephine (F) | Gigalith, Ferrothorn, Tauros, Slowbro, Houndoom, Scolipede | Mega |
+| Tornadus 70 | Kendrick | Samurott, Stoutland, Blaziken, Vileplume, Mamoswine, Bisharp | Z-Move (Darkinium Z) |
+| Tornadus 70 | Leonora (F) | Cinccino, Heatmor, Golduck, Musharna, Jolteon, Serperior | Dynamax |
+| Thundurus 70 | Montague | Dusknoir, Alomomola, Electivire, Druddigon, Rampardos, Volcarona | Z-Move (Buginium Z) |
+| Thundurus 70 | Nicolette (F) | Gothitelle, Dewgong, Ursaring, Gigalith, Eelektross, Ferrothorn | Tera |
+| Thundurus 70 | Orlando | Serperior, Cofagrigus, Chimecho, Bastiodon, Zangoose, Scrafty | Mega |
+| Victini 80 | Priscilla (F) | Mienshao, Galvantula, Tropius, Spiritomb, Espeon, Samurott | Dynamax |
+| Victini 80 | Quincy | Roserade, Absol, Heatmor, Cryogonal, Togekiss, Eelektross | Mega |
+| Victini 80 | Ramona (F) | Ambipom, Yanmega, Carracosta, Bisharp, Golurk, Reuniclus | Z-Move (Psychium Z) |
+| Reshiram 80 | Sebastian | Zebstrika, Escavalier, Throh, Girafarig, Blastoise, Chandelure | Mega |
+| Reshiram 80 | Theodora (F) | Gengar, Simisage, Gyarados, Bronzong, Crustle, Conkeldurr | Z-Move (Fightinium Z) |
+| Reshiram 80 | Ulric | Carracosta, Whimsicott, Cinccino, Nidoking, Glaceon, Gothitelle | Tera |
+| Zekrom 80 | Verity (F) | Sawsbuck, Haxorus, Whiscash, Skuntank, Durant, Vanilluxe | Z-Move (Icium Z) |
+| Zekrom 80 | Winston | Torkoal, Druddigon, Pinsir, Bisharp, Mienshao, Garbodor | Dynamax |
+| Zekrom 80 | Xenia (F) | Archeops, Beartic, Simipour, Sceptile, Stantler, Golurk | Mega |
+| Landorus 80 | Yorick | Gliscor, Shiftry, Miltank, Cryogonal, Darmanitan, Mienshao | Tera |
+| Landorus 80 | Zelda (F) | Bouffalant, Ninetales, Umbreon, Swanna, Serperior, Metagross | Mega |
+| Landorus 80 | Ambrose | Stoutland, Seismitoad, Rapidash, Meganium, Scrafty, Haxorus | Z-Move (Dragonium Z) |
+| Kyurem 80 | Blanche (F) | Walrein, Sawk, Exploud, Simisear, Exeggutor, Ampharos | Mega |
+| Kyurem 80 | Cornelius | Froslass, Shuckle, Braviary, Alomomola, Gothitelle, Zebstrika | Z-Move (Electrium Z) |
+| Kyurem 80 | Drusilla (F) | Golurk, Escavalier, Pidgeot, Musharna, Omastar, Darmanitan | Dynamax |
+| Kyurem 80 | **N** | Sigilyph 90, Vanilluxe 90, Klinklang 91, Archeops 91, Carracosta 92, Zoroark 93 | Z-Move (Darkinium Z) |
+| Keldeo 80 | Eustace | Hypno, Empoleon, Flygon, Beartic, Scolipede, Lilligant | Z-Move (Grassium Z) |
+| Keldeo 80 | Francesca (F) | Weavile, Gallade, Durant, Haxorus, Muk, Archeops | Tera |
+| Keldeo 80 | Gilbert | Cradily, Jynx, Toxicroak, Samurott, Accelgor, Salamence | Mega |
+| Meloetta 80 | Honoria (F) | Swanna, Beheeyem, Flareon, Abomasnow, Conkeldurr, Bouffalant | Dynamax |
+| Meloetta 80 | Jasper | Simisage, Floatzel, Primeape, Magnezone, Chandelure, Tyranitar | Mega |
+| Meloetta 80 | Katarina (F) | Grumpig, Garchomp, Emboar, Maractus, Simipour, Escavalier | Z-Move (Steelium Z) |
+
+- Landorus needs Tornadus and Thundurus, Kyurem needs Reshiram and Zekrom, Keldeo needs Cobalion, Terrakion and Virizion. The others only need the Champion.
+- **N** is the fourth and last battle before Kyurem, after the three Ace Trainers (the user asked for him). The team is healed before him too, and after a failed catch only he has to be beaten again. Five of his six are from his last battle in Black and White; Sigilyph, from his earlier team there, takes the place of his Reshiram or Zekrom, because no trainer uses a legendary. He is a little stronger than the Aces and weaker than Ghetsis.
+- Genesect (Lv 80) needs the other 155 and a win against Ghetsis in Giant Chasm: Cofagrigus 93, Seismitoad 94, Eelektross 95, Drapion 96, Toxicroak 97, Hydreigon 98 (Tera Dark). This is his whole team from Black 2 and White 2, which he also uses in Giant Chasm there.
+
+**Special evolutions**
+- By level: Leavanny 24, Swoobat 25, Escavalier and Accelgor 36, Gigalith and Conkeldurr 40.
+- By item, all already there: Leaf Stone (Simisage), Fire Stone (Simisear), Water Stone (Simipour), Moon Stone (Musharna), Sun Stone (Whimsicott, Lilligant), Shiny Stone (Cinccino), Thunder Stone (Eelektross), Dusk Stone (Chandelure).
+- Everything else at its official level. Some are late: Mienshao 50, Bisharp 52, Braviary and Mandibuzz 54, Volcarona 59, Hydreigon 64.
+
+**New mechanics**
+- 12 new abilities: Victory Star, Zen Mode, Mummy, Defeatist, Illusion, Iron Barbs, Slush Rush, Turboblaze, Teravolt, and for the Megas Piercing Drill (Excadrill), Eelevate (Eelektross) and Unseen Fist (Golurk).
+- About 30 new moves, such as V-create, Blue Flare, Bolt Strike, Fusion Flare, Fusion Bolt, Glaciate, Secret Sword, Relic Song, Techno Blast, Night Daze and Gear Grind.
+
+**Decided for Unova**
+1. **Black 2 and White 2's teams**, with Iris as the Champion, like Emerald's in Hoenn and Platinum's in Sinnoh. In Black and White the last battles are N and Ghetsis.
+2. **Starter stones** as above.
+3. **The Pokémon World Tournament:** you pick a tournament, one for the gym leaders of each region you have finished (Unova's too once you're its Champion). Eight take part, so it is three rounds, each against a real leader with three Pokémon. You enter three, everyone at the party's average level, without the Bag, gimmicks or healing in between. Winning pays level × 300 and 10 Wings of one kind you choose (+1 EV each, so together as much as one vitamin). Losing the final pays level × 100, losing earlier nothing.
+4. **Forms, as in the real games.** Fixed when you meet them: Basculin's red and blue stripes, Deerling's and Sawsbuck's four seasons. Changed in battle: Darmanitan's Zen Mode, Meloetta with Relic Song. Changed by a key item that comes with the Pokémon: Tornadus, Thundurus and Landorus (Reveal Glass, with Landorus), Kyurem Black and White (DNA Splicers, with Kyurem; Zekrom or Reshiram is joined to it until you separate them). Keldeo's Resolute Form while it knows Secret Sword. Genesect's Techno Blast takes the type of the Drive it holds.
+5. **Females that look different:** Unfezant, Frillish and Jellicent get their own female sprites. Until now the game shows one look for both.
+6. **Triple and Rotation Battles stay out.** They were new in Unova, but would need a battle screen and an AI of their own. Double battles stay as in Hoenn and Sinnoh.
+7. **Ghetsis** guards Genesect, not Colress, whose team has five Steel types.
+8. **Tirtouga and Archen** are wild in Relic Castle, as Hoenn's fossils are in its desert, because Unova's signature place has no digging.
