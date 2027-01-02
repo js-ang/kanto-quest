@@ -2288,7 +2288,7 @@ The user chose these. Keep to them, and ask before changing one. The numbers are
 
 ## 22. Building a region: "build (region name)"
 
-The user planned this once for every region. When they type "build johto" (or any region), follow this section without asking the questions below again. Kanto, Johto, Hoenn and Sinnoh are built. The game itself is ready for more ("What the foundation changed").
+The user planned this once for every region. When they type "build johto" (or any region), follow this section without asking the questions below again. Kanto, Johto, Hoenn, Sinnoh and Unova are built. The game itself is ready for more ("What the foundation changed").
 
 ### What to do when the user says it
 
@@ -2315,7 +2315,7 @@ The user planned this once for every region. When they type "build johto" (or an
 | 2 | Johto (built) | 152–251 | 9 / 0: Meganium, Feraligatr, Ampharos, Steelix, Scizor, Heracross, Skarmory, Houndoom, Tyranitar |
 | 3 | Hoenn (built) | 252–386 | 24 / 0 |
 | 4 | Sinnoh (built) | 387–493 | 11 / 0 |
-| 5 | Unova | 494–649 | 8 / 1 |
+| 5 | Unova (built) | 494–649 | 8 / 1 |
 | 6 | Kalos | 650–721 | 13 / 0 |
 | 7 | Alola | 722–809 | 6 / 1 |
 | 8 | Galar | 810–905 | 1 / 20 |
@@ -2395,7 +2395,7 @@ Put these on the start page, with a suggestion:
 | Johto | `main` | everything | |
 | Hoenn | `main` | everything | |
 | Sinnoh | `main` | everything | |
-| Unova | `region-unova` | 1.–12. Start page to the balance | 13. Last check |
+| Unova | `region-unova` | everything | merge into `main` when the user says so |
 
 #### Johto: progress
 
@@ -2830,7 +2830,7 @@ Branch `region-unova`. Tick a part in the same commit that finishes it.
 - [x] 10. Gyms and League
 - [x] 11. After the Champion: the 13 legendaries, their 36 Ace Trainers, N and Ghetsis. The key items come as a legendary's `gift`, which may be a list: Landorus the Reveal Glass, Kyurem the DNA Splicers, Genesect the four Drives
 - [x] 12. Balance: the levels of Drayden's other Pokémon are lower than on the start page, his ace's isn't (§19). The new bosses of the Battle Tower weren't measured
-- [ ] 13. Last check
+- [x] 13. Last check: three full journeys through the real screens (one with each starter, one of them in Chinese at phone size, one on a phone held sideways), from a save of the live version with four finished regions to the 13 legendaries with N and Ghetsis, all key items, eight tournaments each, Lv 90 rematches and travelling. Every Pokédex page, random double battles with all 649 Pokémon, and the screens at computer and phone sizes. Unova has a snapshot of its own (`unova-snapshot.json`)
 
 **From part 7** (looked up in January 2027; stats are HP/Atk/Def/SpA/SpD/Spe):
 
