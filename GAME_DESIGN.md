@@ -2395,7 +2395,7 @@ Put these on the start page, with a suggestion:
 | Johto | `main` | everything | |
 | Hoenn | `main` | everything | |
 | Sinnoh | `main` | everything | |
-| Unova | `region-unova` | everything | merge into `main` when the user says so |
+| Unova | `main` | everything | |
 
 #### Johto: progress
 
