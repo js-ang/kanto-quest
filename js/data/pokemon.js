@@ -648,12 +648,12 @@ const SPRITE_BASE = typeof location !== 'undefined' && location.protocol === 'fi
 // Gigantamax Butterfree keeps one wing color, the flames of Cyndaquil's family and Lanturn's lights change less often, and the
 // others play more slowly (GAME_DESIGN.md §2).
 const CALM_SPRITE_BASE = 'img/sprites/';
-const CALM_SPRITES = new Set(['10198', 'back/10198', '49', 'back/49', 'back/15', 'back/117', 'back/121', 'back/142', 'back/10042', 'back/10280', 'back/250',
+const CALM_SPRITES = new Set(['484-origin', '10198', 'back/10198', '49', 'back/49', 'back/15', 'back/117', 'back/121', 'back/142', 'back/10042', 'back/10280', 'back/250',
   '155', 'back/155', '156', 'back/156', '157', 'back/157', 'back/171', 'back/193', 'back/212', 'back/10038', 'back/10041', 'back/10046', '10090', 'back/10279',
   // Hoenn
   '267', '269', 'back/284', '291', 'back/291', 'back/330', '362', 'back/362', 'back/10067', '10074', 'back/10074', 'back/10055',
   // Sinnoh
-  'back/469']);
+  'back/469', 'back/10088', 'back/10068']);
 // Shinies that flash or play faster than their normal sprite at PokeAPI. Those in CALM_SPRITES have a calmer shiny one too.
 const SHINY_CALM = new Set(['10044', 'back/119', 'back/166', 'back/10033', 'back/10036', 'back/10037', 'back/10199', 'back/10284', 'back/467']);
 // Unown comes in 28 shapes. They are only looks: mon.shape is one of these, and A has none.
@@ -674,18 +674,50 @@ const CASTFORM = 351, CASTFORM_TYPES = { sunny: 'Fire', rainy: 'Water', snowy: '
 // Deoxys's forms, which the Meteorite changes for good: mon.form is one of these, and the Normal Forme has none. The base stats of each.
 const DEOXYS = 386, DEOXYS_FORMS = { attack: [50, 180, 20, 180, 20, 150], defense: [50, 70, 160, 70, 160, 90], speed: [50, 95, 90, 95, 90, 180] };
 for (const [k, [hp, atk, def, spa, spd, spe]] of Object.entries(DEOXYS_FORMS)) DEOXYS_FORMS[k] = { hp, atk, def, spa, spd, spe };
-const FORME_NAMES = { normal: 'Normal Forme', attack: 'Attack Forme', defense: 'Defense Forme', speed: 'Speed Forme' };
-// The base stats of a Pokémon that isn't in a Mega form (baseOf in core.js looks at that too).
-const speciesBase = (mon) => (mon.form && DEOXYS_FORMS[mon.form]) || (LOOK_DATA[`${mon.id}-${mon.shape}`] || POKEMON[mon.id]).base;
-const speciesTypes = (mon) => (LOOK_DATA[`${mon.id}-${mon.shape}`] || POKEMON[mon.id]).types;
+const ROTOM = 479, SHAYMIN = 492, ARCEUS = 493;
+// Who a key item (its `use`) changes for good, and the name of each form. The first is the one without mon.form.
+const FORM_ITEMS = {
+  deoxys: { id: DEOXYS, forms: { normal: 'Normal Forme', attack: 'Attack Forme', defense: 'Defense Forme', speed: 'Speed Forme' } },
+  rotom: { id: ROTOM, forms: { normal: 'Rotom', heat: 'Heat Rotom', wash: 'Wash Rotom', frost: 'Frost Rotom', fan: 'Fan Rotom', mow: 'Mow Rotom' } },
+  shaymin: { id: SHAYMIN, forms: { land: 'Land Forme', sky: 'Sky Forme' } },
+};
+// The move Rotom knows only as long as it is in an appliance.
+const ROTOM_MOVES = { heat: 'overheat', wash: 'hydropump', frost: 'blizzard', fan: 'airslash', mow: 'leafstorm' };
+// Who changes its form with what it holds: Dialga, Palkia and Giratina, and Arceus with the Plates (the form is the Plate's type).
+const PLATES = { Fighting: 'fist', Flying: 'sky', Poison: 'toxic', Ground: 'earth', Rock: 'stone', Bug: 'insect', Ghost: 'spooky', Steel: 'iron', Fire: 'flame',
+  Water: 'splash', Grass: 'meadow', Electric: 'zap', Psychic: 'mind', Ice: 'icicle', Dragon: 'draco', Dark: 'dread', Fairy: 'pixie' };
+const plateId = (type) => PLATES[type] + 'plate';
+const HELD_FORMS = { 483: { adamantcrystal: 'origin' }, 484: { lustrousglobe: 'origin' }, 487: { griseouscore: 'origin' },
+  [ARCEUS]: Object.fromEntries(Object.keys(PLATES).map((t) => [plateId(t), t.toLowerCase()])) };
+// What these forms are like: types, base stats, weight (kg), and height (m) and ability where they have their own.
+for (const [look, types, base, weight, more] of [
+  ...Object.entries({ heat: 'Fire', wash: 'Water', frost: 'Ice', fan: 'Flying', mow: 'Grass' }).map(([k, t]) => [`${ROTOM}-${k}`, ['Electric', t], [50, 65, 107, 105, 107, 86], 0.3]),
+  ['483-origin', ['Steel', 'Dragon'], [100, 100, 120, 150, 120, 90], 848.7, { height: 7 }],
+  ['484-origin', ['Water', 'Dragon'], [90, 100, 100, 150, 120, 120], 659, { height: 6.3 }],
+  ['487-origin', ['Ghost', 'Dragon'], [150, 120, 100, 120, 100, 90], 650, { height: 6.9, ability: 'levitate' }],
+  [`${SHAYMIN}-sky`, ['Grass', 'Flying'], [100, 103, 75, 120, 75, 127], 5.2, { height: 0.4, ability: 'serenegrace' }],
+]) LOOK_DATA[look] = { types, base: Object.fromEntries(['hp', 'atk', 'def', 'spa', 'spd', 'spe'].map((k, i) => [k, base[i]])), weight, ...more };
+for (const t of Object.keys(PLATES)) LOOK_DATA[`${ARCEUS}-${t.toLowerCase()}`] = { types: [t], base: POKEMON[ARCEUS].base };
+for (const [k, base] of Object.entries(DEOXYS_FORMS)) LOOK_DATA[`${DEOXYS}-${k}`] = { types: POKEMON[DEOXYS].types, base };
+// What lasts longer than a battle: its form (mon.form, or the one from its item) or its shape.
+const formOf = (mon) => mon.form || (HELD_FORMS[mon.id] && HELD_FORMS[mon.id][mon.item]) || mon.shape;
+const lookData = (mon) => LOOK_DATA[`${mon.id}-${formOf(mon)}`] || {};
+// The base stats, types and weight of a Pokémon that isn't in a Mega form (baseOf in core.js looks at that too).
+const speciesBase = (mon) => lookData(mon).base || POKEMON[mon.id].base;
+const speciesTypes = (mon) => lookData(mon).types || POKEMON[mon.id].types;
+const speciesWeight = (mon) => lookData(mon).weight || WEIGHTS[mon.id];
 // The name of a Pokémon's sprite: its id, or '201-b' for an Unown shaped like a B.
-const lookOf = (mon) => { const l = mon._form || mon.form || mon.shape; return l ? `${mon.id}-${l}` : mon.id; };
+const lookOf = (mon) => { const l = mon._form || formOf(mon); return l ? `${mon.id}-${l}` : mon.id; };
 // Every look besides the normal ones, by the name of its sprite. They all need sprites and sizes (sprite-sizes.js).
 const LOOKS = [...UNOWN_SHAPES.map((s) => `${UNOWN}-${s}`), ...Object.keys(CASTFORM_TYPES).map((s) => `${CASTFORM}-${s}`), ...Object.keys(DEOXYS_FORMS).map((s) => `${DEOXYS}-${s}`),
-  ...Object.entries(SHAPES).filter(([id]) => +id !== UNOWN).flatMap(([id, list]) => list.map((s) => `${id}-${s}`)), `${CHERRIM}-sunshine`];
+  ...Object.entries(SHAPES).filter(([id]) => +id !== UNOWN).flatMap(([id, list]) => list.map((s) => `${id}-${s}`)), `${CHERRIM}-sunshine`,
+  ...Object.keys(ROTOM_MOVES).map((s) => `${ROTOM}-${s}`), `${SHAYMIN}-sky`, ...Object.entries(HELD_FORMS).flatMap(([id, forms]) => Object.values(forms).map((s) => `${id}-${s}`))];
+// PokeAPI has these two only under their form's number.
+const REMOTE_NAMES = { '483-origin': 10245, '484-origin': 10246 };
 function spriteUrl(id, back, shiny) {
   const name = (back ? 'back/' : '') + id, calm = CALM_SPRITES.has(name) || (shiny && SHINY_CALM.has(name));
-  return `${calm ? CALM_SPRITE_BASE : SPRITE_BASE}${back ? 'back/' : ''}${shiny ? 'shiny/' : ''}${id}.gif`;
+  const base = calm ? CALM_SPRITE_BASE : SPRITE_BASE;
+  return `${base}${back ? 'back/' : ''}${shiny ? 'shiny/' : ''}${(base === REMOTE_SPRITES && REMOTE_NAMES[id]) || id}.gif`;
 }
 // How big a Pokémon is drawn, from its official height (SPRITE_SIZES, js/data/sprite-sizes.js): 1 for 2 m and taller,
 // less for smaller ones, but never under .35 so they stay easy to see. The square root softens the differences.

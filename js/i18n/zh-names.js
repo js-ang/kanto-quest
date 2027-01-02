@@ -144,7 +144,7 @@ const ZH_NAMES = {
     minus: '负电', roughskin: '粗糙皮肤', strongjaw: '强壮之颚', simple: '单纯', solidrock: '坚硬岩石', whitesmoke: '白色烟雾', toxicboost: '中毒激升', stormdrain: '引水', forecast: '阴晴不定',
     colorchange: '变色', protean: '变幻自如', sharpness: '锋锐', refrigerate: '冰冻皮肤', primordialsea: '始源之海', desolateland: '终结之地', airlock: '气闸', deltastream: '德尔塔气流',
     // Sinnoh
-    flowergift: '花之礼', flareboost: '受热激升', klutz: '笨拙', heatproof: '耐热', snowwarning: '降雪', motordrive: '电气引擎', slowstart: '慢启动', baddreams: '梦魇', multitype: '多属性',
+    flowergift: '花之礼', flareboost: '受热激升', klutz: '笨拙', heatproof: '耐热', snowwarning: '降雪', motordrive: '电气引擎', slowstart: '慢启动', baddreams: '梦魇', multitype: '多属性', watercompaction: '遇水凝固', auraguard: '波导防护',
   },
   // The TMs are named after their move (zh-data.js).
   items: {
@@ -161,6 +161,11 @@ const ZH_NAMES = {
     aggronite: '波士可多拉进化石', medichamite: '恰雷姆进化石', manectite: '雷电兽进化石', sharpedonite: '巨牙鲨进化石', cameruptite: '喷火驼进化石', altarianite: '七夕青鸟进化石',
     banettite: '诅咒娃娃进化石', chimechite: '风铃铃进化石', absolite: '阿勃梭鲁进化石', absolitez: '阿勃梭鲁进化石Ｚ', glalitite: '冰鬼护进化石', salamencite: '暴飞龙进化石',
     metagrossite: '巨金怪进化石', latiasite: '拉帝亚斯进化石', latiosite: '拉帝欧斯进化石', blueorb: '靛蓝色宝珠', redorb: '朱红色宝珠', meteorite: '陨石',
+    staraptite: '姆克鹰进化石', lopunnite: '长耳兔进化石', garchompite: '烈咬陆鲨进化石', garchompitez: '烈咬陆鲨进化石Ｚ', lucarionite: '路卡利欧进化石', lucarionitez: '路卡利欧进化石Ｚ',
+    abomasite: '暴雪王进化石', galladite: '艾路雷朵进化石', froslassite: '雪妖女进化石', heatranite: '席多蓝恩进化石', darkranite: '达克莱伊进化石',
+    rotomcatalog: '洛托姆型录', gracidea: '葛拉西蒂亚花', adamantcrystal: '大金刚宝玉', lustrousglobe: '大白宝玉', griseouscore: '大白金宝玉',
+    fistplate: '拳头石板', skyplate: '蓝天石板', toxicplate: '剧毒石板', earthplate: '大地石板', stoneplate: '岩石石板', insectplate: '玉虫石板', spookyplate: '妖怪石板', ironplate: '钢铁石板',
+    flameplate: '火球石板', splashplate: '水滴石板', meadowplate: '碧绿石板', zapplate: '雷电石板', mindplate: '神奇石板', icicleplate: '冰柱石板', dracoplate: '龙之石板', dreadplate: '恶颜石板', pixieplate: '妖精石板',
     normaliumz: '一般Ｚ', firiumz: '火Ｚ', wateriumz: '水Ｚ', electriumz: '电Ｚ', grassiumz: '草Ｚ', iciumz: '冰Ｚ', fightiniumz: '格斗Ｚ', poisoniumz: '毒Ｚ',
     groundiumz: '地面Ｚ', flyiniumz: '飞行Ｚ', psychiumz: '超能力Ｚ', buginiumz: '虫Ｚ', rockiumz: '岩石Ｚ', ghostiumz: '幽灵Ｚ', dragoniumz: '龙Ｚ', darkiniumz: '恶Ｚ',
     steeliumz: '钢Ｚ', fairiumz: '妖精Ｚ', pikaniumz: '皮卡丘Ｚ', snorliumz: '卡比兽Ｚ', eeviumz: '伊布Ｚ', mewniumz: '梦幻Ｚ', oranberry: '橙橙果', sitrusberry: '文柚果',
@@ -192,6 +197,8 @@ const ZH_NAMES = {
     aggronite: '超级波士可多拉', medichamite: '超级恰雷姆', manectite: '超级雷电兽', sharpedonite: '超级巨牙鲨', cameruptite: '超级喷火驼', altarianite: '超级七夕青鸟',
     banettite: '超级诅咒娃娃', chimechite: '超级风铃铃', absolite: '超级阿勃梭鲁', absolitez: '超级阿勃梭鲁Ｚ', glalitite: '超级冰鬼护', salamencite: '超级暴飞龙',
     metagrossite: '超级巨金怪', latiasite: '超级拉帝亚斯', latiosite: '超级拉帝欧斯', blueorb: '原始盖欧卡', redorb: '原始固拉多', dragonascent: '超级烈空坐',
+    staraptite: '超级姆克鹰', lopunnite: '超级长耳兔', garchompite: '超级烈咬陆鲨', garchompitez: '超级烈咬陆鲨Ｚ', lucarionite: '超级路卡利欧', lucarionitez: '超级路卡利欧Ｚ',
+    abomasite: '超级暴雪王', galladite: '超级艾路雷朵', froslassite: '超级雪妖女', heatranite: '超级席多蓝恩', darkranite: '超级达克莱伊',
   },
   zMoves: {
     Normal: '究极无敌大冲撞', Fighting: '全力无双激烈拳', Flying: '极速俯冲轰烈撞', Poison: '强酸剧毒灭绝雨', Ground: '地隆啸天大终结', Rock: '毁天灭地巨岩坠', Bug: '绝对捕食回旋斩',

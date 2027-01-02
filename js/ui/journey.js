@@ -71,7 +71,7 @@ function endJourney() {
   if (!away) return;
   for (const m of [...S.party, ...S.pc, ...away.party, ...away.pc]) {
     if (!m.item || !onlyOne(m.item)) continue;
-    if (held.has(m.item)) m.item = null; else held.add(m.item);
+    if (held.has(m.item)) { m.item = null; updateStats(m); } else held.add(m.item);
   }
   for (const [id, n] of Object.entries(away.bag)) S.bag[id] = (S.bag[id] || 0) + n;
   for (const id of Object.keys(S.bag)) if (onlyOne(id)) S.bag[id] = held.has(id) ? 0 : Math.min(1, S.bag[id]);

@@ -7,9 +7,9 @@ const path = require('path');
 const vm = require('vm');
 
 const js = path.join(__dirname, '..', 'js');
-const { decodeGif, REMOTE_SPRITES, POKEMON, MEGA_FORMS, LOOKS, CALM_SPRITES } = vm.runInThisContext(
+const { decodeGif, REMOTE_SPRITES, POKEMON, MEGA_FORMS, LOOKS, CALM_SPRITES, LOOK_DATA, REMOTE_NAMES } = vm.runInThisContext(
   ['data/types.js', 'data/pokemon.js', 'data/gimmicks.js', 'ui/tera-sprite.js'].map((f) => fs.readFileSync(path.join(js, f), 'utf8')).join('\n')
-  + ';({ decodeGif, REMOTE_SPRITES, POKEMON, MEGA_FORMS, LOOKS, CALM_SPRITES })');
+  + ';({ decodeGif, REMOTE_SPRITES, POKEMON, MEGA_FORMS, LOOKS, CALM_SPRITES, LOOK_DATA, REMOTE_NAMES })');
 
 async function get(url) {
   for (let tries = 1; ; tries++) {
@@ -20,7 +20,7 @@ async function get(url) {
     } catch (e) { if (tries === 4) throw e; }
   }
 }
-const sprite = async (name) => { const file = path.join(js, '..', 'img', 'sprites', name); return fs.existsSync(file) && !CALM_SPRITES.has(name.slice(0, -4)) ? new Uint8Array(fs.readFileSync(file)) : get(REMOTE_SPRITES + name); };
+const sprite = async (name) => { const file = path.join(js, '..', 'img', 'sprites', name); return fs.existsSync(file) && !CALM_SPRITES.has(name.slice(0, -4)) ? new Uint8Array(fs.readFileSync(file)) : get(REMOTE_SPRITES + name.replace(/[^/]+(?=\.gif)/, (n) => REMOTE_NAMES[n] || n)); };
 // The longer side of the visible Pokémon (the middle value over all frames) and of the whole picture.
 function measure(bytes) {
   const { w, h, frames } = decodeGif(bytes);
@@ -42,7 +42,7 @@ function measure(bytes) {
     for (let id; (id = queue.shift());) {
       const [front, picture] = measure(await sprite(`${id}.gif`));
       const [back] = measure(await sprite(`back/${id}.gif`));
-      rows[id] = [height[parseInt(id)], front, picture, back];
+      rows[id] = [(LOOK_DATA[id] && LOOK_DATA[id].height) || height[parseInt(id)], front, picture, back];
     }
   }));
   const cells = Object.entries(rows).map(([id, r]) => `${/-/.test(id) ? `'${id}'` : id}: [${r.join(', ')}]`);

@@ -158,6 +158,8 @@ const ITEMS = {
   // For a complete page of the Pokédex (charmCheck in journey.js).
   shinycharm:   { name: 'Shiny Charm', kind: 'key', passive: true, unique: true, desc: 'A charm for completing the Pokédex of a region. Wild Pokémon are shiny three times as often.' },
   meteorite:    { name: 'Meteorite', kind: 'key', use: 'deoxys', desc: 'A piece of a meteorite. With it, Deoxys changes between its four forms.' },
+  rotomcatalog: { name: 'Rotom Catalog', kind: 'key', use: 'rotom', desc: 'A catalog of the devices that Rotom likes. With it, Rotom enters one of five appliances.' },
+  gracidea:     { name: 'Gracidea', kind: 'key', use: 'shaymin', desc: 'A flower that says thank you. With it, Shaymin changes between its Land Forme and its Sky Forme.' },
   maxsoup:      { name: 'Max Soup', price: 5000, kind: 'maxsoup', badges: 6, desc: 'Lets a Pokémon that has a Gigantamax form Gigantamax from now on.' },
   terashard:    { name: 'Tera Shard', price: 5000, kind: 'terashard', badges: 8, desc: "Changes a Pokémon's Tera type to the type you choose." },
   // (The Tera Den's shards, one for each type, are added below: DEN.)
@@ -187,7 +189,8 @@ for (const [id, m] of Object.entries(MEGA_FORMS)) {
     sceptilite: 'Sceptilite', blazikenite: 'Blazikenite', swampertite: 'Swampertite', gardevoirite: 'Gardevoirite', sablenite: 'Sablenite', mawilite: 'Mawilite',
     aggronite: 'Aggronite', medichamite: 'Medichamite', manectite: 'Manectite', sharpedonite: 'Sharpedonite', cameruptite: 'Cameruptite', altarianite: 'Altarianite',
     banettite: 'Banettite', chimechite: 'Chimechite', absolite: 'Absolite', absolitez: 'Absolite Z', glalitite: 'Glalitite', salamencite: 'Salamencite',
-    metagrossite: 'Metagrossite', latiasite: 'Latiasite', latiosite: 'Latiosite', blueorb: 'Blue Orb', redorb: 'Red Orb' }[id], kind: 'mega', unique: true, desc: m.primal ? `Held by ${pName}, it turns ${pName} into ${m.name} as soon as it comes out in battle.` : `Held by ${pName}, it lets ${pName} Mega Evolve into ${m.name}.` };
+    metagrossite: 'Metagrossite', latiasite: 'Latiasite', latiosite: 'Latiosite', staraptite: 'Staraptite', lopunnite: 'Lopunnite', garchompite: 'Garchompite', garchompitez: 'Garchompite Z', lucarionite: 'Lucarionite',
+    lucarionitez: 'Lucarionite Z', abomasite: 'Abomasite', galladite: 'Galladite', froslassite: 'Froslassite', heatranite: 'Heatranite', darkranite: 'Darkranite', blueorb: 'Blue Orb', redorb: 'Red Orb' }[id], kind: 'mega', unique: true, desc: m.primal ? `Held by ${pName}, it turns ${pName} into ${m.name} as soon as it comes out in battle.` : `Held by ${pName}, it lets ${pName} Mega Evolve into ${m.name}.` };
 }
 for (const [type, id] of Object.entries(Z_CRYSTAL_OF_TYPE)) {
   const name = { Fire: 'Firium Z', Water: 'Waterium Z', Electric: 'Electrium Z', Fighting: 'Fightinium Z', Dark: 'Darkinium Z', Psychic: 'Psychium Z',
@@ -269,6 +272,13 @@ Object.assign(ITEMS, {
   rockyhelmet: { name: 'Rocky Helmet', price: 50000, badges: 8, kind: 'hold', battle: true, fling: 60, desc: 'Held by a Pokémon, it takes 1/6 of the max HP of any Pokémon that hits it with a contact move.' },
   eviolite:    { name: 'Eviolite', price: 50000, badges: 8, kind: 'hold', battle: true, fling: 40, unevolved: true, mul: { def: 1.5, spd: 1.5 }, desc: 'Held by a Pokémon that can still evolve, it makes Defense and Sp. Def 1.5× as high.' },
 });
+// Plates and the three items of the Origin Formes: their holder's moves of these types (boost) are 1.2× as strong. A Plate works for
+// everyone, the others (boostFor) only for their own Pokémon. They also change its form (HELD_FORMS in pokemon.js).
+for (const [id, name, who, boost] of [['adamantcrystal', 'Adamant Crystal', 483, ['Steel', 'Dragon']], ['lustrousglobe', 'Lustrous Globe', 484, ['Water', 'Dragon']], ['griseouscore', 'Griseous Core', 487, ['Ghost', 'Dragon']]])
+  ITEMS[id] = { name, kind: 'hold', unique: true, boost, boostFor: who, fling: 60, desc: `Held by ${POKEMON[who].name}, it turns it into its Origin Forme and makes its ${boost[0]} and ${boost[1]} moves 1.2× as strong.` };
+for (const [type, name] of Object.entries(PLATES)) ITEMS[plateId(type)] = { name: name[0].toUpperCase() + name.slice(1) + ' Plate', kind: 'hold', unique: true, plate: type, boost: [type], fling: 90,
+  desc: `Held by a Pokémon, it makes its ${type}-type moves 1.2× as strong. It also changes Arceus to the ${type} type.` };
+const boosts = (item, mon, move) => { const it = ITEMS[item]; return !!it && !!it.boost && it.boost.includes(move.type) && (!it.boostFor || it.boostFor === mon.id); };
 const BATTLE_ITEMS = Object.keys(ITEMS).filter((k) => ITEMS[k].battle);
 
 const isTraining = (it) => ['vitamin', 'evberry', 'mint', 'bottlecap'].includes(it.kind) || !!it.power;

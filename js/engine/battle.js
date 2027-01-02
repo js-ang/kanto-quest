@@ -483,7 +483,7 @@ class Battle {
   pastSub(side) { return ['infiltrator', 'stalwart'].includes(this.ab(side)); }
   weightOf(side) {
     const mon = this.active(side), v = this.sides[side].vol;
-    const kg = (v.tf ? WEIGHTS[v.tf.id] : mon._mega ? MEGA_FORMS[mon._mega].weight : WEIGHTS[mon.id]) || 1;
+    const kg = (v.tf ? v.tf.kg : mon._mega ? MEGA_FORMS[mon._mega].weight : speciesWeight(mon)) || 1;
     if (this.ab(side) === 'heavymetal') return Math.max(0.1, kg - 100 * v.lighter) * 2;
     if (!v.lighter && this.ab(side) !== 'lightmetal') return kg;
     return Math.max(0.1, (kg - 100 * v.lighter) * (this.ab(side) === 'lightmetal' ? 0.5 : 1)); // Autotomize, Light Metal
@@ -525,6 +525,7 @@ class Battle {
       const t = { sun: 'Fire', rain: 'Water', sand: 'Rock', hail: 'Ice', snow: 'Ice' }[this.moveWeather(side)];
       if (t) return { ...move, type: t };
     }
+    if (move.id === 'judgment') { const it = ITEMS[this.held(side)]; if (it && it.plate) return { ...move, type: it.plate }; }
     if (move.id === 'hiddenpower') return { ...move, type: hiddenPowerType(this.active(side).ivs) };
     if (move.id === 'terablast' && this.active(side)._tera) {
       return { ...move, type: this.active(side)._tera, cat: this.stat(side, 'atk') > this.stat(side, 'spa') ? 'P' : 'S' };
@@ -535,7 +536,7 @@ class Battle {
   // every move a Normal one.
   abilityMove(side, move) {
     const a = this.ab(side), type = { aerilate: 'Flying', dragonize: 'Dragon', pixilate: 'Fairy', refrigerate: 'Ice' }[a];
-    if (a === 'normalize' && !move.typeless && !move.z && !move.max && !['hiddenpower', 'weatherball'].includes(move.id) && !(move.id === 'terablast' && this.active(side)._tera)) return { ...move, type: 'Normal', newSkin: true };
+    if (a === 'normalize' && !move.typeless && !move.z && !move.max && !['hiddenpower', 'weatherball', 'judgment'].includes(move.id) && !(move.id === 'terablast' && this.active(side)._tera)) return { ...move, type: 'Normal', newSkin: true };
     if (type && move.type === 'Normal' && !move.typeless && !move.z && !move.max) return { ...move, type, newSkin: true };
     return move;
   }
@@ -766,12 +767,13 @@ class Battle {
   }
   // Does a damaging move have added effects? (Sheer Force powers these up and removes the effects.)
   hasSecondary(move) { return move.cat !== 'X' && !!move.sec; }
-  // Can the item be knocked off, stolen or swapped? Z-Crystals and a Mega Stone on its own species can't.
+  // Can the item be knocked off, stolen or swapped? Z-Crystals can't, and neither can a Mega Stone or an
+  // item that decides the form on its own species (an Origin Forme's, Arceus's Plates).
   removableItem(side) {
     const mon = this.active(side), it = ITEMS[mon.item];
     if (!it || it.kind === 'zcrystal') return false;
     if (it.kind === 'mega' && MEGA_FORMS[mon.item] && MEGA_FORMS[mon.item].species === mon.id) return false;
-    return true;
+    return !(HELD_FORMS[mon.id] && HELD_FORMS[mon.id][mon.item]);
   }
   flingPower(itemId) {
     const it = ITEMS[itemId];
@@ -933,9 +935,11 @@ class Battle {
     if (!crit && aA !== 'infiltrator' && (dc.auroraveil || (phys && dc.reflect) || (!phys && dc.lightscreen))) dmg *= this.double ? 2 / 3 : 0.5;
     if (aA === 'tintedlens' && eff < 1) dmg *= 2;
     const hold = this.held(atkSide);
+    if (boosts(hold, atk, move)) dmg *= 1.2;
     if (hold === 'lifeorb') dmg *= 1.3;
     if (hold === 'expertbelt' && eff > 1) dmg *= 1.2;
     if ((dA === 'filter' || dA === 'solidrock') && eff > 1) dmg *= 0.75;
+    if (dA === 'auraguard' && move.contact) dmg *= 0.5;
     if (dA === 'multiscale' && def.hp >= def.stats.hp) dmg *= 0.5;
     if (this.pairAbility(defSide, 'friendguard')) dmg *= 0.75;
     if (resist) dmg *= 0.5;
@@ -1727,6 +1731,16 @@ class Battle {
     if (this.grounded(side) && (this.field.terrain === 'misty' || (s === 'slp' && this.field.terrain === 'electric'))) return 'terrain';
     return null;
   }
+  // Shaymin's Sky Forme ends when it freezes, for good (until the next Gracidea).
+  landForme(side) {
+    const mon = this.active(side);
+    if (mon.id !== SHAYMIN || mon.form !== 'sky' || this.sides[side].vol.tf) return;
+    delete mon.form;
+    mon.stats = calcStats(mon);
+    this.push({ t: 'form', side, look: lookOf(mon) });
+    this.msg(T`${this.label(side)} transformed!`);
+    this.push({ t: 'refresh' });
+  }
   canStatus(side, s, by = null) { return !this.statusBlock(side, s, by); }
 
   // by: the side that caused it (Synchronize passes burns, poison and paralysis back). Returns true if it worked.
@@ -1751,6 +1765,7 @@ class Battle {
     this.msg({ brn: T`${L} was burned!`, psn: T`${L} was poisoned!`, tox: T`${L} was badly poisoned!`,
       par: T`${L} is paralyzed! It may be unable to move!`, slp: T`${L} fell asleep!`, frz: T`${L} was frozen solid!` }[s]);
     this.push({ t: 'refresh' });
+    if (s === 'frz') this.landForme(side);
     if (by && by !== side && this.ab(side) === 'synchronize' && ['brn', 'psn', 'tox', 'par'].includes(s) && this.canStatus(by, s)) {
       this.showAbility(side);
       this.inflict(by, s, false, null);

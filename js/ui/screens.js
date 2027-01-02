@@ -355,7 +355,7 @@ function monCard(m, i, look = false, extra = '') {
     <div class="mc-extra"><span class="mc-held"><span>${T`Holds: ${m.item ? `<b>${ITEMS[m.item].name}</b>` : T('<span class="muted">nothing</span>')}`}</span>${look ? ''
       : `<span>${m.item ? act('take', T('Take')) : ''}${act('giveto', T('Give item'))}${m.item && S.party.length > 1 ? act('moveitem', T('Move item')) : ''}</span>`}</span>
       ${S.bag.teraorb ? `<span>${T`Tera type: ${teraBadge(teraTypeOf(m))}`}</span>` : ''}
-      ${m.id === DEOXYS ? `<span>${T`Form: ${`<b>${T(FORME_NAMES[m.form || 'normal'])}</b>`}`}</span>` : ''}
+      ${formName(m) ? `<span>${T`Form: ${`<b>${formName(m)}</b>`}`}</span>` : ''}
       ${byStats ? `<span>${T`Evolves into: ${`<b>${POKEMON[byStats.to].name}</b> <small class="muted">(${statCondition(byStats)})</small>`}`}</span>` : ''}
       ${byHalf ? `<span>${T`Evolves into: ${`<b>${POKEMON[byHalf.to].name}</b>`}`}</span>` : ''}
       ${gmaxOf(m) ? `<span class="gmax-tag">${T('Can Gigantamax')}</span>` : ''}</div>
@@ -501,7 +501,8 @@ function dexInfo(id, region = S.region, shiny = false) {
     : [['info', T('Info'), info + hint], ['habitat', T('Habitat'), dexHabitat(id, region)]];
   const megas = caught ? Object.entries(MEGA_FORMS).filter(([, f]) => f.species === id) : [];
   if (megas.length) tabs.push(['mega', megas[0][1].primal ? T('Primal') : T('Mega'), megas.map(([stone, f]) => dexMega(p, stone, f, region)).join('')]);
-  if (caught && id === DEOXYS) tabs.push(['forms', T('Forms'), Object.entries(DEOXYS_FORMS).map(([k, base]) => dexForm(p, { name: T(FORME_NAMES[k]), look: `${id}-${k}`, types: p.types, ability: SPECIES_ABILITIES[id][0][0], base, item: 'meteorite', source: itemDesc('meteorite') })).join('')]);
+  const forms = caught ? dexForms(id) : '';
+  if (forms) tabs.push(['forms', T('Forms'), forms]);
   modal({ title, wide: true, body: `<div class="tabs dex-tabs">${tabs.map(([k, label], i) => `<button class="tab ${i ? '' : 'active'}" data-dextab="${k}">${label}</button>`).join('')}</div>
     ${tabs.map(([k, , html], i) => `<div class="dex-pane" data-pane="${k}" ${i ? 'hidden' : ''}>${html}</div>`).join('')}` });
   const wrap = document.querySelector('.modal-wrap:last-child');
@@ -516,6 +517,20 @@ function dexInfo(id, region = S.region, shiny = false) {
 // Mega tab: what each Mega form looks like, its types, ability and stats next to the normal ones, and where its stone comes from.
 const dexMega = (p, stone, f, region) => dexForm(p, { name: f.name, look: f.form, types: f.types, ability: MEGA_ABILITY[f.form], base: f.base, ...(f.move
   ? { source: T`${p.name} Mega Evolves without a stone. It has to know <b>${MOVES[stone].name}</b> and can't hold a Z-Crystal.` } : { item: stone, source: stoneSource(stone, region) }) });
+// Forms tab: those a key item or a held item gives it, and Wormadam's cloaks.
+function dexForms(id) {
+  const p = POKEMON[id], how = Object.entries(FORM_ITEMS).find(([, f]) => f.id === id), held = HELD_FORMS[id];
+  if (id === ARCEUS) return `<p class="muted">${T('Its type is that of the Plate it holds. Everything else stays the same.')}</p><div class="forme-picks">${Object.entries(held).map(([item, form]) => `<div class="forme">${spriteImg(`${id}-${form}`, { cls: 'med' })}${typeBadges(LOOK_DATA[`${id}-${form}`].types)}<small>${ITEMS[item].name}${ownsItem(item) ? T(' <span class="earned-tag">Owned</span>') : ''}</small></div>`).join('')}</div>`;
+  const one = (name, form, more) => { const look = `${id}-${form}`, d = LOOK_DATA[look]; return dexForm(p, { name: T(name), look, types: d.types, ability: d.ability || SPECIES_ABILITIES[id][0][0], base: d.base, ...more }); };
+  if (how) { const item = Object.keys(ITEMS).find((k) => ITEMS[k].use === how[0]); return Object.entries(how[1].forms).slice(1).map(([k, name]) => one(name, k, { item, source: itemDesc(item) + (ROTOM_MOVES[k] && id === ROTOM ? ' ' + T`It knows ${MOVES[ROTOM_MOVES[k]].name} then.` : '') })).join(''); }
+  if (held) return Object.entries(held).map(([item, form]) => one('Origin Forme', form, { item, source: itemDesc(item) })).join('');
+  return id === 413 ? [['Sandy Cloak', 'sandy'], ['Trash Cloak', 'trash']].map(([name, form]) => one(name, form, { source: T('It keeps the cloak it had as a Burmy.') })).join('') : '';
+}
+// The name of the form it is in, if an item can change that.
+function formName(m) {
+  const f = Object.values(FORM_ITEMS).find((x) => x.id === m.id);
+  return f ? T(f.forms[m.form] || Object.values(f.forms)[0]) : formOf(m) === 'origin' ? T('Origin Forme') : '';
+}
 // A form next to the normal one. item: what it needs; source: where that comes from, or what else it needs.
 function dexForm(p, { name, look, types, ability, base, item, source }) {
   const a = ABILITIES[ability], sum = STAT_KEYS.reduce((s, k) => s + base[k], 0);
@@ -692,7 +707,7 @@ function canUse(id, m) {
     case 'vitamin': return evRoom(m, it.stat) > 0;
     case 'evberry': return evOf(m, it.stat) > 0;
     case 'mint': return (m.mint || m.nature) !== it.nature;
-    case 'key': return it.use === 'deoxys' && m.id === DEOXYS;
+    case 'key': return !!it.use && FORM_ITEMS[it.use].id === m.id && !(it.use === 'shaymin' && m.status === 'frz');
   }
   return it.kind === 'bottlecap' && m.level >= CAP_LEVEL && STAT_KEYS.some((k) => ivOf(m, k) < MAX_IV); // Bottle Caps
 }
@@ -1055,16 +1070,22 @@ const ACT = {
         <p class="muted">${ABILITIES[abilityOf(mon)].desc}</p>`);
       return;
     }
-    if (it.use === 'deoxys') { // the Meteorite
-      const idx = await useTarget(id, d.on, T`Use ${it.name} on…`, T('Only Deoxys can be chosen.'));
+    if (it.use) { // the Meteorite, the Rotom Catalog and the Gracidea
+      const { id: who, forms: names } = FORM_ITEMS[it.use], forms = Object.keys(names), first = forms[0];
+      const idx = await useTarget(id, d.on, T`Use ${it.name} on…`, T`Only ${POKEMON[who].name} can be chosen.`);
       if (idx === null) return;
-      const mon = S.party[idx], now = mon.form || 'normal', forms = Object.keys(FORME_NAMES);
-      const body = `<div class="forme-picks">${forms.map((k, i) => `<button class="forme" data-mi="${i}" ${k === now ? 'disabled' : ''}>${spriteImg(k === 'normal' ? DEOXYS : `${DEOXYS}-${k}`, { cls: 'med', shiny: mon.shiny })}<b>${T(FORME_NAMES[k])}</b>${k === now ? `<small class="muted">${T('Now')}</small>` : ''}</button>`).join('')}</div>`;
+      const mon = S.party[idx], now = mon.form || first;
+      const body = `<div class="forme-picks">${forms.map((k, i) => `<button class="forme" data-mi="${i}" ${k === now ? 'disabled' : ''}>${spriteImg(k === first ? who : `${who}-${k}`, { cls: 'med', shiny: mon.shiny })}<b>${T(names[k])}</b>${k === now ? `<small class="muted">${T('Now')}</small>` : ''}</button>`).join('')}</div>`;
       const form = await modal({ title: T`Which form should ${monName(mon)} take?`, body, wide: true, buttons: [...forms.map((k) => ({ value: k, inBody: true })), { label: T('Cancel'), value: null, cls: 'ghost' }] });
       if (!form) return;
-      if (form === 'normal') delete mon.form; else mon.form = form;
+      if (form === first) delete mon.form; else mon.form = form;
       mon.stats = calcStats(mon); // its HP is the same in every form
-      toast(T`${monName(mon)} changed to its ${T(FORME_NAMES[form])}!`);
+      toast(it.use === 'rotom' ? T`${monName(mon)} is now ${T(names[form])}!` : T`${monName(mon)} changed to its ${T(names[form])}!`);
+      if (it.use === 'rotom') { // the move of the old appliance goes, that of the new one comes
+        mon.moves = mon.moves.filter((m) => m.id !== ROTOM_MOVES[now]);
+        if (ROTOM_MOVES[form]) await learnMoveFlow(mon, ROTOM_MOVES[form]);
+        if (!mon.moves.length) mon.moves.push({ id: 'thundershock', pp: MOVES.thundershock.pp });
+      }
       saveGame(); render();
       return;
     }

@@ -496,7 +496,8 @@ const LEARNSETS = {
   489: '1:watergun 9:charm 16:supersonic 24:bubblebeam 31:acidarmor 39:whirlpool 46:waterpulse 54:aquaring 61:dive 69:raindance 75:takeheart', // Phione (SV)
   490: '1:heartswap 1:tailglow 1:watergun 9:charm 16:supersonic 24:bubblebeam 31:acidarmor 39:whirlpool 46:waterpulse 54:aquaring 61:dive 69:raindance 76:takeheart', // Manaphy (SV)
   491: '1:disable 11:quickattack 20:hypnosis 29:suckerpunch 38:nightshade 47:doubleteam 57:haze 66:darkvoid 75:nastyplot 84:dreameater 93:darkpulse', // Darkrai (SV)
-  492: '1:growth 10:magicalleaf 19:leechseed 28:quickattack 28:synthesis 37:sweetscent 46:playrough 55:worryseed 64:airslash 64:grassyterrain 73:energyball 82:sweetkiss 91:healingwish 91:leafstorm 100:seedflare', // Shaymin (SV)
+  492: '1:growth 10:magicalleaf 19:leechseed 28:synthesis 37:sweetscent 46:playrough 55:worryseed 64:grassyterrain 73:energyball 82:sweetkiss 91:healingwish 100:seedflare', // Shaymin (SV)
+  '492-sky': '1:growth 10:magicalleaf 19:leechseed 28:quickattack 37:sweetscent 46:playrough 55:worryseed 64:airslash 73:energyball 82:sweetkiss 91:leafstorm 100:seedflare', // its Sky Forme
   493: '1:cosmicpower 1:seismictoss 10:gravity 20:earthpower 30:hypervoice 40:extremespeed 50:healingwish 60:futuresight 70:recover 80:hyperbeam 90:perishsong 100:judgment', // Arceus (SV)
   // The other cloaks of Wormadam
   '413-sandy': '1:bugbite 1:protect 1:quiverdance 1:suckerpunch 1:tackle 10:protect 15:bugbite 20:stringshot 23:confusion 26:rockblast 29:harden 32:psybeam 35:infestation 38:flail 41:attract 44:psychic 47:fissure 50:bugbuzz', // (BDSP)
@@ -1341,6 +1342,7 @@ const EXTRA_TMS = {
   aromaticmist: '416',
   flowershield: '192 420-421',
 };
+TM_COMPAT['492-sky'] = TM_COMPAT[492];
 const OFFICIAL_TMS = TM_LIST.length; // 229
 const EXTRA_TM_WHO = {}; // TM number → the species that can learn it
 for (const [move, who] of Object.entries(EXTRA_TMS)) {
@@ -1349,10 +1351,10 @@ for (const [move, who] of Object.entries(EXTRA_TMS)) {
   EXTRA_TM_WHO[n] = new Set(who.split(' ').flatMap((r) => { const [a, b = a] = r.split('-').map(Number); return Array.from({ length: b - a + 1 }, (_, i) => a + i); }));
 }
 
-const learnKey = (mon) => (LEARNSETS[`${mon.id}-${mon.shape}`] ? `${mon.id}-${mon.shape}` : mon.id);
+const learnKey = (mon) => { const k = `${mon.id}-${formOf(mon)}`; return LEARNSETS[k] ? k : mon.id; };
 const _learnsetCache = {};
 // A species' learnset: [[level, moveId], ...] sorted by level (0 = evolution move).
-// id: a species, or the look of one with moves of its own (Wormadam's cloaks, learnKey).
+// id: a species, or the look of one with moves of its own (Wormadam's cloaks, Shaymin's Sky Forme, learnKey).
 function learnsetOf(id) {
   if (_learnsetCache[id]) return _learnsetCache[id];
   const list = LEARNSETS[id].split(' ').map((s) => { const [lv, m] = s.split(':'); return [+lv, m]; });

@@ -177,11 +177,12 @@ const FLOATING_IDS = new Set([
   269, 278, 279, 284, 291, 292, 313, 314, 329, 330, 333, 334, 337, 338, 343, 344, 351, 353, 354, 355, 358, 362, 374, 375, 380, 381, 384, 385, 386, // hoverers and flyers
   // Sinnoh
   414, 415, 416, 425, 426, 429, 436, 437, 455, 458, 462, 468, 469, 472, 474, 477, 478, 479, 480, 481, 482, 488, 489, 490, 491, // hoverers and flyers
+  10308, 10309, '487-origin', '492-sky', // Mega Staraptor, Mega Garchomp Z, Giratina's Origin and Shaymin's Sky Forme
 ]);
 // look: its id, or an Unown's look (lookOf). form: a Mega form's PokeAPI id.
 function setSprite(img, look, back, form = null, shiny = false) {
   const pad = img.closest('.pad');
-  if (pad) pad.classList.toggle('floating', FLOATING_IDS.has(parseInt(look)) || FLOATING_IDS.has(form));
+  if (pad) pad.classList.toggle('floating', FLOATING_IDS.has(parseInt(look)) || FLOATING_IDS.has(look) || FLOATING_IDS.has(form));
   const url = battleSpriteUrl(look, back, form, shiny);
   img._sprite = { id: form || look, shiny, url, head: (back ? HEAD_BACK : HEAD_FRONT)[form || look], scale: battleScale(form || look, back) };
   img.dataset.top = 0; // rows a Tera jewel adds above the Pokémon

@@ -180,6 +180,8 @@ const ABILITIES = {
   motordrive: { name: "Motor Drive", desc: "Electric moves raise its Speed instead of hurting it." },
   slowstart: { name: "Slow Start", desc: "Its Attack and Speed are halved for five turns after it enters battle." },
   baddreams: { name: "Bad Dreams", desc: "Sleeping foes lose 1/8 of their max HP each turn." },
+  watercompaction: { name: "Water Compaction", desc: "Being hit by a Water move sharply raises its Defense." },
+  auraguard: { name: "Aura Guard", desc: "Contact moves do half damage to it." },
   multitype: { name: "Multitype", desc: "Its type changes to match the Plate it holds." },
 };
 
@@ -324,6 +326,9 @@ const MEGA_ABILITY = {
   10065: 'lightningrod', 10050: 'speedboost', 10064: 'swiftswim', 10051: 'pixilate', 10066: 'magicbounce', 10052: 'hugepower', 10053: 'filter', 10054: 'purepower',
   10055: 'intimidate', 10070: 'strongjaw', 10087: 'sheerforce', 10067: 'pixilate', 10056: 'prankster', 10306: 'levitate', 10057: 'magicbounce', 10307: 'sharpness',
   10074: 'refrigerate', 10089: 'aerilate', 10076: 'toughclaws', 10062: 'levitate', 10063: 'levitate', 10077: 'primordialsea', 10078: 'desolateland', 10079: 'deltastream',
+  // Sinnoh
+  10308: 'contrary', 10088: 'scrappy', 10058: 'sandforce', 10309: 'levitate', 10059: 'adaptability', 10310: 'auraguard', 10060: 'snowwarning', 10068: 'innerfocus', 10285: 'snowwarning',
+  10311: 'watercompaction', 10312: 'baddreams',
 };
 
 // Abilities that Mold Breaker ignores (the target's defensive abilities).
@@ -333,7 +338,7 @@ const BREAKABLE = new Set(['battlearmor', 'bigpecks', 'clearbody', 'damp', 'drys
   'soundproof', 'stickyhold', 'sturdy', 'tangledfeet', 'thickfat', 'unaware', 'vitalspirit', 'voltabsorb', 'waterabsorb',
   'waterveil', 'wonderskin', 'contrary', 'lightmetal', 'magmaarmor', 'sapsipper', 'suctioncups', 'telepathy',
   'windrider', 'wonderguard', 'heavymetal', 'simple', 'solidrock', 'whitesmoke', 'stormdrain',
-  'flowergift', 'heatproof', 'motordrive']);
+  'flowergift', 'heatproof', 'motordrive', 'auraguard']);
 // Abilities Trace can't copy.
 const UNTRACEABLE = new Set(['trace', 'imposter', 'neutralizinggas', 'forecast', 'flowergift', 'multitype']);
 // Abilities that other moves can't change or take away.
@@ -344,6 +349,7 @@ const HIDDEN_ABILITY_PCT = 2;
 // A Pokémon's ability slot is 0 or 1 (regular) or 'H' (hidden); it keeps the slot when it evolves.
 function abilityOf(mon) {
   if (mon._mega) return MEGA_ABILITY[MEGA_FORMS[mon._mega].form];
+  if (lookData(mon).ability) return lookData(mon).ability; // Giratina's Origin Forme, Shaymin's Sky Forme
   const [reg, hidden] = SPECIES_ABILITIES[mon.id];
   if (mon.ability === 'H' && hidden) return hidden;
   return reg[mon.ability === 1 && reg[1] ? 1 : 0];

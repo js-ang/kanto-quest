@@ -729,6 +729,7 @@ canvas:is(.backdrop, .platform) { image-rendering: pixelated; }
 .forme { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px; color: inherit; font: inherit; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.2); border-radius: 10px; cursor: pointer; }
 .forme:hover:not(:disabled), .forme:focus-visible { background: rgba(255,255,255,.16); }
 .forme:disabled { opacity: .6; cursor: default; }
+div.forme { cursor: default; } div.forme:hover { background: rgba(255,255,255,.07); } /* only shown, in the Pokédex */
 .gmax-now { text-align: center; }
 .gmax-now img { width: 160px; height: 160px; object-fit: contain; }
 .mc-extra { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 13px; }

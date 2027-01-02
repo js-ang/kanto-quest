@@ -61,6 +61,18 @@ const MEGA_FORMS = {
   blueorb:       { species: 382, name: 'Primal Kyogre', types: ['Water'], base: [100, 150, 90, 180, 160, 90], form: 10077, weight: 430, primal: true },
   redorb:        { species: 383, name: 'Primal Groudon', types: ['Ground', 'Fire'], base: [100, 180, 160, 150, 90, 90], form: 10078, weight: 999.7, primal: true },
   dragonascent:  { species: 384, name: 'Mega Rayquaza', types: ['Dragon', 'Flying'], base: [105, 180, 100, 180, 100, 115], form: 10079, weight: 392, move: true },
+  // Sinnoh
+  staraptite:    { species: 398, name: 'Mega Staraptor', types: ['Fighting', 'Flying'], base: [85, 140, 100, 60, 90, 110], form: 10308, weight: 50 },
+  lopunnite:     { species: 428, name: 'Mega Lopunny', types: ['Normal', 'Fighting'], base: [65, 136, 94, 54, 96, 135], form: 10088, weight: 28.3 },
+  garchompite:   { species: 445, name: 'Mega Garchomp', types: ['Dragon', 'Ground'], base: [108, 170, 115, 120, 95, 92], form: 10058, weight: 95 },
+  garchompitez:  { species: 445, name: 'Mega Garchomp Z', types: ['Dragon'], base: [108, 130, 85, 141, 85, 151], form: 10309, weight: 99 },
+  lucarionite:   { species: 448, name: 'Mega Lucario', types: ['Fighting', 'Steel'], base: [70, 145, 88, 140, 70, 112], form: 10059, weight: 57.5 },
+  lucarionitez:  { species: 448, name: 'Mega Lucario Z', types: ['Fighting', 'Steel'], base: [70, 100, 70, 164, 70, 151], form: 10310, weight: 49.4 },
+  abomasite:     { species: 460, name: 'Mega Abomasnow', types: ['Grass', 'Ice'], base: [90, 132, 105, 132, 105, 30], form: 10060, weight: 185 },
+  galladite:     { species: 475, name: 'Mega Gallade', types: ['Psychic', 'Fighting'], base: [68, 165, 95, 65, 115, 110], form: 10068, weight: 56.4 },
+  froslassite:   { species: 478, name: 'Mega Froslass', types: ['Ice', 'Ghost'], base: [70, 80, 70, 140, 100, 120], form: 10285, weight: 29.6 },
+  heatranite:    { species: 485, name: 'Mega Heatran', types: ['Fire', 'Steel'], base: [91, 120, 106, 175, 141, 67], form: 10311, weight: 570 },
+  darkranite:    { species: 491, name: 'Mega Darkrai', types: ['Dark'], base: [70, 120, 130, 165, 130, 85], form: 10312, weight: 240 },
 };
 // What a Pokémon Mega Evolves with (a key of MEGA_FORMS), or null. A Z-Crystal keeps Rayquaza from it.
 const megaKey = (mon) => {
@@ -76,7 +88,9 @@ for (const m of Object.values(MEGA_FORMS)) {
   m.base = { hp, atk, def, spa, spd, spe };
 }
 // The stone(s) the second gym gives for each starter: those of its final form. Typhlosion has no Mega form, so Cyndaquil gets Ampharos's.
-const STARTER_STONES = { 1: ['venusaurite'], 4: ['charizarditex', 'charizarditey'], 7: ['blastoisinite'], 152: ['meganiumite'], 155: ['ampharosite'], 158: ['feraligite'], 252: ['sceptilite'], 255: ['blazikenite'], 258: ['swampertite'] };
+// None of Sinnoh's starters has one: they get those of Lopunny, Gardevoir and Staraptor.
+const STARTER_STONES = { 1: ['venusaurite'], 4: ['charizarditex', 'charizarditey'], 7: ['blastoisinite'], 152: ['meganiumite'], 155: ['ampharosite'], 158: ['feraligite'], 252: ['sceptilite'], 255: ['blazikenite'], 258: ['swampertite'],
+  387: ['lopunnite'], 390: ['gardevoirite'], 393: ['staraptite'] };
 
 // ---------- Z-Moves ----------
 const Z_MOVE_NAMES = {

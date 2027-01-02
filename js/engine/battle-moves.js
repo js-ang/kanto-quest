@@ -575,7 +575,7 @@ Object.assign(Battle.prototype, {
     const mon = this.active(side), target = this.active(tSide), vol = this.sides[side].vol;
     const src = this.sides[tSide].vol.tf;
     vol.tf = {
-      id: src ? src.id : target.id, look: src ? src.look : lookOf(target), shiny: !!(src || target).shiny,
+      id: src ? src.id : target.id, look: src ? src.look : lookOf(target), shiny: !!(src || target).shiny, kg: src ? src.kg : speciesWeight(target),
       types: [...this.types(tSide)],
       stats: { ...this.rawStats(tSide), hp: mon.stats.hp },
       moves: this.movesOf(tSide).map((m) => ({ id: m.id, pp: 5 })),
@@ -753,6 +753,7 @@ Object.assign(Battle.prototype, {
         this.msg(T`${this.label(tSide)} maxed its Attack!`);
       }
       if (ta === 'weakarmor' && move.cat === 'P') { this.showAbility(tSide); this.changeStats(tSide, { def: -1, spe: 2 }); }
+      if (ta === 'watercompaction' && move.type === 'Water') { this.showAbility(tSide); this.changeStats(tSide, { def: 2 }); }
       if (ta === 'justified' && move.type === 'Dark') { this.showAbility(tSide); this.changeStats(tSide, { atk: 1 }); }
       if (ta === 'rattled' && ['Bug', 'Ghost', 'Dark'].includes(move.type)) { this.showAbility(tSide); this.changeStats(tSide, { spe: 1 }); }
     }

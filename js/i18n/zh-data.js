@@ -87,6 +87,7 @@ const ZH_ITEM_DESC = {
   sunstone: '能让某些宝可梦进化。', kingsrock: '能让某些宝可梦进化。', metalcoat: '能让某些宝可梦进化。', dragonscale: '能让某些宝可梦进化。', upgrade: '能让某些宝可梦进化。', prismscale: '能让某些宝可梦进化。', deepseatooth: '能让某些宝可梦进化。', deepseascale: '能让某些宝可梦进化。', shinystone: '能让某些宝可梦进化。', duskstone: '能让某些宝可梦进化。', dawnstone: '能让某些宝可梦进化。', icestone: '能让某些宝可梦进化。', protector: '能让某些宝可梦进化。', electirizer: '能让某些宝可梦进化。', magmarizer: '能让某些宝可梦进化。', dubiousdisc: '能让某些宝可梦进化。', reapercloth: '能让某些宝可梦进化。', razorclaw: '能让某些宝可梦进化。', razorfang: '能让某些宝可梦进化。',
   megabracelet: '让携带对应超级石的宝可梦在对战中超级进化。', zring: '让携带Ｚ纯晶的宝可梦使出Ｚ招式。', dynamaxband: '让宝可梦极巨化，持续3回合。',
   meteorite: '陨石的碎片。可以让代欧奇希斯在四种形态之间变化。',
+  rotomcatalog: '洛托姆喜欢的电器的目录。可以让洛托姆进入五种电器之一。', gracidea: '表达感谢的花。可以让谢米在陆上形态和天空形态之间变化。',
   teraorb: '让宝可梦太晶化，变成自己的太晶属性。', maxsoup: '让拥有超极巨化样子的宝可梦从此可以超极巨化。', terashard: '将宝可梦的太晶属性改变成你选择的属性。',
   shinycharm: '完成一个地区的图鉴后得到的护符。遇到异色野生宝可梦的几率会变成3倍。',
   expshare: '开启后，未参加对战的宝可梦也能获得全部经验值，而不是一半。', luckyegg: '携带后，该宝可梦获得的经验值变成1.5倍。',
@@ -190,6 +191,7 @@ const ZH_ABILITY_DESC = {
   motordrive: '受到电属性招式时不会受伤，反而会提高速度。',
   slowstart: '出场后的5回合内，攻击和速度减半。',
   baddreams: '对手睡眠时，每回合会损失最大HP的1/8。',
+  watercompaction: '受到水属性招式攻击时，防御会大幅提高。', auraguard: '受到的接触类招式伤害减半。',
   multitype: '属性会随携带的石板改变。',
 };
 
@@ -237,6 +239,8 @@ const ZH_TERRAIN = {
     if (it.kind === 'mega') { const m = MEGA_FORMS[id]; return m.primal ? `让${zhMon(m.species)}携带后，一出场就会变成${N.mega[id]}。` : `让${zhMon(m.species)}携带后，可以超级进化成${N.mega[id]}。`; }
     if (it.zexclusive) { const z = Z_EXCLUSIVE[id]; return `让${zhMon(z.species)}携带后，可以将${N.moves[z.from]}升级成${N.zMoves[id]}。`; }
     if (it.kind === 'zcrystal') return `让宝可梦携带后，可以将${zhType(it.ztype)}属性招式升级成${N.zMoves[it.ztype]}。`;
+    if (it.plate) return `让宝可梦携带后，${zhType(it.plate)}属性招式的威力变成1.2倍。还能让阿尔宙斯变成${zhType(it.plate)}属性。`;
+    if (it.boostFor) return `让${zhMon(it.boostFor)}携带后，会变成起源形态，${it.boost.map(zhType).join('属性和')}属性招式的威力变成1.2倍。`;
     if (it.resist) return it.resist === 'Normal' ? '受到一般属性招式攻击时，伤害减半一次。' : `受到效果绝佳的${zhType(it.resist)}属性招式攻击时，伤害减半一次。`;
     if (it.kind === 'tm') {
       const mv = MOVES[it.move], cat = ZH_TEXT[CAT_NAME[mv.cat]];
