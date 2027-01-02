@@ -293,7 +293,13 @@ const boosts = (item, mon, move) => { const it = ITEMS[item]; return !!it && !!i
 const BATTLE_ITEMS = Object.keys(ITEMS).filter((k) => ITEMS[k].battle);
 
 const isTraining = (it) => ['vitamin', 'evberry', 'mint', 'bottlecap'].includes(it.kind) || !!it.power;
+const evStep = (it) => it.evs || VITAMIN_EVS; // how many EVs one vitamin, Wing or berry changes
 const TRAINING_ITEMS = ['vitamin', 'evberry', 'hold', 'mint', 'bottlecap'].flatMap((kind) => Object.keys(ITEMS).filter((k) => ITEMS[k].kind === kind && isTraining(ITEMS[k])));
+
+// Wings work like vitamins, but add a single EV. Only Unova's World Tournament gives them (js/engine/pwt.js), so they come after
+// TRAINING_ITEMS, which the Mart sells.
+for (const [name, k] of [['Health', 'hp'], ['Muscle', 'atk'], ['Resist', 'def'], ['Genius', 'spa'], ['Clever', 'spd'], ['Swift', 'spe']])
+  ITEMS[name.toLowerCase() + 'wing'] = { name: name + ' Wing', kind: 'vitamin', stat: k, evs: 1, desc: `Adds 1 ${STAT_NAMES[k]} EV.` };
 
 // TMs (Technical Machines): teach a move to any Pokémon that can learn it. They are never used up.
 // Each gym leader gives one; the Mart sells the rest, priced by the move's power. Moves whose power
@@ -449,7 +455,7 @@ function legendMon(l) {
 }
 
 // Trainer sprites (Pokémon Showdown's sprite set, copied to img/trainers), by trainer class or leader name: Gen 3 for Kanto
-// and Hoenn, HeartGold and SoulSilver for Johto, Platinum for Sinnoh. Who is in both regions has a second one ('Johto Koga', a leader's `sprite` in johto.js).
+// and Hoenn, HeartGold and SoulSilver for Johto, Platinum for Sinnoh, Black 2 and White 2 for Unova. Who is in both regions has a second one ('Johto Koga', a leader's `sprite` in johto.js).
 const TRAINER_SPRITES = {
   'Youngster': 'youngster-gen3', 'Lass': 'lass-gen3', 'Bug Catcher': 'bugcatcher-gen3', 'Hiker': 'hiker-gen3',
   'Super Nerd': 'supernerd-gen3', 'Camper': 'camper-gen3', 'Picnicker': 'picnicker-gen3', 'Black Belt': 'blackbelt-gen3',
@@ -468,6 +474,9 @@ const TRAINER_SPRITES = {
   'Roark': 'roark', 'Gardenia': 'gardenia', 'Fantina': 'fantina', 'Maylene': 'maylene', 'Crasher Wake': 'crasherwake', 'Byron': 'byron', 'Candice': 'candice',
   'Volkner': 'volkner', 'Aaron': 'aaron', 'Bertha': 'bertha', 'Flint': 'flint', 'Lucian': 'lucian', 'Cynthia': 'cynthia-gen4', 'Cyrus': 'cyrus',
   'Cheryl': 'cheryl', 'Mira': 'mira', 'Riley': 'riley', 'Marley': 'marley', 'Buck': 'buck', 'Gentleman': 'gentleman-gen4',
+  'Cheren': 'cheren-gen5bw2', 'Roxie': 'roxie', 'Burgh': 'burgh', 'Elesa': 'elesa-gen5bw2', 'Clay': 'clay', 'Skyla': 'skyla', 'Drayden': 'drayden', 'Marlon': 'marlon',
+  'Shauntal': 'shauntal', 'Grimsley': 'grimsley', 'Caitlin': 'caitlin', 'Marshal': 'marshal', 'Iris': 'iris-gen5bw2', 'Hugh': 'hugh', 'Bianca': 'bianca', 'Colress': 'colress',
+  'Brycen': 'brycen', 'Cilan': 'cilan', 'Chili': 'chili', 'Cress': 'cress', 'N': 'n', 'Ghetsis': 'ghetsis',
 };
 function trainerSpriteUrl(key) {
   const f = TRAINER_SPRITES[key];

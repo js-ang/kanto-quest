@@ -78,6 +78,25 @@ const ZH_LOCATIONS = {
   sinnohvictoryroad: ['冠军之路', '神奥宝可梦联盟前的漫长洞窟，里面有水流、雾气和岩壁。'],
   turnbackcave: ['归途洞窟', '送行之泉旁的洞窟，据说通往另一个世界。里面的房间总在变化。'],
   starkmountain: ['严酷山', '遥远岛屿上的火山，也是神奥最严酷的地方。只有冠军才能攀登。'],
+  // Unova
+  route20: ['２０号道路', '算木镇和立涌市之间的绿色小路，路旁有小池塘。每个季节都会换上不同的颜色。'],
+  dreamyard: ['梦的遗址', '三曜市附近的旧研究所废墟。映出梦境的烟雾在这里飘荡。'],
+  wellspringcave: ['泉源洞穴', '七宝市附近的洞穴。清澈的水从深处的岩石间涌出。'],
+  pinwheelforest: ['矢车森林', '树木茂密、终日昏暗的森林。格斗家们在森林边上修行。'],
+  desertresort: ['荒野名胜区', '沙暴从不停歇的沙漠。达摩狒狒的石像静静地立在沙中。'],
+  reliccastle: ['古代城', '建于２５００年前、被沙漠掩埋的城堡。沙子从一层流向下一层。'],
+  route5: ['５号道路', '雷文市和帆巴吊桥之间的道路。艺术家和艺人们聚集在这里。'],
+  lostlornforest: ['迷幻森林', '瀑布后面的寂静森林。旅人们说，曾在这里见过一辆并不存在的露营车。'],
+  driftveil: ['帆巴市郊外', '帆巴市外的港口，有吊桥、市场和冷冻容器。'],
+  chargestonecave: ['电气石洞穴', '布满带电石头的洞穴。有些石头发着蓝光飘在空中。'],
+  celestialtower: ['天堂之塔', '宝可梦们安眠的高塔。人们敲响塔顶的钟来怀念它们。'],
+  icirrusmoor: ['雪花湿地', '雪花市附近的湿地，有浅水和高高的芦苇。冬天会结冰。'],
+  twistmountain: ['罗斯山', '有一座盘旋而下的露天矿场的山。机器和矿工们在里面工作。'],
+  dragonspiral: ['龙螺旋之塔', '合众最古老的塔，矗立在护城河中。据说传说中的龙在塔顶等待着英雄。'],
+  route11: ['１１号道路', '双龙市和村子桥之间的道路，有一条河和一道小瀑布。'],
+  unovavictoryroad: ['冠军之路', '通往合众宝可梦联盟的最后一段路，要经过悬崖、洞窟和城堡的遗迹。'],
+  giantchasm: ['巨人洞窟', '笼目镇附近由陨石撞出的巨坑。中心的寒气从不消散。'],
+  naturepreserve: ['自然保护区', '远离所有城市、未经开发的森林，只能乘飞机前往。只有冠军才能在这里降落。'],
 };
 
 // The texts of each region (regions.js).
@@ -101,6 +120,11 @@ const ZH_REGIONS = {
     name: '神奥', professor: '山梨博士', offer: '山梨博士打开了公文包。里面有三个精灵球……',
     championIntro: '竹兰就是冠军！“我一直在等像你这样的训练家。让我看看你和宝可梦之间的羁绊吧！”',
     afterwards: '山梨博士送给你一个<b>大师球</b>。<b>严酷山</b>现在已经开放，精英训练家们正在传说的宝可梦藏身的地方等着你。',
+  },
+  unova: {
+    name: '合众', professor: '红豆杉博士', offer: '红豆杉博士送来了一个礼物盒。里面有三个精灵球……',
+    championIntro: '艾莉丝就是冠军！“我要和最喜欢的宝可梦们一起赢你！准备好，我们来了！”',
+    afterwards: '红豆杉博士送给你一个<b>大师球</b>。<b>自然保护区</b>现在已经开放，精英训练家们正在传说的宝可梦藏身的地方等着你。',
   },
 };
 
@@ -287,7 +311,7 @@ const ZH_TERRAIN = {
       const stats = mv.cat === 'X' ? '' : mv.fixed ? `造成等同于使用者等级的伤害，${acc}。` : `威力${mv.pow || '不定'}，${acc}。`;
       return `学会${zhType(mv.type)}属性的${cat}招式${N.moves[it.move]}。${stats}`;
     }
-    if (it.kind === 'vitamin') return `增加${VITAMIN_EVS}点${N.stats[it.stat]}的基础点数。`;
+    if (it.kind === 'vitamin') return `增加${evStep(it)}点${N.stats[it.stat]}的基础点数。`;
     if (it.kind === 'evberry') return `减少${VITAMIN_EVS}点${N.stats[it.stat]}的基础点数。`;
     if (it.power) return `携带后，每打倒一只宝可梦，${N.stats[it.power]}的基础点数增加${POWER_EVS}点，但携带者的速度减半。`;
     if (it.kind === 'mint') { const n = NATURES[it.nature]; return n.up ? `无论性格如何，都让宝可梦的${N.stats[n.up]}更容易成长，${N.stats[n.down]}更不容易成长。` : '无论性格如何，都让宝可梦的所有能力平均成长。'; }

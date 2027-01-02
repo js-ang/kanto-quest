@@ -472,6 +472,21 @@ const BOSS_ABILITY = {
   452: 'sniper', 453: 'dryskin', 454: 'dryskin', 455: 'levitate', 456: 'stormdrain', 457: 'stormdrain', 459: 'snowwarning', 460: 'snowwarning', 461: 'pressure', 462: 'sturdy',
   463: 'cloudnine', 464: 'solidrock', 465: 'regenerator', 466: 'motordrive', 467: 'flamebody', 468: 'serenegrace', 469: 'speedboost', 470: 'chlorophyll', 471: 'icebody',
   472: 'hypercutter', 473: 'thickfat', 474: 'adaptability', 475: 'sharpness', 476: 'sturdy', 477: 'pressure', 478: 'cursedbody', 479: 'levitate',
+  // Unova
+  532: 'guts', 554: 'hustle', 559: 'moxie', 562: 'mummy', 566: 'defeatist', 574: 'competitive', 575: 'competitive', 577: 'magicguard', 578: 'magicguard', 597: 'ironbarbs', 607: 'flashfire', 608: 'flashfire',
+  613: 'slushrush', 619: 'regenerator', 629: 'overcoat',
+  495: 'overgrow', 496: 'overgrow', 497: 'overgrow', 498: 'blaze', 499: 'blaze', 500: 'blaze', 501: 'torrent', 502: 'torrent', 503: 'torrent', 504: 'keeneye',
+  505: 'keeneye', 506: 'vitalspirit', 507: 'intimidate', 508: 'intimidate', 509: 'limber', 510: 'limber', 512: 'gluttony', 514: 'gluttony', 516: 'gluttony', 517: 'synchronize',
+  518: 'synchronize', 519: 'superluck', 520: 'superluck', 521: 'superluck', 522: 'lightningrod', 523: 'lightningrod', 525: 'sturdy', 526: 'sturdy', 527: 'unaware', 528: 'unaware',
+  529: 'moldbreaker', 530: 'moldbreaker', 531: 'regenerator', 533: 'guts', 534: 'guts', 535: 'waterabsorb', 536: 'waterabsorb', 537: 'waterabsorb', 538: 'guts', 539: 'sturdy',
+  540: 'swarm', 541: 'chlorophyll', 542: 'swarm', 543: 'speedboost', 544: 'speedboost', 545: 'speedboost', 547: 'prankster', 549: 'chlorophyll', 550: 'adaptability', 551: 'intimidate',
+  552: 'intimidate', 553: 'intimidate', 555: 'sheerforce', 556: 'waterabsorb', 557: 'sturdy', 558: 'sturdy', 560: 'moxie', 561: 'magicguard', 563: 'mummy', 564: 'solidrock',
+  565: 'solidrock', 567: 'defeatist', 568: 'aftermath', 569: 'aftermath', 571: 'illusion', 572: 'skilllink', 573: 'skilllink', 576: 'competitive', 579: 'magicguard', 580: 'hydration',
+  581: 'hydration', 584: 'snowwarning', 586: 'sapsipper', 587: 'static', 588: 'shedskin', 589: 'shellarmor', 590: 'regenerator', 591: 'regenerator', 592: 'cursedbody', 593: 'cursedbody',
+  594: 'regenerator', 595: 'compoundeyes', 596: 'compoundeyes', 598: 'ironbarbs', 601: 'clearbody', 602: 'levitate', 603: 'levitate', 604: 'levitate', 606: 'analytic', 609: 'flashfire',
+  610: 'moldbreaker', 611: 'moldbreaker', 612: 'moldbreaker', 614: 'slushrush', 615: 'levitate', 616: 'shellarmor', 617: 'unburden', 618: 'static', 620: 'regenerator', 621: 'roughskin',
+  622: 'ironfist', 623: 'ironfist', 624: 'defiant', 625: 'defiant', 626: 'sapsipper', 627: 'sheerforce', 628: 'defiant', 630: 'overcoat', 631: 'flashfire', 632: 'hustle',
+  633: 'hustle', 634: 'hustle', 635: 'levitate', 636: 'flamebody', 637: 'flamebody',
 };
 // Older Pokémon that only have a fixed ability from a later region on, by that region's number. In the list above they would
 // change the bosses and the Tower of the regions before it.
@@ -482,6 +497,8 @@ const LATER_BOSS_ABILITY = { 2: {
   28: 'sandveil', 38: 'drought', 53: 'technician', 66: 'noguard', 85: 'earlybird', 99: 'sheerforce', 160: 'sheerforce', 218: 'flamebody', 224: 'sniper',
 }, 4: {
   67: 'noguard', 75: 'sturdy', 355: 'levitate',
+}, 5: {
+  27: 'sandveil', 41: 'innerfocus', 179: 'static', 180: 'static', 304: 'sturdy', 329: 'levitate', 371: 'rockhead', 451: 'sniper',
 } };
 // gen: the region's number (regions.js). null: the ability is rolled like a wild Pokémon's.
 const bossAbility = (id, gen = 1) => BOSS_ABILITY[id] || Object.keys(LATER_BOSS_ABILITY).filter((g) => g <= gen).map((g) => LATER_BOSS_ABILITY[g][id]).find(Boolean) || null;

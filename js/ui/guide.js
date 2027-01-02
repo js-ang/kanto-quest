@@ -47,7 +47,7 @@ const guideTopics = () => [
   ]],
   ['money', T('Money and items'), [
     T('Trainers pay you when you win. You can battle them again, but route trainers then pay half.'),
-    T("Every region has a special place for prizes, near the top of Explore: the Nugget Bridge Challenge in Kanto, the Bug-Catching Contest in Johto, the Battle Tent in Hoenn and the Underground in Sinnoh. They are open from the start."),
+    T("Every region has a special place for prizes, near the top of Explore: the Nugget Bridge Challenge in Kanto, the Bug-Catching Contest in Johto, the Battle Tent in Hoenn, the Underground in Sinnoh and the Pokémon World Tournament in Unova. They are open from the start."),
     T('Gym leaders you have beaten pay the full prize in every rematch, and their teams grow with you.'),
     T('The Mart buys your items for half their price. A Nugget sells for its full value.'),
     T('A Pokémon can hold one item, which you give it from the Bag or on the Party page. It eats a held berry by itself when it needs it.'),

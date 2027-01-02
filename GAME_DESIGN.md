@@ -240,8 +240,9 @@ Contents:
 - **Johto's places** and their wild Pokémon are in §22. They use `wild`: exactly who lives there, evolved or not. Their route trainers have the whole families of those Pokémon (`familyPool`), without the ones that only exist above the place's highest level, and without those under `minBst`: 300 in the Ice Path, 380 in the Bell Tower and on Route 45, so late trainers don't bring a Lv 59 Zubat. Mt. Silver works like Cerulean Cave (every Johto Pokémon from 420).
 - **Hoenn's places** (§22) work the same way: `minBst` is 300 in Shoal Cave and Seafloor Cavern, 380 on Victory Road and in the Sky Pillar. Mirage Island is like Mt. Silver, and `also: { 360: 10 }` adds Wynaut there with a fixed chance of 10%, for the wild only (as a Common one it would take 60% of the island).
 - **Sinnoh's places** (§22): `minBst` is 300 at Lake Acuity, 380 on Route 223, Victory Road and in Turnback Cave, whose lists also name evolved Pokémon. Mantine on Route 223 is the one Very Rare Pokémon that is evolved. The Trophy Garden has `rares: 15`, because four of its seven are Rare. Stark Mountain is like Mt. Silver.
+- **Unova's places** (§22, `unova.js`): `minBst` is 300 at Dragonspiral Tower, 380 on Route 11, Victory Road and in Giant Chasm, whose lists also name evolved Pokémon. The Nature Preserve is like Mt. Silver.
 - **Pool:** `wild` (above), `species` (a fixed list) or every non-legendary of the region that has one of `types`, with `minBst ≤ BST ≤ cap`. `extra` adds species on top.
-- **Battle stage:** every location has a stage of its own, under its id in `STAGES` (§17). So do the Training Grounds (`training`), each region's signature place (`nuggetbridge`, `johto-contest`, `hoenn-tent`, `sinnoh-underground`) and the Battle Tower (`battletower`), each gym (`gym0` to `gym7`, in gym order), each of the Elite Four (`league0` to `league3`) and the Champion (`league`). Later regions put their name before those of gyms and League rooms (`johto-gym0`, `stageKey`).
+- **Battle stage:** every location has a stage of its own, under its id in `STAGES` (§17). So do the Training Grounds (`training`), each region's signature place (`nuggetbridge`, `johto-contest`, `hoenn-tent`, `sinnoh-underground`, `unova-tournament`) and the Battle Tower (`battletower`), each gym (`gym0` to `gym7`, in gym order), each of the Elite Four (`league0` to `league3`) and the Champion (`league`). Later regions put their name before those of gyms and League rooms (`johto-gym0`, `stageKey`).
 
 ### Training Grounds (`trainingTeam`, `ACT.training`)
 
@@ -301,7 +302,7 @@ Contents:
   - **No Exp. Points and no EVs** (`noXp`), and losing or forfeiting costs no money (`noLoss`). The reward is the point, not training.
   - **Reward:** money, at most `level × 300` a run (as much as all five bridge trainers), **plus one item only this place gives**, with its own 30×30 picture in `img/items` (§17). Nothing pays more, so no region out-earns another and §19's targets hold everywhere. The item must exist in the real games and have a picture in the PokeAPI sprite repository; if it doesn't, pick another official item of that region. What it does is decided in that region's build, and it must be worth about as much as the money.
   - **One twist no other region has.** That is the reason it exists. It comes out of the official games, never out of thin air.
-- **The regions** (those of Kanto, Johto, Hoenn and Sinnoh are built; the rest are planned):
+- **The regions** (those of Kanto to Unova are built; the rest are planned):
 
   | Region | Signature place | The twist | Its item |
   |---|---|---|---|
@@ -309,13 +310,13 @@ Contents:
   | Johto | **Bug-Catching Contest**, National Park | Catching instead of fighting, scored and judged against three rivals. The player keeps their best catch | Everstone (2nd prize) |
   | Hoenn | **Battle Tent** | Three Pokémon, three battles, and every visit rolls one of the three real tents. Slateport: rental Pokémon, one may be swapped after a win. Verdanturf: the Pokémon pick their own moves by nature, the player only switches. Fallarbor: no switching, and a judge decides after three turns | Lava Cookie |
   | Sinnoh | **The Underground** | No battles at all: a dig with a limited number of hits for fossils, stones and Heart Scales | Rare Bone |
-  | Unova | **Pokémon World Tournament** | A bracket of three rounds against real gym leaders of the regions the player has finished, with no healing in between | a Wing (EVs) |
+  | Unova | **Pokémon World Tournament** | A bracket of three rounds against real gym leaders of the regions the player has finished, with no healing in between | Wings (+1 EV each) |
   | Kalos | **Battle Chateau** | A title that rises for good, Baron to Grand Duke. The higher it is, the stronger the one opponent and the bigger the purse | Rich Writ |
   | Alola | **Battle Royal** | Three challengers back to back with no healing; the prize is how many of the player's Pokémon are still standing | Big Malasada |
   | Galar | **Max Raid Battle** | One wild Dynamax Pokémon with a big HP pool and a shield, the gimmick free here even before the band, and a catch at the end | Max Mushrooms |
   | Paldea | **Titan Pokémon** | Two phases: at half HP it runs to its den and comes back Terastallized and stronger | Herba Mystica |
 
-- **Unova, Kalos and Alola** need almost nothing the engine doesn't already do. **Galar's raid** (raid HP and a shield) needs new code; it is built in part 8 of their own region's build, not before.
+- **Kalos and Alola** need almost nothing the engine doesn't already do. **Galar's raid** (raid HP and a shield) needs new code; it is built in part 8 of their own region's build, not before.
 
 ### The Battle Tent: Hoenn's signature place (`TENT`, `js/engine/tent.js`, `js/ui/tent.js`)
 
@@ -356,6 +357,17 @@ Contents:
 - **Fossils** are used from the Bag (`reviveFossil`): Cranidos or Shieldon at the party's average level, at most Lv 20, in a Poké Ball.
 - **Behind the board** is the stage `sinnoh-underground` as a still, dimmed picture (`paintDigBack`).
 - No battles, no Exp. Points, nothing to lose. The level is the party's average. A dig is only in memory.
+
+### The Pokémon World Tournament: Unova's signature place (`PWT`, `js/engine/pwt.js`, `js/ui/pwt.js`)
+
+- **Which one:** a tournament for the gym leaders of each region you have finished (`finished`), Unova's too once you're its Champion. Kanto's is always there, because nobody reaches Unova without it.
+- **The draw** (`pwtDraw`): you and seven of the region's eight leaders, in any order, so nobody knows whom they meet. Three rounds: first round, semifinal, final. The other matches are decided by chance (`pwtAdvance`), and the bracket is shown before every round.
+- **Your three** are copies at the party's average level, healed once at the start. Between the rounds nobody heals them: HP, PP, status and used-up items stay as the last battle left them. You need three different Pokémon that aren't legendary.
+- **A leader's three** (`pwtTeam`): the ace, who comes last, and two others of the team for rematches (§6), as evolved as the level allows, each with a Berry and from Lv 40 with planned moves. No species twice, also when two of them go back to the same Pokémon at a low level. How often the smarter AI is used follows your badges, as in rematches.
+- **In battle** (`opts.pwt`): no Bag, no gimmicks, no Exp. Points, EVs or money lost.
+- **Prizes** (`pwtPay`): winning pays level × 300 and **10 Wings** of one kind you choose, losing the final level × 100, losing earlier nothing. Giving up between two rounds counts as losing the next one.
+- **Wings** (`kind: 'vitamin'`, `evs: 1`): +1 EV in one stat, used like a vitamin. Nobody sells them, and they can't be sold.
+- A tournament is only in memory: closing the game drops it, and nothing is lost.
 
 ### The Bug-Catching Contest: Johto's signature place (`CONTEST`, `js/ui/contest.js`)
 
@@ -430,7 +442,7 @@ Contents:
 - **IVs and abilities:** normal IVs, and abilities roll like wild Pokémon (2% hidden).
 - **Reward:** `maxLevel × 30`, halved for a rematch. Trainers can be rematched any number of times.
 - **Balls** (`trainerBall`): what a trainer's Pokémon come out of depends on how many badges you need to get to them: Poké Balls below 2, Great Balls from 2, Ultra Balls from 5. Gym leaders and challenges follow the same rule, the League uses Ultra Balls, and the Training Grounds go by the badges you have.
-- **Names:** from `TRAINER_NAMES`. Sprites are Showdown's trainer sprites (`TRAINER_SPRITES`): Gen 3 for Kanto, Hoenn and the trainer classes, HeartGold and SoulSilver for Johto's leaders, Platinum for Sinnoh's. A challenger of the class Pokémon Trainer has a picture of their own, by name. Koga, Bruno and Lance have one for each region (`sprite` in `johto.js`).
+- **Names:** from `TRAINER_NAMES`. Sprites are Showdown's trainer sprites (`TRAINER_SPRITES`): Gen 3 for Kanto, Hoenn and the trainer classes, HeartGold and SoulSilver for Johto's leaders, Platinum for Sinnoh's, Black 2 and White 2 for Unova's. A challenger of the class Pokémon Trainer has a picture of their own, by name. Koga, Bruno and Lance have one for each region (`sprite` in `johto.js`).
 
 ### Gyms (`GYMS`): one at a time, in order
 
@@ -514,6 +526,21 @@ Contents:
 | Candice | Froslass, Abomasnow, Mamoswine, Weavile, Glaceon, Walrein | Weavile, Mamoswine, Abomasnow, Froslass | Togekiss, Floatzel |
 | Volkner | Electivire, Luxray, Raichu, Jolteon, Magnezone, Ampharos | Raichu, Jolteon, Luxray, Electivire | Octillery, Ambipom |
 
+- **Unova's leaders** (`UNOVA_REMATCH`, `UNOVA_LV90`) too:
+
+| Leader | Joining before you're the Champion (ace first) | Lv 90: the leader's type (ace last) | Lv 90: the others |
+|---|---|---|---|
+| Cheren | Stoutland, Watchog, Cinccino, Unfezant, Bouffalant, Audino | Audino, Cinccino, Bouffalant, Stoutland | Reuniclus, Jellicent |
+| Roxie | Scolipede, Weezing, Garbodor, Amoonguss, Crobat, Drapion | Weezing, Garbodor, Crobat, Scolipede | Swanna, Bisharp |
+| Burgh | Leavanny, Crustle, Escavalier, Accelgor, Galvantula, Volcarona | Escavalier, Accelgor, Volcarona, Leavanny | Carracosta, Excadrill |
+| Elesa | Zebstrika, Emolga, Ampharos, Galvantula, Eelektross, Magnezone | Emolga, Ampharos, Eelektross, Zebstrika | Serperior, Beartic |
+| Clay | Excadrill, Krookodile, Sandslash, Golurk, Seismitoad, Stunfisk | Krookodile, Sandslash, Golurk, Excadrill | Ferrothorn, Chandelure |
+| Skyla | Swanna, Swoobat, Skarmory, Unfezant, Sigilyph, Braviary | Swoobat, Skarmory, Braviary, Swanna | Excadrill, Conkeldurr |
+| Drayden | Haxorus, Druddigon, Flygon, Altaria, Hydreigon, Salamence | Druddigon, Flygon, Hydreigon, Haxorus | Bisharp, Darmanitan |
+| Marlon | Jellicent, Carracosta, Wailord, Swanna, Seismitoad, Samurott | Carracosta, Wailord, Seismitoad, Jellicent | Krookodile, Volcarona |
+
+- **Battle items** (`gearTeam`): everyone gets the first one that suits them and is still free. If all of theirs are taken, someone who holds one of them takes another that suits them, so nobody goes without.
+
 - No species appears twice. The ace is sent out last and uses the leader's gimmick (Brock, Misty, Falkner, Bugsy and Whitney have none).
 - **Prize:** `highest level × 100`, plus normal XP and EVs. No badge, TM or item again.
 - The gym card shows the size and top level of the team, and how many rematches you've won (`S.gyms`).
@@ -534,7 +561,7 @@ Contents:
 - **Reward money:** `maxLevel × 120` for the Elite Four and `× 200` for the Champion.
 - **Between battles:** the team is fully healed, and a loss ends the run.
 - **Once you're the Champion** ("Defend your title", `leagueRematchTeam`, December 2026) the League of every region is like the gym leaders' rematches: six Pokémon each at **Lv 90** (`REMATCH_LEVEL`), always with the smarter AI (§15), strong IVs, 144 EVs in two stats, battle items and planned moves (`gearTeam`). The money follows the same formula, so a whole run pays 61,200 (Kanto's first one: 39,960).
-  - The teams are `league` in `regions.js` (`KANTO_LEAGUE_LV90`, `JOHTO_LEAGUE_LV90`, `HOENN_LEAGUE_LV90`, `SINNOH_LEAGUE_LV90`). Everyone from the first battle is there, as evolved as the region allows and nobody twice. The places left go to others, so that each type that beats theirs is hit super effectively by the type of at least one of them. The ace is last and uses the same gimmick as before.
+  - The teams are `league` in `regions.js` (`KANTO_LEAGUE_LV90`, `JOHTO_LEAGUE_LV90`, `HOENN_LEAGUE_LV90`, `SINNOH_LEAGUE_LV90`, `UNOVA_LEAGUE_LV90`). Everyone from the first battle is there, as evolved as the region allows and nobody twice. The places left go to others, so that each type that beats theirs is hit super effectively by the type of at least one of them. The ace is last and uses the same gimmick as before.
 
 | Region | Who | From the first battle (ace last) | New |
 |---|---|---|---|
@@ -558,8 +585,13 @@ Contents:
 |  | Flint | Houndoom, Flareon, Rapidash, Infernape, Magmortar | Leafeon |
 |  | Lucian | Mr. Mime, Espeon, Bronzong, Alakazam, Gallade | Honchkrow |
 | | Cynthia | her whole team | |
+| Unova | Shauntal | Drifblim, Cofagrigus, Golurk, Chandelure | Mienshao, Froslass |
+| | Grimsley | Liepard, Krookodile, Bisharp, Scrafty | Mandibuzz, Volcarona |
+| | Caitlin | Musharna, Reuniclus, Sigilyph, Gothitelle | Gallade, Chandelure |
+| | Marshal | Throh, Sawk, Mienshao, Conkeldurr | Archeops, Scolipede |
+| | Iris | her whole team | |
 
-- Aaron's gimmick is on Heracross, not on his ace Drapion, so in the first battle `slot` says who uses it. In his Lv 90 team Heracross goes last.
+- Aaron's gimmick is on Heracross, not on his ace Drapion, so in the first battle `slot` says who uses it. In his Lv 90 team Heracross goes last. The same goes for Grimsley's Scrafty.
 
 ### Boss gimmicks
 
@@ -608,6 +640,7 @@ Contents:
 
 - **Hoenn's challenges** (`hoenn.js`, keys `hoenn-ch-...`) are listed in §22. Maxie (Red Orb, Jagged Pass) and Archie (Blue Orb, Seafloor Cavern) only battle the Champion (`champion: true`, `challengeLock`), with their official teams: Mightyena 62, Crobat 63 and Camerupt or Sharpedo 65.
 - **Sinnoh's challenges** (`sinnoh.js`, keys `sinnoh-ch-...`) are listed in §22. Cheryl, Mira, Riley, Marley and Buck are of the class Pokémon Trainer. None needs the Champion except by its place (Stark Mountain).
+- **Unova's challenges** (`unova.js`, keys `unova-ch-...`) are listed in §22. Hugh, N, Bianca, Colress, Brycen, Cilan, Chili and Cress are of the class Pokémon Trainer.
 - **Johto's challenges** (`johto.js`, keys `johto-ch-...`):
 
   | Reward | Location | Trainer | Team |
@@ -751,6 +784,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 | Lava Cookie | — | | Cures any status problem and confusion, on the active Pokémon too. Only the Battle Tent gives it (§5); it sells for ₽175 |
 | Heart Scale, Rare Bone, Star Piece | — | | Treasure from the Underground (§5); sold for ₽500, ₽5,000 and ₽6,000 |
 | Skull Fossil, Armor Fossil | — | | Become a Cranidos or Shieldon (§5). Only from the Underground; they can't be sold |
+| Health, Muscle, Resist, Genius, Clever and Swift Wing | — | | +1 EV in HP, Attack, Defense, Sp. Atk, Sp. Def, Speed. Only from the World Tournament (§5); they can't be sold |
 | Park Ball | — | | Catching ×1.5, only inside the Bug-Catching Contest, which hands out five a run. Never in the Bag (§5) |
 | TMs (status moves, or power ≤ 70) | 3,000 | 0 | Teaches the move. Never used up |
 | TMs (power 75–95, or power that varies) | 6,000 | 3 | |
@@ -1852,7 +1886,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/data/abilities.js` | `ABILITIES`, `SPECIES_ABILITIES`, `MEGA_ABILITY`, `BREAKABLE`, `UNTRACEABLE`, `HIDDEN_ABILITY_PCT`, `abilityOf`, `rollAbilitySlot`, `rollGender`, `BOSS_ABILITY`, `LATER_BOSS_ABILITY`, `bossAbility`, `abilitySlotFor` |
 | `js/data/world.js` | `LOCATIONS`, `TRAINER_NAMES`, `GYMS`, `ELITE_FOUR`, `championTeam`, `CHAMPION_GIMMICK`, `ITEMS`, `BERRY_LIST`, `BATTLE_ITEMS`, `BRIDGE_TRAINERS`, `bridgePrize`, `TRAINING_ITEMS`, `isTraining`, `GYM_TMS`, `tmPrice`, `SHOP_ORDER`, `shopOrder`, `rewardItems`, `CHALLENGES`, `LEGENDS`, `oakFoe`, `legendFoes`, `TRAINER_SPRITES` |
 | `js/data/regions.js` | `REGIONS`, `addRegion`, `regionOf`, `regionSpecies`, `belongsTo`, `stageKey` |
-| `js/data/johto.js`, `hoenn.js`, `sinnoh.js` | Johto, Hoenn and Sinnoh: their places, challenges, gyms, Elite Four, Champion, Mart and signature place |
+| `js/data/johto.js`, `hoenn.js`, `sinnoh.js`, `unova.js` | Johto, Hoenn, Sinnoh and Unova: their places, challenges, gyms, Elite Four, Champion, Mart and signature place |
 | `js/data/cloud-config.js` | `FIREBASE`: which project keeps the accounts (§16) |
 | `js/engine/core.js` | `RNG`, `seededRng`, `withRng`, natures, IVs and EVs (`natureEffect`, `ivOf`, `addEvs`, `gainEvs`, `updateStats`, `trainBoss`), `calcStats`, `createPokemon`, `rollShiny`, XP, evolution, the encounter functions (`locationPool`, `familyPool`, `wildPool`, `wildChances`, `fitLevel`, `rollEncounter`, `MAGNET_TYPE`), `locationTrainers`, `buildTeam`, `tryCatch` |
 | `js/engine/battle.js` | `class Battle`: state, turn order, damage and power (`calcDamage`, `movePower`, `fixedDamage`), switching, hazards, end of turn, items, status and stat changes (§9–14) |
@@ -1863,6 +1897,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/engine/tower.js` | the Battle Tower's rules, opponents, bosses, prizes and prices (§6) |
 | `js/engine/tent.js` | the Battle Tent's rules of battle, added to `Battle` (nature picks, the judge), and who fights there (§5) |
 | `js/engine/dig.js` | the Underground's digs: what is buried, what a blow uncovers (§5) |
+| `js/engine/pwt.js` | the World Tournament: the draw, the leaders' teams and the prizes (§5) |
 | `js/engine/tera-den.js` | the Tera Den (§5): who waits there, and what is special about a raid Pokémon, added to `Battle` |
 | `js/i18n/zh-data.js` | the Chinese descriptions (items, abilities, locations, weather, terrain), and the getters that put Chinese on the data tables. Loads after the data and the engine |
 | `js/ui/common.js` | the save state `S`, save/load and migration, `ownsItem`/`giveItem`, `holdItem`/`swapHeld`/`takeHeld`, `pickupPool`, HTML helpers, modals, the learn-move and evolution flows |
@@ -1896,6 +1931,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/ui/contest.js` | the Bug-Catching Contest's page, its run through the park and the judging |
 | `js/ui/tent.js` | the Battle Tent's page, choosing and trading Pokémon, the three battles and the judge's board |
 | `js/ui/dig.js` | the Underground's page, the dig screen and how its wall is painted, and fossils from the Bag |
+| `js/ui/pwt.js` | the World Tournament's page, its bracket and the rounds |
 | `js/ui/tera-den.js` | the Tera Den's page, its raids, and trading shards for a Tera type |
 | `js/ui/tower.js` | the Battle Tower's page, shop, battles and prizes |
 | `js/ui/guide.js` | the player guide (§17): its topics, window and button |
@@ -1924,7 +1960,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   - Hoenn's moves, abilities, primal weathers, Castform and evolutions, each with its own check
   - Sinnoh's moves, abilities, Cherrim, cloaks and evolutions, each with its own check
   - Unova's moves and abilities, each with its own check, and the colors of every back sprite
-  - Johto: every one of its 131 can be had there, trainers and challenges use Pokémon from there at levels they can have, and every key item, TM, evolution item, Z-Crystal and Mega Stone has a source in Johto itself
+  - Johto, Hoenn, Sinnoh and Unova: every one of their species can be had there, trainers and challenges use Pokémon from there at levels they can have, and every key item, TM, evolution item, Z-Crystal and Mega Stone has a source in the region itself
   - encounter rarity: the tiers, that evolutions are rarer, that no legendary lives in the grass, where evolved Pokémon may live, and the chances in every place, also over 20,000 encounters each
   - every region's leaders: pictures, Chinese names, boss abilities and gimmicks that work
   - gym rematches: every leader of every region with every number of badges, the Lv 90 teams (types, coverage, moves, items), and how often each AI is used
@@ -1943,6 +1979,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   - held items, with the real buttons of the Party page and the PC: giving, moving, trading and taking, the search, the PC's filter, and that nothing is lost or doubled in 40 random runs with saving and loading in between
   - the Battle Tent: 300 whole battles by the rules of Verdanturf and Fallarbor, how often a nature picks what, who gets rentals, and 90 visits with a stand-in for the screens (only copies fight, only three wins pay)
   - the Underground: 1,200 digs by a stand-in player at four levels (the limit, no overlaps, what the average pays), and 60 visits with a stand-in for the screens (the Bag gets exactly what was uncovered, fossils come back to life)
+  - the World Tournament: the draw and the leaders' teams of every region at six levels, and 120 tournaments with a stand-in for the screens (nobody heals in between, only copies fight, who gets which prize)
   - the Tera Den: who waits there in every region and its moves, 90 whole raids, the rules of a raid Pokémon, and the shards
   - Use item on the Party card, with the real buttons: only what works is listed, and the right Pokémon gets it
   - whole contests with a stand-in for the screens: no Park Ball is left or reaches the Bag, and only the best catch is kept
@@ -2353,7 +2390,7 @@ Put these on the start page, with a suggestion:
 | Johto | `main` | everything | |
 | Hoenn | `main` | everything | |
 | Sinnoh | `main` | everything | |
-| Unova | `region-unova` | 1.–6. Start page to sprites | 7. Megas and other forms |
+| Unova | `region-unova` | 1.–8. Start page to places | 9. Stages |
 
 #### Johto: progress
 
@@ -2783,7 +2820,7 @@ Branch `region-unova`. Tick a part in the same commit that finishes it.
 - [x] 5. Animations of the 29 new moves
 - [x] 6. Sprites of the 156 Pokémon, Zen Mode and the Pirouette Forme
 - [x] 7. Megas and other forms: the 8 Megas, Gigantamax Garbodor, Basculin, the seasons of Deerling and Sawsbuck, Therian Formes, Black and White Kyurem, Keldeo, Genesect, and females that look different (Unfezant, Frillish, Jellicent).
-- [ ] 8. Places: also the challenges that give the Mega Stones, which have no source yet (the Mega tab needs one)
+- [x] 8. Places: also the challenges that give the Mega Stones, the teams for rematches, and the World Tournament
 - [ ] 9. Stages
 - [ ] 10. Gyms and League
 - [ ] 11. After the Champion: the key items come as a legendary's `gift`, which may be a list: Landorus the Reveal Glass, Kyurem the DNA Splicers, Genesect the four Drives

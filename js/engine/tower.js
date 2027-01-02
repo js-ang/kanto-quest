@@ -34,7 +34,7 @@ const towerPoints = (won) => { const r = towerRules(towerSetOf(won)); return isT
 const TOWER_PRIZES = { 7: 'leftovers', 21: 'goldbottlecap', 35: 'masterball', 49: 'abilitypatch' };
 const TOWER_TITLE = 49; // wins in a row that make you a Tower Master
 const TOWER_SHOP = {};  // item → Battle Points
-for (const [k, it] of Object.entries(ITEMS)) if (it.kind === 'vitamin') TOWER_SHOP[k] = 2;
+for (const [k, it] of Object.entries(ITEMS)) if (it.kind === 'vitamin' && it.price) TOWER_SHOP[k] = 2; // not the Wings
 for (const [k, it] of Object.entries(ITEMS)) if (it.kind === 'mint') TOWER_SHOP[k] = 15;
 Object.assign(TOWER_SHOP, { abilitycapsule: 15, bottlecap: 20, abilitypatch: 40, goldbottlecap: 80 });
 for (const k of BATTLE_ITEMS) TOWER_SHOP[k] = 25;
@@ -182,9 +182,20 @@ function towerItemsFor(id, known) {
 
 // Gives a gym leader's team what fits it: a battle item each, unless it holds one already, planned moves and training.
 function gearTeam(mons, evs) {
-  const taken = new Set(mons.map((m) => m.item));
+  const taken = new Set(mons.map((m) => m.item)), given = new Map();
+  // Everyone gets the first one that suits them and is free. If all of theirs are gone, someone who has one of them takes another.
+  const give = (m, tried) => {
+    const fits = towerItemsFor(m.id), free = fits.find((k) => !taken.has(k));
+    if (free) { m.item = free; taken.add(free); given.set(free, m); return true; }
+    for (const k of fits) {
+      if (!given.has(k) || tried.has(k)) continue;
+      tried.add(k);
+      if (give(given.get(k), tried)) { m.item = k; given.set(k, m); return true; }
+    }
+    return false;
+  };
+  for (const m of mons) if (!m.item) { m.item = null; give(m, new Set()); }
   for (const m of mons) {
-    if (!m.item) { m.item = towerItemsFor(m.id).find((k) => !taken.has(k)) || null; taken.add(m.item); }
     m.moves = plannedMoves(m.id, m.level, !!m.item && !!(ITEMS[m.item].choice || ITEMS[m.item].noStatus), { cover: true, stats: MEGA_FORMS[m.item] && MEGA_FORMS[m.item].base });
     trainBoss(m, evs);
   }

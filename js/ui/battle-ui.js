@@ -6,7 +6,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // opts: { kind: 'wild'|'trainer', enemy: [mons], trainer: {title, sprite, reward, intro}, bg (a key of STAGES), run (one of several battles in a row),
 // tower (Battle Tower: no Bag, XP or money), noXp, noLoss (losing costs no money), bridge (Nugget Bridge),
-// tent (Battle Tent: like tower, and without gimmicks), rules (the tent's own rules, see tent.js),
+// tent (Battle Tent: like tower, and without gimmicks), pwt (World Tournament: the same), rules (the tent's own rules, see tent.js),
 // raid (the Tera Den: one strong Pokémon without a trainer, see tera-den.js),
 // contest (a Bug-Catching Contest run: catches are scored instead of kept, and the lead keeps its HP),
 // double (two against two, if both sides have two Pokémon that can fight),
@@ -14,7 +14,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function startBattle(opts) {
   const party = opts.party || S.party;
   if (!opts.tent) for (const m of opts.enemy) rollShiny(m, opts.kind === 'wild' && S.bag.shinycharm > 0); // the Battle Tent does it itself
-  const b = new Battle({ kind: opts.kind, playerParty: party, enemyParty: opts.enemy, trainer: opts.trainer, bag: opts.bag || (opts.tower ? {} : S.bag), keys: opts.tent ? {} : playerKeys(), xp: battleXp(opts), easy: S.easyMode && !opts.rules, double: opts.double, rules: opts.rules,
+  const b = new Battle({ kind: opts.kind, playerParty: party, enemyParty: opts.enemy, trainer: opts.trainer, bag: opts.bag || (opts.tower ? {} : S.bag), keys: opts.tent || opts.pwt ? {} : playerKeys(), xp: battleXp(opts), easy: S.easyMode && !opts.rules, double: opts.double, rules: opts.rules,
     catching: { badges: S.badges, caught: Object.keys(S.dex.caught).length } });
   Fx.warmGpu();
   for (const m of party) preload(battleSpriteUrl(m.id, true, null, m.shiny));
@@ -1188,8 +1188,8 @@ document.addEventListener('click', async (e) => {
   if (act === 'fight' || act === 'bag' || act === 'party') { ui.battle.moveSel = null; ui.search.battle = ''; ui.battle.menu = act; renderControls(); return; }
   if (act === 'run') return doAction({ type: 'run' });
   if (act === 'forfeit') {
-    const league = ui.battle.opts.bg.includes('league'), { tower, tent, bridge, noLoss } = ui.battle.opts;
-    const ok = await confirmModal(T('Forfeit the battle?'), `<p>${tent ? T('It counts as a loss, so your visit to the tent ends.') : tower ? T('It counts as a loss, so your streak ends.') : noLoss ? T('It counts as a loss. Your team is healed.') : T`It counts as a loss: you lose ${money(lossMoney())} and your team is healed.`}</p>
+    const league = ui.battle.opts.bg.includes('league'), { tower, tent, pwt, bridge, noLoss } = ui.battle.opts;
+    const ok = await confirmModal(T('Forfeit the battle?'), `<p>${tent ? T('It counts as a loss, so your visit to the tent ends.') : pwt ? T('It counts as a loss, so you are out of the tournament.') : tower ? T('It counts as a loss, so your streak ends.') : noLoss ? T('It counts as a loss. Your team is healed.') : T`It counts as a loss: you lose ${money(lossMoney())} and your team is healed.`}</p>
       ${league ? T('<p>This also ends your League run.</p>') : bridge ? T('<p>This also ends your run on the bridge, and its prize is gone.</p>') : ui.battle.opts.run ? T('<p>This also ends your run against the Ace Trainers.</p>') : ''}`, T('Forfeit'), T('Keep battling'));
     if (!ok || !ui.battle || ui.battle.menu === 'busy') return;
     return doAction({ type: 'forfeit' });

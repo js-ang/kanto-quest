@@ -169,7 +169,7 @@ const ZH_NAMES = {
     pokeball: '精灵球', greatball: '超级球', ultraball: '高级球', masterball: '大师球', potion: '伤药', superpotion: '好伤药', hyperpotion: '厉害伤药', fullheal: '万灵药',
     revive: '活力碎片', firestone: '火之石', waterstone: '水之石', thunderstone: '雷之石', leafstone: '叶之石', moonstone: '月之石', sunstone: '日之石', kingsrock: '王者之证', metalcoat: '金属膜', dragonscale: '龙之鳞片', upgrade: '升级数据', prismscale: '美丽鳞片', deepseatooth: '深海之牙', deepseascale: '深海鳞片', shinystone: '光之石', duskstone: '暗之石', dawnstone: '觉醒之石', icestone: '冰之石', protector: '护具', electirizer: '电力增幅器', magmarizer: '熔岩增幅器', dubiousdisc: '可疑补丁', reapercloth: '灵界之布', razorclaw: '锐利之爪', razorfang: '锐利之牙', megabracelet: '超级手镯', zring: 'Ｚ手环',
     dynamaxband: '极巨腕带', teraorb: '太晶珠', expshare: '学习装置', shinycharm: '闪耀护符', luckyegg: '幸运蛋',
-    nugget: '金珠', bignugget: '大金珠', parkball: '公园球', everstone: '不变石', lavacookie: '釜炎仙贝', heartscale: '心之鳞片', rarebone: '贵重骨头', starpiece: '星星碎片', skullfossil: '头盖化石', armorfossil: '盾甲化石', venusaurite: '妙蛙花进化石', charizarditex: '喷火龙进化石Ｘ', charizarditey: '喷火龙进化石Ｙ',
+    nugget: '金珠', bignugget: '大金珠', parkball: '公园球', everstone: '不变石', lavacookie: '釜炎仙贝', heartscale: '心之鳞片', rarebone: '贵重骨头', starpiece: '星星碎片', skullfossil: '头盖化石', armorfossil: '盾甲化石', healthwing: '体力之羽', musclewing: '肌力之羽', resistwing: '抵抗之羽', geniuswing: '智力之羽', cleverwing: '精神之羽', swiftwing: '瞬发之羽', venusaurite: '妙蛙花进化石', charizarditex: '喷火龙进化石Ｘ', charizarditey: '喷火龙进化石Ｙ',
     blastoisinite: '水箭龟进化石', beedrillite: '大针蜂进化石', pidgeotite: '大比鸟进化石', alakazite: '胡地进化石', slowbronite: '呆壳兽进化石', gengarite: '耿鬼进化石',
     kangaskhanite: '袋兽进化石', pinsirite: '凯罗斯进化石', gyaradosite: '暴鲤龙进化石', aerodactylite: '化石翼龙进化石', mewtwonitex: '超梦进化石Ｘ', mewtwonitey: '超梦进化石Ｙ',
     raichunitex: '雷丘进化石Ｘ', raichunitey: '雷丘进化石Ｙ', clefablite: '皮可西进化石', victreebelite: '大食花进化石', starminite: '宝石海星进化石', dragoninite: '快龙进化石',
@@ -251,8 +251,10 @@ const ZH_NAMES = {
     Sidney: '花月', Phoebe: '芙蓉', Glacia: '波妮', Drake: '源治', Wallace: '米可利', Steven: '大吾', Maxie: '赤焰松', Archie: '水梧桐',
     Roark: '瓢太', Gardenia: '菜种', Fantina: '梅丽莎', Maylene: '阿李', 'Crasher Wake': '吉宪', Byron: '东瓜', Candice: '小菘', Volkner: '电次', Aaron: '阿柳', Bertha: '菊野', Flint: '大叶',
     Lucian: '悟松', Cynthia: '竹兰', Cyrus: '赤日', Cheryl: '芽米', Mira: '麦儿', Riley: '亚玄', Marley: '米依', Buck: '麦可', 'Mr. Backlot': '现慕',
+    Cheren: '黑连', Roxie: '霍米加', Burgh: '亚堤', Elesa: '小菊儿', Clay: '菊老大', Skyla: '风露', Drayden: '夏卡', Marlon: '西子伊', Shauntal: '婉龙', Grimsley: '越橘', Caitlin: '嘉德丽雅',
+    Marshal: '连武', Iris: '艾莉丝', Hugh: '阿修', Bianca: '白露', Colress: '阿克罗玛', Brycen: '哈奇库', Cilan: '天桐', Chili: '伯特', Cress: '寇恩', N: 'N', Ghetsis: '魁奇思',
     // own
-    Cale: '凯尔', Ali: '阿莉', Timmy: '蒂米', Reli: '蕾莉', Ethan: '伊森', 'Coach Rowan': '罗文教练', Joey: '乔伊', Ben: '小本', Iris: '爱丽丝', Rick: '瑞克', Dana: '黛娜', Kent: '肯特', Robin: '罗宾', Sam: '山姆', Tina: '蒂娜', Max: '麦克斯',
+    Cale: '凯尔', Ali: '阿莉', Timmy: '蒂米', Reli: '蕾莉', Ethan: '伊森', 'Coach Rowan': '罗文教练', Joey: '乔伊', Ben: '小本', Rick: '瑞克', Dana: '黛娜', Kent: '肯特', Robin: '罗宾', Sam: '山姆', Tina: '蒂娜', Max: '麦克斯',
     Leah: '莉亚', Owen: '欧文', Nina: '妮娜', Gary: '加里', Ruth: '露丝', Hugo: '雨果', Mia: '米娅', Paul: '保罗', Zoe: '佐伊', Dale: '戴尔', Ivy: '艾薇', Cole: '科尔',
     Ada: '艾达', Ray: '雷伊', Wren: '蕾恩', Hal: '哈尔', Rudy: '鲁迪', Yuri: '尤里', Agnes: '艾格尼丝', Mara: '玛拉', Theo: '西奥', Pearl: '珀尔', Ito: '伊藤', Daisy: '黛西',
     Rosa: '罗莎', Ohm: '欧姆', Amp: '安培', Coral: '珊瑚', Wyatt: '怀亚特', Rex: '雷克斯', Luna: '露娜', Celia: '西莉亚', Vince: '文斯', Dozer: '多泽', Sylvia: '西尔维娅',
@@ -271,6 +273,8 @@ const ZH_NAMES = {
     Beau: '博', Sylvie: '西尔维', Marin: '玛琳', Clark: '克拉克',
     // Sinnoh's challenges
     Ruben: '鲁本', Sander: '桑德', Ragna: '拉格娜', Yuki: '小雪', Taro: '太郎', Basil: '巴兹尔', Nyx: '妮克丝', Alma: '阿尔玛', Dalton: '道尔顿', Edith: '伊迪丝', Wade: '韦德', Bruce: '布鲁斯',
+    // Unova's challenges
+    Celine: '赛琳', Gunther: '冈瑟', Ottilie: '奥蒂莉', Barnaby: '巴纳比',
     // Hoenn's Ace Trainers
     Rosalind: '罗莎琳德', Gideon: '吉迪恩', Percival: '珀西瓦尔', Ansel: '安塞尔', Greta: '格蕾塔', Matilda: '玛蒂尔达', Cedric: '塞德里克', Ophelia: '奥菲莉娅', Roland: '罗兰',
     Viola: '维奥拉', Stellan: '斯特兰', Harriet: '哈丽特', Lucius: '卢修斯', Imogen: '伊莫金', August: '奥古斯特', Delphine: '德尔菲娜', Sterling: '斯特林', Astrid: '阿斯特丽德',
@@ -286,6 +290,7 @@ const ZH_NAMES = {
     'Mahogany Town': '卡吉镇', 'Blackthorn City': '烟墨市',
     'Rustboro City': '卡那兹市', 'Dewford Town': '武斗镇', 'Mauville City': '紫堇市', 'Lavaridge Town': '釜炎镇', 'Petalburg City': '橙华市', 'Fortree City': '茵郁市',
     'Mossdeep City': '绿岭市', 'Sootopolis City': '琉璃市', 'Oreburgh City': '黑金市', 'Eterna City': '百代市', 'Hearthome City': '家缘市', 'Veilstone City': '帷幕市', 'Pastoria City': '野原市', 'Canalave City': '水脉市',
+    'Aspertia City': '桧扇市', 'Virbank City': '立涌市', 'Castelia City': '飞云市', 'Nimbasa City': '雷文市', 'Driftveil City': '帆巴市', 'Mistralton City': '吹寄市', 'Opelucid City': '双龙市', 'Humilau City': '青海波市',
     'Snowpoint City': '雪峰市', 'Sunyshore City': '滨海市', 'Slateport City': '凯那市', 'Verdanturf Town': '绿荫镇', 'Fallarbor Town': '秋叶镇' },
   badges: { 'Boulder Badge': '灰色徽章', 'Cascade Badge': '蓝色徽章', 'Thunder Badge': '橙色徽章', 'Rainbow Badge': '彩虹徽章',
     'Soul Badge': '粉红徽章', 'Marsh Badge': '金色徽章', 'Volcano Badge': '深红徽章', 'Earth Badge': '绿色徽章',
@@ -293,5 +298,6 @@ const ZH_NAMES = {
     'Glacier Badge': '冰雪徽章', 'Rising Badge': '升龙徽章',
     'Stone Badge': '岩石徽章', 'Knuckle Badge': '拳击徽章', 'Dynamo Badge': '电力徽章', 'Heat Badge': '高温徽章', 'Balance Badge': '天平徽章', 'Feather Badge': '羽毛徽章',
     'Mind Badge': '精神徽章', 'Rain Badge': '雨滴徽章',
-    'Coal Badge': '煤炭徽章', 'Forest Badge': '森林徽章', 'Relic Badge': '遗迹徽章', 'Cobble Badge': '铺石徽章', 'Fen Badge': '湿地徽章', 'Mine Badge': '矿山徽章', 'Icicle Badge': '冰河徽章', 'Beacon Badge': '灯塔徽章' },
+    'Coal Badge': '煤炭徽章', 'Forest Badge': '森林徽章', 'Relic Badge': '遗迹徽章', 'Cobble Badge': '铺石徽章', 'Fen Badge': '湿地徽章', 'Mine Badge': '矿山徽章', 'Icicle Badge': '冰河徽章', 'Beacon Badge': '灯塔徽章',
+    'Basic Badge': '基础徽章', 'Toxic Badge': '毒烟徽章', 'Insect Badge': '甲虫徽章', 'Bolt Badge': '伏特徽章', 'Quake Badge': '震动徽章', 'Jet Badge': '喷射徽章', 'Legend Badge': '传说徽章', 'Wave Badge': '海浪徽章' },
 };

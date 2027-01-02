@@ -225,6 +225,7 @@ p { margin: .4em 0 .7em; }
 .trainer-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
 .trainer-card { display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 2px solid var(--line); border-radius: 10px; padding: 8px 10px; }
 .trainer-card div { display: flex; flex-direction: column; }
+.trainer-card .btn { flex: none; white-space: nowrap; }
 .trainer-card small { color: var(--muted); }
 .trainer-card.beaten { background: #f4f1ea; }
 
@@ -768,6 +769,17 @@ div.forme { cursor: default; } div.forme:hover { background: rgba(255,255,255,.0
   .dig-screen > * { width: auto; min-width: 0; } .dig-head, .dig-wall, .dig-tools, .dig-note { grid-column: 2; }
   .dig-board { grid-column: 1; grid-row: 1 / 5; align-self: center; width: min(calc((100dvh - 28px) * 1.25), calc(100vw - 240px)); } .dig-tools { flex-direction: column; align-self: start; width: 100%; }
 }
+
+/* The Pokémon World Tournament: the bracket, your three between the rounds, and the Wings to choose from. */
+.wing-row { white-space: nowrap; } .wing-row .item-pic { width: 24px; height: 24px; }
+.pwt-board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 10px; margin-bottom: 12px; }
+.pwt-board ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; justify-content: space-around; gap: 4px; min-width: 0; }
+.pwt-board li { display: flex; align-items: center; gap: 4px; height: 34px; box-sizing: border-box; padding: 0 6px; border: 1px solid rgba(255,255,255,.18); border-radius: 8px; background: rgba(255,255,255,.05); font-size: 13px; font-weight: 700; min-width: 0; }
+.pwt-board li img { width: 32px; height: 32px; object-fit: contain; image-rendering: pixelated; flex: none; margin-left: -4px; } .pwt-board li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pwt-board li.me { border-color: #ffd25a; background: rgba(255,210,90,.18); color: #ffe7a6; } .pwt-board li.out { opacity: .4; } .pwt-board li.open { justify-content: center; border-style: dashed; color: #8f9ab8; }
+.pwt-team { display: flex; gap: 14px; } .pwt-mon { display: grid; justify-items: center; } .pwt-mon.out { opacity: .5; }
+.wing-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 6px; }
+@media (max-width: 560px) { .pwt-board { gap: 0 5px; } .pwt-board li { padding: 0 4px; font-size: 12px; } .pwt-board li img { display: none; } }
 
 /* The Battle Tent: choosing three Pokémon, and the judge's board. */
 .tent-pick { display: flex; gap: 6px; align-items: center; } .tent-pick .pick { flex: 1; min-width: 0; }

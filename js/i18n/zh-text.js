@@ -594,7 +594,7 @@ const ZH_TEXT = {
   'You can use a TM as often as you like. Forgotten a move? "Moves" on a Pokémon\'s card under Party brings it back for free.': '招式学习器可以反复使用。忘记了招式也没关系，在“同行”里点击宝可梦卡片上的“招式”，就能免费重新学会。',
   'Money and items': '零花钱和道具',
   'Trainers pay you when you win. You can battle them again, but route trainers then pay half.': '战胜训练家可以获得奖金。你可以和他们再次对战，但路上的训练家只会给一半奖金。',
-  'Every region has a special place for prizes, near the top of Explore: the Nugget Bridge Challenge in Kanto, the Bug-Catching Contest in Johto, the Battle Tent in Hoenn and the Underground in Sinnoh. They are open from the start.': '每个地区都有一个可以赢取奖品的特别地点，就在“探索”的上方：关都是黄金桥挑战，城都是捕虫大赛，丰缘是对战帐篷，神奥是地下通道。它们从一开始就开放。',
+  'Every region has a special place for prizes, near the top of Explore: the Nugget Bridge Challenge in Kanto, the Bug-Catching Contest in Johto, the Battle Tent in Hoenn, the Underground in Sinnoh and the Pokémon World Tournament in Unova. They are open from the start.': '每个地区都有一个可以赢取奖品的特别地点，就在“探索”的上方：关都是黄金桥挑战，城都是捕虫大赛，丰缘是对战帐篷，神奥是地下通道，合众是宝可梦世界锦标赛。它们从一开始就开放。',
   'Gym leaders you have beaten pay the full prize in every rematch, and their teams grow with you.': '与战胜过的道馆馆主再次对战，每次都能获得全额奖金，他们的队伍也会随你一起变强。',
   'The Mart buys your items for half their price. A Nugget sells for its full value.': '商店会以半价收购你的道具。金珠可以按全价卖出。',
   'A Pokémon can hold one item, which you give it from the Bag or on the Party page. It eats a held berry by itself when it needs it.': '每只宝可梦可以携带一件道具，在包包或“同行”页面交给它即可。携带的树果会在需要时自动食用。',
@@ -662,6 +662,25 @@ const ZH_TEXT = {
   'Its shell is made of earth and gets harder when it drinks water. Calm and sturdy.': '背上的壳由泥土形成，喝了水就会变得更坚硬。沉稳而可靠。',
   'The flame on its tail goes out only when it sleeps. Playful and nimble.': '只有睡觉时，屁股上的火焰才会熄灭。活泼又灵巧。',
   'It is proud and does not like to take food from people. Brave and a good swimmer.': '自尊心很强，不喜欢接受别人给的食物。勇敢又擅长游泳。',
+
+  'It glides along the ground without a sound and turns sunlight into energy. Cool and clever.': '能悄无声息地滑过地面，把阳光变成能量。冷静而聪明。',
+  'It snorts little flames and always looks for something good to eat. Cheerful and strong.': '会从鼻子里喷出小火苗，总在寻找好吃的东西。开朗又有力气。',
+  'The shell on its belly is both its shield and its blade. Earnest and brave.': '肚子上的贝壳既是盾也是刀。认真而勇敢。',
+
+  // ---------- The Pokémon World Tournament (Unova) ----------
+  'Pokémon World Tournament': '宝可梦世界锦标赛', 'Beat gym leaders': '挑战道馆馆主', '{0} Leaders Tournament': '{0}馆主锦标赛', 'First round': '第一轮', 'Semifinal': '半决赛', 'Final': '决赛', 'Enter': '参加', 'Give up': '弃权',
+  'Gym leaders from all over the world meet in Driftveil City. Three wins in a row, and the tournament is yours.': '世界各地的道馆馆主齐聚帆巴市。连胜三场，就能夺冠。',
+  'Win the tournament:': '夺冠：', 'Lose the final:': '决赛落败：', '{0} Wings of one kind': '同一种羽毛{0}根', "🔒 You need {0} different Pokémon that aren't legendary.": '🔒 需要{0}只不同的宝可梦，传说的宝可梦除外。',
+  'You choose {0} Pokémon. Seven gym leaders of that region take part too, and nobody knows whom you will meet.': '你要选出{0}只宝可梦。该地区的七位道馆馆主也会参加，谁也不知道你会遇到谁。',
+  'Every Pokémon battles at the average level of your party.': '所有宝可梦都以你队伍的平均等级对战。',
+  'Nobody heals your Pokémon between the rounds. HP, PP and status problems stay as they are, and so do used-up items.': '每轮之间不会治疗宝可梦。HP、PP和异常状态都会保持不变，用掉的道具也不会恢复。',
+  'A Wing adds 1 EV. You choose which kind you get.': '每根羽毛增加1点基础点数。你可以选择想要的种类。',
+  'Once you are the Champion of a region, its gym leaders hold a tournament too.': '成为一个地区的冠军后，那里的道馆馆主也会举办锦标赛。',
+  'Choose {0} Pokémon. The first one starts, and nobody heals them until the tournament is over.': '选出{0}只宝可梦。第一只会先上场，而且在锦标赛结束前不会得到治疗。',
+  'Your next opponent is {0}.': '你的下一位对手是{0}。', 'Leave the tournament?': '要离开锦标赛吗？', 'It counts as losing this round.': '这一轮会算作落败。', 'You get no prize for the rounds you have won.': '已经赢下的轮次不会获得奖品。',
+  '{0}: {1} wants to battle!': '{0}：{1}向你发起了挑战！', 'You won the tournament!': '你夺冠了！', 'Choose your {0} Wings:': '选择你的{0}根羽毛：', 'You got {0} × {1}!': '获得了{0}个{1}！',
+  'You are out of the tournament': '你被淘汰了', 'Rounds won: {0} of {1}.': '获胜轮数：{0}/{1}。', 'You came second! This is for you:': '你获得了亚军！这是给你的奖金：',
+  'It counts as a loss, so you are out of the tournament.': '这会算作落败，你将被淘汰。',
 
   // ---------- The Underground (Sinnoh) ----------
   'The Underground': '地下通道', 'Dig for treasure': '挖掘宝物', 'Start digging': '开始挖掘', 'Stop digging': '停止挖掘', 'Stop digging?': '要停止挖掘吗？', 'Keep digging': '继续挖掘', 'Stop': '停止',

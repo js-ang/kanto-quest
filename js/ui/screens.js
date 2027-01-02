@@ -73,6 +73,9 @@ const STARTER_BLURB = {
   387: 'Its shell is made of earth and gets harder when it drinks water. Calm and sturdy.',
   390: 'The flame on its tail goes out only when it sleeps. Playful and nimble.',
   393: 'It is proud and does not like to take food from people. Brave and a good swimmer.',
+  495: 'It glides along the ground without a sound and turns sunlight into energy. Cool and clever.',
+  498: 'It snorts little flames and always looks for something good to eat. Cheerful and strong.',
+  501: 'The shell on its belly is both its shield and its blade. Earnest and brave.',
 };
 // For a new game, or for a journey to the region in ui.journey.
 function starterScreen() {
@@ -136,10 +139,16 @@ function hubScreen() {
   </div>`;
 }
 
+// How many Pokémon a trainer has, and their levels: "2 Pokémon · Lv 4–5", or "Lv 5" if they're all the same.
+function teamLine(team) {
+  const lv = team.map((x) => x[1]), low = Math.min(...lv), high = Math.max(...lv);
+  return low === high ? T`${team.length} Pokémon · Lv ${low}` : T`${team.length} Pokémon · Lv ${low}–${high}`;
+}
+
 // ----- Explore
 const placeNow = () => here().places.find((l) => l.id === ui.loc) || here().places[0];
 // The page of each region's signature place, by its id (SIGNATURE_PLACES).
-const SIGNATURE_PAGES = { nuggetbridge: () => bridgeDetail(), 'johto-contest': () => contestDetail(), 'hoenn-tent': () => tentDetail(), 'sinnoh-underground': () => digDetail() };
+const SIGNATURE_PAGES = { nuggetbridge: () => bridgeDetail(), 'johto-contest': () => contestDetail(), 'hoenn-tent': () => tentDetail(), 'sinnoh-underground': () => digDetail(), 'unova-tournament': () => pwtDetail() };
 const placeDetail = () => (ui.loc === 'training' ? trainingDetail() : ui.loc === 'battletower' ? towerDetail() : ui.loc === DEN.id ? denDetail()
   : SIGNATURE_PAGES[ui.loc] ? SIGNATURE_PAGES[ui.loc]() : locationDetail(placeNow()));
 function exploreTab() {
@@ -195,7 +204,7 @@ function locationDetail(loc) {
     <div class="trainer-list">${trainers.map((t) => {
       const beat = S.beaten[t.key];
       return `<div class="trainer-card ${beat ? 'beaten' : ''}">
-        <div><b>${trainerName(t)}</b><small>${T`${t.team.length} Pokémon · Lv ${Math.min(...t.team.map((x) => x[1]))}–${Math.max(...t.team.map((x) => x[1]))}`}</small></div>
+        <div><b>${trainerName(t)}</b><small>${teamLine(t.team)}</small></div>
         <button class="btn ${beat ? 'ghost' : 'primary'}" data-act="trainer" data-key="${t.key}">${beat ? T('Rematch') : T('Battle')}</button></div>`;
     }).join('')}</div>
     ${legendsHtml(loc)}
@@ -295,9 +304,8 @@ function challengesHtml(loc) {
     <p class="muted">${T('Tough trainers who each hold a rare item. Beat them once to win it.')}</p>
     <div class="trainer-list">${list.map((c) => {
       const done = S.beaten[c.key], lock = challengeLock(c);
-      const lv = c.team.map((x) => x[1]);
       return `<div class="trainer-card challenge ${done ? 'beaten' : ''}">
-        <div><b>${trainerName(c)}</b><small>${T`${c.team.length} Pokémon · Lv ${Math.min(...lv)}–${Math.max(...lv)}`}</small>
+        <div><b>${trainerName(c)}</b><small>${teamLine(c.team)}</small>
           <small class="reward">${T`Holds: <b>${ITEMS[c.reward].name}</b>`}</small></div>
         ${done ? T('<span class="earned-tag">Won ✓</span>')
           : !lock ? `<button class="btn primary" data-act="challenge" data-key="${c.key}">${T('Challenge')}</button>`
@@ -853,6 +861,7 @@ const ACT = {
   bridge() { if (teamReady()) bridgeBattle(0, bridgeLevel()); },
   contest() { contestEnter(); },
   tent() { tentEnter(); },
+  pwt(d) { pwtEnter(d.id); },
   dig() { digEnter(); },
   digtool(d) { if (digRun && !digRun.over) { digRun.tool = d.tool; for (const b of document.querySelectorAll('[data-tool]')) { const on = b.dataset.tool === d.tool; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } } },
   digstop() { digStop(); },
@@ -1221,7 +1230,7 @@ const ACT = {
   },
 };
 
-// Vitamins, EV-lowering berries, Mints and Bottle Caps, used from the Bag or a Party card (on: the Pokémon's place).
+// Vitamins, Wings, EV-lowering berries, Mints and Bottle Caps, used from the Bag or a Party card (on: the Pokémon's place).
 async function trainWith(id, on) {
   const it = ITEMS[id], stat = STAT_NAMES[it.stat];
   const pick = (note, info) => useTarget(id, on, T`Use ${it.name} on…`, note, info);
@@ -1232,13 +1241,13 @@ async function trainWith(id, on) {
       (m) => T`${stat} EVs: ${evOf(m, it.stat)}`);
     if (idx === null) return;
     const mon = S.party[idx], before = evOf(mon, it.stat);
-    const max = Math.min(S.bag[id], Math.ceil(left(mon) / VITAMIN_EVS));
+    const max = Math.min(S.bag[id], Math.ceil(left(mon) / evStep(it)));
     const q = max === 1 ? 1 : await modal({ title: T('Use how many?'),
-      body: `<p>${T`Each one changes the ${stat} EVs of ${monName(mon)} by ${(adds ? '+' : '−') + VITAMIN_EVS}. It has ${before} now.`}</p>`,
+      body: `<p>${T`Each one changes the ${stat} EVs of ${monName(mon)} by ${(adds ? '+' : '−') + evStep(it)}. It has ${before} now.`}</p>`,
       buttons: [...[1, 5, 10].filter((n) => n < max).concat(max).map((n) => ({ label: '×' + n, value: n })), { label: T('Cancel'), value: null, cls: 'ghost' }] });
     if (!q) return;
     S.bag[id] -= q;
-    addEvs(mon, it.stat, VITAMIN_EVS * (adds ? q : -q));
+    addEvs(mon, it.stat, evStep(it) * (adds ? q : -q));
     updateStats(mon);
     toast(T`${monName(mon)}'s ${stat} EVs: ${before} → ${evOf(mon, it.stat)}.`);
   } else if (it.kind === 'mint') {

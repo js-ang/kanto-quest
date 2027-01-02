@@ -4,7 +4,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ctx = vm.createContext({ console, Math, Date, JSON, Set, Map });
-for (const f of ['i18n/lang.js', 'i18n/zh-text.js', 'i18n/zh-names.js', 'i18n/zh-moves.js', 'data/types.js', 'data/pokemon.js', 'data/sprite-sizes.js', 'data/moves.js', 'data/move-desc.js', 'data/learnsets.js', 'data/gimmicks.js', 'data/abilities.js', 'data/world.js', 'data/regions.js', 'data/johto.js', 'data/hoenn.js', 'data/sinnoh.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'engine/battle-smart.js', 'engine/battle-double.js', 'engine/tower.js', 'engine/tent.js', 'engine/dig.js', 'engine/tera-den.js', 'i18n/zh-data.js', 'ui/tera-sprite.js']) {
+for (const f of ['i18n/lang.js', 'i18n/zh-text.js', 'i18n/zh-names.js', 'i18n/zh-moves.js', 'data/types.js', 'data/pokemon.js', 'data/sprite-sizes.js', 'data/moves.js', 'data/move-desc.js', 'data/learnsets.js', 'data/gimmicks.js', 'data/abilities.js', 'data/world.js', 'data/regions.js', 'data/johto.js', 'data/hoenn.js', 'data/sinnoh.js', 'data/unova.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'engine/battle-smart.js', 'engine/battle-double.js', 'engine/tower.js', 'engine/tent.js', 'engine/dig.js', 'engine/pwt.js', 'engine/tera-den.js', 'i18n/zh-data.js', 'ui/tera-sprite.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
 }
 const run = (code) => vm.runInContext(code, ctx);
@@ -16,6 +16,7 @@ const result = run(`(() => {
   // 1. Data integrity
   if (POKEMON.length !== 650) out.problems.push('expected 649 Pokémon, got ' + (POKEMON.length - 1));
   const everyRegion = Object.values(REGIONS), leaders = everyRegion.flatMap((r) => [...r.gyms, ...r.four]);
+  const coming = [638, 639, 640, 641, 642, 643, 644, 645, 646, 647, 648, 649, 494]; // Unova's legendaries come with their challenges
   const newest = everyRegion.length; // Pokémon of a region that isn't in the game yet have no place to live
   for (const p of POKEMON.slice(1)) {
     for (const t of p.types) if (!TYPE_CHART[t]) out.problems.push(p.name + ' has unknown type ' + t);
@@ -36,7 +37,7 @@ const result = run(`(() => {
   // Evolved ones can be had by evolving. In the wild they're only where a place has "evolved" set, and never the Very Rare ones.
   for (const p of POKEMON.slice(1)) if (p.preEvo && obtainable.has(p.preEvo.id)) obtainable.add(p.id);
   for (const l of LOCATIONS) for (const p of wildPool(l)) if (preEvoOf(p, regionOf(l).gen) && (!l.evolved || (rarityTier(p, regionOf(l).gen) >= 3 && !(l.id === 'route223' && p.id === 226)))) /* Mantine is on Sinnoh's own list */ out.problems.push(p.name + ' should not live at ' + l.name);
-  out.missing = POKEMON.slice(1).filter(p => p.gen <= newest && !obtainable.has(p.id)).map(p => p.name);
+  out.missing = POKEMON.slice(1).filter(p => p.gen <= newest && !obtainable.has(p.id) && !coming.includes(p.id)).map(p => p.name);
 
   // 3. Encounter distribution on Route 1 and Cerulean Cave
   const dist = (loc, n) => { const c = {}; for (let i = 0; i < n; i++) { const m = rollEncounter(loc); c[POKEMON[m.id].name] = (c[POKEMON[m.id].name] || 0) + 1; } return Object.entries(c).sort((a,b)=>b[1]-a[1]); };
@@ -67,7 +68,7 @@ const result = run(`(() => {
     }
     if (!solo && (gims.length !== 3 || new Set(gims).size !== 3)) bad('gimmicks: ' + gims.join());
   }
-  if (LEGENDS.flatMap((l) => [l.id, ...(l.along ? [l.along] : [])]).sort().join() !== LEGENDARY_IDS.filter((id) => genOf(id) <= newest).join()) out.problems.push('legendaries without a challenge');
+  if (LEGENDS.flatMap((l) => [l.id, ...(l.along ? [l.along] : [])]).sort().join() !== LEGENDARY_IDS.filter((id) => genOf(id) <= newest && !coming.includes(id)).join()) out.problems.push('legendaries without a challenge');
   for (const l of LEGENDS) for (const id of [l.id, ...l.needs]) if (!belongsTo(id, regionOf(LOCATIONS.find((x) => x.id === l.loc)).id)) out.problems.push(l.key + ': ' + POKEMON[id].name + ' is from another region');
   if (LEGENDS.map((l) => l.key + ' ' + l.needs.length).filter((x) => !x.endsWith(' 0')).join() !== 'lg-mewtwo 3,lg-mew 150,lg-hooh 3,lg-celebi 130,lg-rayquaza 2,lg-deoxys 1,lg-jirachi 137,lg-dialga 3,lg-palkia 3,lg-giratina 2,lg-darkrai 1,lg-arceus 150') out.problems.push('what the legendaries need');
   for (const l of LEGENDS) { const m = legendMon(l); if (m.level !== l.level || m.moves.length !== 4 || (l.knows && !m.moves.some((x) => x.id === l.knows)) || [l.gift || []].flat().some((k) => !ITEMS[k])) out.problems.push(l.key + ': the Pokémon itself'); }
@@ -346,31 +347,32 @@ const result = run(`(() => {
     for (const g of [...h.gyms, ...h.four, h.champion]) if (!TRAINER_SPRITES[g.leader] || !ZH_NAMES.people[g.leader] || (g.city && !ZH_NAMES.cities[g.city]) || (g.badge && !ZH_NAMES.badges[g.badge])) out.problems.push('picture or Chinese name of ' + g.leader);
     for (const c of CHALLENGES.filter((x) => isIn(x, 'hoenn'))) if (!TRAINER_SPRITES[c.cls] || !ZH_NAMES.people[c.name] || !ZH_NAMES.classes[c.cls]) out.problems.push('picture or Chinese name of ' + c.name);
   }
-  // Sinnoh: the same for its 151 species. Cranidos and Shieldon come from fossils, Phione with Manaphy.
-  {
-    const h = REGIONS.sinnoh, got = new Set([...h.places.flatMap(wildPool).map((p) => p.id), ...DIG.fossils.map((k) => ITEMS[k].revives)]), dex = regionSpecies('sinnoh');
-    for (let k = 0; k < 3; k++) for (const p of dex) if (preEvoOf(p, 4) && got.has(preEvoOf(p, 4).id)) got.add(p.id);
+  // Sinnoh and Unova: the same for their 151 and 156 species. Cranidos and Shieldon come from fossils, Phione with Manaphy.
+  for (const [rg, count, caps] of [['sinnoh', 151, '15,22,26,31,40,42,49,52,65'], ['unova', 156, '15,22,26,31,40,42,49,52,65']]) {
+    const h = REGIONS[rg], { gen } = h, got = new Set([...h.places.flatMap(wildPool).map((p) => p.id), ...(rg === 'sinnoh' ? DIG.fossils.map((k) => ITEMS[k].revives) : [])]), dex = regionSpecies(rg);
+    for (let k = 0; k < 3; k++) for (const p of dex) if (preEvoOf(p, gen) && got.has(preEvoOf(p, gen).id)) got.add(p.id);
     const left = dex.filter((p) => !p.legendary && !got.has(p.id)).map((p) => p.name);
-    if (dex.length !== 151 || h.places.length !== 18 || left.length) out.problems.push('Sinnoh: ' + dex.length + ' species, ' + h.places.length + ' places, missing ' + left);
+    if (dex.length !== count || h.places.length !== 18 || left.length) out.problems.push(h.name + ': ' + dex.length + ' species, ' + h.places.length + ' places, missing ' + left);
     for (const l of h.places) {
       if (l.wild && wildPool(l).map((p) => p.id).join() !== l.wild.join()) out.problems.push('wild Pokémon of ' + l.name);
-      if (l.wild && !l.evolved && wildPool(l).some((p) => preEvoOf(p, 4) && l.badges < 8)) out.problems.push('evolved Pokémon at ' + l.name);
+      if (l.wild && !l.evolved && wildPool(l).some((p) => preEvoOf(p, gen) && l.badges < 8)) out.problems.push('evolved Pokémon at ' + l.name);
       if (Math.abs([...wildChances(l).values()].reduce((a, b) => a + b) - 100) > 0.01) out.problems.push('chances of ' + l.name);
-      for (const t of locationTrainers(l)) for (const [id, lv] of t.team) if (!belongsTo(id, 'sinnoh') || POKEMON[id].legendary || fitLevel(POKEMON[id], lv, 4) !== lv || lv > l.levels[1] + 6) out.problems.push(t.key + ' has ' + POKEMON[id].name + ' ' + lv);
+      for (const t of locationTrainers(l)) for (const [n, lv] of t.team) if (!belongsTo(n, rg) || POKEMON[n].legendary || fitLevel(POKEMON[n], lv, gen) !== lv || lv > l.levels[1] + 6) out.problems.push(t.key + ' has ' + POKEMON[n].name + ' ' + lv);
       if (!l.trainers.every((c) => TRAINER_SPRITES[c] && ZH_NAMES.classes[c])) out.problems.push('trainer classes of ' + l.name);
     }
-    for (const c of CHALLENGES.filter((x) => isIn(x, 'sinnoh'))) for (const [id, lv] of c.team) if (!belongsTo(id, 'sinnoh') || fitLevel(POKEMON[id], lv, 4) !== lv) out.problems.push(c.key + ' has ' + POKEMON[id].name + ' ' + lv);
-    if ([0, 1, 2, 3, 4, 5, 6, 7, 8].map((b) => levelCap(b, false, 387, 'sinnoh')).join() !== '15,22,26,31,40,42,49,52,65') out.problems.push('level caps of Sinnoh');
+    for (const c of CHALLENGES.filter((x) => isIn(x, rg))) for (const [n, lv] of c.team) if (!belongsTo(n, rg) || fitLevel(POKEMON[n], lv, gen) !== lv) out.problems.push(c.key + ' has ' + POKEMON[n].name + ' ' + lv);
+    if ([0, 1, 2, 3, 4, 5, 6, 7, 8].map((b) => levelCap(b, false, h.starters[0], rg)).join() !== caps) out.problems.push('level caps of ' + h.name);
     for (const s of h.starters) {
-      const has = new Set([...CHALLENGES.filter((c) => isIn(c, 'sinnoh')).map((c) => c.reward), ...[...h.gyms, ...h.four].flatMap((g) => rewardItems(g.rewards, s)), ...shopOrder(s, 'sinnoh')]);
-      const need = Object.keys(ITEMS).filter((k) => { const it = ITEMS[k]; return (it.kind === 'key' && !it.use && !it.passive) || (it.kind === 'tm' && +k.slice(2) <= LAST_TMS[3]) || (it.kind === 'stone' && dex.some((p) => evolutionsOf(p.id, 4).some((e) => e.item && stoneId(e.item) === k))) || (it.kind === 'zcrystal' && (!it.zexclusive || belongsTo(Z_EXCLUSIVE[k].species, 'sinnoh'))) || (it.kind === 'mega' && MEGA_FORMS[k] && belongsTo(MEGA_FORMS[k].species, 'sinnoh')); });
-      const none = need.filter((k) => !has.has(k)), free = shopOrder(s, 'sinnoh').filter((k) => !ITEMS[k] || !ITEMS[k].price);
-      if (none.length || free.length || new Set(h.shop).size !== h.shop.length) out.problems.push('Sinnoh with ' + POKEMON[s].name + ': no source for ' + none + ', no price for ' + free);
-      if (STARTER_STONES[s].some((k) => shopOrder(s, 'sinnoh').includes(k))) out.problems.push('the Mart sells the stone of ' + POKEMON[s].name);
+      const has = new Set([...CHALLENGES.filter((c) => isIn(c, rg)).map((c) => c.reward), ...[...h.gyms, ...h.four].flatMap((g) => rewardItems(g.rewards, s)), ...shopOrder(s, rg)]);
+      const need = Object.keys(ITEMS).filter((k) => { const it = ITEMS[k]; return (it.kind === 'key' && !it.use && !it.passive) || (it.kind === 'tm' && +k.slice(2) <= LAST_TMS[gen - 1]) || (it.kind === 'stone' && dex.some((p) => evolutionsOf(p.id, gen).some((e) => e.item && stoneId(e.item) === k))) || (it.kind === 'zcrystal' && (!it.zexclusive || belongsTo(Z_EXCLUSIVE[k].species, rg))) || (it.kind === 'mega' && MEGA_FORMS[k] && belongsTo(MEGA_FORMS[k].species, rg)); });
+      const none = need.filter((k) => !has.has(k)), free = shopOrder(s, rg).filter((k) => !ITEMS[k] || !ITEMS[k].price);
+      if (none.length || free.length || new Set(h.shop).size !== h.shop.length) out.problems.push(h.name + ' with ' + POKEMON[s].name + ': no source for ' + none + ', no price for ' + free);
+      if (STARTER_STONES[s].some((k) => shopOrder(s, rg).includes(k))) out.problems.push('the Mart sells the stone of ' + POKEMON[s].name);
     }
+    for (const g of [...h.gyms, ...h.four, { leader: h.champion.leader, team: h.champion.team(h.starters[0]) }]) for (const [n] of g.team) if (!bossAbility(n, gen)) out.problems.push(g.leader + "'s " + POKEMON[n].name + ' has no boss ability');
     h.gyms.forEach((g) => { if (ITEMS[g.rewards[0]].kind !== 'tm' || h.shop.includes(g.rewards[0])) out.problems.push(g.leader + "'s TM"); });
     for (const g of [...h.gyms, ...h.four, h.champion]) if (!TRAINER_SPRITES[g.leader] || !ZH_NAMES.people[g.leader] || (g.city && !ZH_NAMES.cities[g.city]) || (g.badge && !ZH_NAMES.badges[g.badge])) out.problems.push('picture or Chinese name of ' + g.leader);
-    for (const c of CHALLENGES.filter((x) => isIn(x, 'sinnoh'))) if (!(TRAINER_SPRITES[c.cls] || TRAINER_SPRITES[c.name]) || !ZH_NAMES.people[c.name] || !ZH_NAMES.classes[c.cls]) out.problems.push('picture or Chinese name of ' + c.name);
+    for (const c of CHALLENGES.filter((x) => isIn(x, rg))) if (!(TRAINER_SPRITES[c.cls] || TRAINER_SPRITES[c.name]) || !ZH_NAMES.people[c.name] || !ZH_NAMES.classes[c.cls]) out.problems.push('picture or Chinese name of ' + c.name);
   }
   for (const c of CHALLENGES) {
     if (!ITEMS[c.reward]) out.problems.push('challenge reward missing ' + c.reward);
@@ -378,8 +380,8 @@ const result = run(`(() => {
     if (!ITEMS[c.needs]) out.problems.push('challenge needs unknown ' + c.needs);
     for (const [id] of c.team) if (!POKEMON[id]) out.problems.push('challenge bad id ' + id);
   }
-  const rewarded = new Set([...CHALLENGES.map(c => c.reward), ...leaders.flatMap(g => rewardItems(g.rewards, 4)), ...shopOrder(4), ...shopOrder(155, 'johto'), ...STARTER_STONES[155], ...shopOrder(252, 'hoenn'), ...STARTER_STONES[252], ...shopOrder(387, 'sinnoh'), ...STARTER_STONES[387], 'rotomcatalog', /* with the first Rotom (battle-ui.js) */ ...STARTER_STONES[1], ...STARTER_STONES[7], ...LEGENDS.flatMap((l) => l.gift || []), 'shinycharm']); // the Shiny Charm is for a complete Pokédex (region-test.js)
-  const later = (k) => { const who = MEGA_FORMS[k] ? MEGA_FORMS[k].species : ITEMS[k] && ITEMS[k].use ? FORM_ITEMS[ITEMS[k].use].ids[0] : ITEMS[k] && ITEMS[k].drive ? GENESECT : 1; return genOf(who) > newest; }; // the stones, and the items that change a form, of a region that isn't in the game yet
+  const rewarded = new Set([...CHALLENGES.map(c => c.reward), ...leaders.flatMap(g => rewardItems(g.rewards, 4)), ...shopOrder(4), ...shopOrder(155, 'johto'), ...STARTER_STONES[155], ...shopOrder(252, 'hoenn'), ...STARTER_STONES[252], ...shopOrder(387, 'sinnoh'), ...STARTER_STONES[387], ...shopOrder(495, 'unova'), ...STARTER_STONES[495], 'rotomcatalog', /* with the first Rotom (battle-ui.js) */ ...STARTER_STONES[1], ...STARTER_STONES[7], ...LEGENDS.flatMap((l) => l.gift || []), 'shinycharm']); // the Shiny Charm is for a complete Pokédex (region-test.js)
+  const later = (k) => { const who = MEGA_FORMS[k] ? MEGA_FORMS[k].species : ITEMS[k] && ITEMS[k].use ? FORM_ITEMS[ITEMS[k].use].ids[0] : ITEMS[k] && ITEMS[k].drive ? GENESECT : 1; return genOf(who) > newest || coming.includes(who); }; // the stones, and the items that change a form, of a region that isn't in the game yet
   for (const k of Object.keys(ITEMS)) if (!later(k) && (ITEMS[k].drive || ['mega', 'zcrystal', 'key'].includes(ITEMS[k].kind)) && !rewarded.has(k)) out.problems.push('no way to get ' + ITEMS[k].name);
   for (const z of Object.values(Z_EXCLUSIVE)) if (!learnsetOf(z.species).some(([, m]) => m === z.from)) out.problems.push(POKEMON[z.species].name + " can't learn " + z.from);
 
@@ -1136,7 +1138,7 @@ const result = run(`(() => {
       r = use('relicsong', { me: 648 }); eq([lookOf(r.me), r.me.stats.atk > r.me.stats.spa, r.b.types('p')].join(), '648-pirouette,true,Normal,Fighting', "Relic Song changes Meloetta's form"); withRng(() => 0.5, () => r.b.turn({ type: 'move', idx: 0 })); eq([lookOf(r.me), r.b.types('p')].join(), '648,Normal,Psychic', 'Relic Song changes it back');
       Battle.revert(r.me); eq('_form' in r.me, false, 'no Pirouette Forme after the battle'); r = use('relicsong'); eq(lookOf(r.me), 143, 'Relic Song changes only Meloetta');
       { const b = fight(mon(643, 50, ['fusionflare']), mon(143, 50, ['splash'])), p = () => b.movePower('p', 'e', MOVES.fusionflare), plain = p(); b.field.fusion = { id: 'fusionbolt', turn: b.field.turn }; eq([plain, p()].join(), '100,200', 'Fusion Flare after Fusion Bolt'); b.field.fusion = { id: 'fusionbolt', turn: b.field.turn - 1 }; eq(p(), 100, 'Fusion Flare the turn after'); b.field.fusion = { id: 'fusionflare', turn: b.field.turn }; eq(p(), 100, 'Fusion Flare after another'); }
-      { const b = fight(mon(6, 50, ['fireblast']), mon(143, 50, ['splash'])), d = () => b.calcDamage('p', 'e', MOVES.fireblast, { roll: 1 }).dmg, plain = d(); b.field.watersport = 5; eq(Math.abs(d() / plain - 1 / 3) < 0.03, true, 'Water Sport weakens Fire'); }
+      { const b = fight(mon(6, 50, ['fireblast']), mon(143, 50, ['splash'])), d = () => b.calcDamage('p', 'e', MOVES.fireblast, { roll: 1 }).dmg, plain = d(); b.field.watersport = 5; eq(Math.abs(d() - plain / 3) <= 1.5, true, 'Water Sport weakens Fire'); }
       r = use('watersport'); eq(r.b.field.watersport, 4, 'Water Sport'); r = use('watersport', { after: 4 }); eq([r.b.field.watersport, /Water Sport have faded/.test(r.text)].join(), '0,true', 'Water Sport ends');
       r = use('craftyshield', { reply: 'thunderwave' }); eq(r.me.status || '-', '-', 'Crafty Shield stops status moves: ' + r.text); r = use('craftyshield', { reply: 'tackle' }); eq(r.me.hp < r.me.stats.hp, true, 'Crafty Shield lets attacks through');
       r = use('craftyshield', { reply: 'perishsong' }); eq(!!r.P.vol.perish, true, 'Crafty Shield lets Perish Song through');
@@ -2097,6 +2099,65 @@ let tentCheck;
     return JSON.stringify([...new Set(bad)]);
   })()`);
 }
+// The Pokémon World Tournament: who takes part, the leaders' teams, and whole tournaments with a stand-in for the screens. Your
+// own Pokémon stay as they were, a battle starts as the last one ended, and only the winner and the second get something.
+{
+  const bad = JSON.parse(run(`JSON.stringify((() => {
+    const bad = [], ok = (v, what) => { if (!v) bad.push(what); };
+    ok(signatureOf('unova').id === PWT.id && PWT.pay <= 300 && PWT.second < PWT.pay, 'the signature place');
+    ok(PWT.wings.length === 6 && PWT.wings.every((k) => ITEMS[k].evs === 1 && !ITEMS[k].price) && new Set(PWT.wings.map((k) => ITEMS[k].stat)).size === 6, 'the Wings');
+    ok(!PWT.wings.some((k) => Object.keys(REGIONS).some((r) => shopOrder(REGIONS[r].starters[0], r).includes(k)) || k in TOWER_SHOP), 'nobody sells Wings');
+    for (const region of Object.keys(REGIONS)) for (let n = 0; n < 40; n++) {
+      const level = [20, 35, 50, 65, 80, 100][n % 6], cup = pwtDraw(region), gen = REGIONS[region].gen;
+      ok(cup.rounds[0].length === 8 && new Set(cup.rounds[0]).size === 8 && cup.rounds[0].includes('you'), 'eight take part');
+      for (let r = 0; r < 3; r++) {
+        const gym = pwtRival(cup), team = pwtTeam(region, gym, level, 8, true);
+        ok(Number.isInteger(gym) && REGIONS[region].gyms[gym], 'a leader is next');
+        ok(team.length === 3 && new Set(team.map((m) => m.id)).size === 3 && team.every((m) => m.level === level && m.hp === m.stats.hp && genOf(m.id) <= gen && !POKEMON[m.id].legendary && fitLevel(POKEMON[m.id], level, gen) === level), REGIONS[region].gyms[gym].leader + "'s team at level " + level);
+        ok(new Set(team.map((m) => m.item)).size === 3 && team.every((m) => TOWER_BERRIES.includes(m.item) && m.moves.length && m.moves.some((x) => MOVES[x.id].cat !== 'X')), 'Berries and moves');
+        pwtAdvance(cup);
+        const now = cup.rounds[r + 1], was = cup.rounds[r];
+        ok(now.length === was.length / 2 && now.includes('you') && now.every((x, i) => x === was[2 * i] || x === was[2 * i + 1]), 'who goes on');
+      }
+    }
+    ok(!pwtHasTeam([createPokemon(495, 20), createPokemon(495, 20), createPokemon(504, 20)]) && !pwtHasTeam([createPokemon(495, 20), createPokemon(504, 20), createPokemon(150, 70)]) && pwtHasTeam([495, 504, 506].map((x) => createPokemon(x, 20))), 'three different ones, no legendary');
+    return [...new Set(bad)].slice(0, 10);
+  })())`));
+  for (const x of bad) check(false, 'World Tournament: ' + x);
+}
+let pwtCheck;
+{
+  const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'ui', 'pwt.js'), 'utf8');
+  pwtCheck = run(`(async () => {
+    const bad = [], ok = (v, what) => { if (!v) bad.push(what); }, seen = new Set();
+    for (let n = 0; n < 120; n++) {
+      const S = { party: [495, 504, 506, 509].map((id) => createPokemon(id, 20 + n % 9)), bag: {}, money: 0, badges: 8, champion: true }, ui = {}, runs = [], REGION = ['kanto', 'unova'][n % 2];
+      S.party[0].hp = 3; S.party[1].item = 'sitrusberry';
+      const before = JSON.stringify(S.party), T = (s, ...v) => (typeof s === 'string' ? s : String.raw(s, ...v)), money = String, finished = () => true, personName = String;
+      const trainerSpriteUrl = () => '', saveGame = () => {}, render = () => {}, itemPic = () => '', toast = () => {}, partySprite = () => '', alertModal = async () => {}, confirmModal = async () => true;
+      const tentPick = async () => [0, 1, 2], rematchSmart = () => true;
+      const modal = async (o) => { const wing = o.buttons.length === 6; return wing ? RNG.pick(o.buttons).value : RNG.chance(95); };
+      let done = null, left = null, lastWin = true;
+      const startBattle = (o) => {
+        ok(o.party.length === 3 && o.enemy.length === 3 && o.tower && o.pwt && o.party.every((m) => !S.party.includes(m)), 'three copies fight');
+        ok(left ? JSON.stringify(o.party) === left : o.party.every((m) => m.hp === m.stats.hp && m.level === pwtLevel(S.party)), 'nobody heals between the rounds');
+        o.party[runs.length].hp = runs.length ? 1 : 0; o.party[1].item = null; left = JSON.stringify(o.party);
+        runs.push(o); lastWin = RNG.chance(75); done = o.onEnd(lastWin ? 'win' : 'lose');
+      };
+      ${source}
+      await pwtEnter(REGION);
+      for (let last = null; last !== done;) { last = done; await last; }
+      const lv = pwtLevel(S.party), wings = Object.entries(S.bag), won = runs.length - (lastWin ? 0 : 1);
+      ok(pwtRun === null && runs.length <= 3, 'the tournament ends');
+      ok(JSON.stringify(S.party) === before, 'your own Pokemon changed');
+      if (won === 3) ok(S.money === lv * 300 && wings.length === 1 && wings[0][1] === 10 && PWT.wings.includes(wings[0][0]), 'the prize');
+      else ok(S.money === (won === 2 ? lv * 100 : 0) && !wings.length, 'the prize after ' + won + ' wins');
+      seen.add(won);
+    }
+    ok(seen.size === 4, 'every ending came up');
+    return JSON.stringify([...new Set(bad)]);
+  })()`);
+}
 // Items between the Bag, the party and the PC, through the real buttons of the Party page and the PC (screens.js) with a
 // stand-in for the page: whatever is tapped, also in between saves, no item is lost or doubled.
 // The Tera Den: who waits there, whole raids, and the rules of a raid Pokémon.
@@ -2526,6 +2587,7 @@ check(result.missing.length === 0, 'not obtainable: ' + result.missing.join(', '
 console.log(JSON.stringify(result, null, 1).slice(0, 4000));
 digCheck.then((bad) => { for (const x of JSON.parse(bad)) check(false, 'A dig: ' + x); }, (e) => check(false, 'A dig: ' + e.stack))
   .then(() => tentCheck).then((bad) => { for (const x of JSON.parse(bad)) check(false, 'Battle Tent visit: ' + x); }, (e) => check(false, 'Battle Tent visit: ' + e.stack))
+  .then(() => pwtCheck).then((bad) => { for (const x of JSON.parse(bad)) check(false, 'World Tournament run: ' + x); }, (e) => check(false, 'World Tournament run: ' + e.stack))
   .then(() => contestCheck).then((bad) => { for (const x of JSON.parse(bad)) check(false, 'Contest run: ' + x); }, (e) => check(false, 'Contest run: ' + e.stack))
   .then(() => itemCheck).then((bad) => { for (const x of JSON.parse(bad)) check(false, 'Held items: ' + x); }, (e) => check(false, 'Held items: ' + e.stack)).then(() => {
   console.log(failures ? `\n${failures} problem(s)` : '\nAll checks passed');
