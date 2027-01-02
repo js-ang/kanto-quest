@@ -1878,7 +1878,7 @@ let itemCheck;
     // Use item on a Party card: only what works on that Pokémon now, and it gets it without another question.
     const usable = async (i) => { window_ = null; answer = null; await ACT.useon({ idx: String(i) }); return window_ && window_.buttons.filter((b) => b.inBody).map((b) => b.value).sort(); };
     const real = pickPartyMember; pickPartyMember = async () => { bad.push('asked which Pokémon'); return null; };
-    start(); S.party[1].hp = 3; S.party[2].hp = 0; S.party[0].status = 'brn';
+    start(); S.party[1].hp = 3; S.party[2].hp = 0; S.party[0].status = 'brn'; for (const m of S.party) m.nature = 'hardy'; // a Jolly one can't use a Jolly Mint
     S.bag = { pokeball: 3, potion: 2, fullheal: 1, revive: 1, thunderstone: 1, rarecandy: 0, hpup: 1, jollymint: 1, bottlecap: 1, oranberry: 1, leftovers: 1, teraorb: 1, tm036: 1, terashard: 1, fireterashard: 5, waterterashard: 4 };
     is('what can be used', [await usable(0), await usable(1), await usable(2)], [['fullheal', 'hpup', 'jollymint', 'terashard'], ['fireterashard', 'hpup', 'jollymint', 'potion', 'terashard', 'thunderstone'], ['fireterashard', 'hpup', 'jollymint', 'revive', 'terashard']]);
     answer = 'revive'; await ACT.useon({ idx: '2' }); is('revived', [S.party[2].hp > 0, S.bag.revive], [true, 0]);
