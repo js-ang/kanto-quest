@@ -266,6 +266,8 @@ const result = run(`(() => {
     if (!(made.top > 10)) out.problems.push('the jewel is not above the head');
     const first = (px, W) => { let x = W; px.forEach((c, i) => { if (c && i / W < 5) x = Math.min(x, i % W); }); return x; };
     eq(first(tera.frames[2].px, tera.w) - first(tera.frames[0].px, tera.w), 4, 'the jewel follows the head');
+    eq(finish(trackHead(read.frames, w, h, [17, 7, 17, 14, 5, { 1: [9, -3] }]))[1].join(), '9,-3', 'a frame with a known head position');
+    for (const [side, table] of [['back', HEAD_BACK], ['front', HEAD_FRONT]]) for (const [id, at] of Object.entries(table)) if (![2, 4, 5, 6].includes(at.length)) out.problems.push('odd head position: ' + side + ' ' + id);
   }
   // Sizes: every species and Mega form has one, and evolving never makes a Pokémon smaller unless its official height does.
   {
