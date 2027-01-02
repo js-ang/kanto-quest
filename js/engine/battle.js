@@ -280,7 +280,7 @@ class Battle {
     if (mon.hp <= 0 || this.ab(side) !== 'illusion' || (this.kind === 'wild' && this.team(side) === 'e')) return; // wild ones have no team
     const pal = this.double ? this.sides[SPOT_PARTNER[side]] : null, i = this.benched(side).pop();
     const as = i != null ? this.sides[side].party[i] : pal && pal.active >= 0 && pal.party[pal.active].hp > 0 ? pal.party[pal.active] : null;
-    if (as && as.id !== mon.id) v.guise = { id: as.id, look: as.shape || as.form || HELD_FORMS[as.id] ? lookOf({ ...as, _form: null }) : as.id, shiny: !!as.shiny, gender: as.gender, types: speciesTypes({ ...as, _form: null }) };
+    if (as && as.id !== mon.id) v.guise = { id: as.id, look: lookOf({ ...as, _form: null }), shiny: !!as.shiny, gender: as.gender, types: speciesTypes({ ...as, _form: null }) };
   }
   dropGuise(side) {
     const v = this.sides[side].vol;
@@ -462,7 +462,7 @@ class Battle {
   grounded(side) {
     if (this.forcedGround(side)) return true;
     if (this.sides[side].vol.magnetRise) return false;
-    return !this.types(side).includes('Flying') && this.ab(side) !== 'levitate';
+    return !this.types(side).includes('Flying') && !LEVITATING.has(this.ab(side));
   }
   movesOf(side) { const v = this.sides[side].vol; return v.tf ? v.tf.moves : v.moves || this.active(side).moves; }
   // The stats before stat changes. Transform replaces them; Guard Split, Power Split and Power Trick change some (vol.raw).
@@ -566,6 +566,7 @@ class Battle {
       if (t) return { ...move, type: t };
     }
     if (move.id === 'judgment') { const it = ITEMS[this.held(side)]; if (it && it.plate) return { ...move, type: it.plate }; }
+    if (move.id === 'technoblast' && this.active(side).id === GENESECT) { const it = ITEMS[this.held(side)]; if (it && it.drive) return { ...move, type: it.drive }; }
     if (move.id === 'naturalgift') { const g = NATURAL_GIFTS[this.held(side)]; if (g) return { ...move, type: g[0], pow: g[1] }; }
     if (move.id === 'hiddenpower') return { ...move, type: hiddenPowerType(this.active(side).ivs) };
     if (move.id === 'terablast' && this.active(side)._tera) {

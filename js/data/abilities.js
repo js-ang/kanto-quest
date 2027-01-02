@@ -193,6 +193,9 @@ const ABILITIES = {
   turboblaze: { name: "Turboblaze", desc: "Its moves ignore the foe's defensive abilities." },
   victorystar: { name: "Victory Star", desc: "Its moves and its partner's are 10% more accurate." },
   zenmode: { name: "Zen Mode", desc: "At the end of a turn with half of its HP or less, it changes its form. With more HP, it changes back." },
+  piercingdrill: { name: "Piercing Drill", desc: "Its contact moves get through Protect and the like, with 1/4 of their damage." },
+  eelevate: { name: "Eelevate", desc: "It can't be hit by Ground moves. Each time it knocks out a Pokémon, its highest stat goes up." },
+  unseenfist: { name: "Unseen Fist", desc: "Its contact moves get through Protect and the like, with 1/4 of their damage." },
 };
 
 // Species id → [regular abilities, hidden ability or null, female ratio in eighths (-1 = genderless)].
@@ -385,6 +388,8 @@ const MEGA_ABILITY = {
   // Sinnoh
   10308: 'contrary', 10088: 'scrappy', 10058: 'sandforce', 10309: 'levitate', 10059: 'adaptability', 10310: 'auraguard', 10060: 'snowwarning', 10068: 'innerfocus', 10285: 'snowwarning',
   10311: 'watercompaction', 10312: 'baddreams',
+  // Unova
+  10286: 'moldbreaker', 10287: 'piercingdrill', 10069: 'healer', 10288: 'shellarmor', 10289: 'intimidate', 10290: 'eelevate', 10291: 'infiltrator', 10313: 'unseenfist',
 };
 
 // Abilities that Mold Breaker ignores (the target's defensive abilities).
@@ -394,7 +399,9 @@ const BREAKABLE = new Set(['battlearmor', 'bigpecks', 'clearbody', 'damp', 'drys
   'soundproof', 'stickyhold', 'sturdy', 'tangledfeet', 'thickfat', 'unaware', 'vitalspirit', 'voltabsorb', 'waterabsorb',
   'waterveil', 'wonderskin', 'contrary', 'lightmetal', 'magmaarmor', 'sapsipper', 'suctioncups', 'telepathy',
   'windrider', 'wonderguard', 'heavymetal', 'simple', 'solidrock', 'whitesmoke', 'stormdrain',
-  'flowergift', 'heatproof', 'motordrive', 'auraguard']);
+  'flowergift', 'heatproof', 'motordrive', 'auraguard', 'eelevate']);
+// Abilities that keep a Pokémon off the ground, and those whose contact moves get through Protect.
+const LEVITATING = new Set(['levitate', 'eelevate']), PIERCING = new Set(['piercingdrill', 'unseenfist']);
 // Abilities Trace can't copy.
 const UNTRACEABLE = new Set(['trace', 'imposter', 'neutralizinggas', 'forecast', 'flowergift', 'multitype', 'illusion', 'zenmode']);
 // Abilities that other moves can't change or take away.
@@ -410,7 +417,7 @@ const HIDDEN_ABILITY_PCT = 2;
 function abilityOf(mon) {
   if (mon._mega) return MEGA_ABILITY[MEGA_FORMS[mon._mega].form];
   if (lookData(mon).ability) return lookData(mon).ability; // Giratina's Origin Forme, Shaymin's Sky Forme
-  const [reg, hidden] = SPECIES_ABILITIES[mon.id];
+  const [reg, hidden] = lookData(mon).abilities || SPECIES_ABILITIES[mon.id];
   if (mon.ability === 'H' && hidden) return hidden;
   return reg[mon.ability === 1 && reg[1] ? 1 : 0];
 }

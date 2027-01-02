@@ -602,7 +602,7 @@ const MOVE_DESC = {
   naturalgift: 'Draws power from the user\'s Berry, which decides the type and the power. The Berry is used up.',
   relicsong: 'Sings an old song that moves the heart. Meloetta changes its form with it.',
   tailslap: 'Slaps the target with a hard tail.',
-  technoblast: 'Fires a beam of light at the target.',
+  technoblast: 'Fires a beam of light at the target. Its type is that of the Drive Genesect holds.',
   blueflare: 'Wraps the target in a beautiful, searing blue flame.',
   fierydance: 'Dances in flames and beats its wings.',
   firelash: 'Strikes the target with a burning lash.',
@@ -616,6 +616,8 @@ const MOVE_DESC = {
   wildboltstorm: 'Calls up a thunderstorm of wind and lightning. Never misses in rain.',
   hornleech: 'Stabs the target with its horns and draws out its energy.',
   glaciate: 'Blows freezing cold air.',
+  freezeshock: 'Cloaks itself in a freezing light, then hits with electrically charged ice.',
+  iceburn: 'Cloaks itself in freezing air, then hits with an ultracold wind.',
   circlethrow: 'Throws the target. Its trainer\'s next Pokémon is dragged out, and a wild one is driven away.',
   secretsword: 'Cuts with its long horn. Counts against the target\'s Defense instead of its Sp. Def.',
   rototiller: 'Tills the soil. Raises the Attack and Sp. Atk of all Grass types on the ground.',
@@ -865,7 +867,7 @@ function zPowerSentence(fx, full = false) {
 function gmaxSentences(fx, full = false) {
   const out = [], add = (text, note) => out.push(full ? withNote(text, note) : text);
   if (fx.lash) out.push(T`For four turns, a foe that isn't ${typeName(fx.lash)} type loses 1/6 of its max HP each turn.`);
-  if (fx.status) out.push(fx.status.length > 1 ? T('Poisons or paralyzes the foe, or puts it to sleep.') : T('Paralyzes the foe.'));
+  if (fx.status) out.push(fx.status.length > 1 ? T('Poisons or paralyzes the foe, or puts it to sleep.') : fx.status[0] === 'psn' ? T('Poisons the foe.') : T('Paralyzes the foe.'));
   if (fx.confuse) out.push(T('Confuses the foe.'));
   if (fx.coins) add(T('Scatters coins you pick up after the battle, more each time it is used.'), T(" (100 times the user's level, then 200 times, and so on)"));
   if (fx.crit) add(T('Raises the critical-hit ratio.'), T(' (from 4% to 12.5%, then 50%, then 100%)'));

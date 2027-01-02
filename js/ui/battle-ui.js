@@ -182,10 +182,11 @@ const FLOATING_IDS = new Set([
   // Unova
   517, 518, 527, 528, 547, 561, 562, 567, 577, 578, 579, 582, 583, 584, 587, 592, 593, 599, 600, 601, 602, 603, 604, 608, 609, 615, 628, 635, 637, 641, 642, 645, // hoverers and flyers
 ]);
+const STANDING = new Set(['641-therian', '645-therian']); // though the species float
 // look: its id, or an Unown's look (lookOf). form: a Mega form's PokeAPI id.
 function setSprite(img, look, back, form = null, shiny = false) {
   const pad = img.closest('.pad');
-  if (pad) pad.classList.toggle('floating', FLOATING_IDS.has(parseInt(look)) || FLOATING_IDS.has(look) || FLOATING_IDS.has(form));
+  if (pad) pad.classList.toggle('floating', (FLOATING_IDS.has(parseInt(look)) && !STANDING.has(look)) || FLOATING_IDS.has(look) || FLOATING_IDS.has(form));
   const url = battleSpriteUrl(look, back, form, shiny);
   img._sprite = { id: form || look, shiny, url, head: (back ? HEAD_BACK : HEAD_FRONT)[form || look], scale: battleScale(form || look, back) };
   img.dataset.top = 0; // rows a Tera jewel adds above the Pokémon

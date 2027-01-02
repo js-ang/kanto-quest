@@ -657,6 +657,8 @@ M('fusionbolt', 'Fusion Bolt', 'Electric', 'P', 100, 100, 5);
 M('wildboltstorm', 'Wildbolt Storm', 'Electric', 'S', 100, 80, 10, { spread: true, status: { s: 'par', chance: 20 }, sec: true });
 M('hornleech', 'Horn Leech', 'Grass', 'P', 75, 100, 10, { drain: 0.5, contact: true, healMove: true });
 M('glaciate', 'Glaciate', 'Ice', 'S', 65, 95, 10, { spread: true, stat: { who: 'foe', ch: { spe: -1 }, chance: 100 }, sec: true });
+M('freezeshock', 'Freeze Shock', 'Ice', 'P', 140, 90, 5, { charge: true, status: { s: 'par', chance: 30 }, sec: true, noSleepTalk: true, noMetronome: true });
+M('iceburn', 'Ice Burn', 'Ice', 'S', 140, 90, 5, { charge: true, status: { s: 'brn', chance: 30 }, sec: true, noSleepTalk: true, noMetronome: true });
 M('circlethrow', 'Circle Throw', 'Fighting', 'P', 60, 90, 10, { prio: -6, forceSwitch: true, contact: true, noCopycat: true });
 M('secretsword', 'Secret Sword', 'Fighting', 'S', 85, 100, 10, { defStat: 'def', slice: true, noMetronome: true });
 M('rototiller', 'Rototiller', 'Ground', 'X', 0, 0, 10, { target: 'field', noMirror: true });

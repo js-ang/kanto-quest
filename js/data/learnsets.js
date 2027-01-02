@@ -655,6 +655,9 @@ const LEARNSETS = {
   647: '1:aquajet 1:helpinghand 1:leer 1:secretsword 1:workup 7:bubblebeam 14:quickguard 21:doublekick 28:retaliate 35:aquatail 42:takedown 49:sacredsword 56:swordsdance 63:hydropump 70:closecombat', // Keldeo (SV)
   648: '1:confusion 1:quickattack 1:round 1:sing 21:teeterdance 26:acrobatics 31:psybeam 36:echoedvoice 43:uturn 50:relicsong 57:psychic 64:hypervoice 71:roleplay 78:closecombat 85:perishsong', // Meloetta (SV)
   649: '1:furycutter 1:quickattack 7:screech 14:metalclaw 21:fellstinger 28:flamecharge 35:metalsound 42:xscissor 49:magnetrise 56:bugbuzz 63:simplebeam 70:zapcannon 77:lockon 84:technoblast 91:selfdestruct', // Genesect (SwSh)
+  // Kyurem joined with Reshiram or Zekrom (SV)
+  '646-white': '1:ancientpower 1:dragonbreath 1:freezedry 1:nobleroar 8:slash 16:endeavor 24:dragonpulse 32:icebeam 40:hypervoice 48:fusionflare 56:blizzard 64:imprison 72:outrage 80:iceburn 88:sheercold',
+  '646-black': '1:ancientpower 1:dragonbreath 1:freezedry 1:nobleroar 8:slash 16:endeavor 24:dragonpulse 32:icebeam 40:hypervoice 48:fusionbolt 56:blizzard 64:imprison 72:outrage 80:freezeshock 88:sheercold',
   // The other cloaks of Wormadam
   '413-sandy': '1:bugbite 1:protect 1:quiverdance 1:suckerpunch 1:tackle 10:protect 15:bugbite 20:stringshot 23:confusion 26:rockblast 29:harden 32:psybeam 35:infestation 38:flail 41:attract 44:psychic 47:fissure 50:bugbuzz', // (BDSP)
   '413-trash': '1:bugbite 1:metalburst 1:protect 1:quiverdance 1:suckerpunch 1:tackle 10:protect 15:bugbite 20:stringshot 23:confusion 26:metalburst 29:metalsound 32:psybeam 35:infestation 38:flail 41:attract 44:psychic 47:ironhead 50:bugbuzz', // (BDSP)
@@ -1353,7 +1356,7 @@ const SIGNATURE_MOVES = ['conversion', 'conversion2', 'lovelykiss', 'ragingbull'
   'lunarblessing', 'lunardance', 'takeheart', 'heartswap', 'darkvoid', 'seedflare', 'judgment',
   'vcreate', 'searingshot', 'nightdaze', 'hornleech', 'geargrind', 'shiftgear', 'gearup', 'watershuriken', 'headcharge', 'firelash', 'fierydance',
   'bleakwindstorm', 'wildboltstorm', 'sandsearstorm', 'blueflare', 'fusionflare', 'boltstrike', 'fusionbolt', 'glaciate', 'secretsword', 'relicsong',
-  'technoblast'];
+  'technoblast', 'freezeshock', 'iceburn'];
 const EXTRA_TMS = {
   acupressure: '72-73 84-85 118-119 211 213 307-308 451-454 556',
   afteryou: '35-36 43-47 79-80 143 151 173 175-176 179-182 185 191-192 194-195 199 213 218-219 241 287-289 322-324 352 427-428 438 446 468 504-508 517-518 527-528 531 535-537 548-549 556 562-563 572-573 577-579 590-591 605-606',
@@ -1666,6 +1669,7 @@ const EXTRA_TMS = {
   craftyshield: '358 562-563',
 };
 TM_COMPAT['492-sky'] = TM_COMPAT[492];
+TM_COMPAT['646-white'] = TM_COMPAT['646-black'] = TM_COMPAT[646];
 const OFFICIAL_TMS = TM_LIST.length; // 229
 const EXTRA_TM_WHO = {}; // TM number → the species that can learn it
 for (const [move, who] of Object.entries(EXTRA_TMS)) {

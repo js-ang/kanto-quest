@@ -160,6 +160,8 @@ const ITEMS = {
   meteorite:    { name: 'Meteorite', kind: 'key', use: 'deoxys', desc: 'A piece of a meteorite. With it, Deoxys changes between its four forms.' },
   rotomcatalog: { name: 'Rotom Catalog', kind: 'key', use: 'rotom', desc: 'A catalog of the devices that Rotom likes. With it, Rotom enters one of five appliances.' },
   gracidea:     { name: 'Gracidea', kind: 'key', use: 'shaymin', desc: 'A flower that says thank you. With it, Shaymin changes between its Land Forme and its Sky Forme.' },
+  revealglass:  { name: 'Reveal Glass', kind: 'key', use: 'therian', desc: 'A glass that shows the truth. With it, Tornadus, Thundurus and Landorus change between their Incarnate Forme and their Therian Forme.' },
+  dnasplicers:  { name: 'DNA Splicers', kind: 'key', use: 'kyurem', desc: 'They join Kyurem with the Reshiram or Zekrom in your party, and part them again.' },
   maxsoup:      { name: 'Max Soup', price: 5000, kind: 'maxsoup', badges: 6, desc: 'Lets a Pokémon that has a Gigantamax form Gigantamax from now on.' },
   terashard:    { name: 'Tera Shard', price: 5000, kind: 'terashard', badges: 8, desc: "Changes a Pokémon's Tera type to the type you choose." },
   // (The Tera Den's shards, one for each type, are added below: DEN.)
@@ -196,7 +198,8 @@ for (const [id, m] of Object.entries(MEGA_FORMS)) {
     aggronite: 'Aggronite', medichamite: 'Medichamite', manectite: 'Manectite', sharpedonite: 'Sharpedonite', cameruptite: 'Cameruptite', altarianite: 'Altarianite',
     banettite: 'Banettite', chimechite: 'Chimechite', absolite: 'Absolite', absolitez: 'Absolite Z', glalitite: 'Glalitite', salamencite: 'Salamencite',
     metagrossite: 'Metagrossite', latiasite: 'Latiasite', latiosite: 'Latiosite', staraptite: 'Staraptite', lopunnite: 'Lopunnite', garchompite: 'Garchompite', garchompitez: 'Garchompite Z', lucarionite: 'Lucarionite',
-    lucarionitez: 'Lucarionite Z', abomasite: 'Abomasite', galladite: 'Galladite', froslassite: 'Froslassite', heatranite: 'Heatranite', darkranite: 'Darkranite', blueorb: 'Blue Orb', redorb: 'Red Orb' }[id], kind: 'mega', unique: true, desc: m.primal ? `Held by ${pName}, it turns ${pName} into ${m.name} as soon as it comes out in battle.` : `Held by ${pName}, it lets ${pName} Mega Evolve into ${m.name}.` };
+    lucarionitez: 'Lucarionite Z', abomasite: 'Abomasite', galladite: 'Galladite', froslassite: 'Froslassite', heatranite: 'Heatranite', darkranite: 'Darkranite', emboarite: 'Emboarite', excadrite: 'Excadrite', audinite: 'Audinite', scolipite: 'Scolipite',
+    scraftinite: 'Scraftinite', eelektrossite: 'Eelektrossite', chandelurite: 'Chandelurite', golurkite: 'Golurkite', blueorb: 'Blue Orb', redorb: 'Red Orb' }[id], kind: 'mega', unique: true, desc: m.primal ? `Held by ${pName}, it turns ${pName} into ${m.name} as soon as it comes out in battle.` : `Held by ${pName}, it lets ${pName} Mega Evolve into ${m.name}.` };
 }
 for (const [type, id] of Object.entries(Z_CRYSTAL_OF_TYPE)) {
   const name = { Fire: 'Firium Z', Water: 'Waterium Z', Electric: 'Electrium Z', Fighting: 'Fightinium Z', Dark: 'Darkinium Z', Psychic: 'Psychium Z',
@@ -284,6 +287,8 @@ for (const [id, name, who, boost] of [['adamantcrystal', 'Adamant Crystal', 483,
   ITEMS[id] = { name, kind: 'hold', unique: true, boost, boostFor: who, fling: 60, desc: `Held by ${POKEMON[who].name}, it turns it into its Origin Forme and makes its ${boost[0]} and ${boost[1]} moves 1.2× as strong.` };
 for (const [type, name] of Object.entries(PLATES)) ITEMS[plateId(type)] = { name: name[0].toUpperCase() + name.slice(1) + ' Plate', kind: 'hold', unique: true, plate: type, boost: [type], fling: 90,
   desc: `Held by a Pokémon, it makes its ${type}-type moves 1.2× as strong. It also changes Arceus to the ${type} type.` };
+// The Drives do nothing but that, and only for Genesect.
+for (const [type, d] of Object.entries(DRIVES)) ITEMS[d + 'drive'] = { name: d[0].toUpperCase() + d.slice(1) + ' Drive', kind: 'hold', unique: true, drive: type, fling: 70, desc: `Held by Genesect, it turns Techno Blast into a ${type}-type move.` };
 const boosts = (item, mon, move) => { const it = ITEMS[item]; return !!it && !!it.boost && it.boost.includes(move.type) && (!it.boostFor || it.boostFor === mon.id); };
 const BATTLE_ITEMS = Object.keys(ITEMS).filter((k) => ITEMS[k].battle);
 
@@ -403,7 +408,7 @@ const CHALLENGES = [
 
 // Legendaries never appear in the grass. Once you're the Champion, you meet each one by beating its trainers in a row,
 // healed after each one (legendBattle in screens.js). They all use the smarter AI.
-// needs: the species you must have caught first. knows: a move it has when you meet it. gift: an item that comes with it. along: another
+// needs: the species you must have caught first. knows: a move it has when you meet it. gift: an item that comes with it, or a list of them. along: another
 // Pokémon that comes with it (Phione with Manaphy). foes: { name, sprite, team, gimmick, evs? }; no two types repeat within a team.
 // Some have a single last trainer instead (oak here, Red in johto.js, Steven in hoenn.js, Cyrus in sinnoh.js); their texts are in LAST_TRAINER in screens.js.
 const ACE = (name, sprite, team, gimmick) => ({ name, sprite, team, gimmick });

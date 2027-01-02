@@ -112,6 +112,7 @@ const ZH_ITEM_DESC = {
   megabracelet: '让携带对应超级石的宝可梦在对战中超级进化。', zring: '让携带Ｚ纯晶的宝可梦使出Ｚ招式。', dynamaxband: '让宝可梦极巨化，持续3回合。',
   meteorite: '陨石的碎片。可以让代欧奇希斯在四种形态之间变化。',
   rotomcatalog: '洛托姆喜欢的电器的目录。可以让洛托姆进入五种电器之一。', gracidea: '表达感谢的花。可以让谢米在陆上形态和天空形态之间变化。',
+  revealglass: '能映出真相的镜子。可以让龙卷云、雷电云和土地云在化身形态和灵兽形态之间变化。', dnasplicers: '可以让酋雷姆与同行的莱希拉姆或捷克罗姆合体，也能让它们分离。',
   teraorb: '让宝可梦太晶化，变成自己的太晶属性。', maxsoup: '让拥有超极巨化样子的宝可梦从此可以超极巨化。', terashard: '将宝可梦的太晶属性改变成你选择的属性。',
   shinycharm: '完成一个地区的图鉴后得到的护符。遇到异色野生宝可梦的几率会变成3倍。',
   expshare: '开启后，未参加对战的宝可梦也能获得全部经验值，而不是一半。', luckyegg: '携带后，该宝可梦获得的经验值变成1.5倍。',
@@ -228,6 +229,7 @@ const ZH_ABILITY_DESC = {
   teravolt: '使出招式时，无视对手的防御类特性。',
   turboblaze: '使出招式时，无视对手的防御类特性。',
   victorystar: '自己和同伴的招式命中率提高10%。',
+  piercingdrill: '接触类招式能穿过守住等招式，造成原来1/4的伤害。', eelevate: '不会被地面属性招式击中。每打倒一只宝可梦，最高的能力就会提高。', unseenfist: '接触类招式能穿过守住等招式，造成原来1/4的伤害。',
   zenmode: '回合结束时，如果HP剩一半或更少，就会改变样子。HP多于一半时会恢复。',
 };
 
@@ -276,6 +278,7 @@ const ZH_TERRAIN = {
     if (it.zexclusive) { const z = Z_EXCLUSIVE[id]; return `让${zhMon(z.species)}携带后，可以将${N.moves[z.from]}升级成${N.zMoves[id]}。`; }
     if (it.kind === 'zcrystal') return `让宝可梦携带后，可以将${zhType(it.ztype)}属性招式升级成${N.zMoves[it.ztype]}。`;
     if (it.plate) return `让宝可梦携带后，${zhType(it.plate)}属性招式的威力变成1.2倍。还能让阿尔宙斯变成${zhType(it.plate)}属性。`;
+    if (it.drive) return `让盖诺赛克特携带后，高科技光炮会变成${zhType(it.drive)}属性。`;
     if (it.boostFor) return `让${zhMon(it.boostFor)}携带后，会变成起源形态，${it.boost.map(zhType).join('属性和')}属性招式的威力变成1.2倍。`;
     if (it.resist) return it.resist === 'Normal' ? '受到一般属性招式攻击时，伤害减半一次。' : `受到效果绝佳的${zhType(it.resist)}属性招式攻击时，伤害减半一次。`;
     if (it.kind === 'tm') {

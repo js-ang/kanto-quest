@@ -11,7 +11,7 @@ const CHARGE_TEXT = {
   fly: (n) => T`${n} flew up high!`, dig: (n) => T`${n} burrowed its way under the ground!`, dive: (n) => T`${n} hid underwater!`,
   phantomforce: (n) => T`${n} vanished instantly!`, shadowforce: (n) => T`${n} vanished instantly!`, solarbeam: (n) => T`${n} absorbed light!`, solarblade: (n) => T`${n} absorbed light!`,
   skyattack: (n) => T`${n} became cloaked in a harsh light!`, razorwind: (n) => T`${n} whipped up a whirlwind!`,
-  meteorbeam: (n) => T`${n} is overflowing with space power!`, bounce: (n) => T`${n} sprang up!`,
+  meteorbeam: (n) => T`${n} is overflowing with space power!`, bounce: (n) => T`${n} sprang up!`, freezeshock: (n) => T`${n} became cloaked in a freezing light!`, iceburn: (n) => T`${n} became cloaked in freezing air!`,
 };
 // Attacks that land two turns later, and how they are announced.
 const FUTURE_MOVES = { futuresight: (n) => T`${n} foresaw an attack!`, doomdesire: (n) => T`${n} chose Doom Desire as its destiny!` };
@@ -308,6 +308,7 @@ Object.assign(Battle.prototype, {
     const special = !!(move.z || move.max);
     const rid = special && move.cat !== 'X' ? null : base.id; // the id whose own rules apply
     let throughProtect = false;
+    const pierces = !special && move.contact && move.cat !== 'X' && PIERCING.has(this.ab(side)); // Piercing Drill, Unseen Fist
 
     const tried = this.tryMove(side, tSide, move, rid);
     if (tried !== true) { if (tried === false) this.fail(); return false; }
@@ -350,7 +351,8 @@ Object.assign(Battle.prototype, {
           tvol.protect = null;
           this.msg(rid === 'feint' ? T`${this.label(tSide)} fell for the feint!` : T`It broke through ${this.lower(tSide)}'s protection!`);
         } else if (!move.noProtect) {
-          if (special && move.cat !== 'X') throughProtect = true;
+          if (pierces) this.showAbility(side);
+          if (pierces || (special && move.cat !== 'X')) throughProtect = true;
           else {
             this.fxWhy = 'blocked'; this.msg(T`${this.label(tSide)} protected itself!`);
             if (tvol.protect === 'spikyshield' && move.contact) this.indirect(side, this.baseMax(side) / 8, T`${this.label(side)} was hurt!`);
@@ -359,8 +361,9 @@ Object.assign(Battle.prototype, {
         }
       }
       const tc = this.sides[tSide].cond;
-      if (tc.quickguard && this.movePriority(side, move) > 0 && !special) { this.fxWhy = 'blocked'; this.msg(T`Quick Guard protected ${this.lower(tSide)}!`); return false; }
-      if (tc.wideguard && move.spread && !special) { this.fxWhy = 'blocked'; this.msg(T`Wide Guard protected ${this.lower(tSide)}!`); return false; }
+      if (pierces && !throughProtect && ((tc.quickguard && this.movePriority(side, move) > 0) || (tc.wideguard && move.spread))) { throughProtect = true; this.showAbility(side); }
+      if (tc.quickguard && this.movePriority(side, move) > 0 && !special && !pierces) { this.fxWhy = 'blocked'; this.msg(T`Quick Guard protected ${this.lower(tSide)}!`); return false; }
+      if (tc.wideguard && move.spread && !special && !pierces) { this.fxWhy = 'blocked'; this.msg(T`Wide Guard protected ${this.lower(tSide)}!`); return false; }
       // Abilities that absorb or ignore the move.
       this.fxWhy = 'none';
       const blockedBy = this.abilityBlocks(tSide, move, side);
@@ -521,7 +524,7 @@ Object.assign(Battle.prototype, {
     if (move.special === 'maxguard' || move.typeless) return null;
     const a = this.tab(tSide);
     if (a === 'telepathy' && move.cat !== 'X' && side && side === this.ally(tSide)) return a;
-    if (move.type === 'Ground' && move.cat !== 'X' && a === 'levitate' && !this.forcedGround(tSide)) return a;
+    if (move.type === 'Ground' && move.cat !== 'X' && LEVITATING.has(a) && !this.forcedGround(tSide)) return a;
     if (move.type === 'Fire' && a === 'flashfire') return a;
     if (move.type === 'Water' && (a === 'waterabsorb' || a === 'dryskin')) return a;
     if (move.type === 'Electric' && (a === 'voltabsorb' || a === 'lightningrod' || a === 'motordrive')) return a;
@@ -711,6 +714,7 @@ Object.assign(Battle.prototype, {
         this.indirect(side, dealtTotal, T`${this.label(side)} was hurt!`);
       }
       if (aA === 'moxie' && mon.hp > 0) { this.showAbility(side); this.changeStats(side, { atk: 1 }); }
+      if (aA === 'eelevate' && mon.hp > 0) { const s = this.rawStats(side); this.showAbility(side); this.changeStats(side, { [['atk', 'def', 'spa', 'spd', 'spe'].reduce((a, b) => (s[b] > s[a] ? b : a))]: 1 }); }
     }
 
     // Color Change: it becomes the type of the attack that hit it.

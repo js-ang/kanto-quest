@@ -635,6 +635,10 @@ const ZH_TEXT = {
   // Unova's moves and abilities
   '{0} is radiating a blazing aura!': '{0}正在释放炽焰气场！', '{0} is radiating a bursting aura!': '{0}正在释放溅射气场！',
   "{0}'s illusion wore off!": '{0}造成的幻觉解除了！', "{0}'s Ability became Mummy!": '{0}的特性变成木乃伊了！',
+  'Incarnate Forme': '化身形态', 'Therian Forme': '灵兽形态', Kyurem: '酋雷姆', 'White Kyurem': '焰白酋雷姆', 'Black Kyurem': '暗黑酋雷姆', 'Zen Mode': '达摩模式', 'Pirouette Forme': '舞步形态', 'Resolute Form': '觉悟的样子',
+  'Only in battle.': '只在对战中出现。', 'Only in battle, after it uses {0}.': '只在对战中使用{0}之后出现。', 'It looks like this as long as it knows {0}.': '只要会使用{0}，就是这个样子。', 'The Drive it holds gives Techno Blast its type. Everything else stays the same.': '高科技光炮的属性由携带的卡带决定，其他都不变。',
+  'Part them first': '请先分离', 'Needs {0} in your party': '同行队伍里需要有{0}', '{0} and {1} were parted.': '{0}和{1}分离了。', '{0} and {1} were parted. Your party is full, so {2} was sent to the PC.': '{0}和{1}分离了。同行队伍已满，{2}被传送到了电脑里。', '{0} joined with {1}!': '{0}与{1}合体了！',
+  '{0} became cloaked in a freezing light!': '{0}被冷光包围了！', '{0} became cloaked in freezing air!': '{0}被冰冻的空气包围了！', 'Poisons the foe.': '让对手中毒。',
   'Zen Mode triggered!': '达摩模式发动了！', 'Zen Mode ended!': '达摩模式解除了！',
   "Fire's power was weakened!": '火焰的威力减弱了！', 'The effects of Water Sport have faded.': '玩水的效果消失了。', 'The power of Fire moves drops to a third.': '火属性招式的威力降为三分之一。',
   'Crafty Shield protected {0}!': '戏法防守保护了{0}！', '{0} is storing energy!': '{0}正在忍耐！', '{0} unleashed its energy!': '{0}忍耐的力量爆发了！',

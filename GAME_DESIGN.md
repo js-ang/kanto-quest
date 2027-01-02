@@ -46,7 +46,7 @@ Contents:
      - **Habitat** (`dexHabitat`): what it evolves from and how, back to the first of its family (`dexFrom`; tap one to open its page, unseen ones are "???"), or that it can only be had by evolving. Then each location where it appears, with its normal encounter chance (no lead-ability effects) and its level range there (after `fitLevel`). Locked places show what opens them. For a legendary it says which trainers to beat, where, and its level.
      - **Evolution** (`dexEvolution`): the whole family as a tree with sprites, arrows and how each step happens (level or stone). Caught members show in full, seen ones as a silhouette with their name, unseen ones as a silhouette with "???". Tapping a seen member opens its page.
      - **Mega** (`dexMega`): each Mega form's picture, types, ability, stats with ▲ and ▼ against the normal form, and where its Mega Stone comes from (`stoneSource`). Rayquaza's says that it needs Dragon Ascent instead of a stone. The tab is called Primal for Kyogre and Groudon. Megas don't count toward the region's total.
-     - **Forms** (`dexForms`; `dexForm` is also behind the Mega tab): Deoxys's Formes, Rotom's appliances (with the move each knows), Shaymin's Sky Forme, the Origin Formes and Wormadam's cloaks in the same way, each with the item it needs. Arceus has a grid of its 17 types with their Plates instead, because only the type changes.
+     - **Forms** (`dexForms`; `dexForm` is also behind the Mega tab): Deoxys's Formes, Rotom's appliances (with the move each knows), Shaymin's Sky Forme, the Origin Formes, Wormadam's cloaks, the Therian Formes, White and Black Kyurem, Darmanitan's Zen Mode, Meloetta's Pirouette Forme and Keldeo's Resolute Form in the same way, each with the item, move or ability it needs. Arceus has a grid of its 17 types with their Plates instead, because only the type changes, and Genesect one of its four Drives.
    - **Explore has two strips across the top**, on computers and phones: the regions' tabs (journeys, below), and the places every region has: the Training Grounds, the region's signature place (§5; the Nugget Bridge Challenge in Kanto), the Battle Tower (§6) and the Tera Den (§5). A strip that doesn't fit scrolls sideways by swipe or mouse wheel, and fades out on the side where it goes on. Below them, a side bar has only the places of the region you're in.
      - **On computers and tablets** the side bar stays in view next to the page of the place, and only its list scrolls.
      - **On phones, upright and sideways,** the list is a third strip. Nothing on the page may scroll up and down by itself there: a sideways phone is so low that a list inside the page gets cut off.
@@ -101,21 +101,21 @@ Contents:
   - `rares: 15` in the Safari Zone and Cinnabar Mansion: they have so many Rares that a single one would be harder to find than a Very Rare.
 - **Abilities and gender:** `SPECIES_ABILITIES[id] = [[regular1, regular2?], hidden|null, femaleEighths]`. The last value is the female share in eighths, or −1 for genderless (see §13).
 - **Sprites:** the animated Black/White sprites from PokeAPI (`versions/generation-v/black-white/animated/`, `spriteUrl`) are used everywhere: title screen, menus and battles (§17).
-  - **The game has its own copy** of every sprite (649, the other looks in `LOOKS`: Unown's shapes, Castform's and Deoxys's forms, Rotom's appliances, Shaymin's Sky Forme, the Origin Formes, Arceus's 17 types, Burmy's and Wormadam's cloaks, Shellos and Gastrodon from the east, Cherrim in the sun, Darmanitan's Zen Mode, Meloetta's Pirouette Forme; Megas and Gigantamax forms, front and back) in `img/sprites`, so they load fast and always. When `index.html` is opened as a file, they come from PokeAPI (`REMOTE_SPRITES`) instead, because browsers don't let a page read its own files for the Tera crystals.
+  - **The game has its own copy** of every sprite (649, the other looks in `LOOKS`: Unown's shapes, Castform's and Deoxys's forms, Rotom's appliances, Shaymin's Sky Forme, the Origin Formes, Arceus's 17 types, Burmy's and Wormadam's cloaks, Shellos and Gastrodon from the east, Cherrim in the sun, Darmanitan's Zen Mode, Meloetta's Pirouette Forme, Basculin's blue stripes, the seasons of Deerling and Sawsbuck, the Therian Formes, White and Black Kyurem, Keldeo's Resolute Form, Genesect's four Drives, and the females of Unfezant, Frillish and Jellicent; Megas and Gigantamax forms, front and back) in `img/sprites`, so they load fast and always. When `index.html` is opened as a file, they come from PokeAPI (`REMOTE_SPRITES`) instead, because browsers don't let a page read its own files for the Tera crystals.
   - **Sizes** follow the official heights (`SPRITE_SIZES` in `js/data/sprite-sizes.js`), so an evolution is drawn bigger than what it evolved from, unless its official height is smaller (Gengar 1.5 m, Haunter 1.6 m).
     - `drawnSize` = √(height ÷ 2 m), at least 0.35 and at most 1. It sets the longer side of the Pokémon's body, not of its picture, because many pictures have empty space for their movement.
     - **Menus** (`menuScale`, in `spriteImg`): the share of the box the Pokémon fills. Used in the evolution scene, Pokédex, Party, PC, Hall of Fame and all lists. The title screen and the starter choice show everyone at full size (`full: true`).
     - **Battles** (`battleScale`): a 2 m Pokémon's body is `BATTLE_BODY` (80) sprite pixels long. Mega forms use their own official height (Mega Alakazam, Mega Gengar and Mega Mewtwo Y are a little smaller than before they evolve). Gigantamax forms aren't scaled.
   - **Calm sprites** (`CALM_SPRITES`, files in `img/sprites`): sprites that flashed too much are replaced by calmer copies. Gigantamax Butterfree's wings strobed between white and black; the copy keeps one coloring and the same motion, at 90 ms per frame. Venomoth's front and the back sprites of Beedrill, Seadra, Starmie, Aerodactyl, Ho-Oh, Mega Aerodactyl and Mega Starmie have the original pictures at half speed. So do the back sprites of Yanma and Scizor, and Mega Beedrill's front; the back sprites of Mega Gengar and Mega Gyarados play 1.5 times slower, Mega Scizor's 2.5 times. Venomoth's back plays 3 times slower and Mega Victreebel's back 1.6 times, because both were still over the limit in January 2027. Hoenn's: Beautifly and Dustox play 1.5 times slower, Ninjask 1.7 (its back 2) and Glalie 2.2 (its back 1.5), the back sprites of Masquerain 1.8, Flygon 1.5 and Mega Altaria 2.5, and Mega Glalie 1.6 (front and back). Mega Manectric's mane (back) swapped between yellow and white eleven times in a second; in the copy it glows once, for that second. Sinnoh's: the back sprite of Yanmega plays three times slower, that of Mega Lopunny twice and that of Mega Gallade 1.6 times slower. Origin Palkia's front sprite is cut to its first 36 frames, because at PokeAPI it bursts into pixels and disappears again and again (and the file is broken there). Unova's: Vanilluxe, Eelektross and Klink play 1.5 times slower, Eelektross's back twice.
     - **Flames and lights that swap in place:** Cyndaquil's, Quilava's and Typhlosion's flames changed between a bright and a dark picture up to 20 times a second (front and back). Their body frames are the original ones at the original pace, but each flame picture now stays for 0.3 s from behind and 0.2 s from the front. Lanturn's lights (back) also stay on or off for 0.3 s.
-  - **Limit:** no sprite may flash more than 3 times a second over more than 21,824 screen pixels, at the size the game draws it (the web accessibility rule, WCAG 2.3.1). All 649 species, every look in `LOOKS`, the Mega and Primal forms of every region, Kanto's Gigantamax forms, and the crystal versions were measured. This limit isn't enough for a small, very fast flame, so there's a second one: no more than about 3,000 screen pixels may flash faster than 4.5 times a second in battle, and flames and lights may not swap between two pictures faster than about 2 times a second. Movement like small beating wings is fine. Johto's Megas needed no calmer copies.
+  - **Limit:** no sprite may flash more than 3 times a second over more than 21,824 screen pixels, at the size the game draws it (the web accessibility rule, WCAG 2.3.1). All 649 species, every look in `LOOKS`, the Mega and Primal forms of every region, all 13 Gigantamax forms, and the crystal versions were measured. This limit isn't enough for a small, very fast flame, so there's a second one: no more than about 3,000 screen pixels may flash faster than 4.5 times a second in battle, and flames and lights may not swap between two pictures faster than about 2 times a second. Movement like small beating wings is fine. Johto's Megas needed no calmer copies.
   - **Calm crystals** (`CALM_CRYSTALS` in `tera-sprite.js`): the facets of Venomoth (front and back) and of the back sprites of Gengar, Seaking, Typhlosion, Hitmontop, Pupitar, Dustox and Shelgon, and the front ones of Flygon and Glalie, flickered over the limit, so their crystal versions play at half speed. So do those of Mega Charizard X and Mega Dragonite (front), and of Mega Skarmory and Mega Raichu Y (back). Two that have a slower sprite already need less: Venomoth's back 4/3 and Mega Victreebel's back 1.5 times slower. Sinnoh's: the backs of Vespiquen and Magmortar at half speed, Yanmega (front and back) 1.5 times slower. Unova's: Vanilluxe and the back of Eelektross 1.5 times slower, Eelektross and the back of Swoobat 1.25 times.
   - **Shiny sprites** are in `img/sprites/shiny` and `img/sprites/back/shiny` with the same names, from the same place at PokeAPI (`spriteUrl(id, back, shiny)`). They were adjusted to fit the normal ones, so sizes and head positions count for both:
     - where PokeAPI's picture was cropped differently, the Pokémon was moved to the same spot of the same size of picture
     - every calm sprite has a calm shiny one too: the same pace, the same flames and, for Gigantamax Butterfree, one coloring
-    - those in `SHINY_CALM` flashed more than their normal sprite: the backs of Seaking, Ledian, Magmortar, Gigantamax Pikachu and Mega Skarmory play 1.15 to 1.6 times slower, and Mega Mewtwo Y and the backs of Mega Venusaur, Mega Blastoise and Mega Alakazam have the normal sprite's pace
+    - those in `SHINY_CALM` flashed more than their normal sprite: the backs of Seaking, Ledian, Magmortar, Gigantamax Pikachu and Mega Skarmory play 1.15 to 1.6 times slower, and Mega Mewtwo Y and the backs of Mega Venusaur, Mega Blastoise and Mega Alakazam have the normal sprite's pace. The back of Therian Thundurus plays 1.25 times slower
     - **wrong colors:** PokeAPI's shiny backs of Plusle, Clamperl, Servine, Simisage, Simisear and Simipour had the normal colors, and the normal backs of Cubchoo and Beartic the shiny ones. They were recolored here. The engine test compares every back with its own front
-    - all 970 and Unova's 316 were measured with their crystal versions next to the normal ones
+    - all 970, Unova's 316 and the 58 of its other forms were measured with their crystal versions next to the normal ones
   - **Unown's shapes** (`UNOWN_SHAPES`, `mon.shape`): each of the 28 is equally likely when an Unown is made (`createPokemon`). A has no `shape`. They are only looks, with one Pokédex entry, which shows A. `lookOf(mon)` gives the name of a Pokémon's sprite (`201-b`), so use it wherever a Pokémon the player owns or meets is drawn. Transform copies the shape.
   - **Other looks fixed for life** (`SHAPES`, `mon.shape`, each equally likely): Burmy's and Wormadam's Plant, Sandy and Trash Cloak, and Shellos and Gastrodon from the west (pink) or the east (blue). The first look has no `shape`. Evolving keeps it, and Mothim drops Burmy's cloak. Wormadam's Sandy and Trash Cloak have their own types and base stats (`LOOK_DATA`) and their own learnsets and TMs (`learnKey`), so ask `speciesTypes(mon)`, `speciesBase(mon)` and `learnKey(mon)`, not `POKEMON[mon.id]`, about a Pokémon that exists.
 
@@ -147,7 +147,7 @@ Contents:
 - **Bosses** (gym leaders, the Elite Four and the Champion; `trainBoss`) have a nature that fits their moves and `18 × badges needed` EVs in each of two stats: their better attacking stat, and Speed (HP if their base Speed is under 80). That's 0 for Brock, 126 for Giovanni and 144 for the League. Everyone else has a random nature and no EVs.
 - **Stats:** `floor((floor((2·Base + IV + floor(EV/4))·L/100) + 5)·nature)`, where nature is 1.1, 1 or 0.9. HP uses `floor((2·Base + IV + floor(EV/4))·L/100) + L + 10`.
   - A Mega or Primal form uses its own base stats, and a form that lasts longer than a battle (next point) those in `LOOK_DATA` (`baseOf` in `core.js`, `speciesBase` outside a battle).
-  - **Forms that last** (`formOf`): `mon.form` from a key item (`FORM_ITEMS`: Deoxys, Rotom, Shaymin), a form from what it holds (`HELD_FORMS`: Dialga, Palkia, Giratina, Arceus), or the shape it was met in (`mon.shape`: Unown, cloaks, Shellos). `LOOK_DATA` has the types, base stats, weight, height and ability of each where they differ. Holding or taking an item updates the stats at once.
+  - **Forms that last** (`formOf`): `mon.form` from a key item (`FORM_ITEMS`, with the `ids` it works on: Deoxys, Rotom, Shaymin, the Therian Formes, Kyurem), a form from what it holds (`HELD_FORMS`: Dialga, Palkia, Giratina, Arceus, Genesect), the shape it was met in (`mon.shape`: Unown, cloaks, Shellos, Basculin's stripes, the seasons of Deerling and Sawsbuck), or a move it knows (Keldeo with Secret Sword). Females in `FEMALE_LOOKS` (Unfezant, Frillish, Jellicent) have a sprite of their own. Basculin's shapes also differ in their abilities. `LOOK_DATA` has the types, base stats, weight, height and ability of each where they differ. Holding or taking an item updates the stats at once.
   - Dynamax doubles max HP.
 - **Experience curve:** medium-fast, `XP(L) = L³` (Lv 1 = 0). The level cap is 100.
 - **XP yield:** `max(1, floor((BST/3)·level/7 · (1.5 if trainer)))`.
@@ -182,7 +182,7 @@ Contents:
 
 ## 4. Moves and learnsets
 
-- **Moves** (`js/data/moves.js`): 600 moves with the official numbers and effects from the latest games (Pokémon Showdown's data). That is every move a Kanto or Johto Pokémon learns by level-up, every Kanto Pokémon's TMs, plus 23 older moves no one learns now, kept and fixed to match the real games. Each is `M(id, name, type, cat, pow, acc, pp, extra)`.
+- **Moves** (`js/data/moves.js`): 602 moves with the official numbers and effects from the latest games (Pokémon Showdown's data). That is every move a Kanto or Johto Pokémon learns by level-up, every Kanto Pokémon's TMs, plus 23 older moves no one learns now, kept and fixed to match the real games. Each is `M(id, name, type, cat, pow, acc, pp, extra)`.
 - **Categories:** `P` physical, `S` special, `X` status. Accuracy 0 means it never misses. Power 0 on a damaging move means its power is worked out in battle (`movePower`, `fixedDamage`: Low Kick, Gyro Ball, Seismic Toss, Super Fang...). The UI shows "Pow varies" or "Lv dmg" for these.
 - **Extra fields** (all listed in the header of `moves.js`): `prio`, `target` (left out when the move targets the foe; `self`, `side`, `foeSide`, `field`, `ally`), `status`, `confuse`, `flinch`, `stat` / `selfStat`, `sec` (has added effects: Sheer Force and Shield Dust read it), `crit`, `drain` / `recoil` / `heal`, `hits` (2, 3, or 5 = 2–5) and `multiacc`, `fixed`, `ohko`, `lock` (rampage / rollout / uproar), `charge` / `recharge`, `selfdestruct`, `crash`, `pivot`, `forceSwitch`, `bind`, `weather` / `terrain` / `field` / `side`, `stall`, `calls`, the stat swaps (`atkStat`, `foeAtk`, `defStat`), and `zpow` / `maxpow`.
   - **Flags:** `contact`, `punch`, `sound`, `pulse`, `powder`, `gravity`, `healMove`, `bypassSub`, `bounce`, `noProtect`, `noMirror`, `noMetronome`, `noSleepTalk`, `noCopycat`, `noEncore`. Abilities and the call moves read these. **Every new move needs its flags.**
@@ -796,8 +796,11 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   - Mega Bracelet, Z-Ring, Dynamax Band and Tera Orb come from gyms.
   - **Shiny Charm** (`passive`): always works, so its row in the Bag has no button (§2).
   - **Meteorite** (`use: 'deoxys'`): the Use button in the Bag changes a Deoxys in the party between its Normal, Attack, Defense and Speed Forme (`mon.form`; the Normal Forme has none). Base stats and look change, moves and ability don't, and its HP stays. The Party card names the form. It can't be used in battle. It comes with Deoxys (§22).
-  - **Rotom Catalog** (`use: 'rotom'`): changes a Rotom in the same way, between itself and five appliances: Heat, Wash, Frost, Fan and Mow. Each is Electric and a second type with a base total of 520 (plain Rotom: Electric/Ghost, 440) and knows one move only as long as it stays in it (`ROTOM_MOVES`: Overheat, Hydro Pump, Blizzard, Air Slash, Leaf Storm). The move of the old appliance is forgotten, the new one is offered like any other new move. If that leaves no move at all, Rotom gets Thunder Shock. The catalog comes with the first Rotom you catch. It comes with the first Rotom you catch.
+  - **Rotom Catalog** (`use: 'rotom'`): changes a Rotom in the same way, between itself and five appliances: Heat, Wash, Frost, Fan and Mow. Each is Electric and a second type with a base total of 520 (plain Rotom: Electric/Ghost, 440) and knows one move only as long as it stays in it (`ROTOM_MOVES`: Overheat, Hydro Pump, Blizzard, Air Slash, Leaf Storm). The move of the old appliance is forgotten, the new one is offered like any other new move. If that leaves no move at all, Rotom gets Thunder Shock. The catalog comes with the first Rotom you catch.
   - **Gracidea** (`use: 'shaymin'`): changes a Shaymin between its Land Forme and its Sky Forme (Grass/Flying, Serene Grace, its own learnset). Not while it is frozen. When a Sky Forme is frozen in battle, it is a Land Forme again and stays one. It comes with Shaymin. As in the real games, but at any time of day.
+  - **Reveal Glass** (`use: 'therian'`): changes Tornadus, Thundurus and Landorus between their Incarnate and their Therian Forme, which has other base stats and an ability of its own (Regenerator, Volt Absorb, Intimidate). It comes with Landorus (part 11 of the build, §22).
+  - **DNA Splicers** (`use: 'kyurem'`, `useSplicers`): join Kyurem with the Reshiram (White Kyurem, Turboblaze) or Zekrom (Black Kyurem, Teravolt) in your party, both 700 in total. The partner is kept inside it (`mon.joined`) and its held item goes back to the Bag. Glaciate becomes Ice Burn or Freeze Shock, and Scary Face becomes Fusion Flare or Fusion Bolt (`FUSIONS`). Using them again parts the two, if the party has a free place, and the moves change back. They come with Kyurem.
+- **Drives** (`drive`: Douse, Shock, Burn and Chill): the one Genesect holds gives its Techno Blast the type Water, Electric, Fire or Ice, and the cannon on its back that color. They are unique like the Plates and come with Genesect. Where a legendary brings more than one item, its `gift` is a list.
 - **Origin items** (`boostFor`): the Adamant Crystal, the Lustrous Globe and the Griseous Core turn Dialga, Palkia and Giratina into their Origin Formes as long as they hold them, and make their moves of both their types 1.2× as strong. Origin Giratina has Levitate.
 - **Plates** (`plate`, 17, one for every type but Normal): moves of that type are 1.2× as strong, for any Pokémon. Arceus takes the Plate's type (Multitype), and its Judgment too. Z-Crystals don't change Arceus here. They come from the Underground (§22).
 - Origin items and Plates are unique, can't be sold, and can't be knocked off, stolen or swapped while the Pokémon they change holds them.
@@ -937,7 +940,8 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   - **Water Sport:** Fire moves do a third for five turns (`field.watersport`). **Crafty Shield:** no status moves from others for its team this turn, except those for everyone, such as Perish Song.
   - **Rototiller:** +1 Atk and +1 SpA for every grounded Grass type, the foe's too. **Gear Up** does it for Plus and Minus in its team, and Magnetic Flux raises Def and SpD for both abilities.
   - **Bleakwind, Wildbolt and Sandsear Storm** never miss in rain, like Thunder and Hurricane (`RAIN_SURE`).
-  - **Techno Blast** is always Normal: the Drives aren't in yet.
+  - **Techno Blast** is Normal, or the type of the Drive that Genesect holds (§8).
+  - **Freeze Shock and Ice Burn** (Black and White Kyurem) charge for a turn and hit in the next, with a 30% chance to paralyze or burn. Each has an animation for its first turn.
   - Pixilate, Normalize and the like don't change moves that find their own type (`OWN_TYPE`: Hidden Power, Weather Ball, Judgment, Natural Gift, Techno Blast).
 - **Transform** copies the target's species, types, stats (not HP), moves (5 PP each), stat stages and ability. It fails on a Pokémon with an Illusion.
 - **Powder moves** fail on Grass types.
@@ -1113,6 +1117,18 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   | Froslass | Ice/Ghost | 70/80/70/140/100/120 | Snow Warning | Lake Acuity challenge |
   | Heatran | Fire/Steel | 91/120/106/175/141/67 | Water Compaction | Stark Mountain challenge |
   | Darkrai | Dark | 70/120/130/165/130/85 | Bad Dreams | Stark Mountain challenge |
+- **Unova's 8 forms** (data from PokeAPI and Pokémon Showdown). The challenges come with the places in part 8 of the build, the starters' stones with part 10 (§22):
+
+  | Mega | Types | HP/Atk/Def/SpA/SpD/Spe | Ability | Stone source |
+  |---|---|---|---|---|
+  | Emboar | Fire/Fighting | 110/148/75/110/110/75 | Mold Breaker | starter's stone |
+  | Excadrill | Ground/Steel | 110/165/100/65/65/103 | Piercing Drill | starter's stone |
+  | Scolipede | Bug/Poison | 60/140/149/75/99/62 | Shell Armor | starter's stone |
+  | Audino | Normal/Fairy | 103/60/126/80/126/50 | Healer | Route 5 challenge |
+  | Scrafty | Dark/Fighting | 65/130/135/55/135/68 | Intimidate | Twist Mountain challenge |
+  | Eelektross | Electric | 85/145/80/135/90/80 | Eelevate | Victory Road challenge |
+  | Chandelure | Ghost/Fire | 60/75/110/175/110/90 | Infiltrator | Celestial Tower challenge |
+  | Golurk | Ground/Ghost | 89/159/105/70/105/55 | Unseen Fist | Dragonspiral Tower challenge |
 - **Without a stone:** Rayquaza Mega Evolves if it knows Dragon Ascent (its key in `MEGA_FORMS` is the move, with `move: true`) and doesn't hold a Z-Crystal. It needs the Mega Bracelet and uses the battle's gimmick like the others. `megaKey(mon)` says what a Pokémon Mega Evolves with.
 - **Primal Reversion** (`primal: true`, `primalReversion`): Kyogre with the Blue Orb and Groudon with the Red Orb change by themselves when they come into battle, before their ability works, on both sides and without a key item. It doesn't use the battle's gimmick, but a Primal Pokémon can't Dynamax, Terastallize or Mega Evolve. It keeps its form until the battle ends, also on the bench. The orbs are items like Mega Stones (`kind: 'mega'`): there is one of each, and they can't be knocked off, stolen or sold.
 - **Starter stones** (`STARTER_STONES`): your own starter's stone(s) come from the second gym (Misty, Bugsy, Brawly). The Mart sells the other two starters' stones at 8 badges. Typhlosion has no Mega, so Cyndaquil gets Ampharosite.
@@ -1157,7 +1173,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 
 ### Gigantamax (`GMAX_FORMS`, `gmaxOf`)
 
-- **Who:** the 12 Kanto species below, after having **Max Soup** once (`mon.gmax`). It works on any Pokémon of those species, and the Party card then shows "Can Gigantamax". The soup can't be used on a species without a form, or twice on the same Pokémon.
+- **Who:** the 13 species below (12 of Kanto's and Garbodor), after having **Max Soup** once (`mon.gmax`). It works on any Pokémon of those species, and the Party card then shows "Can Gigantamax". The soup can't be used on a species without a form, or twice on the same Pokémon.
 - **After evolving:** the soup stays with the Pokémon, but it only does something while its species has a form: a Pikachu that evolves into Raichu can't Gigantamax any more.
 - **Effect:** it's a Dynamax (same button, same 3 turns, same HP), but the Pokémon takes its Gigantamax form, and its Max Move of the form's type becomes its **G-Max Move**. That has the same power as the Max Move and its own effect instead of the stat change, weather or terrain.
 
@@ -1175,6 +1191,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   | Lapras | G-Max Resonance (Ice) | Aurora Veil for 5 turns: half damage from physical and special moves. Doesn't add up with Reflect or Light Screen; Brick Break and the like remove it |
   | Eevee | G-Max Cuddle (Normal) | A foe of the opposite gender falls in love |
   | Snorlax | G-Max Replenish (Normal) | 50% chance to get back a Berry it ate |
+  | Garbodor | G-Max Malodor (Poison) | Poison |
 
 - **Bosses:** `gimmick.gmax: true` makes a boss's Dynamax a Gigantamax: Lorelei (Lapras) and Bruno (Machamp).
 
@@ -1190,7 +1207,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
 
 ### Data
 
-- **Coverage:** 187 abilities, with real ability lists from the latest games for all 649 Pokémon and all 65 Mega and Primal forms of the four regions.
+- **Coverage:** 190 abilities, with real ability lists from the latest games for all 649 Pokémon and all 73 Mega and Primal forms of the five regions.
 - **Slots:** `mon.ability` is a slot: 0, 1 or `'H'` (hidden). The actual ability comes from `abilityOf(mon)`, so evolving keeps the slot.
 - **Rolls:**
   - Wild Pokémon and route trainers: **2% (1 in 50)** for the hidden ability, otherwise slot 0 or 1 at random.
@@ -1254,6 +1271,14 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   | Primal Kyogre | Primordial Sea |
   | Primal Groudon | Desolate Land |
   | Rayquaza | Delta Stream |
+  | Emboar | Mold Breaker |
+  | Excadrill | Piercing Drill: its contact moves get through Protect and the like, with 1/4 of their damage |
+  | Audino | Healer |
+  | Scolipede | Shell Armor |
+  | Scrafty | Intimidate |
+  | Eelektross | Eelevate: Ground moves can't hit it, and each knockout raises its highest stat (without HP) by 1 |
+  | Chandelure | Infiltrator |
+  | Golurk | Unseen Fist: the same as Piercing Drill |
 
 - **Boss abilities** (`BOSS_ABILITY`, by species): gym leaders, the Elite Four and the Champion always use these, e.g. Gyarados has Intimidate, Alakazam Magic Guard, Gengar Cursed Body, Dragonite Multiscale and Cloyster Skill Link. The engine test checks that every entry is legal for its species. `LATER_BOSS_ABILITY` holds, by the number of a region, older Pokémon that only have one from that region on (2: Kanto's, such as Pidgeotto and Magneton). In the main list they would change the bosses and the Tower of finished regions. `bossAbility(id, gen)` looks in the main list and in those up to `gen`.
 - **Gender:** the female share is stored in eighths, and genderless is −1. It is rolled when the Pokémon is created.
@@ -1684,7 +1709,7 @@ Players can sign up with an email and a password to continue on other devices. I
   - **How:** the GIF is read, every frame is cut into shiny facets, the jewel is drawn on the head, and a new GIF is made (`teraSpriteUrl`). The jewel follows the head from frame to frame (`trackHead`). It takes up to about a second, in short slices, starts as soon as the Tera button is chosen, and the result is kept until the page is closed. If it fails, the normal sprite stays.
   - **Jewels** (`TERA_JEWEL_ART`): one pixel drawing per type, after the real designs (Fire's candelabra, Water's fountain, Dragon's dragon head…).
   - **Head positions:** `HEAD_BACK` for back sprites, `HEAD_FRONT` for fronts, as x and y in the first frame. A species that isn't listed gets a guess (`guessHead`). Two more numbers give the middle of the face, for one whose wings confuse the following, and a fifth how far the head can jump in one frame (normally 5 pixels). A sixth gives the head's movement by hand for single frames, where a wing hides the head: the backs of Aerodactyl and Lugia need it. The jewel sits on the head itself, not on an ear, a fin, a feather or a hump, and it stays there when the Pokémon hops. All 386 species, Unown's shapes and the forms of Castform and Deoxys were checked again in January 2027, from both sides, normal and shiny. So were Sinnoh's 107, their looks and its Mega forms.
-- **Move animations** (`js/fx`): every one of the 600 moves has its own, and so have the 18 Max Moves, the 12 G-Max Moves, Max Guard, the 22 Z-Moves and the first turn of two-turn moves. They have their own part below. So has every change of form. Stat changes, status and catching have simpler effects in `battle-ui.js`.
+- **Move animations** (`js/fx`): every one of the 602 moves has its own, and so have the 18 Max Moves, the 13 G-Max Moves, Max Guard, the 22 Z-Moves and the first turn of two-turn moves. They have their own part below. So has every change of form. Stat changes, status and catching have simpler effects in `battle-ui.js`.
 - **Ability banners** slide out on the side of the Pokémon whose ability triggered.
 - **Active effects:** a label at the top of the scene (`#field-chip`, `showEffects`) shows the first two active effects with the turns left, the one about to be played included, and how many more there are. Tapping it opens the whole list (`effectsModal`): what each one does (`fieldInfo`) and its turns or layers left, for the whole field, your side and the foe's side.
   - It covers weather, terrain, Trick Room, Wonder Room, Magic Room, Gravity, Reflect, Light Screen, Aurora Veil, Tailwind, Safeguard, Mist, Spikes, Toxic Spikes and Stealth Rock (`activeEffects`). The damage of G-Max Vine Lash, Wildfire and Cannonade isn't in it.
@@ -1779,7 +1804,7 @@ Players can sign up with an email and a password to continue on other devices. I
 - **Primal Reversion** (`primal` in `forms.js`, as long as Mega Evolution): no Key Stone and no shell. The Blue or Red Orb lights up, water or fire closes over the Pokémon, and it bursts out in its old form with the sign above it. The orbs look as in Omega Ruby and Alpha Sapphire, not like Mega Stones (`primalOrb`, shader `primalorb`): cut gems, every facet a plane that catches the light. The Blue Orb is round with a light blue alpha inside, the Red Orb a drop with a point on top and a golden omega. The signs (`SIGNS` in `forms.js`) are never mirrored. The item pictures show the same two gems.
 - **Terastallization** (about 5): the Tera Orb charges, crystals of the Tera type's color grow around the Pokémon and break, and it stands there with its jewel.
 - **Dynamax and Gigantamax** (about 7): the Pokémon goes back into its own ball (§7). The Dynamax Band's power turns that ball into a giant, glowing Premier Ball, as in Sword and Shield. It is thrown, and the Pokémon grows in three steps under red storm clouds.
-- **A finish for each form** (`Fx.POWERS` in `form-powers.js`): `mega` has the colors of each Mega Stone and what bursts out around that form, `tera` the color and the bits of each type, `gmax` what appears around each Gigantamax form. `fx-test.js` fails if a form has none. A Primal form also names its element and sign there. All nine Johto Mega scenes were measured from both sides, and all 24 of Hoenn from yours and the eight brightest from the foe's: no flashes.
+- **A finish for each form** (`Fx.POWERS` in `form-powers.js`): `mega` has the colors of each Mega Stone and what bursts out around that form, `tera` the color and the bits of each type, `gmax` what appears around each Gigantamax form. `fx-test.js` fails if a form has none. A Primal form also names its element and sign there. All nine Johto Mega scenes were measured from both sides, and all 24 of Hoenn from yours and the eight brightest from the foe's: no flashes. Unova's eight and Gigantamax Garbodor were measured from both sides: none.
 - Without WebGL 2, `battle-ui.js` shows a simple effect instead.
 - `tools/fx-review.html` plays these too. There a Gigantamax scene is called `giga-<form id>`, because `gmax-…` is the G-Max Move. In `Fx.FORMS` it is `gmax-<form id>`.
 
@@ -1820,7 +1845,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/data/types.js` | `TYPE_CHART`, `TYPE_COLORS`, `TYPES`, `typeEffectiveness` |
 | `js/data/pokemon.js` | `POKEMON_RAW` → `POKEMON` (base stats, BST, evolutions, preEvo, legendary, rare, catch rate, EVs it gives), `STAT_KEYS`, `STAT_NAMES`, `NATURES`, `WEIGHTS` (kg, for weight moves), `rarityOf`, `spriteUrl`, `CALM_SPRITES`, the forms that last (`FORM_ITEMS`, `HELD_FORMS`, `PLATES`, `LOOK_DATA`, `formOf`, `lookOf`, `LOOKS`), `drawnSize`, `menuScale`, `battleScale` |
 | `js/data/sprite-sizes.js` | `SPRITE_SIZES`: official heights and measured sprite sizes. Made by `node tools/sprite-sizes.js` from the sprites in `img/sprites` (for `CALM_SPRITES` from the originals) |
-| `js/data/moves.js` | `MOVES` (600 moves, every field documented in its header) |
+| `js/data/moves.js` | `MOVES` (602 moves, every field documented in its header) |
 | `js/data/move-desc.js` | `MOVE_DESC` (the English description of each move), `MOVE_FULL` (the full text of the vague ones), `moveDesc` (the text shown to the player, short or full), `conditionInfo`, `fieldInfo` (what each active effect does), `itemDesc` |
 | `js/data/learnsets.js` | `LEARNSETS`, `learnsetOf`, `evolutionMoves`, `evoMoveLevel`, `TM_LIST`, `LAST_TMS`, `tmsUpTo`, `TM_COMPAT`, `tmNumbersOf`, `tmId`, `TM_MOVE`, `canLearnTm` |
 | `js/data/gimmicks.js` | `MEGA_FORMS`, `STARTER_STONES`, the Z-Move tables (`Z_MOVE_NAMES`, `Z_CRYSTAL_OF_TYPE`, `Z_EXCLUSIVE`, `zPower`, `Z_STATUS_EFFECTS`), `MAX_MOVES`, `maxPower`, `DYNAMAX_TURNS`, `GMAX_FORMS`, `gmaxOf`, `WEATHER`, `TERRAIN`, `FIELD_TURNS`, `GIMMICK_KEY`, `teraTypeOf` |
@@ -1907,6 +1932,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   - Mega forms: each has an ability, stats and a real source for its stone (a form of a region that isn't in the game yet needs none)
   - Primal Reversion, Rayquaza with and without a Z-Crystal, and Deoxys's forms
   - Sinnoh's Mega forms, Rotom's appliances, a frozen Shaymin, the Origin Formes, Arceus with every Plate, Aura Guard and Water Compaction
+  - Unova's Mega forms with their abilities, the Therian Formes, Kyurem joined and parted, Genesect's Drives, Keldeo, Basculin, the seasons, and the females that look different
   - the legendaries' trainers, in every region: full teams, no repeated type, gimmicks that work, EVs, pictures and Chinese names, and which Pokémon each legendary needs first
   - 1,500 random battles with no `undefined`/`NaN` text, and every battle finishes
   - gimmick battles
@@ -1924,7 +1950,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   - the weaknesses, resistances and immunities of the foe, of your Pokémon and of a benched one, and that the events always tell who is confused
   - natures, IVs and EVs: the stat formula against a known example from the real games, the limits, who gains EVs, every item, old saves and the trained bosses
   - Dynamax HP: events carry the right HP and max HP when it starts, ends or the Pokémon faints
-  - Gigantamax: all 12 forms, their G-Max Moves and effects, only after Max Soup and only for moves of the form's type
+  - Gigantamax: all 13 forms, their G-Max Moves and effects, only after Max Soup and only for moves of the form's type
   - Terastallized sprites: a jewel for every type, the GIF reader and writer agree, and the jewel follows the head
   - sizes: every species and Mega form has one, and taller evolutions are never drawn smaller
   - pictures: every sprite (normal and shiny), item, badge, trainer and ball has its file, and Gigantamax Butterfree doesn't strobe
@@ -2753,18 +2779,18 @@ Branch `region-unova`. Tick a part in the same commit that finishes it.
 - [x] 1. Start page
 - [x] 2. Foundation (checked: old saves, and the four finished regions are the same as before)
 - [x] 3. Species
-- [x] 4. Moves and abilities. Still open, all for part 7: the Mega abilities Piercing Drill, Eelevate (look up what both do) and Unseen Fist, Techno Blast's Drives, Freeze Shock and Ice Burn
+- [x] 4. Moves and abilities
 - [x] 5. Animations of the 29 new moves
-- [x] 6. Sprites of the 156 Pokémon, Zen Mode and the Pirouette Forme. Those of the other forms come with part 7
-- [ ] 7. Megas and other forms: the 8 Megas, Gigantamax Garbodor, Basculin, the seasons of Deerling and Sawsbuck, Therian Formes, Black and White Kyurem, Keldeo, Genesect, and females that look different (Unfezant, Frillish, Jellicent). Sprite ids at PokeAPI and the Megas' data are in the list below
-- [ ] 8. Places
+- [x] 6. Sprites of the 156 Pokémon, Zen Mode and the Pirouette Forme
+- [x] 7. Megas and other forms: the 8 Megas, Gigantamax Garbodor, Basculin, the seasons of Deerling and Sawsbuck, Therian Formes, Black and White Kyurem, Keldeo, Genesect, and females that look different (Unfezant, Frillish, Jellicent).
+- [ ] 8. Places: also the challenges that give the Mega Stones, which have no source yet (the Mega tab needs one)
 - [ ] 9. Stages
 - [ ] 10. Gyms and League
-- [ ] 11. After the Champion
+- [ ] 11. After the Champion: the key items come as a legendary's `gift`, which may be a list: Landorus the Reveal Glass, Kyurem the DNA Splicers, Genesect the four Drives
 - [ ] 12. Balance
 - [ ] 13. Last check
 
-**For part 7** (looked up in January 2027; stats are HP/Atk/Def/SpA/SpD/Spe):
+**From part 7** (looked up in January 2027; stats are HP/Atk/Def/SpA/SpD/Spe):
 
 | Mega form | Form id | Types | Stats | Ability | kg | Stone |
 |---|---|---|---|---|---|---|

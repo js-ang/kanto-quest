@@ -530,18 +530,22 @@ function dexInfo(id, region = S.region, shiny = false) {
 // Mega tab: what each Mega form looks like, its types, ability and stats next to the normal ones, and where its stone comes from.
 const dexMega = (p, stone, f, region) => dexForm(p, { name: f.name, look: f.form, types: f.types, ability: MEGA_ABILITY[f.form], base: f.base, ...(f.move
   ? { source: T`${p.name} Mega Evolves without a stone. It has to know <b>${MOVES[stone].name}</b> and can't hold a Z-Crystal.` } : { item: stone, source: stoneSource(stone, region) }) });
-// Forms tab: those a key item or a held item gives it, and Wormadam's cloaks.
+// Forms tab: those a key item, a held item or a move gives it, and Wormadam's cloaks.
 function dexForms(id) {
-  const p = POKEMON[id], how = Object.entries(FORM_ITEMS).find(([, f]) => f.id === id), held = HELD_FORMS[id];
+  const p = POKEMON[id], how = Object.entries(FORM_ITEMS).find(([, f]) => f.ids.includes(id)), held = HELD_FORMS[id];
   if (id === ARCEUS) return `<p class="muted">${T('Its type is that of the Plate it holds. Everything else stays the same.')}</p><div class="forme-picks">${Object.entries(held).map(([item, form]) => `<div class="forme">${spriteImg(`${id}-${form}`, { cls: 'med' })}${typeBadges(LOOK_DATA[`${id}-${form}`].types)}<small>${ITEMS[item].name}${ownsItem(item) ? T(' <span class="earned-tag">Owned</span>') : ''}</small></div>`).join('')}</div>`;
-  const one = (name, form, more) => { const look = `${id}-${form}`, d = LOOK_DATA[look]; return dexForm(p, { name: T(name), look, types: d.types, ability: d.ability || SPECIES_ABILITIES[id][0][0], base: d.base, ...more }); };
+  if (id === GENESECT) return `<p class="muted">${T('The Drive it holds gives Techno Blast its type. Everything else stays the same.')}</p><div class="forme-picks">${Object.entries(held).map(([item, form]) => `<div class="forme">${spriteImg(`${id}-${form}`, { cls: 'med' })}${typeBadge(ITEMS[item].drive)}<small>${ITEMS[item].name}${ownsItem(item) ? T(' <span class="earned-tag">Owned</span>') : ''}</small></div>`).join('')}</div>`;
+  const one = (name, form, more) => { const look = `${id}-${form}`, d = LOOK_DATA[look] || p; return dexForm(p, { name: T(name), look, types: d.types, ability: d.ability || SPECIES_ABILITIES[id][0][0], base: d.base, ...more }); };
   if (how) { const item = Object.keys(ITEMS).find((k) => ITEMS[k].use === how[0]); return Object.entries(how[1].forms).slice(1).map(([k, name]) => one(name, k, { item, source: itemDesc(item) + (ROTOM_MOVES[k] && id === ROTOM ? ' ' + T`It knows ${MOVES[ROTOM_MOVES[k]].name} then.` : '') })).join(''); }
   if (held) return Object.entries(held).map(([item, form]) => one('Origin Forme', form, { item, source: itemDesc(item) })).join('');
+  if (id === DARMANITAN) return one('Zen Mode', 'zen', { ability: 'zenmode', source: T('Only in battle.') });
+  if (id === MELOETTA) return one('Pirouette Forme', 'pirouette', { source: T`Only in battle, after it uses ${MOVES.relicsong.name}.` });
+  if (id === KELDEO) return one('Resolute Form', 'resolute', { source: T`It looks like this as long as it knows ${MOVES.secretsword.name}.` });
   return id === 413 ? [['Sandy Cloak', 'sandy'], ['Trash Cloak', 'trash']].map(([name, form]) => one(name, form, { source: T('It keeps the cloak it had as a Burmy.') })).join('') : '';
 }
 // The name of the form it is in, if an item can change that.
 function formName(m) {
-  const f = Object.values(FORM_ITEMS).find((x) => x.id === m.id);
+  const f = Object.values(FORM_ITEMS).find((x) => x.ids.includes(m.id));
   return f ? T(f.forms[m.form] || Object.values(f.forms)[0]) : formOf(m) === 'origin' ? T('Origin Forme') : '';
 }
 // A form next to the normal one. item: what it needs; source: where that comes from, or what else it needs.
@@ -725,13 +729,35 @@ function canUse(id, m) {
     case 'vitamin': return evRoom(m, it.stat) > 0;
     case 'evberry': return evOf(m, it.stat) > 0;
     case 'mint': return (m.mint || m.nature) !== it.nature;
-    case 'key': return !!it.use && FORM_ITEMS[it.use].id === m.id && !(it.use === 'shaymin' && m.status === 'frz');
+    case 'key': return !!it.use && FORM_ITEMS[it.use].ids.includes(m.id) && !(it.use === 'shaymin' && m.status === 'frz') && !(it.use === 'kyurem' && m.hp <= 0);
   }
   return it.kind === 'bottlecap' && m.level >= CAP_LEVEL && STAT_KEYS.some((k) => ivOf(m, k) < MAX_IV); // Bottle Caps
 }
 const usables = (m) => Object.keys(S.bag).filter((k) => S.bag[k] > 0 && canUse(k, m));
 // Who an item is used on: the Pokémon whose card was tapped (on), or one the player picks. Resolves with its place in the party or null.
 const useTarget = (id, on, title, note, info) => (on === undefined ? pickPartyMember(title, (m) => canUse(id, m), note, info) : canUse(id, S.party[on]) ? +on : null);
+// The DNA Splicers: Kyurem takes the Reshiram or Zekrom of the party into itself, or lets it go again.
+async function useSplicers(id, on) {
+  const { ids, forms } = FORM_ITEMS.kyurem, name = ITEMS[id].name;
+  const idx = await useTarget(id, on, T`Use ${name} on…`, T`Only ${POKEMON[ids[0]].name} can be chosen.`);
+  if (idx === null) return;
+  const mon = S.party[idx], now = mon.form || 'normal', keys = Object.keys(forms);
+  const why = (k) => (k === now ? T('Now') : k === 'normal' ? '' : mon.joined ? T('Part them first') : joinPartner(k, S.party) ? '' : T`Needs ${POKEMON[FUSIONS[k].id].name} in your party`);
+  const body = `<div class="forme-picks">${keys.map((k, i) => `<button class="forme" data-mi="${i}" ${why(k) ? 'disabled' : ''}>${spriteImg(k === 'normal' ? mon.id : `${mon.id}-${k}`, { cls: 'med', shiny: mon.shiny })}<b>${T(forms[k])}</b>${why(k) ? `<small class="muted">${why(k)}</small>` : ''}</button>`).join('')}</div>`;
+  const form = await modal({ title: T`Which form should ${monName(mon)} take?`, body, wide: true, buttons: [...keys.map((k) => ({ value: k, inBody: true })), { label: T('Cancel'), value: null, cls: 'ghost' }] });
+  if (!form) return;
+  if (form === 'normal') {
+    const pal = partKyurem(mon), room = S.party.length < 6;
+    (room ? S.party : S.pc).push(pal);
+    toast(room ? T`${monName(mon)} and ${monName(pal)} were parted.` : T`${monName(mon)} and ${monName(pal)} were parted. Your party is full, so ${monName(pal)} was sent to the PC.`);
+  } else {
+    const pal = joinPartner(form, S.party);
+    takeHeld(pal);
+    joinKyurem(mon, form, S.party);
+    toast(T`${monName(mon)} joined with ${monName(pal)}!`);
+  }
+  saveGame(); render();
+}
 let usingOn = null; // the Pokémon ACT.useon's window is for
 const useBody = () => pickBody(usables(usingOn), ui.search.use, T('Use'));
 function giveHeld(mon, id) {
@@ -1091,11 +1117,12 @@ const ACT = {
         <p class="muted">${ABILITIES[abilityOf(mon)].desc}</p>`);
       return;
     }
-    if (it.use) { // the Meteorite, the Rotom Catalog and the Gracidea
-      const { id: who, forms: names } = FORM_ITEMS[it.use], forms = Object.keys(names), first = forms[0];
-      const idx = await useTarget(id, d.on, T`Use ${it.name} on…`, T`Only ${POKEMON[who].name} can be chosen.`);
+    if (it.use === 'kyurem') { await useSplicers(id, d.on); return; }
+    if (it.use) { // the Meteorite, the Rotom Catalog, the Gracidea and the Reveal Glass
+      const { ids, forms: names } = FORM_ITEMS[it.use], forms = Object.keys(names), first = forms[0];
+      const idx = await useTarget(id, d.on, T`Use ${it.name} on…`, T`Only ${ids.map((x) => POKEMON[x].name).join(T(', '))} can be chosen.`);
       if (idx === null) return;
-      const mon = S.party[idx], now = mon.form || first;
+      const mon = S.party[idx], who = mon.id, now = mon.form || first;
       const body = `<div class="forme-picks">${forms.map((k, i) => `<button class="forme" data-mi="${i}" ${k === now ? 'disabled' : ''}>${spriteImg(k === first ? who : `${who}-${k}`, { cls: 'med', shiny: mon.shiny })}<b>${T(names[k])}</b>${k === now ? `<small class="muted">${T('Now')}</small>` : ''}</button>`).join('')}</div>`;
       const form = await modal({ title: T`Which form should ${monName(mon)} take?`, body, wide: true, buttons: [...forms.map((k) => ({ value: k, inBody: true })), { label: T('Cancel'), value: null, cls: 'ghost' }] });
       if (!form) return;
@@ -1357,11 +1384,12 @@ function legendEncounter(l) {
     async onEnd(result) {
       if (result === 'caught') {
         if (l.along) return legendAlong(l);
-        if (!l.gift || S.bag[l.gift]) return false;
-        S.bag[l.gift] = 1;
+        const gifts = [l.gift || []].flat().filter((k) => !ownsItem(k));
+        if (!gifts.length) return false;
+        for (const k of gifts) S.bag[k] = 1;
         saveGame();
         ui.screen = 'hub'; render();
-        await alertModal(T('You found something!'), `<p>${T`${POKEMON[l.id].name} left this behind:`}</p><ul class="reward-list">${rewardHtml([l.gift])}</ul>`);
+        await alertModal(T('You found something!'), `<p>${T`${POKEMON[l.id].name} left this behind:`}</p><ul class="reward-list">${rewardHtml(gifts)}</ul>`);
         return true;
       }
       const foes = legendFoes(l, S.starter);

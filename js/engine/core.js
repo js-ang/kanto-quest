@@ -199,6 +199,29 @@ function evolve(mon, toId) {
   mon.stats = calcStats(mon);
   mon.hp = Math.max(mon.hp > 0 ? 1 : 0, mon.stats.hp - hpLost);
 }
+// Joins Kyurem with the healthy Reshiram or Zekrom of the party, which waits in mon.joined, or parts them and returns that one. The moves
+// of the form come and go. Its HP is the same in every form.
+function changeMoves(mon, map) {
+  for (const m of mon.moves) if (map[m.id]) { m.id = map[m.id]; m.pp = Math.min(m.pp, MOVES[m.id].pp); }
+  mon.moves = mon.moves.filter((m, i) => mon.moves.findIndex((x) => x.id === m.id) === i);
+  mon.stats = calcStats(mon);
+}
+const joinPartner = (form, party) => party.find((m) => m.id === FUSIONS[form].id && m.hp > 0);
+function joinKyurem(mon, form, party) {
+  const pal = joinPartner(form, party);
+  if (!pal || mon.joined) return false;
+  party.splice(party.indexOf(pal), 1);
+  mon.joined = pal;
+  mon.form = form;
+  changeMoves(mon, FUSIONS[form].moves);
+  return true;
+}
+function partKyurem(mon) {
+  const pal = mon.joined, back = Object.fromEntries(Object.entries(FUSIONS[mon.form].moves).map(([a, b]) => [b, a]));
+  delete mon.joined; delete mon.form;
+  changeMoves(mon, back);
+  return pal;
+}
 // The Pokémon that appears when this one, which has just evolved from fromId, leaves its shell behind (Nincada: Shedinja), or null.
 // It needs a free place in the party and a Poké Ball, and is a copy of the other one, without its item.
 function shedOf(mon, fromId, party, bag) {

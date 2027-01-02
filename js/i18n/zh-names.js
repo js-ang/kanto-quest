@@ -132,7 +132,7 @@ const ZH_NAMES = {
     // Unova
     vcreate: 'Ｖ热焰', searingshot: '火焰弹', nightdaze: '暗黑爆破', hornleech: '木角', geargrind: '齿轮飞盘', shiftgear: '换档', gearup: '辅助齿轮', watershuriken: '飞水手里剑', headcharge: '爆炸头突击',
     firelash: '火焰鞭', fierydance: '火之舞', bleakwindstorm: '枯叶风暴', wildboltstorm: '鸣雷风暴', sandsearstorm: '热沙风暴', blueflare: '青焰', fusionflare: '交错火焰', boltstrike: '雷击', fusionbolt: '交错闪电',
-    glaciate: '冰封世界', secretsword: '神秘之剑', relicsong: '古老之歌', technoblast: '高科技光炮', bide: '忍耐', naturalgift: '自然之恩', tailslap: '扫尾拍打', watersport: '玩水', circlethrow: '巴投',
+    glaciate: '冰封世界', freezeshock: '冰冻伏特', iceburn: '极寒冷焰', secretsword: '神秘之剑', relicsong: '古老之歌', technoblast: '高科技光炮', bide: '忍耐', naturalgift: '自然之恩', tailslap: '扫尾拍打', watersport: '玩水', circlethrow: '巴投',
     rototiller: '耕地', craftyshield: '戏法防守',
   },
   abilities: {
@@ -162,7 +162,7 @@ const ZH_NAMES = {
     // Sinnoh
     flowergift: '花之礼', flareboost: '受热激升', klutz: '笨拙', heatproof: '耐热', snowwarning: '降雪', motordrive: '电气引擎', slowstart: '慢启动', baddreams: '梦魇', multitype: '多属性', watercompaction: '遇水凝固', auraguard: '波导防护',
     // Unova
-    defeatist: '软弱', illusion: '幻觉', ironbarbs: '铁刺', mummy: '木乃伊', slushrush: '拨雪', teravolt: '兆级电压', turboblaze: '涡轮火焰', victorystar: '胜利之星', zenmode: '达摩模式',
+    defeatist: '软弱', illusion: '幻觉', ironbarbs: '铁刺', mummy: '木乃伊', slushrush: '拨雪', teravolt: '兆级电压', turboblaze: '涡轮火焰', victorystar: '胜利之星', zenmode: '达摩模式', piercingdrill: '贯穿钻', eelevate: '鳗鳗高升', unseenfist: '无形拳',
   },
   // The TMs are named after their move (zh-data.js).
   items: {
@@ -182,6 +182,8 @@ const ZH_NAMES = {
     staraptite: '姆克鹰进化石', lopunnite: '长耳兔进化石', garchompite: '烈咬陆鲨进化石', garchompitez: '烈咬陆鲨进化石Ｚ', lucarionite: '路卡利欧进化石', lucarionitez: '路卡利欧进化石Ｚ',
     abomasite: '暴雪王进化石', galladite: '艾路雷朵进化石', froslassite: '雪妖女进化石', heatranite: '席多蓝恩进化石', darkranite: '达克莱伊进化石',
     rotomcatalog: '洛托姆型录', gracidea: '葛拉西蒂亚花', adamantcrystal: '大金刚宝玉', lustrousglobe: '大白宝玉', griseouscore: '大白金宝玉',
+    emboarite: '炎武王进化石', excadrite: '龙头地鼠进化石', audinite: '差不多娃娃进化石', scolipite: '蜈蚣王进化石', scraftinite: '头巾混混进化石', eelektrossite: '麻麻鳗鱼王进化石', chandelurite: '水晶灯火灵进化石', golurkite: '泥偶巨人进化石',
+    revealglass: '现形镜', dnasplicers: '基因之楔', dousedrive: '水流卡带', shockdrive: '闪电卡带', burndrive: '火焰卡带', chilldrive: '冰冻卡带',
     fistplate: '拳头石板', skyplate: '蓝天石板', toxicplate: '剧毒石板', earthplate: '大地石板', stoneplate: '岩石石板', insectplate: '玉虫石板', spookyplate: '妖怪石板', ironplate: '钢铁石板',
     flameplate: '火球石板', splashplate: '水滴石板', meadowplate: '碧绿石板', zapplate: '雷电石板', mindplate: '神奇石板', icicleplate: '冰柱石板', dracoplate: '龙之石板', dreadplate: '恶颜石板', pixieplate: '妖精石板',
     normaliumz: '一般Ｚ', firiumz: '火Ｚ', wateriumz: '水Ｚ', electriumz: '电Ｚ', grassiumz: '草Ｚ', iciumz: '冰Ｚ', fightiniumz: '格斗Ｚ', poisoniumz: '毒Ｚ',
@@ -217,6 +219,7 @@ const ZH_NAMES = {
     metagrossite: '超级巨金怪', latiasite: '超级拉帝亚斯', latiosite: '超级拉帝欧斯', blueorb: '原始盖欧卡', redorb: '原始固拉多', dragonascent: '超级烈空坐',
     staraptite: '超级姆克鹰', lopunnite: '超级长耳兔', garchompite: '超级烈咬陆鲨', garchompitez: '超级烈咬陆鲨Ｚ', lucarionite: '超级路卡利欧', lucarionitez: '超级路卡利欧Ｚ',
     abomasite: '超级暴雪王', galladite: '超级艾路雷朵', froslassite: '超级雪妖女', heatranite: '超级席多蓝恩', darkranite: '超级达克莱伊',
+    emboarite: '超级炎武王', excadrite: '超级龙头地鼠', audinite: '超级差不多娃娃', scolipite: '超级蜈蚣王', scraftinite: '超级头巾混混', eelektrossite: '超级麻麻鳗鱼王', chandelurite: '超级水晶灯火灵', golurkite: '超级泥偶巨人',
   },
   zMoves: {
     Normal: '究极无敌大冲撞', Fighting: '全力无双激烈拳', Flying: '极速俯冲轰烈撞', Poison: '强酸剧毒灭绝雨', Ground: '地隆啸天大终结', Rock: '毁天灭地巨岩坠', Bug: '绝对捕食回旋斩',
@@ -225,7 +228,7 @@ const ZH_NAMES = {
   },
   gmaxMoves: {
     3: '超极巨灰飞鞭灭', 6: '超极巨深渊灭焰', 9: '超极巨水炮轰灭', 12: '超极巨蝶影蛊惑', 25: '超极巨万雷轰顶', 52: '超极巨特大金币',
-    68: '超极巨会心一击', 94: '超极巨幻影幽魂', 99: '超极巨激漩泡涡', 131: '超极巨极光旋律', 133: '超极巨热情拥抱', 143: '超极巨资源再生',
+    68: '超极巨会心一击', 94: '超极巨幻影幽魂', 99: '超极巨激漩泡涡', 131: '超极巨极光旋律', 133: '超极巨热情拥抱', 143: '超极巨资源再生', 569: '超极巨臭气冲天',
   },
   maxMoves: {
     Normal: '极巨攻击', Fighting: '极巨拳斗', Flying: '极巨飞冲', Poison: '极巨酸毒', Ground: '极巨大地', Rock: '极巨岩石', Bug: '极巨虫蛊', Ghost: '极巨幽魂', Steel: '极巨钢铁',

@@ -830,18 +830,23 @@ const CALM_SPRITES = new Set(['484-origin', '10198', 'back/10198', '49', 'back/4
   // Unova. PokeAPI's back sprites of Cubchoo and Beartic have the shiny colors: ours have the right ones
   '584', '599', '604', 'back/604', 'back/613', 'back/614']);
 // Shinies that flash or play faster than their normal sprite at PokeAPI. Those in CALM_SPRITES have a calmer shiny one too.
-const SHINY_CALM = new Set(['10044', 'back/119', 'back/166', 'back/10033', 'back/10036', 'back/10037', 'back/10199', 'back/10284', 'back/467',
+const SHINY_CALM = new Set(['10044', 'back/642-therian', 'back/119', 'back/166', 'back/10033', 'back/10036', 'back/10037', 'back/10199', 'back/10284', 'back/467',
   // These have the normal colors at PokeAPI: ours are shiny
   'back/311', 'back/366', 'back/496', 'back/512', 'back/514', 'back/516']);
 // Unown comes in 28 shapes. They are only looks: mon.shape is one of these, and A has none.
 const UNOWN = 201, UNOWN_SHAPES = [...'bcdefghijklmnopqrstuvwxyz', 'exclamation', 'question'];
 // What else is settled when a Pokémon is made and stays (mon.shape): Burmy's and Wormadam's cloak (Plant has none), and the color of
 // Shellos and Gastrodon (West has none).
-const SHAPES = { [UNOWN]: UNOWN_SHAPES, 412: ['sandy', 'trash'], 413: ['sandy', 'trash'], 422: ['east'], 423: ['east'] };
-// Looks with types and base stats of their own, by the name of their sprite (lookOf).
+// Also the stripes of Basculin (Red has none) and the season of Deerling and Sawsbuck (Spring has none).
+const SEASONS = ['summer', 'autumn', 'winter'];
+const SHAPES = { [UNOWN]: UNOWN_SHAPES, 412: ['sandy', 'trash'], 413: ['sandy', 'trash'], 422: ['east'], 423: ['east'], 550: ['blue'], 585: SEASONS, 586: SEASONS };
+// Females that look different: Unfezant, Frillish and Jellicent.
+const FEMALE_LOOKS = new Set([521, 592, 593]);
+// Looks with types, base stats or abilities (like SPECIES_ABILITIES) of their own, by the name of their sprite (lookOf).
 const LOOK_DATA = {
   '413-sandy': { types: ['Bug', 'Ground'], base: { hp: 60, atk: 79, def: 105, spa: 59, spd: 85, spe: 36 } },
   '413-trash': { types: ['Bug', 'Steel'], base: { hp: 60, atk: 69, def: 95, spa: 69, spd: 95, spe: 36 } },
+  '550-blue': { abilities: [['rockhead', 'adaptability'], 'moldbreaker', 4] },
 };
 // Castform's forms and their types. It has one only during a battle, from the weather (mon._form).
 // Cherrim opens in the sun, also only during a battle.
@@ -854,20 +859,28 @@ const CASTFORM = 351, CASTFORM_TYPES = { sunny: 'Fire', rainy: 'Water', snowy: '
 const DEOXYS = 386, DEOXYS_FORMS = { attack: [50, 180, 20, 180, 20, 150], defense: [50, 70, 160, 70, 160, 90], speed: [50, 95, 90, 95, 90, 180] };
 for (const [k, [hp, atk, def, spa, spd, spe]] of Object.entries(DEOXYS_FORMS)) DEOXYS_FORMS[k] = { hp, atk, def, spa, spd, spe };
 const ROTOM = 479, SHAYMIN = 492, ARCEUS = 493;
+const KYUREM = 646, KELDEO = 647, GENESECT = 649;
 // Who a key item (its `use`) changes for good, and the name of each form. The first is the one without mon.form.
 const FORM_ITEMS = {
-  deoxys: { id: DEOXYS, forms: { normal: 'Normal Forme', attack: 'Attack Forme', defense: 'Defense Forme', speed: 'Speed Forme' } },
-  rotom: { id: ROTOM, forms: { normal: 'Rotom', heat: 'Heat Rotom', wash: 'Wash Rotom', frost: 'Frost Rotom', fan: 'Fan Rotom', mow: 'Mow Rotom' } },
-  shaymin: { id: SHAYMIN, forms: { land: 'Land Forme', sky: 'Sky Forme' } },
+  deoxys: { ids: [DEOXYS], forms: { normal: 'Normal Forme', attack: 'Attack Forme', defense: 'Defense Forme', speed: 'Speed Forme' } },
+  rotom: { ids: [ROTOM], forms: { normal: 'Rotom', heat: 'Heat Rotom', wash: 'Wash Rotom', frost: 'Frost Rotom', fan: 'Fan Rotom', mow: 'Mow Rotom' } },
+  shaymin: { ids: [SHAYMIN], forms: { land: 'Land Forme', sky: 'Sky Forme' } },
+  therian: { ids: [641, 642, 645], forms: { incarnate: 'Incarnate Forme', therian: 'Therian Forme' } },
+  kyurem: { ids: [KYUREM], forms: { normal: 'Kyurem', white: 'White Kyurem', black: 'Black Kyurem' } },
 };
+// Who Kyurem takes into itself for a form (mon.joined, until the DNA Splicers part them), and the moves that change with it.
+const FUSIONS = { white: { id: 643, moves: { glaciate: 'iceburn', scaryface: 'fusionflare' } }, black: { id: 644, moves: { glaciate: 'freezeshock', scaryface: 'fusionbolt' } } };
 // The move Rotom knows only as long as it is in an appliance.
 const ROTOM_MOVES = { heat: 'overheat', wash: 'hydropump', frost: 'blizzard', fan: 'airslash', mow: 'leafstorm' };
-// Who changes its form with what it holds: Dialga, Palkia and Giratina, and Arceus with the Plates (the form is the Plate's type).
+// The Drives of Genesect: each gives Techno Blast its type, and the cannon its color.
+const DRIVES = { Water: 'douse', Electric: 'shock', Fire: 'burn', Ice: 'chill' };
+// Who changes its form with what it holds: Dialga, Palkia and Giratina, Arceus with the Plates (the form is the Plate's type), and Genesect.
 const PLATES = { Fighting: 'fist', Flying: 'sky', Poison: 'toxic', Ground: 'earth', Rock: 'stone', Bug: 'insect', Ghost: 'spooky', Steel: 'iron', Fire: 'flame',
   Water: 'splash', Grass: 'meadow', Electric: 'zap', Psychic: 'mind', Ice: 'icicle', Dragon: 'draco', Dark: 'dread', Fairy: 'pixie' };
 const plateId = (type) => PLATES[type] + 'plate';
 const HELD_FORMS = { 483: { adamantcrystal: 'origin' }, 484: { lustrousglobe: 'origin' }, 487: { griseouscore: 'origin' },
-  [ARCEUS]: Object.fromEntries(Object.keys(PLATES).map((t) => [plateId(t), t.toLowerCase()])) };
+  [ARCEUS]: Object.fromEntries(Object.keys(PLATES).map((t) => [plateId(t), t.toLowerCase()])),
+  [GENESECT]: Object.fromEntries(Object.values(DRIVES).map((d) => [d + 'drive', d])) };
 // What these forms are like: types, base stats, weight (kg), and height (m) and ability where they have their own.
 for (const [look, types, base, weight, more] of [
   ...Object.entries({ heat: 'Fire', wash: 'Water', frost: 'Ice', fan: 'Flying', mow: 'Grass' }).map(([k, t]) => [`${ROTOM}-${k}`, ['Electric', t], [50, 65, 107, 105, 107, 86], 0.3]),
@@ -877,24 +890,31 @@ for (const [look, types, base, weight, more] of [
   [`${SHAYMIN}-sky`, ['Grass', 'Flying'], [100, 103, 75, 120, 75, 127], 5.2, { height: 0.4, ability: 'serenegrace' }],
   [`${DARMANITAN}-zen`, ['Fire', 'Psychic'], [105, 30, 105, 140, 105, 55], 92.9],
   [`${MELOETTA}-pirouette`, ['Normal', 'Fighting'], [100, 128, 90, 77, 77, 128], 6.5],
+  ['641-therian', ['Flying'], [79, 100, 80, 110, 90, 121], 63, { height: 1.4, ability: 'regenerator' }],
+  ['642-therian', ['Electric', 'Flying'], [79, 105, 70, 145, 80, 101], 61, { height: 3, ability: 'voltabsorb' }],
+  ['645-therian', ['Ground', 'Flying'], [89, 145, 90, 105, 80, 91], 68, { height: 1.3, ability: 'intimidate' }],
+  [`${KYUREM}-white`, ['Dragon', 'Ice'], [125, 120, 90, 170, 100, 95], 325, { height: 3.6, ability: 'turboblaze' }],
+  [`${KYUREM}-black`, ['Dragon', 'Ice'], [125, 170, 100, 120, 90, 95], 325, { height: 3.3, ability: 'teravolt' }],
 ]) LOOK_DATA[look] = { types, base: Object.fromEntries(['hp', 'atk', 'def', 'spa', 'spd', 'spe'].map((k, i) => [k, base[i]])), weight, ...more };
 for (const t of Object.keys(PLATES)) LOOK_DATA[`${ARCEUS}-${t.toLowerCase()}`] = { types: [t], base: POKEMON[ARCEUS].base };
 for (const [k, base] of Object.entries(DEOXYS_FORMS)) LOOK_DATA[`${DEOXYS}-${k}`] = { types: POKEMON[DEOXYS].types, base };
-// What lasts longer than a battle: its form (mon.form, or the one from its item) or its shape.
-const formOf = (mon) => mon.form || (HELD_FORMS[mon.id] && HELD_FORMS[mon.id][mon.item]) || mon.shape;
+// What lasts longer than a battle: its form (mon.form, or the one from its item), its shape, or Keldeo's look while it knows Secret Sword.
+const formOf = (mon) => mon.form || (HELD_FORMS[mon.id] && HELD_FORMS[mon.id][mon.item]) || mon.shape || (mon.id === KELDEO && mon.moves && mon.moves.some((m) => m.id === 'secretsword') ? 'resolute' : undefined);
 const lookData = (mon) => LOOK_DATA[lookOf(mon)] || {};
 // The base stats, types and weight of a Pokémon that isn't in a Mega form (baseOf in core.js looks at that too).
 const speciesBase = (mon) => lookData(mon).base || POKEMON[mon.id].base;
 const speciesTypes = (mon) => lookData(mon).types || POKEMON[mon.id].types;
 const speciesWeight = (mon) => lookData(mon).weight || WEIGHTS[mon.id];
 // The name of a Pokémon's sprite: its id, or '201-b' for an Unown shaped like a B.
-const lookOf = (mon) => { const l = mon._form || formOf(mon); return l ? `${mon.id}-${l}` : mon.id; };
+const lookOf = (mon) => { const l = mon._form || formOf(mon) || (mon.gender === 'F' && FEMALE_LOOKS.has(mon.id) && 'female'); return l ? `${mon.id}-${l}` : mon.id; };
 // Every look besides the normal ones, by the name of its sprite. They all need sprites and sizes (sprite-sizes.js).
 const LOOKS = [...UNOWN_SHAPES.map((s) => `${UNOWN}-${s}`), ...Object.keys(CASTFORM_TYPES).map((s) => `${CASTFORM}-${s}`), ...Object.keys(DEOXYS_FORMS).map((s) => `${DEOXYS}-${s}`),
   ...Object.entries(SHAPES).filter(([id]) => +id !== UNOWN).flatMap(([id, list]) => list.map((s) => `${id}-${s}`)), `${CHERRIM}-sunshine`, `${DARMANITAN}-zen`, `${MELOETTA}-pirouette`,
-  ...Object.keys(ROTOM_MOVES).map((s) => `${ROTOM}-${s}`), `${SHAYMIN}-sky`, ...Object.entries(HELD_FORMS).flatMap(([id, forms]) => Object.values(forms).map((s) => `${id}-${s}`))];
-// PokeAPI has these only under their form's number.
-const REMOTE_NAMES = { '483-origin': 10245, '484-origin': 10246, '555-zen': 10017, '648-pirouette': 10018 };
+  ...Object.keys(ROTOM_MOVES).map((s) => `${ROTOM}-${s}`), `${SHAYMIN}-sky`, ...FORM_ITEMS.therian.ids.map((id) => `${id}-therian`), `${KYUREM}-white`, `${KYUREM}-black`, `${KELDEO}-resolute`, ...[...FEMALE_LOOKS].map((id) => `${id}-female`), ...Object.entries(HELD_FORMS).flatMap(([id, forms]) => Object.values(forms).map((s) => `${id}-${s}`))];
+// PokeAPI has these only under their form's number, or in a folder.
+const REMOTE_NAMES = { '483-origin': 10245, '484-origin': 10246, '555-zen': 10017, '648-pirouette': 10018,
+  '550-blue': 10016, '641-therian': 10019, '642-therian': 10020, '645-therian': 10021, '646-black': 10022, '646-white': 10023, '647-resolute': 10024,
+  '521-female': 'female/521', '592-female': 'female/592', '593-female': 'female/593' };
 function spriteUrl(id, back, shiny) {
   const name = (back ? 'back/' : '') + id, calm = CALM_SPRITES.has(name) || (shiny && SHINY_CALM.has(name));
   const base = calm ? CALM_SPRITE_BASE : SPRITE_BASE;

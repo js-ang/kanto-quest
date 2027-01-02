@@ -70,7 +70,7 @@ const result = run(`(() => {
   if (LEGENDS.flatMap((l) => [l.id, ...(l.along ? [l.along] : [])]).sort().join() !== LEGENDARY_IDS.filter((id) => genOf(id) <= newest).join()) out.problems.push('legendaries without a challenge');
   for (const l of LEGENDS) for (const id of [l.id, ...l.needs]) if (!belongsTo(id, regionOf(LOCATIONS.find((x) => x.id === l.loc)).id)) out.problems.push(l.key + ': ' + POKEMON[id].name + ' is from another region');
   if (LEGENDS.map((l) => l.key + ' ' + l.needs.length).filter((x) => !x.endsWith(' 0')).join() !== 'lg-mewtwo 3,lg-mew 150,lg-hooh 3,lg-celebi 130,lg-rayquaza 2,lg-deoxys 1,lg-jirachi 137,lg-dialga 3,lg-palkia 3,lg-giratina 2,lg-darkrai 1,lg-arceus 150') out.problems.push('what the legendaries need');
-  for (const l of LEGENDS) { const m = legendMon(l); if (m.level !== l.level || m.moves.length !== 4 || (l.knows && !m.moves.some((x) => x.id === l.knows)) || (l.gift && !ITEMS[l.gift])) out.problems.push(l.key + ': the Pokémon itself'); }
+  for (const l of LEGENDS) { const m = legendMon(l); if (m.level !== l.level || m.moves.length !== 4 || (l.knows && !m.moves.some((x) => x.id === l.knows)) || [l.gift || []].flat().some((k) => !ITEMS[k])) out.problems.push(l.key + ': the Pokémon itself'); }
   if (!legendMon(LEGENDS.find((l) => l.id === 384)).moves.some((m) => m.id === 'dragonascent')) out.problems.push('Rayquaza without Dragon Ascent');
 
   // 4. Random battles: no crashes, always terminate
@@ -214,10 +214,10 @@ const result = run(`(() => {
     eq(plain.b.moveFor('p', 0, 'dmax').name, 'Max Flare', 'no Gigantamax without Max Soup');
     const other = fight(6, 'airslash');
     eq(other.b.moveFor('p', 0, 'dmax').name, 'Max Airstream', 'only moves of its own type become G-Max Moves');
-    const moveOf = { 3: 'razorleaf', 6: 'flamethrower', 9: 'surf', 12: 'bugbuzz', 25: 'thunderbolt', 52: 'swift', 68: 'crosschop', 94: 'shadowball', 99: 'surf', 131: 'icebeam', 133: 'swift', 143: 'bodyslam' };
+    const moveOf = { 3: 'razorleaf', 6: 'flamethrower', 9: 'surf', 12: 'bugbuzz', 25: 'thunderbolt', 52: 'swift', 68: 'crosschop', 94: 'shadowball', 99: 'surf', 131: 'icebeam', 133: 'swift', 143: 'bodyslam', 569: 'sludgebomb' };
     for (const [id, form] of Object.entries(GMAX_FORMS)) {
       eq(MOVES[moveOf[id]].type, form.type, 'test move for ' + POKEMON[id].name);
-      const x = fight(+id, moveOf[id], +id === 94 ? 65 : +id === 12 ? 6 : 143); // Snorlax is immune to poison and Ghost
+      const x = fight(+id, moveOf[id], +id === 94 ? 65 : +id === 12 || +id === 569 ? 6 : 143); // Snorlax is immune to poison and Ghost
       if (+id === 143) { x.g._eaten = 'sitrusberry'; }
       const hp = x.f.hp, ev = x.go('dmax'), c = x.b.sides.e.cond, v = x.b.sides.e.vol, own = x.b.sides.p, said = texts(ev);
       const on = ev.find((e) => e.t === 'dmax' && e.on);
@@ -378,9 +378,9 @@ const result = run(`(() => {
     if (!ITEMS[c.needs]) out.problems.push('challenge needs unknown ' + c.needs);
     for (const [id] of c.team) if (!POKEMON[id]) out.problems.push('challenge bad id ' + id);
   }
-  const rewarded = new Set([...CHALLENGES.map(c => c.reward), ...leaders.flatMap(g => rewardItems(g.rewards, 4)), ...shopOrder(4), ...shopOrder(155, 'johto'), ...STARTER_STONES[155], ...shopOrder(252, 'hoenn'), ...STARTER_STONES[252], ...shopOrder(387, 'sinnoh'), ...STARTER_STONES[387], 'rotomcatalog', /* with the first Rotom (battle-ui.js) */ ...STARTER_STONES[1], ...STARTER_STONES[7], ...LEGENDS.map((l) => l.gift), 'shinycharm']); // the Shiny Charm is for a complete Pokédex (region-test.js)
-  const later = (k) => { const who = MEGA_FORMS[k] ? MEGA_FORMS[k].species : ITEMS[k] && ITEMS[k].use ? FORM_ITEMS[ITEMS[k].use].id : 1; return genOf(who) > newest; }; // the stones, and the items that change a form, of a region that isn't in the game yet
-  for (const k of Object.keys(ITEMS)) if (!later(k) && ['mega', 'zcrystal', 'key'].includes(ITEMS[k].kind) && !rewarded.has(k)) out.problems.push('no way to get ' + ITEMS[k].name);
+  const rewarded = new Set([...CHALLENGES.map(c => c.reward), ...leaders.flatMap(g => rewardItems(g.rewards, 4)), ...shopOrder(4), ...shopOrder(155, 'johto'), ...STARTER_STONES[155], ...shopOrder(252, 'hoenn'), ...STARTER_STONES[252], ...shopOrder(387, 'sinnoh'), ...STARTER_STONES[387], 'rotomcatalog', /* with the first Rotom (battle-ui.js) */ ...STARTER_STONES[1], ...STARTER_STONES[7], ...LEGENDS.flatMap((l) => l.gift || []), 'shinycharm']); // the Shiny Charm is for a complete Pokédex (region-test.js)
+  const later = (k) => { const who = MEGA_FORMS[k] ? MEGA_FORMS[k].species : ITEMS[k] && ITEMS[k].use ? FORM_ITEMS[ITEMS[k].use].ids[0] : ITEMS[k] && ITEMS[k].drive ? GENESECT : 1; return genOf(who) > newest; }; // the stones, and the items that change a form, of a region that isn't in the game yet
+  for (const k of Object.keys(ITEMS)) if (!later(k) && (ITEMS[k].drive || ['mega', 'zcrystal', 'key'].includes(ITEMS[k].kind)) && !rewarded.has(k)) out.problems.push('no way to get ' + ITEMS[k].name);
   for (const z of Object.values(Z_EXCLUSIVE)) if (!learnsetOf(z.species).some(([, m]) => m === z.from)) out.problems.push(POKEMON[z.species].name + " can't learn " + z.from);
 
   // 4d. Abilities, genders, berries, confusion, infatuation, multi-hit moves, Disable
@@ -1743,7 +1743,7 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
       ok(sum(f.base) === POKEMON[f.species].bst + 100 && f.base.hp === POKEMON[f.species].base.hp, f.name + "'s base stats");
     }
     // Every look has its data, its size and a total like the species (the Sky and Origin Formes keep it, Rotom's appliances gain 80).
-    for (const look of LOOKS) { const id = parseInt(look), d = LOOK_DATA[look]; ok(SPRITE_SIZES[look], look + ' has no size'); if (d && d.base) ok(sum(d.base) === POKEMON[id].bst + ({ [ROTOM]: 80, [DARMANITAN]: 60 }[id] || 0), look + ' total ' + sum(d.base)); }
+    for (const look of LOOKS) { const id = parseInt(look), d = LOOK_DATA[look]; ok(SPRITE_SIZES[look], look + ' has no size'); if (d && d.base) ok(sum(d.base) === POKEMON[id].bst + ({ [ROTOM]: 80, [DARMANITAN]: 60, [KYUREM]: 40 }[id] || 0), look + ' total ' + sum(d.base)); }
     // Rotom: types, stats and its own move; the same Rotom afterwards.
     for (const [form, move] of Object.entries(ROTOM_MOVES)) { const m = mk(ROTOM, ['shockwave'], { form }); ok(speciesTypes(m).join() === 'Electric,' + { heat: 'Fire', wash: 'Water', frost: 'Ice', fan: 'Flying', mow: 'Grass' }[form] && lookOf(m) === '479-' + form && MOVES[move] && abilityOf(m) === 'levitate' && m.stats.spa > mk(ROTOM, ['shockwave']).stats.spa, form + ' Rotom'); }
     // Shaymin: its Sky Forme, until it freezes.
@@ -1773,6 +1773,63 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
     return bad;
   })()`, ctx);
   for (const p of bad) check(false, 'forms: ' + p);
+}
+// Unova's Mega forms, its Gigantamax form, and the forms that last: the Therian Formes, Kyurem with a partner, Keldeo, Genesect's Drives,
+// Basculin's stripes, the seasons of Deerling and Sawsbuck, and the females that look different.
+{
+  const bad = vm.runInContext(`(() => {
+    const bad = [], ok = (v, what) => { if (!v) bad.push(what); }, sum = (b) => STAT_KEYS.reduce((s, k) => s + b[k], 0);
+    const mk = (id, moves, more = {}) => { const m = createPokemon(id, 50); m.ability = 0; m.nature = 'hardy'; m.ivs = Object.fromEntries(STAT_KEYS.map((k) => [k, 31])); m.moves = moves.map((x) => ({ id: x, pp: MOVES[x].pp })); Object.assign(m, more); updateStats(m); m.hp = m.stats.hp; return m; };
+    const fight = (p, e, keys = { mega: true, dynamax: true }) => { const b = new Battle({ kind: 'trainer', playerParty: [].concat(p), enemyParty: [].concat(e), trainer: { title: 'T' }, bag: {}, keys }); b.start(); return b; };
+    const real = { emboarite: [10286, 'Fire,Fighting', 'moldbreaker'], excadrite: [10287, 'Ground,Steel', 'piercingdrill'], audinite: [10069, 'Normal,Fairy', 'healer'], scolipite: [10288, 'Bug,Poison', 'shellarmor'], scraftinite: [10289, 'Dark,Fighting', 'intimidate'],
+      eelektrossite: [10290, 'Electric', 'eelevate'], chandelurite: [10291, 'Ghost,Fire', 'infiltrator'], golurkite: [10313, 'Ground,Ghost', 'unseenfist'] };
+    for (const [key, [form, types, ability]] of Object.entries(real)) {
+      const f = MEGA_FORMS[key], m = mk(f.species, ['splash'], { item: key }), b = fight(m, mk(129, ['splash']));
+      b.turn({ type: 'move', idx: 0, gimmick: 'mega' });
+      ok(f.form === form && genOf(f.species) === 5 && m._mega === key && b.types('p').join() === types && b.ab('p') === ability, f.name + ': ' + b.types('p') + ' ' + b.ab('p'));
+      ok(sum(f.base) === POKEMON[f.species].bst + 100 && f.base.hp === POKEMON[f.species].base.hp, f.name + "'s base stats");
+    }
+    ok(Object.values(MEGA_FORMS).filter((f) => genOf(f.species) === 5).length === 8, 'eight Mega forms');
+    for (const s of [495, 498, 501]) ok(STARTER_STONES[s].length === 1 && real[STARTER_STONES[s][0]], 'the stone of starter ' + s);
+    // Through Protect: contact moves of Piercing Drill and Unseen Fist, with a quarter of the damage; nothing else, and not through Max Guard.
+    const dealt = (ability, mv, guard) => withRng(() => 0.5, () => { const foe = mk(143, [guard, 'splash']), b = fight(mk(149, [mv]), foe); b.sides.p.vol.ability = ability; b.turn({ type: 'move', idx: 0 }); return foe.stats.hp - foe.hp; });
+    for (const a of ['piercingdrill', 'unseenfist']) {
+      const full = dealt(a, 'bodyslam', 'splash'), part = dealt(a, 'bodyslam', 'protect');
+      ok(full > 0 && Math.abs(part / full - 0.25) < 0.05, a + ' through Protect: ' + part + ' of ' + full); ok(dealt(a, 'earthquake', 'protect') === 0, a + ' without contact');
+    }
+    ok(dealt('innerfocus', 'bodyslam', 'protect') === 0, 'Protect holds against everyone else');
+    // Eelevate: no Ground moves, and the best stat rises with a knockout.
+    { const m = mk(604, ['thunderbolt'], { item: 'eelektrossite' }), foe = mk(129, ['splash']), b = fight(m, foe); foe.hp = 1;
+      b.turn({ type: 'move', idx: 0, gimmick: 'mega' }); ok(foe.hp === 0 && b.sides.p.vol.stages.atk === 1, 'Eelevate after a knockout: ' + JSON.stringify(b.sides.p.vol.stages));
+      const c = fight(m, mk(143, ['earthquake'])); m._mega = 'eelektrossite'; m.stats = calcStats(m); m.hp = m.stats.hp; c.turn({ type: 'move', idx: 0 }); ok(c.ab('p') === 'eelevate' && m.hp === m.stats.hp && !c.grounded('p'), 'Eelevate and Earthquake'); }
+    // Gigantamax Garbodor poisons with its Poison move.
+    { const g = GMAX_FORMS[569]; ok(g && g.form === 10207 && g.type === 'Poison' && g.move.name === 'G-Max Malodor' && g.move.status.join() === 'psn', 'G-Max Malodor'); }
+    // The Therian Formes: same total, other ability.
+    for (const [id, types, ability] of [[641, 'Flying', 'regenerator'], [642, 'Electric,Flying', 'voltabsorb'], [645, 'Ground,Flying', 'intimidate']]) { const m = mk(id, ['splash'], { form: 'therian' }), b = fight(m, mk(129, ['splash'])); ok(lookOf(m) === id + '-therian' && b.types('p').join() === types && b.ab('p') === ability && sum(speciesBase(m)) === POKEMON[id].bst, POKEMON[id].name + "'s Therian Forme"); }
+    // Kyurem takes its partner out of the party and gives it back as it was; its moves come and go with the form.
+    for (const [form, id, mine, theirs, ability] of [['white', 643, 'iceburn', 'fusionflare', 'turboblaze'], ['black', 644, 'freezeshock', 'fusionbolt', 'teravolt']]) {
+      const pal = mk(id, ['dragonclaw']), k = mk(KYUREM, ['glaciate', 'scaryface', 'dragonpulse']), other = mk(129, ['splash']), party = [other, k, pal], hp = k.hp, uid = pal.uid;
+      pal.hp = 0; ok(!joinPartner(form, party) && !joinKyurem(k, form, party) && party.length === 3, 'a fainted partner'); pal.hp = 7;
+      ok(joinKyurem(k, form, party) && party.length === 2 && !party.includes(pal) && k.hp === hp && k.moves.map((m) => m.id).join() === [mine, theirs, 'dragonpulse'].join(), form + ' Kyurem joins: ' + k.moves.map((m) => m.id));
+      ok(lookOf(k) === '646-' + form && sum(speciesBase(k)) === 700 && abilityOf(k) === ability && learnsetOf(learnKey(k)).some(([, x]) => x === mine) && !learnsetOf(KYUREM).some(([, x]) => x === mine), form + ' Kyurem');
+      ok(!joinKyurem(k, form === 'white' ? 'black' : 'white', [mk(form === 'white' ? 644 : 643, ['splash'])]), 'only one partner at a time');
+      const saved = JSON.parse(JSON.stringify(k)), back = partKyurem(saved); ok(back.uid === uid && back.hp === 7 && !saved.joined && !saved.form && lookOf(saved) === KYUREM && saved.moves.map((m) => m.id).join() === 'glaciate,scaryface,dragonpulse' && abilityOf(saved) === 'pressure', form + ' Kyurem parts, also after saving');
+    }
+    { const k = mk(KYUREM, ['glaciate', 'fusionflare', 'iceburn'], { form: 'white', joined: mk(643, ['splash']) }); k.moves.push({ id: 'scaryface', pp: 1 }); partKyurem(k); ok(new Set(k.moves.map((m) => m.id)).size === k.moves.length && k.moves.length === 2, 'no move twice'); }
+    // Both moves take a turn to charge.
+    for (const mv of ['freezeshock', 'iceburn']) { const foe = mk(143, ['splash']), b = fight(mk(KYUREM, [mv]), foe); withRng(() => 0.5, () => b.turn({ type: 'move', idx: 0 })); const first = foe.hp; withRng(() => 0.5, () => b.turn({ type: 'move', idx: 0 })); ok(first === foe.stats.hp && foe.hp < first, mv + ' takes two turns'); }
+    // Keldeo looks resolute while it knows Secret Sword, and is as strong as before.
+    { const a = mk(KELDEO, ['secretsword']), b = mk(KELDEO, ['splash']); ok(lookOf(a) === '647-resolute' && lookOf(b) === KELDEO && STAT_KEYS.every((s) => a.stats[s] === b.stats[s]), 'Keldeo'); }
+    // The Drives: Techno Blast's type, only for Genesect, and they can't be knocked off.
+    for (const [type, d] of Object.entries(DRIVES)) { const m = mk(GENESECT, ['technoblast'], { item: d + 'drive' }), b = fight(m, mk(143, ['knockoff'])); ok(lookOf(m) === '649-' + d && b.resolveMove('p', MOVES.technoblast).type === type && b.types('p').join() === 'Bug,Steel' && !b.removableItem('p'), ITEMS[d + 'drive'].name); }
+    { const b = fight(mk(GENESECT, ['technoblast']), mk(143, ['splash'])); ok(b.resolveMove('p', MOVES.technoblast).type === 'Normal', 'Techno Blast without a Drive'); ok(lookOf(mk(143, ['splash'], { item: 'burndrive' })) === 143, 'a Drive does nothing for others'); }
+    // Basculin's blue stripes come with other abilities; the seasons and stripes are looks that stay.
+    ok(abilityOf(mk(550, ['splash'], { shape: null })) === 'reckless' && abilityOf(mk(550, ['splash'], { shape: 'blue' })) === 'rockhead', "Basculin's ability");
+    { const d = mk(585, ['splash'], { shape: 'winter' }); evolve(d, 586); ok(d.id === 586 && lookOf(d) === '586-winter', 'a Deerling keeps its season'); }
+    for (const id of FEMALE_LOOKS) ok(lookOf(mk(id, ['splash'], { gender: 'F' })) === id + '-female' && lookOf(mk(id, ['splash'], { gender: 'M' })) === id, 'the female ' + POKEMON[id].name);
+    return bad;
+  })()`, ctx);
+  for (const p of bad) check(false, 'Unova: ' + p);
 }
 // Shiny Pokémon: 1 in 4,096, three times as often with the Shiny Charm, never from createPokemon itself (trainers made from a
 // seed would change). Evolving, a Shedinja left behind, saving and the Tower's and the Tent's copies keep it, and Transform copies it.
