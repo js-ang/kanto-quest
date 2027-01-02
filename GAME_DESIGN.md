@@ -2221,7 +2221,8 @@ Put these on the start page, with a suggestion:
 |---|---|---|---|
 | Kanto | `main` | everything | |
 | Johto | `main` | everything | |
-| Hoenn | `region-hoenn` | everything | merge into `main` when the user says so |
+| Hoenn | `main` | everything | |
+| Sinnoh | `region-sinnoh` | 1 | 2. Foundation |
 
 #### Johto: progress
 
@@ -2474,3 +2475,168 @@ The user approved this on 2026-12-31, with the four suggestions under "Decided f
 2. **The Battle Tent has the real rules** (§5).
 3. **Primal Reversion** is the official one: Kyogre and Groudon change by themselves when they come out holding their orb, and it doesn't use up the one gimmick. Mega Rayquaza does use it: no stone, but it must know Dragon Ascent, which it knows when caught.
 4. **Deoxys's four forms** change outside battle with the **Meteorite**, a key item that comes with Deoxys.
+
+#### Sinnoh: progress
+
+Branch `region-sinnoh`. Tick a part in the same commit that finishes it.
+
+- [x] 1. Start page
+- [ ] 2. Foundation
+- [ ] 3. Species
+- [ ] 4. Moves and abilities
+- [ ] 5. Animations
+- [ ] 6. Sprites
+- [ ] 7. Megas and other forms
+- [ ] 8. Places, challenges and the Underground
+- [ ] 9. Stages
+- [ ] 10. Gyms and League
+- [ ] 11. After the Champion
+- [ ] 12. Balance
+- [ ] 13. Last check
+
+#### Sinnoh: the approved start page
+
+The user approved this in January 2027, with the six suggestions under "Decided for Sinnoh". The teams are Platinum's (first battles), with levels fitted to Kanto's curve. 151 Pokémon: 387–493 and 44 older members of their families. Starters: Turtwig, Chimchar, Piplup.
+
+**Places.** The lists are the wild Pokémon. Route trainers use their whole families. Evolved Pokémon are wild only in the last four places.
+
+| Place | Badges | Levels | Wild Pokémon | Legendary |
+|---|---|---|---|---|
+| Lake Verity | 0 | 2–5 | Starly, Bidoof, Kricketot, Shinx | Mesprit |
+| Route 204 | 0 | 3–8 | Starly, Bidoof, Shinx, Budew, Ralts | |
+| Valley Windworks | 1 | 8–13 | Pachirisu, Shellos, Buizel, Drifloon, Shinx | |
+| Eterna Forest | 1 | 10–16 | Buneary, Burmy, Combee, Cherubi, Budew, Aipom | |
+| Wayward Cave | 2 | 15–21 | Bronzor, Nosepass, Chingling, Stunky, Gible | |
+| Route 209 | 2 | 18–25 | Bonsly, Mime Jr., Ralts, Chatot, Glameow, Togepi, Turtwig | |
+| Old Chateau | 3 | 20–28 | Duskull, Misdreavus, Murkrow, Drifloon, Rotom | |
+| Trophy Garden | 3 | 20–28 | Eevee, Porygon, Happiny, Munchlax, Buneary, Pachirisu, Cherubi | |
+| Great Marsh | 4 | 24–32 | Croagunk, Skorupi, Carnivine, Yanma, Tangela | |
+| Lake Valor | 4 | 24–32 | Finneon, Mantyke, Buizel, Shellos, Lickitung, Piplup | Azelf |
+| Iron Island | 5 | 25–35 | Magnemite, Bronzor, Nosepass, Hippopotas, Riolu | Cresselia, Darkrai |
+| Fuego Ironworks | 6 | 30–40 | Magnemite, Rhyhorn, Stunky, Elekid, Magby, Chimchar | |
+| Mt. Coronet | 6 | 30–40 | Chingling, Bronzor, Gligar, Snover, Swinub | Dialga, Palkia, Arceus |
+| Lake Acuity | 7 | 32–42 | Snover, Swinub, Snorunt, Sneasel | Uxie, Regigigas |
+| Route 223 | 8 | 44–54 | Finneon, Lumineon, Mantyke, Mantine, Floatzel, Gastrodon | Manaphy |
+| Victory Road | 8 | 44–54 | Rhyhorn, Rhydon, Magneton, Hippopotas, Hippowdon, Bronzong, Gligar | Shaymin |
+| Turnback Cave | 8 | 44–54 | Duskull, Dusclops, Bronzong, Chimecho, Drifblim, Misdreavus, Spiritomb | Giratina |
+| Stark Mountain | Champion | 50–65 | every Sinnoh species with a base total of 420 or more | Heatran |
+
+- **Very Rare (1%):** the three starters and Gible.
+- **Rare:** Ralts, Togepi, Mime Jr., Rotom, Eevee, Porygon, Happiny, Munchlax, Tangela, Lickitung, Mantyke, Riolu, Elekid, Magby, Spiritomb.
+- **Cranidos and Shieldon** aren't wild: they come from fossils dug up in the Underground.
+- **Double battles:** `doubles: { wild: 10, trainers: 20 }`. Platinum has no double gym.
+
+**Gyms**
+
+| # | Leader | Team | Gives | Gimmick |
+|---|---|---|---|---|
+| 1 | Roark, Oreburgh City (Rock) | Geodude 11, Onix 11, Cranidos 13 | Stealth Rock | |
+| 2 | Gardenia, Eterna City (Grass) | Turtwig 17, Cherrim 17, Roserade 20 | Grass Knot, Mega Bracelet, starter's stone | |
+| 3 | Fantina, Hearthome City (Ghost) | Duskull 21, Haunter 21, Mismagius 24 | Shadow Claw | |
+| 4 | Maylene, Veilstone City (Fighting) | Meditite 26, Machoke 27, Lucario 29 | Drain Punch, Z-Ring, Rockium Z, Grassium Z, Ghostium Z, Fightinium Z | Mega Lucario |
+| 5 | Crasher Wake, Pastoria City (Water) | Gyarados 34, Quagsire 35, Floatzel 38 | Brine, Waterium Z | Z-Move (Floatzel) |
+| 6 | Byron, Canalave City (Steel) | Magneton 36, Steelix 37, Bastiodon 40 | Flash Cannon, Dynamax Band, Steelium Z | Z-Move (Bastiodon) |
+| 7 | Candice, Snowpoint City (Ice) | Sneasel 41, Piloswine 41, Abomasnow 43, Froslass 47 | Avalanche, Icium Z | Mega Froslass |
+| 8 | Volkner, Sunyshore City (Electric) | Jolteon 43, Raichu 43, Luxray 45, Electivire 50 | Charge Beam, Tera Orb, Electrium Z | Dynamax (Electivire) |
+
+**League**
+
+| Battle | Team | Gives | Gimmick |
+|---|---|---|---|
+| Aaron (Bug) | Yanmega 48, Scizor 49, Vespiquen 49, Heracross 50, Drapion 53 | Buginium Z | Mega Heracross |
+| Bertha (Ground) | Whiscash 49, Gliscor 51, Golem 50, Hippowdon 51, Rhyperior 55 | Groundium Z | Z-Move (Rhyperior) |
+| Flint (Fire) | Houndoom 50, Flareon 52, Rapidash 51, Infernape 53, Magmortar 57 | Firium Z | Dynamax (Magmortar) |
+| Lucian (Psychic) | Mr. Mime 51, Espeon 52, Bronzong 52, Alakazam 53, Gallade 58 | Psychium Z | Mega Gallade |
+| Champion Cynthia | Spiritomb 55, Roserade 54, Togekiss 56, Lucario 56, Milotic 56, Garchomp 63 | Master Ball | Tera Dragon (Garchomp) |
+
+**Mega Stones and Z-Crystals.** All 11 official new forms: Staraptor, Lopunny, Garchomp, Garchomp Z, Lucario, Lucario Z, Abomasnow, Gallade, Froslass, Heatran, Darkrai. Gardevoir, Glalie and Chimecho belong to the region too, so their stones are earned again. No new Gigantamax forms or exclusive Z-Crystals, but Eevee and Snorlax keep theirs: the Mart sells Max Soup.
+- No Sinnoh starter has a Mega. Gardenia gives Lopunnite (with Turtwig), Gardevoirite (Chimchar) or Staraptite (Piplup). The Mart sells the other two from 8 badges.
+- Normalium Z is in the Mart.
+
+| Reward | Place | Trainer | Team |
+|---|---|---|---|
+| Chimechite | Wayward Cave | Mira | Kirlia 25, Bronzor 26, Chimecho 28 |
+| Galladite | Route 209 | Black Belt Ruben | Sudowoodo 27, Mr. Mime 28, Gallade 30 |
+| Lucarionite | Iron Island | Riley | Magneton 35, Bronzong 36, Lucario 38 |
+| Abomasite | Mt. Coronet | Hiker Sander | Probopass 37, Bronzong 38, Abomasnow 40 |
+| Glalitite | Lake Acuity | Cool Trainer Ragna | Sneasel 40, Mamoswine 41, Glalie 43 |
+| Froslassite | Lake Acuity | Channeler Yuki | Drifblim 40, Dusclops 41, Froslass 43 |
+| Garchompite | Victory Road | Marley | Weavile 50, Drapion 51, Garchomp 54 |
+| Lucarionite Z | Victory Road | Black Belt Taro | Toxicroak 50, Infernape 51, Lucario 54 |
+| Garchompite Z | Turnback Cave | Cool Trainer Basil | Spiritomb 50, Dusknoir 51, Garchomp 54 |
+| Heatranite | Stark Mountain | Buck | Torterra 62, Probopass 62, Magmortar 65 |
+| Darkranite | Stark Mountain | Channeler Nyx | Mismagius 62, Honchkrow 62, Weavile 65 |
+| Flyinium Z | Valley Windworks | Bird Keeper Alma | Mothim 31, Drifblim 32, Staraptor 34 |
+| Fairium Z | Eterna Forest | Cheryl | Vespiquen 31, Mr. Mime 32, Togetic 34 |
+| Dragonium Z | Wayward Cave | Hiker Dalton | Nosepass 34, Hippowdon 35, Gabite 36 |
+| Darkinium Z | Old Chateau | Psychic Edith | Mismagius 33, Spiritomb 34, Honchkrow 36 |
+| Eevium Z | Trophy Garden | Mr. Backlot | Glaceon 33, Leafeon 33, Espeon 33 |
+| Poisonium Z | Great Marsh | Fisherman Wade | Carnivine 33, Croagunk 34, Skuntank 36 |
+| Snorlium Z | Lake Valor | Camper Bruce | Floatzel 33, Lumineon 34, Snorlax 36 |
+
+Cheryl, Mira, Riley, Marley and Buck are the five who travel with you in the real games, each in their own place. Their teams are ours.
+
+**Legendaries.** Aces at Lv 88–90 (two each of 88, 89 and 90, in this order); the last Pokémon uses the gimmick.
+
+| Legendary | Ace | Team | Gimmick |
+|---|---|---|---|
+| Mesprit 70 | Alden | Honchkrow, Torterra, Magnezone, Shuckle, Kingler, Lopunny | Mega |
+| Mesprit 70 | Beatrix (F) | Tangrowth, Lopunny, Probopass, Swalot, Typhlosion, Floatzel | Z-Move (Waterium Z) |
+| Mesprit 70 | Cyprian | Bronzong, Staraptor, Typhlosion, Ludicolo, Mismagius, Rhyperior | Dynamax |
+| Azelf 70 | Dorothea (F) | Lucario, Skuntank, Golduck, Carnivine, Camerupt, Staraptor | Mega |
+| Azelf 70 | Emeric | Honchkrow, Torterra, Toxicroak, Wailord, Kangaskhan, Magmortar | Tera |
+| Azelf 70 | Fenella (F) | Rotom, Bastiodon, Mamoswine, Fearow, Espeon, Roserade | Z-Move (Grassium Z) |
+| Uxie 70 | Gerard | Gliscor, Empoleon, Leafeon, Spiritomb, Torkoal, Glalie | Mega |
+| Uxie 70 | Henrietta (F) | Leafeon, Toxicroak, Mamoswine, Shuckle, Dodrio, Electivire | Dynamax |
+| Uxie 70 | Ivor | Tangrowth, Floatzel, Purugly, Swalot, Forretress, Rampardos | Z-Move (Rockium Z) |
+| Heatran 70 | Jocasta (F) | Bastiodon, Purugly, Froslass, Huntail, Sandslash, Gallade | Mega |
+| Heatran 70 | Kenneth | Rotom, Lickilicky, Weavile, Xatu, Armaldo, Gastrodon | Tera |
+| Heatran 70 | Lavinia (F) | Drifblim, Lumineon, Bronzong, Kecleon, Pinsir, Mamoswine | Z-Move (Groundium Z) |
+| Cresselia 70 | Mortimer | Froslass, Carnivine, Empoleon, Porygon-Z, Primeape, Gardevoir | Mega |
+| Cresselia 70 | Nerissa (F) | Electivire, Gastrodon, Ambipom, Tropius, Torkoal, Mismagius | Z-Move (Ghostium Z) |
+| Cresselia 70 | Octavian | Rampardos, Glaceon, Roserade, Espeon, Stantler, Luxray | Tera |
+| Regigigas 80 | Petra (F) | Togekiss, Garchomp, Spiritomb, Zangoose, Jolteon, Lucario | Mega |
+| Regigigas 80 | Quentin | Drifblim, Rhyperior, Infernape, Gorebyss, Umbreon, Tangrowth | Dynamax |
+| Regigigas 80 | Rosemary (F) | Abomasnow, Yanmega, Lickilicky, Slowking, Ninetales, Magnezone | Z-Move (Electrium Z) |
+| Dialga 80 | Sabine (F) | Magmortar, Skuntank, Politoed, Zangoose, Probopass, Garchomp | Mega |
+| Dialga 80 | Thaddeus | Dusknoir, Luxray, Sharpedo, Solrock, Kangaskhan, Torterra | Dynamax |
+| Dialga 80 | Ursula (F) | Ambipom, Infernape, Hypno, Raichu, Tyranitar, Togekiss | Z-Move (Fairium Z) |
+| Palkia 80 | Vincent | Yanmega, Lumineon, Flareon, Hitmonchan, Miltank, Abomasnow | Mega |
+| Palkia 80 | Winifred (F) | Dusknoir, Cherrim, Weavile, Kecleon, Armaldo, Infernape | Tera |
+| Palkia 80 | Xavier | Vespiquen, Cherrim, Hippowdon, Ninetales, Miltank, Empoleon | Z-Move (Steelium Z) |
+| Giratina 80 | Yvette (F) | Hippowdon, Porygon-Z, Kingler, Dragonite, Aggron, Chimecho | Mega |
+| Giratina 80 | Zachary | Glaceon, Machamp, Swampert, Gardevoir, Exploud, Honchkrow | Z-Move (Darkinium Z) |
+| Giratina 80 | Adelaide (F) | Gallade, Kingdra, Pidgeot, Shiftry, Arbok, Hippowdon | Dynamax |
+| Manaphy 80 | Benedict | Vespiquen, Clefable, Persian, Octillery, Lunatone, Froslass | Mega |
+| Manaphy 80 | Clarissa (F) | Drapion, Scizor, Kingdra, Banette, Blaziken, Gliscor | Dynamax |
+| Manaphy 80 | Desmond | Raichu, Solrock, Drapion, Bellossom, Machamp, Yanmega | Tera |
+| Darkrai 80 | Evangeline (F) | Rhyperior, Staraptor, Roserade, Banette, Absol, Lucario (Mega Z) | Mega |
+| Darkrai 80 | Florian | Ambipom, Drifblim, Floatzel, Venomoth, Blaziken, Weavile | Tera |
+| Darkrai 80 | Gwendolyn (F) | Lickilicky, Rotom, Leafeon, Houndoom, Kingler, Bronzong | Z-Move (Psychium Z) |
+| Shaymin 80 | Horatio | Magnezone, Drapion, Abomasnow, Exploud, Feraligatr, Garchomp (Mega Z) | Mega |
+| Shaymin 80 | Isadora (F) | Gliscor, Mismagius, Girafarig, Typhlosion, Vaporeon, Drapion | Z-Move (Poisonium Z) |
+| Shaymin 80 | Leopolda (F) | Rampardos, Skuntank, Carnivine, Gorebyss, Clefable, Porygon-Z | Dynamax |
+
+- Dialga and Palkia need the three lake Pokémon, Giratina needs Dialga and Palkia, Darkrai needs Cresselia. The others only need the Champion.
+- Phione comes along when Manaphy is caught, because in the real games it only hatches from Manaphy's egg.
+- Arceus (Lv 80) needs the other 150 and a win against Cyrus on Mt. Coronet: Magnezone 93, Houndoom 94, Crobat 95, Gyarados 96, Honchkrow 97, Weavile 98 (Z-Move, Darkinium Z). Five are his Platinum team. Magnezone is ours, to make six.
+
+**Special evolutions**
+- By level: Budew, Bonsly and Happiny 15, Mime Jr. 18, Chingling 20, Mantyke and Togepi 25, Riolu and Buneary 28, Munchlax 30, Aipom 32, Lickitung, Tangela and Yanma 33, Piloswine 40, Chansey 42.
+- By item, new (₽2,100 each, from 3 badges): Shiny Stone (Roserade, Togekiss), Dusk Stone (Mismagius, Honchkrow), Dawn Stone (Gallade from a male Kirlia, Froslass from a female Snorunt), Ice Stone (Glaceon), Protector (Rhyperior), Electirizer (Electivire), Magmarizer (Magmortar), Dubious Disc (Porygon-Z), Reaper Cloth (Dusknoir), Razor Claw (Weavile), Razor Fang (Gliscor).
+- By item, already there: Thunder Stone (Magnezone, Probopass), Leaf Stone (Leafeon).
+- By gender: Burmy at 20 becomes Wormadam (female) or Mothim (male). Only a female Combee evolves, at 21.
+- Everything else at its official level.
+
+**New mechanics**
+- 11 new abilities: Flower Gift, Flare Boost, Klutz, Heatproof, Snow Warning, Motor Drive, Slow Start, Bad Dreams, Multitype, Water Compaction (Mega Heatran), Aura Guard (Mega Lucario Z).
+- About 30 new moves, such as Judgment, Roar of Time, Spacial Rend, Shadow Force, Magma Storm, Aurora Veil, Sacred Sword and Rock Wrecker.
+- Evolutions that depend on gender.
+
+**Decided for Sinnoh**
+1. **Platinum's teams**, not those of Diamond and Pearl, like Emerald's in Hoenn.
+2. **Starter stones:** Lopunnite, Gardevoirite and Staraptite as above.
+3. **The Underground:** you tap a wall with a hammer (more squares) or a pickaxe (fewer), and it collapses after a limited number of hits. You keep what is fully uncovered: treasure to sell (Heart Scales, Rare Bones), evolution stones, fossils and plates. A dig pays no cash: treasure sells for its full price. A dig is worth at most the party's average level × 300, stones included, and an average one a third to half of that (test it with a simulation), because it is quicker and safer than the bridge. Higher levels find more and better treasure: Heart Scales, then Rare Bones, then Star Pieces. Plates are rare or only for the Champion. A Skull or Armor Fossil becomes a Cranidos or Shieldon at the party's average level, at most Lv 20.
+4. **Forms, as in the real games.** Burmy and Wormadam have three cloaks, Shellos and Gastrodon two colors, fixed when you meet them. Cherrim opens in the sun. Changed with an item outside battle: Rotom's five appliances (Rotom Catalog, from Old Chateau), Shaymin Sky (Gracidea, comes with Shaymin). Changed by what it holds: Giratina, Dialga and Palkia in their Origin Formes (each item comes with its Pokémon), and Arceus's 17 other types (plates from the Underground).
+5. **Cyrus** guards Arceus.
+6. **Hisui's forms and evolutions stay out** (such as Hisuian Sneasel). They belong to the question §22 already has for Galar.
