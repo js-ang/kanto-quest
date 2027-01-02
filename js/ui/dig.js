@@ -34,7 +34,7 @@ const DIG_TOOLS = { pickaxe: ['⛏️', 'Pickaxe'], hammer: ['🔨', 'Hammer'] }
 const digPattern = (tool) => `<i class="dig-pattern" aria-hidden="true">${Array.from({ length: 9 }, (_, i) => { const h = DIG.tools[tool].hits.find(([x, y]) => x === (i % 3) - 1 && y === Math.floor(i / 3) - 1); return `<i class="${h ? 'n' + h[2] : ''}"></i>`; }).join('')}</i>`;
 function digScreen() {
   const { dig, tool } = digRun;
-  return `<div class="dig-screen">
+  return `<div class="dig-screen"><canvas class="dig-back" aria-hidden="true"></canvas>
     <div class="dig-head"><h2>${T('The Underground')}</h2><span class="stat-pill">Lv ${dig.level}</span></div>
     <div class="dig-wall"><small>${T('Wall')}</small><div class="bar"><div class="fill" id="dig-left"></div></div></div>
     <div class="dig-board" id="dig-board" tabindex="0" role="application" aria-label="${T('The wall. Move with the arrow keys and hit a square with Enter.')}"><canvas id="dig-canvas"></canvas></div>
@@ -102,7 +102,8 @@ function paintDig() {
 }
 // Called after the screen was drawn (render in screens.js).
 function startDig() {
-  const board = $id('dig-board');
+  const board = $id('dig-board'), screen = board.parentElement;
+  new ResizeObserver(() => paintDigBack(screen)).observe(screen);
   for (const f of digRun.dig.finds) if (!digPics[f.item]) { const i = (digPics[f.item] = new Image()); i.onload = paintDig; i.src = itemPicUrl(f.item); }
   paintDig();
   board.addEventListener('pointerdown', (e) => {
@@ -119,6 +120,15 @@ function startDig() {
     e.preventDefault();
     paintDig();
   });
+}
+
+// The tunnel behind the wall: the Underground's stage as a still picture.
+function paintDigBack(screen) {
+  const c = screen.querySelector('.dig-back'), { clientWidth: w, clientHeight: h } = screen, cell = Math.max(2, Math.round(Math.min(w, h) / 200)), W = Math.ceil(w / cell), H = Math.ceil(h / cell);
+  if (!w || !h || (c.width === W && c.height === H)) return;
+  c.width = W; c.height = H;
+  const ctx = c.getContext('2d'), hy = Math.round(H * 0.4);
+  for (const l of STAGES[DIG.id].paint({ W, H, hy, K: Math.max(0.8, Math.min(1.35, hy / 82)) })) if (typeof l === 'function') l(ctx, 20); else ctx.drawImage(l, 0, 0);
 }
 
 // ---------- Digging ----------

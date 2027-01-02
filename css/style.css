@@ -750,6 +750,7 @@ div.forme { cursor: default; } div.forme:hover { background: rgba(255,255,255,.0
 .dig-finds { display: flex; flex-wrap: wrap; gap: 6px 16px; } .dig-find { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; }
 .dig-screen { position: fixed; inset: 0; overflow: auto; box-sizing: border-box; padding: 12px; display: grid; align-content: center; justify-items: center; gap: 10px; background: radial-gradient(120% 90% at 50% 30%, #4a3a2e, #231a15 60%, #120d0b); color: #f3e8d8; }
 .dig-screen > * { width: min(100%, 640px, calc((100dvh - 250px) * 1.25)); min-width: min(100%, 300px); }
+.dig-screen > .dig-back { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; min-width: 0; max-width: none; image-rendering: pixelated; opacity: .38; }
 .dig-head { display: flex; justify-content: space-between; align-items: center; } .dig-head h2 { margin: 0; color: inherit; }
 .dig-wall { display: flex; align-items: center; gap: 10px; } .dig-wall .bar { height: 12px; background: #0d0a08; border: 2px solid #6b5239; }
 .dig-wall .fill { background: #c3a982; } .dig-wall .fill.mid { background: #e0a030; } .dig-wall .fill.low { background: #e05038; }
@@ -760,7 +761,7 @@ div.forme { cursor: default; } div.forme:hover { background: rgba(255,255,255,.0
 .dig-tools { display: flex; flex-wrap: wrap; gap: 8px; } .dig-tool { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px; }
 .dig-tool.on { border-color: #ffd25a; box-shadow: 0 0 0 2px #ffd25a; }
 .dig-pattern { display: grid; grid-template-columns: repeat(3, 6px); gap: 1px; } .dig-pattern i { height: 6px; background: currentColor; opacity: .15; } .dig-pattern .n1 { opacity: .55; } .dig-pattern .n2 { opacity: 1; }
-.dig-note { margin: 0; min-height: 1.5em; text-align: center; color: #d8c8b0; }
+.dig-screen .dig-note { margin: 0; min-height: 1.5em; text-align: center; color: #d8c8b0; }
 .dig-got { margin: 6px 0; }
 @media (max-height: 500px) and (orientation: landscape) {
   .dig-screen { grid-template-columns: auto 190px; grid-template-rows: auto auto 1fr auto; gap: 6px 14px; padding: 8px 14px; justify-content: center; align-content: start; justify-items: stretch; }

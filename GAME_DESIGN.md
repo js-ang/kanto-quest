@@ -353,6 +353,7 @@ Contents:
   - Once you're the Champion, 33%: a Plate you don't have yet (§8), in place of the fossil roll.
 - **What a dig pays,** simulated with a careful and a careless player: 36% to 50% of level × 300 on average at every level. About one dig in seven at Lv 5 and one in thirty from Lv 16 on finds nothing. The engine test keeps the average between 28% and 55%.
 - **Fossils** are used from the Bag (`reviveFossil`): Cranidos or Shieldon at the party's average level, at most Lv 20, in a Poké Ball.
+- **Behind the board** is the stage `sinnoh-underground` as a still, dimmed picture (`paintDigBack`).
 - No battles, no Exp. Points, nothing to lose. The level is the party's average. A dig is only in memory.
 
 ### The Bug-Catching Contest: Johto's signature place (`CONTEST`, `js/ui/contest.js`)
@@ -1827,6 +1828,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/ui/stages-wild.js`, `stages-gyms.js`, `stages-league.js` | the other stages: places, gyms, Elite Four |
 | `js/ui/stages-johto-wild.js`, `stages-johto-gyms.js`, `stages-johto-league.js` | Johto's stages |
 | `js/ui/stages-hoenn-wild.js`, `stages-hoenn-gyms.js`, `stages-hoenn-league.js` | Hoenn's stages and the Battle Tent's |
+| `js/ui/stages-sinnoh-wild.js`, `stages-sinnoh-gyms.js`, `stages-sinnoh-league.js` | Sinnoh's stages and the Underground's |
 | `js/ui/tera-sprite.js` | the crystal sprites with a jewel for Terastallized Pokémon (§17): `TERA_JEWEL_ART`, `HEAD_BACK`, `HEAD_FRONT`, reading and writing GIFs, `teraSpriteUrl` |
 | `js/fx/stage.js` | `Fx`: the canvases, `Fx.anchor` (where a Pokémon stands), `Fx.Show` (plays one animation). The files in `js/fx` load in this order |
 | `js/fx/sound.js` | `Snd`: the sounds of the moves and the mute setting |
@@ -2302,7 +2304,7 @@ Put these on the start page, with a suggestion:
 | Kanto | `main` | everything | |
 | Johto | `main` | everything | |
 | Hoenn | `main` | everything | |
-| Sinnoh | `region-sinnoh` | 1–8 | 9. Stages |
+| Sinnoh | `region-sinnoh` | 1–9 | 10. Gyms and League |
 
 #### Johto: progress
 
@@ -2568,7 +2570,7 @@ Branch `region-sinnoh`. Tick a part in the same commit that finishes it.
 - [x] 6. Sprites
 - [x] 7. Megas and other forms. Still open: the sources of the Gracidea and the Origin items (part 11)
 - [x] 8. Places, challenges and the Underground. As in Hoenn, the teams, rewards, gimmicks, rematches, boss abilities, badges and trainer pictures are in too. Until part 11, `coming` in `engine-test.js` lists the legendaries without trainers
-- [ ] 9. Stages
+- [x] 9. Stages
 - [ ] 10. Gyms and League
 - [ ] 11. After the Champion
 - [ ] 12. Balance
