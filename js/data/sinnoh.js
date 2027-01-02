@@ -75,7 +75,7 @@ const SINNOH_GYMS = [
     rewards: ['brine', 'wateriumz'], gimmick: { type: 'z', slot: 2, item: 'wateriumz' } },
   { leader: 'Byron', city: 'Canalave City', type: 'Steel', badge: 'Mine Badge', team: [[82, 36], [208, 37], [411, 40]],
     rewards: ['flashcannon', 'dynamaxband', 'steeliumz'], gimmick: { type: 'z', slot: 2, item: 'rockiumz' } }, // Bastiodon knows no Steel attack yet
-  { leader: 'Candice', city: 'Snowpoint City', type: 'Ice', badge: 'Icicle Badge', team: [[215, 41], [221, 41], [460, 43], [478, 47]],
+  { leader: 'Candice', city: 'Snowpoint City', type: 'Ice', badge: 'Icicle Badge', team: [[215, 39], [221, 39], [460, 40], [478, 47]],
     rewards: ['avalanche', 'iciumz'], gimmick: { type: 'mega', slot: 3, item: 'froslassite' } },
   { leader: 'Volkner', city: 'Sunyshore City', type: 'Electric', badge: 'Beacon Badge', team: [[135, 43], [26, 43], [405, 45], [466, 50]],
     rewards: ['chargebeam', 'teraorb', 'electriumz'], gimmick: { type: 'dmax', slot: 3 } },

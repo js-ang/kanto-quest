@@ -2,11 +2,11 @@
 // 1. Finished regions stay the same when others are added: places, chances, trainers, gyms, the League, the Tower, the Mart and
 //    every Pokémon are compared with the snapshot of its region (kanto-snapshot.json and so on), also with a made-up region added that gives
 //    one of their Pokémon a baby and another one an evolution. Only for a newly finished region, or after a change to a region
-//    that the user asked for: node tests/region-test.js --write hoenn
+//    that the user asked for: node tests/region-test.js --write sinnoh
 // 2. A journey to that made-up region: old saves, what is put away, the locks, the Pokédex pages, and what joins at the end.
 const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto');
 const root = path.join(__dirname, '..'), snapshot = (region) => path.join(__dirname, region + '-snapshot.json');
-const LAST_TM = { kanto: 462, johto: 495, hoenn: 515 }; // the finished regions, and the last TM there was when each was finished
+const LAST_TM = { kanto: 462, johto: 495, hoenn: 515, sinnoh: 527 }; // the finished regions, and the last TM there was when each was finished
 const scripts = [...fs.readFileSync(path.join(root, 'index.html'), 'utf8').matchAll(/<script src="(js\/(?:(?:i18n|data|engine)\/[^?"]+|ui\/(?:common|journey)\.js))/g)]
   .map(([, f]) => new vm.Script(fs.readFileSync(path.join(root, f), 'utf8'), { filename: f }));
 // The game without its screens.
@@ -80,20 +80,22 @@ if (at > 0 && !LAST_TM[write]) {
 } else {
   let failures = 0;
   const check = (ok, msg) => { if (!ok) { failures++; console.log('FAIL:', msg); } };
-  const real = game(), pretend = game(), third = game(), fourth = game();
+  const real = game(), pretend = game(), third = game(), fourth = game(), fifth = game();
   pretend(addPretend(25, 42, true)); // Pichu's and Crobat's places
   third(addPretend(209, 206, false)); // a baby for Snubbull, an evolution for Dunsparce
   fourth(addPretend(315, 299, false)); // Budew's and Probopass's places
+  fifth(addPretend(441, 455, false)); // a baby for Chatot, an evolution for Carnivine
   for (const [region, who, run] of [['kanto', 'Kanto', real], ['kanto', 'Kanto next to a new region', pretend], ['kanto', 'Kanto next to a third region', third],
     ['johto', 'Johto', real], ['johto', 'Johto next to a third region', third], ['johto', 'Johto next to a fourth region', fourth],
-    ['hoenn', 'Hoenn', real], ['hoenn', 'Hoenn next to a fourth region', fourth]]) {
+    ['hoenn', 'Hoenn', real], ['hoenn', 'Hoenn next to a fourth region', fourth],
+    ['sinnoh', 'Sinnoh', real], ['sinnoh', 'Sinnoh next to a fifth region', fifth]]) {
     const before = JSON.parse(fs.readFileSync(snapshot(region), 'utf8')), hashes = hashesOf(regionNow(run, region));
     for (const s of new Set([...Object.keys(before), ...Object.keys(hashes)])) {
       const a = before[s] || {}, b = hashes[s] || {}, changed = [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => a[k] !== b[k]);
       check(!changed.length, `${who}: ${s} changed: ${changed.slice(0, 12).join(', ')}${changed.length > 12 ? ` and ${changed.length - 12} more` : ''}`);
     }
   }
-  if (!failures) console.log('Kanto, Johto and Hoenn are unchanged');
+  if (!failures) console.log('Kanto, Johto, Hoenn and Sinnoh are unchanged');
 
   // ---------- A journey ----------
   const run = pretend, is = (code, want, msg) => { const got = JSON.stringify(run(code)); check(got === JSON.stringify(want), `${msg}: ${got}`); };
