@@ -121,6 +121,75 @@ addRegion('sinnoh', {
   afterwards: 'Professor Rowan gives you a <b>Master Ball</b>. <b>Stark Mountain</b> is now open, and Ace Trainers are waiting at the places where legendary Pokémon hide.',
 });
 
+// The legendaries and the trainers before them (see LEGENDS in world.js). Dialga and Palkia come to who has caught the three of
+// the lakes, Giratina to who has caught both of them, and Darkrai to who has caught Cresselia.
+LEGENDS.push(...[
+  { key: 'lg-mesprit', loc: 'lakeverity', id: 481, level: 70, needs: [], foes: [
+    ACE('Alden', 'Ace Trainer', [[430, 88], [389, 88], [462, 89], [213, 89], [99, 90], [428, 90]], { type: 'mega', slot: 5, item: 'lopunnite' }),
+    ACE('Beatrix', 'Ace Trainer F', [[465, 88], [428, 88], [476, 89], [317, 89], [157, 90], [419, 90]], { type: 'z', slot: 5, item: 'wateriumz' }),
+    ACE('Cyprian', 'Ace Trainer', [[437, 88], [398, 88], [157, 89], [272, 89], [429, 90], [464, 90]], { type: 'dmax', slot: 5 }),
+  ] },
+  { key: 'lg-azelf', loc: 'lakevalor', id: 482, level: 70, needs: [], foes: [
+    ACE('Dorothea', 'Ace Trainer F', [[448, 88], [435, 88], [55, 89], [455, 89], [323, 90], [398, 90]], { type: 'mega', slot: 5, item: 'staraptite' }),
+    ACE('Emeric', 'Ace Trainer', [[430, 88], [389, 88], [454, 89], [321, 89], [115, 90], [467, 90]], { type: 'tera', slot: 5 }),
+    ACE('Fenella', 'Ace Trainer F', [[479, 88], [411, 88], [473, 89], [22, 89], [196, 90], [407, 90]], { type: 'z', slot: 5, item: 'grassiumz' }),
+  ] },
+  { key: 'lg-uxie', loc: 'lakeacuity', id: 480, level: 70, needs: [], foes: [
+    ACE('Gerard', 'Ace Trainer', [[472, 88], [395, 88], [470, 89], [442, 89], [324, 90], [362, 90]], { type: 'mega', slot: 5, item: 'glalitite' }),
+    ACE('Henrietta', 'Ace Trainer F', [[470, 88], [454, 88], [473, 89], [213, 89], [85, 90], [466, 90]], { type: 'dmax', slot: 5 }),
+    ACE('Ivor', 'Ace Trainer', [[465, 88], [419, 88], [432, 89], [317, 89], [205, 90], [409, 90]], { type: 'z', slot: 5, item: 'rockiumz' }),
+  ] },
+  { key: 'lg-heatran', loc: 'starkmountain', id: 485, level: 70, needs: [], foes: [
+    ACE('Jocasta', 'Ace Trainer F', [[411, 88], [432, 88], [478, 89], [367, 89], [28, 90], [475, 90]], { type: 'mega', slot: 5, item: 'galladite' }),
+    ACE('Kenneth', 'Ace Trainer', [[479, 88], [463, 88], [461, 89], [178, 89], [348, 90], [423, 90]], { type: 'tera', slot: 5 }),
+    ACE('Lavinia', 'Ace Trainer F', [[426, 88], [457, 88], [437, 89], [352, 89], [127, 90], [473, 90]], { type: 'z', slot: 5, item: 'groundiumz' }),
+  ] },
+  { key: 'lg-cresselia', loc: 'ironisland', id: 488, level: 70, needs: [], foes: [
+    ACE('Mortimer', 'Ace Trainer', [[478, 88], [455, 88], [395, 89], [474, 89], [57, 90], [282, 90]], { type: 'mega', slot: 5, item: 'gardevoirite' }),
+    ACE('Nerissa', 'Ace Trainer F', [[466, 88], [423, 88], [424, 89], [357, 89], [324, 90], [429, 90]], { type: 'z', slot: 5, item: 'ghostiumz' }),
+    ACE('Octavian', 'Ace Trainer', [[409, 88], [471, 88], [407, 89], [196, 89], [234, 90], [405, 90]], { type: 'tera', slot: 5 }),
+  ] },
+  { key: 'lg-regigigas', loc: 'lakeacuity', id: 486, level: 80, needs: [], foes: [
+    ACE('Petra', 'Ace Trainer F', [[468, 88], [445, 88], [442, 89], [335, 89], [135, 90], [448, 90]], { type: 'mega', slot: 5, item: 'lucarionite' }),
+    ACE('Quentin', 'Ace Trainer', [[426, 88], [464, 88], [392, 89], [368, 89], [197, 90], [465, 90]], { type: 'dmax', slot: 5 }),
+    ACE('Rosemary', 'Ace Trainer F', [[460, 88], [469, 88], [463, 89], [199, 89], [38, 90], [462, 90]], { type: 'z', slot: 5, item: 'electriumz' }),
+  ] },
+  { key: 'lg-dialga', loc: 'mtcoronet', id: 483, level: 80, needs: [480, 481, 482], knows: 'roaroftime', gift: 'adamantcrystal', foes: [
+    ACE('Sabine', 'Ace Trainer F', [[467, 88], [435, 88], [186, 89], [335, 89], [476, 90], [445, 90]], { type: 'mega', slot: 5, item: 'garchompite' }),
+    ACE('Thaddeus', 'Ace Trainer', [[477, 88], [405, 88], [319, 89], [338, 89], [115, 90], [389, 90]], { type: 'dmax', slot: 5 }),
+    ACE('Ursula', 'Ace Trainer F', [[424, 88], [392, 88], [97, 89], [26, 89], [248, 90], [468, 90]], { type: 'z', slot: 5, item: 'fairiumz' }),
+  ] },
+  { key: 'lg-palkia', loc: 'mtcoronet', id: 484, level: 80, needs: [480, 481, 482], gift: 'lustrousglobe', foes: [
+    ACE('Vincent', 'Ace Trainer', [[469, 88], [457, 88], [136, 89], [107, 89], [241, 90], [460, 90]], { type: 'mega', slot: 5, item: 'abomasite' }),
+    ACE('Winifred', 'Ace Trainer F', [[477, 88], [421, 88], [461, 89], [352, 89], [348, 90], [392, 90]], { type: 'tera', slot: 5 }),
+    ACE('Xavier', 'Ace Trainer', [[416, 88], [421, 88], [450, 89], [38, 89], [241, 90], [395, 90]], { type: 'z', slot: 5, item: 'steeliumz' }),
+  ] },
+  { key: 'lg-giratina', loc: 'turnbackcave', id: 487, level: 80, needs: [483, 484], gift: 'griseouscore', foes: [
+    ACE('Yvette', 'Ace Trainer F', [[450, 88], [474, 88], [99, 89], [149, 89], [306, 90], [358, 90]], { type: 'mega', slot: 5, item: 'chimechite' }),
+    ACE('Zachary', 'Ace Trainer', [[471, 88], [68, 88], [260, 89], [282, 89], [295, 90], [430, 90]], { type: 'z', slot: 5, item: 'darkiniumz' }),
+    ACE('Adelaide', 'Ace Trainer F', [[475, 88], [230, 88], [18, 89], [275, 89], [24, 90], [450, 90]], { type: 'dmax', slot: 5 }),
+  ] },
+  { key: 'lg-manaphy', loc: 'route223', id: 490, level: 80, needs: [], along: 489, foes: [
+    ACE('Benedict', 'Ace Trainer', [[416, 88], [36, 88], [53, 89], [224, 89], [337, 90], [478, 90]], { type: 'mega', slot: 5, item: 'froslassite' }),
+    ACE('Clarissa', 'Ace Trainer F', [[452, 88], [212, 88], [230, 89], [354, 89], [257, 90], [472, 90]], { type: 'dmax', slot: 5 }),
+    ACE('Desmond', 'Ace Trainer', [[26, 88], [338, 88], [452, 89], [182, 89], [68, 90], [469, 90]], { type: 'tera', slot: 5 }),
+  ] },
+  { key: 'lg-darkrai', loc: 'ironisland', id: 491, level: 80, needs: [488], foes: [
+    ACE('Evangeline', 'Ace Trainer F', [[464, 88], [398, 88], [407, 89], [354, 89], [359, 90], [448, 90]], { type: 'mega', slot: 5, item: 'lucarionitez' }),
+    ACE('Florian', 'Ace Trainer', [[424, 88], [426, 88], [419, 89], [49, 89], [257, 90], [461, 90]], { type: 'tera', slot: 5 }),
+    ACE('Gwendolyn', 'Ace Trainer F', [[463, 88], [479, 88], [470, 89], [229, 89], [99, 90], [437, 90]], { type: 'z', slot: 5, item: 'psychiumz' }),
+  ] },
+  { key: 'lg-shaymin', loc: 'sinnohvictoryroad', id: 492, level: 80, needs: [], gift: 'gracidea', foes: [
+    ACE('Horatio', 'Ace Trainer', [[462, 88], [452, 88], [460, 89], [295, 89], [160, 90], [445, 90]], { type: 'mega', slot: 5, item: 'garchompitez' }),
+    ACE('Isadora', 'Ace Trainer F', [[472, 88], [429, 88], [203, 89], [157, 89], [134, 90], [452, 90]], { type: 'z', slot: 5, item: 'poisoniumz' }),
+    ACE('Leopolda', 'Ace Trainer F', [[409, 88], [435, 88], [455, 89], [368, 89], [36, 90], [474, 90]], { type: 'dmax', slot: 5 }),
+  ] },
+  // Cyrus waits on Mt. Coronet, on the Spear Pillar, with five of his team from Platinum. Like Oak, Red and Steven he has full EVs.
+  { key: 'lg-arceus', loc: 'mtcoronet', id: 493, level: 80, needs: regionSpecies('sinnoh').map((p) => p.id).filter((id) => id !== 493), foes: [
+    { name: 'Cyrus', sprite: 'Cyrus', team: [[462, 93], [229, 94], [169, 95], [130, 96], [430, 97], [461, 98]], gimmick: { type: 'z', slot: 5, item: 'darkiniumz' }, evs: 252 },
+  ] },
+]);
+
 // ---------- The Underground: Sinnoh's signature place (GAME_DESIGN.md section 5) ----------
 // No battles: you break a wall square by square and keep what is fully uncovered before it falls down. The rules are in
 // js/engine/dig.js, the screen is in js/ui/dig.js.

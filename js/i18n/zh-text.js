@@ -308,6 +308,13 @@ const ZH_TEXT = {
   // ---------- Legendaries ----------
   '✦ Legendary Pokémon': '✦ 传说的宝可梦', '🔒 Become the Champion first': '🔒 需要先成为冠军', '🔒 Catch the three legendary birds first': '🔒 需要先捕捉三只传说的鸟宝可梦',
   '🔒 Catch Groudon and Kyogre first': '🔒 需要先捕捉固拉多和盖欧卡', '🔒 Catch Rayquaza first': '🔒 需要先捕捉烈空坐',
+  '🔒 Catch Uxie, Mesprit and Azelf first': '🔒 需要先捕捉由克希、艾姆利多和亚克诺姆', '🔒 Catch Dialga and Palkia first': '🔒 需要先捕捉帝牙卢卡和帕路奇亚', '🔒 Catch Cresselia first': '🔒 需要先捕捉克雷色利亚',
+  'Galactic Boss {0}': '银河队老大{0}',
+  'Cyrus stands among the broken pillars and wants a world without feelings. Beat him to meet this Pokémon and try to catch it.': '赤日站在断裂的石柱之间，想要一个没有感情的世界。战胜他就能遇到这只宝可梦，并尝试捕捉它。',
+  'Beat Galactic Boss Cyrus at {0} to meet it at Lv {1}.': '在{0}战胜银河队老大赤日，就能遇到Lv {1}的它。',
+  'Galactic Boss Cyrus: "You again. This world is incomplete, and so is the human heart. Show me that I am wrong, if you can."': '银河队老大赤日：“又是你。这个世界并不完整，人的心也一样。如果你做得到，就证明我错了吧。”',
+  'Cyrus turns away: "Interesting. So that is what you call a bond."': '赤日转过身去：“有意思。这就是你们所说的羁绊吗。”',
+  'It comes along when you catch {0}.': '捕捉{0}时，它会一起跟来。', '{0} came along!': '{0}也跟来了！', '{0} followed {1} to you.': '{0}跟着{1}来到了你身边。',
   'Steven looks for rare stones deep in the cave. Beat him to meet this Pokémon and try to catch it.': '大吾正在洞窟深处寻找珍奇的石头。战胜他就能遇到这只宝可梦，并尝试捕捉它。',
   'Beat Pokémon Trainer Steven at {0} to meet it at Lv {1}.': '在{0}战胜宝可梦训练家大吾，就能遇到Lv {1}的它。',
   'Pokémon Trainer Steven: "I did not expect to meet anyone here. Show me what you and your Pokémon have learned on your travels!"': '宝可梦训练家大吾：“没想到会在这里遇到别人。让我看看你和宝可梦在旅途中学到了什么吧！”',

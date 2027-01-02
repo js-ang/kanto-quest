@@ -240,10 +240,7 @@ function towerFoe(won, seed, starterId, gen = 1, size = TOWER_TEAM.single) {
         taken.add(mon.item);
       }
       if (rules.planned) mon.moves = plannedMoves(id, rules.level, !!(ITEMS[mon.item].choice || ITEMS[mon.item].noStatus));
-      if (gimmick && i === last && gimmick.type === 'z' && !mon.moves.some((m) => MOVES[m.id].type === ITEMS[mon.item].ztype && MOVES[m.id].cat !== 'X')) {
-        const own = likelyMoves(id, rules.level).find((m) => MOVES[m].type === ITEMS[mon.item].ztype);
-        if (own) mon.moves[0] = { id: own, pp: MOVES[own].pp };
-      }
+      if (gimmick && i === last && gimmick.type === 'z') ensureZAttack(mon, mon.item);
       if (gimmick && i === last && gimmick.gmax) mon.gmax = true;
       if (rules.evs) trainBoss(mon, rules.evs); else { mon.stats = calcStats(mon); mon.hp = mon.stats.hp; }
       mon.ball = 'ultraball';

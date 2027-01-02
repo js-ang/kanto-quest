@@ -24,6 +24,13 @@ function likelyMoves(id, level) {
   const other = good.find((m) => !types.includes(m.type));
   return (EXPECTED_MOVES[key] = [...own, ...(other ? [other] : [])].map((m) => m.id));
 }
+// A boss with a Z-Crystal needs an attack of its type: if none of its moves is one, it knows its best in place of the oldest.
+function ensureZAttack(mon, crystal) {
+  const { ztype } = ITEMS[crystal];
+  if (!ztype || mon.moves.some((m) => MOVES[m.id].type === ztype && MOVES[m.id].cat !== 'X')) return;
+  const own = likelyMoves(mon.id, mon.level).find((m) => MOVES[m].type === ztype);
+  if (own) mon.moves[0] = { id: own, pp: MOVES[own].pp };
+}
 
 // A copy of the effects on a Pokémon. NESTED: the ones that are more than a number, a word or yes/no (see freshVol).
 const NESTED = ['stages', 'disabled', 'charging', 'lock', 'encore', 'bound', 'stockpile', 'hurt'];

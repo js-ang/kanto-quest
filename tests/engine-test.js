@@ -31,13 +31,12 @@ const result = run(`(() => {
   for (const l of LOCATIONS) {
     for (const p of wildPool(l)) { obtainable.add(p.id); if (p.legendary) out.problems.push(p.name + ' lives in the grass at ' + l.name); }
   }
-  for (const l of LEGENDS) obtainable.add(l.id);
+  for (const l of LEGENDS) { obtainable.add(l.id); if (l.along) obtainable.add(l.along); }
   for (const k of DIG.fossils) obtainable.add(ITEMS[k].revives);
   // Evolved ones can be had by evolving. In the wild they're only where a place has "evolved" set, and never the Very Rare ones.
   for (const p of POKEMON.slice(1)) if (p.preEvo && obtainable.has(p.preEvo.id)) obtainable.add(p.id);
   for (const l of LOCATIONS) for (const p of wildPool(l)) if (preEvoOf(p, regionOf(l).gen) && (!l.evolved || (rarityTier(p, regionOf(l).gen) >= 3 && !(l.id === 'route223' && p.id === 226)))) /* Mantine is on Sinnoh's own list */ out.problems.push(p.name + ' should not live at ' + l.name);
-  const coming = LEGENDARY_IDS.filter((id) => genOf(id) === 4); // Sinnoh's get their trainers next (GAME_DESIGN.md §22, part 11)
-  out.missing = POKEMON.slice(1).filter(p => p.gen <= newest && !obtainable.has(p.id) && !coming.includes(p.id)).map(p => p.name);
+  out.missing = POKEMON.slice(1).filter(p => p.gen <= newest && !obtainable.has(p.id)).map(p => p.name);
 
   // 3. Encounter distribution on Route 1 and Cerulean Cave
   const dist = (loc, n) => { const c = {}; for (let i = 0; i < n; i++) { const m = rollEncounter(loc); c[POKEMON[m.id].name] = (c[POKEMON[m.id].name] || 0) + 1; } return Object.entries(c).sort((a,b)=>b[1]-a[1]); };
@@ -45,7 +44,7 @@ const result = run(`(() => {
   const cave = dist(LOCATIONS.find(l => l.id === 'ceruleancave'), 20000);
   out.caveTop = cave.slice(0, 5);
   out.caveRare = cave.filter(([n]) => ['Dragonite','Snorlax','Pidgey','Caterpie'].includes(n));
-  // Legendaries: each has its trainers, with six Pokémon that share no type (except the single last trainers', Oak's, Red's and Steven's), a gimmick that works, and names in Chinese.
+  // Legendaries: each has its trainers, with six Pokémon that share no type (except the single last trainers', Oak's, Red's, Steven's and Cyrus's), a gimmick that works, and names in Chinese.
   for (const l of LEGENDS) {
     const bad = (m) => out.problems.push(l.key + ' ' + m);
     if (!POKEMON[l.id].legendary || !LOCATIONS.some((x) => x.id === l.loc)) bad('id or place');
@@ -61,15 +60,16 @@ const result = run(`(() => {
       if (team.some((m) => evTotal(m) !== 2 * (f.evs || bossEvs(8)))) bad(f.name + "'s EVs");
       if (team.some((m) => !m.moves.some((x) => MOVES[x.id].cat !== 'X'))) bad(f.name + ' has a Pokémon without an attack');
       team[g.slot].item = g.item || null;
+      if (g.type === 'z') { ensureZAttack(team[g.slot], g.item); if (!team[g.slot].moves.some((m) => MOVES[m.id].type === ITEMS[g.item].ztype && MOVES[m.id].cat !== 'X')) bad(f.name + ' has no attack for the Z-Crystal'); }
       const b = new Battle({ kind: 'trainer', playerParty: [createPokemon(143, 70)], enemyParty: [team[g.slot]], trainer: { title: 'T', smart: true, gimmick: { ...g, slot: 0 } }, bag: {}, keys: { mega: 1, z: 1, dmax: 1, tera: 1 } });
       if (!b.canGimmick('e', g.type)) bad(f.name + "'s gimmick doesn't work");
       gims.push(g.type);
     }
     if (!solo && (gims.length !== 3 || new Set(gims).size !== 3)) bad('gimmicks: ' + gims.join());
   }
-  if (LEGENDS.map((l) => l.id).sort().join() !== LEGENDARY_IDS.filter((id) => genOf(id) <= newest && !coming.includes(id)).join()) out.problems.push('legendaries without a challenge');
+  if (LEGENDS.flatMap((l) => [l.id, ...(l.along ? [l.along] : [])]).sort().join() !== LEGENDARY_IDS.filter((id) => genOf(id) <= newest).join()) out.problems.push('legendaries without a challenge');
   for (const l of LEGENDS) for (const id of [l.id, ...l.needs]) if (!belongsTo(id, regionOf(LOCATIONS.find((x) => x.id === l.loc)).id)) out.problems.push(l.key + ': ' + POKEMON[id].name + ' is from another region');
-  if (LEGENDS.map((l) => l.key + ' ' + l.needs.length).filter((x) => !x.endsWith(' 0')).join() !== 'lg-mewtwo 3,lg-mew 150,lg-hooh 3,lg-celebi 130,lg-rayquaza 2,lg-deoxys 1,lg-jirachi 137') out.problems.push('what the legendaries need');
+  if (LEGENDS.map((l) => l.key + ' ' + l.needs.length).filter((x) => !x.endsWith(' 0')).join() !== 'lg-mewtwo 3,lg-mew 150,lg-hooh 3,lg-celebi 130,lg-rayquaza 2,lg-deoxys 1,lg-jirachi 137,lg-dialga 3,lg-palkia 3,lg-giratina 2,lg-darkrai 1,lg-arceus 150') out.problems.push('what the legendaries need');
   for (const l of LEGENDS) { const m = legendMon(l); if (m.level !== l.level || m.moves.length !== 4 || (l.knows && !m.moves.some((x) => x.id === l.knows)) || (l.gift && !ITEMS[l.gift])) out.problems.push(l.key + ': the Pokémon itself'); }
   if (!legendMon(LEGENDS.find((l) => l.id === 384)).moves.some((m) => m.id === 'dragonascent')) out.problems.push('Rayquaza without Dragon Ascent');
 
@@ -379,7 +379,7 @@ const result = run(`(() => {
     for (const [id] of c.team) if (!POKEMON[id]) out.problems.push('challenge bad id ' + id);
   }
   const rewarded = new Set([...CHALLENGES.map(c => c.reward), ...leaders.flatMap(g => rewardItems(g.rewards, 4)), ...shopOrder(4), ...shopOrder(155, 'johto'), ...STARTER_STONES[155], ...shopOrder(252, 'hoenn'), ...STARTER_STONES[252], ...shopOrder(387, 'sinnoh'), ...STARTER_STONES[387], 'rotomcatalog', /* with the first Rotom (battle-ui.js) */ ...STARTER_STONES[1], ...STARTER_STONES[7], ...LEGENDS.map((l) => l.gift), 'shinycharm']); // the Shiny Charm is for a complete Pokédex (region-test.js)
-  const later = (k) => { const who = MEGA_FORMS[k] ? MEGA_FORMS[k].species : ITEMS[k] && ITEMS[k].use ? FORM_ITEMS[ITEMS[k].use].id : 1; return coming.includes(who) || genOf(who) > newest; }; // the stones, and the items that change a form, of a region that isn't in the game yet
+  const later = (k) => { const who = MEGA_FORMS[k] ? MEGA_FORMS[k].species : ITEMS[k] && ITEMS[k].use ? FORM_ITEMS[ITEMS[k].use].id : 1; return genOf(who) > newest; }; // the stones, and the items that change a form, of a region that isn't in the game yet
   for (const k of Object.keys(ITEMS)) if (!later(k) && ['mega', 'zcrystal', 'key'].includes(ITEMS[k].kind) && !rewarded.has(k)) out.problems.push('no way to get ' + ITEMS[k].name);
   for (const z of Object.values(Z_EXCLUSIVE)) if (!learnsetOf(z.species).some(([, m]) => m === z.from)) out.problems.push(POKEMON[z.species].name + " can't learn " + z.from);
 

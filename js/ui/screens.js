@@ -240,6 +240,13 @@ const LAST_TRAINER = {
     intro: T('Pokémon Trainer Steven: "I did not expect to meet anyone here. Show me what you and your Pokémon have learned on your travels!"'),
     beaten: T('Steven smiles: "You are a truly noble Trainer."'),
   }),
+  'lg-arceus': (place, lv) => ({
+    title: T`Galactic Boss ${personName('Cyrus')}`,
+    hint: T('Cyrus stands among the broken pillars and wants a world without feelings. Beat him to meet this Pokémon and try to catch it.'),
+    where: T`Beat Galactic Boss Cyrus at ${place} to meet it at Lv ${lv}.`,
+    intro: T('Galactic Boss Cyrus: "You again. This world is incomplete, and so is the human heart. Show me that I am wrong, if you can."'),
+    beaten: T('Cyrus turns away: "Interesting. So that is what you call a bond."'),
+  }),
 };
 const placeName = (l) => LOCATIONS.find((x) => x.id === l.loc).name;
 const lastTrainer = (l) => (LAST_TRAINER[l.key] ? LAST_TRAINER[l.key](placeName(l), l.level) : null);
@@ -251,10 +258,12 @@ function legendLock(l) {
   if (!left) return '';
   if (lastTrainer(l)) return T`🔒 Catch the other ${l.needs.length} Pokémon first (${l.needs.length - left}/${l.needs.length})`;
   return { 'lg-mewtwo': T('🔒 Catch the three legendary birds first'), 'lg-hooh': T('🔒 Catch the three legendary beasts first'),
-    'lg-rayquaza': T('🔒 Catch Groudon and Kyogre first'), 'lg-deoxys': T('🔒 Catch Rayquaza first') }[l.key];
+    'lg-rayquaza': T('🔒 Catch Groudon and Kyogre first'), 'lg-deoxys': T('🔒 Catch Rayquaza first'),
+    'lg-dialga': T('🔒 Catch Uxie, Mesprit and Azelf first'), 'lg-palkia': T('🔒 Catch Uxie, Mesprit and Azelf first'),
+    'lg-giratina': T('🔒 Catch Dialga and Palkia first'), 'lg-darkrai': T('🔒 Catch Cresselia first') }[l.key];
 }
 function legendsHtml(loc) {
-  // Route 1 is where a new game starts, so Oak only shows up later, and so do Red and Steven.
+  // Route 1 is where a new game starts, so Oak only shows up later, and so do Red, Steven and Cyrus.
   const list = LEGENDS.filter((l) => l.loc === loc.id && (S.champion || !lastTrainer(l)));
   if (!list.length) return '';
   const hints = [...new Set(list.map((l) => (lastTrainer(l) ? lastTrainer(l).hint
@@ -597,6 +606,11 @@ function dexHabitat(id, region) {
   if (legend) {
     const solo = lastTrainer(legend);
     return `<p>${solo ? solo.where : T`Beat the Ace Trainers at ${placeName(legend)} to meet it at Lv ${legend.level}.`} ${T('Only one exists.')}</p>`;
+  }
+  const leader = LEGENDS.find((l) => l.along === id); // Phione
+  if (leader) {
+    const link = `<button class="dex-link" data-act="dexjump" data-id="${leader.id}" data-region="${region}">${me.dex.seen[leader.id] ? POKEMON[leader.id].name : `#${leader.id} ???`}</button>`;
+    return `<p>${T`It comes along when you catch ${link}.`} ${T('Only one exists.')}</p>`;
   }
   const rows = [];
   for (const loc of places) {
@@ -1246,6 +1260,7 @@ function gymRematch(i) {
 function bossTeam(team, gimmick, strong, badges, evs) {
   const mons = buildTeam(team, strong, true, badges, evs, here().gen);
   if (gimmick && gimmick.item) mons[gimmick.slot].item = gimmick.item;
+  if (gimmick && gimmick.type === 'z') ensureZAttack(mons[gimmick.slot], gimmick.item);
   if (gimmick && gimmick.gmax) mons[gimmick.slot].gmax = true;
   return mons;
 }
@@ -1341,6 +1356,7 @@ function legendEncounter(l) {
     kind: 'wild', enemy: [legendMon(l)], bg: l.loc,
     async onEnd(result) {
       if (result === 'caught') {
+        if (l.along) return legendAlong(l);
         if (!l.gift || S.bag[l.gift]) return false;
         S.bag[l.gift] = 1;
         saveGame();
@@ -1354,6 +1370,19 @@ function legendEncounter(l) {
       return true;
     },
   });
+}
+
+// Another Pokémon comes with the one you caught: Phione with Manaphy.
+async function legendAlong(l) {
+  const mon = createPokemon(l.along, l.level, { strong: true }), name = POKEMON[l.along].name, room = S.party.length < 6;
+  mon.ball = 'pokeball';
+  markCaught(mon.id, mon.shiny);
+  if (room) S.party.push(mon); else S.pc.push(mon);
+  saveGame();
+  ui.screen = 'hub'; render();
+  await alertModal(T`${name} came along!`, `<p class="gmax-now">${spriteImg(mon.id, { cls: 'big', shiny: mon.shiny })}</p><p>${T`${name} followed ${POKEMON[l.id].name} to you.`}</p>
+    <p>${room ? T`${monName(mon)} joined your party!` : T`Your party is full, so ${monName(mon)} was sent to the PC.`}</p>`);
+  return true;
 }
 
 // Searching and filtering only redraw the list, so the search box keeps the cursor.

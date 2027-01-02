@@ -403,8 +403,9 @@ const CHALLENGES = [
 
 // Legendaries never appear in the grass. Once you're the Champion, you meet each one by beating its trainers in a row,
 // healed after each one (legendBattle in screens.js). They all use the smarter AI.
-// needs: the species you must have caught first. knows: a move it has when you meet it. gift: an item that comes with it. foes: { name, sprite, team, gimmick, evs? }; no two types repeat within a team.
-// The mythical ones have a single last trainer instead (oak here, Red in johto.js, Steven in hoenn.js); their texts are in LAST_TRAINER in screens.js.
+// needs: the species you must have caught first. knows: a move it has when you meet it. gift: an item that comes with it. along: another
+// Pokémon that comes with it (Phione with Manaphy). foes: { name, sprite, team, gimmick, evs? }; no two types repeat within a team.
+// Some have a single last trainer instead (oak here, Red in johto.js, Steven in hoenn.js, Cyrus in sinnoh.js); their texts are in LAST_TRAINER in screens.js.
 const ACE = (name, sprite, team, gimmick) => ({ name, sprite, team, gimmick });
 const LEGENDS = [
   { key: 'lg-zapdos', loc: 'powerplant', id: 145, level: 70, needs: [], foes: [
