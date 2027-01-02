@@ -11,10 +11,11 @@ const CHARGE_TEXT = {
   fly: (n) => T`${n} flew up high!`, dig: (n) => T`${n} burrowed its way under the ground!`, dive: (n) => T`${n} hid underwater!`,
   phantomforce: (n) => T`${n} vanished instantly!`, shadowforce: (n) => T`${n} vanished instantly!`, solarbeam: (n) => T`${n} absorbed light!`, solarblade: (n) => T`${n} absorbed light!`,
   skyattack: (n) => T`${n} became cloaked in a harsh light!`, razorwind: (n) => T`${n} whipped up a whirlwind!`,
-  meteorbeam: (n) => T`${n} is overflowing with space power!`, bounce: (n) => T`${n} sprang up!`,
+  meteorbeam: (n) => T`${n} is overflowing with space power!`, bounce: (n) => T`${n} sprang up!`, freezeshock: (n) => T`${n} became cloaked in a freezing light!`, iceburn: (n) => T`${n} became cloaked in freezing air!`,
 };
 // Attacks that land two turns later, and how they are announced.
 const FUTURE_MOVES = { futuresight: (n) => T`${n} foresaw an attack!`, doomdesire: (n) => T`${n} chose Doom Desire as its destiny!` };
+const RAIN_SURE = new Set(['thunder', 'hurricane', 'bleakwindstorm', 'wildboltstorm', 'sandsearstorm']); // never miss in rain
 const INVULN_MOVES = { fly: 'fly', bounce: 'fly', dig: 'dig', dive: 'dive', phantomforce: 'phantom', shadowforce: 'phantom' };
 const BIND_TEXT = {
   bind: (t, u) => T`${t} was squeezed by ${u}!`, wrap: (t, u) => T`${t} was wrapped by ${u}!`,
@@ -103,7 +104,7 @@ Object.assign(Battle.prototype, {
   interrupt(side) {
     const v = this.sides[side].vol;
     if (v.invuln) this.push({ t: 'hide', side, on: false });
-    v.charging = null; v.invuln = null; v.lock = null; v.furyCutter = 0;
+    v.charging = null; v.invuln = null; v.lock = null; v.bide = null; v.furyCutter = 0;
   },
 
   useMove(side, q) {
@@ -200,6 +201,7 @@ Object.assign(Battle.prototype, {
       if (vol.lastFailed) this.fail();
       return;
     }
+    if (base.id === 'bide' && !special && this.bide(side, ctx)) return;
     const targets = this.double ? this.aim(side, move, base, ctx) : [this.foe(side)];
     const cue = { t: 'attack', side, ...this.fxInfo(move), weather: this.moveWeather(side), result: 'fail' }; // the result is filled in below
     if (this.double) Object.assign(cue, { target: targets, results: {} });
@@ -237,6 +239,8 @@ Object.assign(Battle.prototype, {
     const hit = result === 'hit';
     cue.result = hit ? 'hit' : result === 'quiet' ? 'none' : this.fxWhy;
     vol.lastFailed = !hit;
+    if (hit) this.field.fusion = { id: special ? null : base.id, turn: this.field.turn };
+    if (base.id === 'bide') vol.bide = null;
 
     if (!special) {
       if (!result && base.crash && mon.hp > 0 && this.ab(side) !== 'magicguard') {
@@ -269,6 +273,16 @@ Object.assign(Battle.prototype, {
     if (selfKO && mon.hp > 0) { mon.hp = 0; this.hpEvent(side); }
   },
 
+  // Bide: it stores up energy for two turns, and attacks on the third. Returns true while it stores.
+  bide(side, ctx) {
+    const vol = this.sides[side].vol;
+    if (!vol.bide) { vol.bide = { dmg: 0, by: null }; vol.lock = { id: 'bide', idx: ctx.idx, kind: 'bide', n: 0, turns: 3, target: ctx.target }; }
+    if (--vol.lock.turns > 0) { this.msg(T`${this.label(side)} is storing energy!`); return true; }
+    vol.lock = null;
+    if (this.double && vol.bide.by) ctx.target = vol.bide.by;
+    this.msg(T`${this.label(side)} unleashed its energy!`);
+    return false;
+  },
   // Metronome, Mirror Move, Copycat and Sleep Talk: the move they turn into, or null if they fail.
   calledMove(side, base, chosen) {
     const mon = this.active(side), tv = this.sides[this.double && chosen && chosen !== side ? chosen : this.foe(side)].vol;
@@ -294,6 +308,7 @@ Object.assign(Battle.prototype, {
     const special = !!(move.z || move.max);
     const rid = special && move.cat !== 'X' ? null : base.id; // the id whose own rules apply
     let throughProtect = false;
+    const pierces = !special && move.contact && move.cat !== 'X' && PIERCING.has(this.ab(side)); // Piercing Drill, Unseen Fist
 
     const tried = this.tryMove(side, tSide, move, rid);
     if (tried !== true) { if (tried === false) this.fail(); return false; }
@@ -315,6 +330,11 @@ Object.assign(Battle.prototype, {
       return r ? 'hit' : false;
     }
 
+    // Crafty Shield stops status moves from others, except those that go for everyone or for the ground.
+    if (move.cat === 'X' && !special && side !== tSide && (this.targetsFoe(move) || move.target === 'ally') && this.sides[tSide].cond.craftyshield) {
+      this.fxWhy = 'blocked'; this.msg(T`Crafty Shield protected ${this.lower(tSide)}!`); return false;
+    }
+
     if (this.targetsFoe(move)) {
       if (target.hp <= 0) { this.msg(T('But there was no target...')); return false; }
       if (tvol.invuln && !this.hitsInvuln(side, tSide, rid)) { this.fxWhy = 'miss'; this.msg(T`${this.label(tSide)} avoided the attack!`); return false; }
@@ -331,7 +351,8 @@ Object.assign(Battle.prototype, {
           tvol.protect = null;
           this.msg(rid === 'feint' ? T`${this.label(tSide)} fell for the feint!` : T`It broke through ${this.lower(tSide)}'s protection!`);
         } else if (!move.noProtect) {
-          if (special && move.cat !== 'X') throughProtect = true;
+          if (pierces) this.showAbility(side);
+          if (pierces || (special && move.cat !== 'X')) throughProtect = true;
           else {
             this.fxWhy = 'blocked'; this.msg(T`${this.label(tSide)} protected itself!`);
             if (tvol.protect === 'spikyshield' && move.contact) this.indirect(side, this.baseMax(side) / 8, T`${this.label(side)} was hurt!`);
@@ -340,8 +361,9 @@ Object.assign(Battle.prototype, {
         }
       }
       const tc = this.sides[tSide].cond;
-      if (tc.quickguard && this.movePriority(side, move) > 0 && !special) { this.fxWhy = 'blocked'; this.msg(T`Quick Guard protected ${this.lower(tSide)}!`); return false; }
-      if (tc.wideguard && move.spread && !special) { this.fxWhy = 'blocked'; this.msg(T`Wide Guard protected ${this.lower(tSide)}!`); return false; }
+      if (pierces && !throughProtect && ((tc.quickguard && this.movePriority(side, move) > 0) || (tc.wideguard && move.spread))) { throughProtect = true; this.showAbility(side); }
+      if (tc.quickguard && this.movePriority(side, move) > 0 && !special && !pierces) { this.fxWhy = 'blocked'; this.msg(T`Quick Guard protected ${this.lower(tSide)}!`); return false; }
+      if (tc.wideguard && move.spread && !special && !pierces) { this.fxWhy = 'blocked'; this.msg(T`Wide Guard protected ${this.lower(tSide)}!`); return false; }
       // Abilities that absorb or ignore the move.
       this.fxWhy = 'none';
       const blockedBy = this.abilityBlocks(tSide, move, side);
@@ -415,6 +437,12 @@ Object.assign(Battle.prototype, {
       case 'futuresight': case 'doomdesire': return !this.spotCond(tSide).future;
       case 'healingwish': case 'lunardance': case 'batonpass': case 'shedtail': return this.benched(side).length > 0;
       case 'auroraveil': return ['hail', 'snow'].includes(this.weather());
+      case 'bide': return !!vol.bide && vol.bide.dmg > 0;
+      case 'naturalgift':
+        if (!NATURAL_GIFTS[this.held(side)]) return false;
+        this.loseItem(side, 'used');
+        return true;
+      case 'gearup': case 'magneticflux': return this.maxTargets(side).some((s) => this.up(s) && ['plus', 'minus'].includes(this.ab(s)));
       case 'darkvoid':
         if ((vol.tf ? vol.tf.id : mon.id) === DARKRAI) return true;
         this.msg(T`But ${this.lower(side)} can't use the move!`);
@@ -433,7 +461,7 @@ Object.assign(Battle.prototype, {
         return true;
       }
       case 'helpinghand': case 'coaching': case 'aromaticmist': case 'dragoncheer': case 'followme': case 'ragepowder':
-      case 'afteryou': case 'allyswitch': case 'magneticflux': case 'quash':
+      case 'afteryou': case 'allyswitch': case 'quash':
         return this.double ? this.canPartner(side, tSide, rid) : false; // they need a partner (double battles)
     }
     return true;
@@ -471,7 +499,7 @@ Object.assign(Battle.prototype, {
     if (move.ohko) return (move.ohko === 'Ice' && !this.types(side).includes('Ice') ? 20 : 30) + this.active(side).level - this.active(tSide).level;
     if (MINIMIZE_MOVES.has(id) && tv.minimize) return 0;
     if (id === 'toxic' && this.types(side).includes('Poison')) return 0;
-    if ((id === 'thunder' || id === 'hurricane') && mw === 'rain') return 0;
+    if (RAIN_SURE.has(id) && mw === 'rain') return 0;
     if (id === 'blizzard' && (mw === 'hail' || mw === 'snow')) return 0;
     let acc = move.acc;
     if ((id === 'thunder' || id === 'hurricane') && mw === 'sun') acc = 50;
@@ -484,6 +512,7 @@ Object.assign(Battle.prototype, {
     acc *= st >= 0 ? (3 + st) / 3 : 3 / (3 - st);
     if (this.field.gravity) acc *= 5 / 3;
     if (aa === 'compoundeyes') acc *= 1.3;
+    for (const s of this.maxTargets(side)) if (this.up(s) && this.ab(s) === 'victorystar') acc *= 1.1;
     if (aa === 'hustle' && move.cat === 'P') acc *= 0.8;
     if ((ta === 'sandveil' && w === 'sand') || (ta === 'snowcloak' && (w === 'hail' || w === 'snow'))) acc *= 0.8;
     if (ta === 'tangledfeet' && tv.confused) acc *= 0.5;
@@ -495,7 +524,7 @@ Object.assign(Battle.prototype, {
     if (move.special === 'maxguard' || move.typeless) return null;
     const a = this.tab(tSide);
     if (a === 'telepathy' && move.cat !== 'X' && side && side === this.ally(tSide)) return a;
-    if (move.type === 'Ground' && move.cat !== 'X' && a === 'levitate' && !this.forcedGround(tSide)) return a;
+    if (move.type === 'Ground' && move.cat !== 'X' && LEVITATING.has(a) && !this.forcedGround(tSide)) return a;
     if (move.type === 'Fire' && a === 'flashfire') return a;
     if (move.type === 'Water' && (a === 'waterabsorb' || a === 'dryskin')) return a;
     if (move.type === 'Electric' && (a === 'voltabsorb' || a === 'lightningrod' || a === 'motordrive')) return a;
@@ -519,7 +548,8 @@ Object.assign(Battle.prototype, {
     if (gimmick === 'mega') sp.vol = { ...sp.vol, ability: MEGA_ABILITY[MEGA_FORMS[megaKey(me)].form] };
     if (gimmick === 'tera') me._tera = teraTypeOf(me);
     if (this.team(tSide) === 'e' && !se.vol.ability && !this.foeShown.has(`${foe.uid}:${this.rawAbility(tSide)}`)) se.vol = { ...se.vol, ability: 'unknown' };
-    this.moldBreaking = this.ab(side) === 'moldbreaker' ? side : null;
+    if (this.team(tSide) === 'e') se.vol = this.seemingVol(tSide);
+    this.moldBreaking = this.breaker(side);
     try {
       const mv = this.abilityMove(side, this.resolveMove(side, this.moveFor(side, idx, gimmick === 'z' || gimmick === 'dmax' ? gimmick : null)));
       const types = this.types(tSide), special = mv.z || mv.max;
@@ -551,7 +581,8 @@ Object.assign(Battle.prototype, {
     try {
       if (idx !== out) { s.active = idx; s.vol = this.freshVol(); }
       if (!se.vol.ability && !this.foeShown.has(`${this.active(eSide).uid}:${this.rawAbility(eSide)}`)) se.vol = { ...se.vol, ability: 'unknown' };
-      this.moldBreaking = this.ab(atk) === 'moldbreaker' ? atk : null;
+      se.vol = this.seemingVol(eSide);
+      this.moldBreaking = this.breaker(atk);
       const all = TYPES.map((type) => { const mv = { type, cat: 'P' }; return [type, this.abilityBlocks(side, mv) ? 0 : this.effectiveness(atk, side, mv)]; });
       return { weak: all.filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]), resist: all.filter(([, n]) => n > 0 && n < 1).sort((a, b) => a[1] - b[1]), none: all.filter(([, n]) => !n) };
     } finally { s.active = out; s.vol = vol; se.vol = seVol; this.moldBreaking = mold; }
@@ -573,6 +604,7 @@ Object.assign(Battle.prototype, {
 
   transform(side, tSide) {
     const mon = this.active(side), target = this.active(tSide), vol = this.sides[side].vol;
+    vol.guise = null;
     const src = this.sides[tSide].vol.tf;
     vol.tf = {
       id: src ? src.id : target.id, look: src ? src.look : lookOf(target), shiny: !!(src || target).shiny, kg: src ? src.kg : speciesWeight(target),
@@ -640,6 +672,7 @@ Object.assign(Battle.prototype, {
       target._hits = (target._hits || 0) + 1;
       if (byFoe) tvol.hurt = { dmg: dealt, cat: move.cat, by: side, others: this.double && tvol.hurt ? [...tvol.hurt.others, tvol.hurt.by] : [] }; // Counter and Revenge don't mind a partner's hits
       tvol.hurtThisTurn = true;
+      if (tvol.bide) Object.assign(tvol.bide, { dmg: tvol.bide.dmg + dealt, by: byFoe ? side : tvol.bide.by });
       if (throughProtect) this.msg(T`${this.label(tSide)} couldn't fully protect itself and got hurt!`);
       this.push({ t: 'hit', side: tSide, eff, crit, ...this.fxInfo(move) });
       this.hpEvent(tSide);
@@ -647,6 +680,7 @@ Object.assign(Battle.prototype, {
       if (endured === 'sturdy') { this.showAbility(tSide, 'sturdy'); this.msg(T`${this.label(tSide)} endured the hit!`); }
       else if (endured === 'sash') { this.msg(T`${this.label(tSide)} hung on using its Focus Sash!`); this.loseItem(tSide, 'used'); }
       else if (endured) this.msg(T`${this.label(tSide)} endured the hit!`);
+      this.dropGuise(tSide);
       if (tvol.rage && target.hp > 0 && dealt > 0) { this.msg(T`${this.label(tSide)}'s rage is building!`); this.changeStats(tSide, { atk: 1 }); }
       if (target.status === 'frz' && target.hp > 0 && (move.type === 'Fire' || move.thaw)) {
         target.status = null; this.msg(T`${this.label(tSide)} thawed out!`); this.push({ t: 'refresh' });
@@ -680,6 +714,7 @@ Object.assign(Battle.prototype, {
         this.indirect(side, dealtTotal, T`${this.label(side)} was hurt!`);
       }
       if (aA === 'moxie' && mon.hp > 0) { this.showAbility(side); this.changeStats(side, { atk: 1 }); }
+      if (aA === 'eelevate' && mon.hp > 0) { const s = this.rawStats(side); this.showAbility(side); this.changeStats(side, { [['atk', 'def', 'spa', 'spd', 'spe'].reduce((a, b) => (s[b] > s[a] ? b : a))]: 1 }); }
     }
 
     // Color Change: it becomes the type of the attack that hit it.
@@ -782,7 +817,12 @@ Object.assign(Battle.prototype, {
         if (this.team(tSide) === 'p' && this.kind === 'wild') this.kept.add(target.uid);
         this.msg(T`${this.label(tSide)} stole ${this.lower(side)}'s ${ITEMS[it].name}!`);
       }
-      if (ta === 'roughskin' && aA !== 'magicguard') { this.showAbility(tSide); this.indirect(side, this.baseMax(side) / 8, T`${this.label(side)} was hurt!`); }
+      if (ta === 'mummy' && aA && aA !== 'mummy' && !FIXED_ABILITIES.has(aA)) {
+        this.showAbility(tSide, 'mummy');
+        svol.ability = 'mummy';
+        this.msg(T`${this.label(side)}'s Ability became Mummy!`);
+      }
+      if ((ta === 'roughskin' || ta === 'ironbarbs') && aA !== 'magicguard') { this.showAbility(tSide); this.indirect(side, this.baseMax(side) / 8, T`${this.label(side)} was hurt!`); }
       if (this.held(tSide) === 'rockyhelmet') {
         this.noteItem(tSide);
         this.indirect(side, this.baseMax(side) / 6, T`${this.label(side)} was hurt by the Rocky Helmet!`);
@@ -797,6 +837,8 @@ Object.assign(Battle.prototype, {
     this.inflict(victim, s, false, owner);
   },
 
+  // Who Rototiller makes stronger.
+  tilled() { return this.spots.filter((s) => this.up(s) && this.types(s).includes('Grass') && this.grounded(s) && !this.sides[s].vol.invuln); },
   // Max Moves and G-Max Moves work on everyone of a team.
   maxTargets(side) { return this.double ? [side, this.ally(side)] : [side]; },
   // What a G-Max Move does besides damage (GMAX_FORMS). A substitute protects from what targets the Pokémon itself.
@@ -921,6 +963,13 @@ Object.assign(Battle.prototype, {
       case 'payday':
         if (this.team(side) === 'p') this.payDay += 5 * mon.level; // only your own Pay Day pays you
         this.msg(T('Coins were scattered everywhere!'));
+        break;
+      case 'relicsong': // Meloetta changes between its two forms
+        if (mon.id !== MELOETTA || mon.hp <= 0 || vol.tf || vol.sang === this.field.turn) break;
+        vol.sang = this.field.turn; // once, also when it hits two
+        this.changeForm(side, mon._form ? null : 'pirouette');
+        this.msg(T`${L} transformed!`);
+        this.push({ t: 'refresh' });
         break;
       case 'furycutter': vol.furyCutter = Math.min(2, vol.furyCutter + 1); break;
       case 'rage': vol.rage = true; break;
@@ -1050,7 +1099,7 @@ const STATUS_MOVES = {
     return true;
   },
   transform(side, tSide) {
-    if (this.sides[side].vol.tf) return false;
+    if (this.sides[side].vol.tf || this.sides[tSide].vol.guise) return false;
     this.transform(side, tSide);
     return true;
   },
@@ -1125,7 +1174,7 @@ const STATUS_MOVES = {
   },
   gastroacid(side, tSide) {
     const tv = this.sides[tSide].vol;
-    if (tv.gastroAcid || this.rawAbility(tSide) === 'multitype') return false;
+    if (tv.gastroAcid || LASTING_ABILITIES.has(this.rawAbility(tSide))) return false;
     tv.gastroAcid = true;
     this.msg(T`${this.label(tSide)}'s Ability was suppressed!`);
     return true;
@@ -1560,6 +1609,18 @@ const STATUS_MOVES = {
     let did = false;
     for (const s of who) did = this.changeStats(s, { def: 1 }) || did;
     return who.length ? did || 'quiet' : false;
+  },
+  // Everyone's grounded Grass types.
+  rototiller() {
+    const who = this.tilled();
+    let did = false;
+    for (const s of who) did = this.changeStats(s, { atk: 1, spa: 1 }) || did;
+    return who.length ? did || 'quiet' : false;
+  },
+  gearup(side) {
+    let did = false;
+    for (const s of this.maxTargets(side)) if (this.up(s) && ['plus', 'minus'].includes(this.ab(s))) did = this.changeStats(s, { atk: 1, spa: 1 }) || did;
+    return did || 'quiet';
   },
   healingwish(side) {
     this.spotCond(side).healingwish = true;

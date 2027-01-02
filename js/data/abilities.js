@@ -183,6 +183,19 @@ const ABILITIES = {
   watercompaction: { name: "Water Compaction", desc: "Being hit by a Water move sharply raises its Defense." },
   auraguard: { name: "Aura Guard", desc: "Contact moves do half damage to it." },
   multitype: { name: "Multitype", desc: "Its type changes to match the Plate it holds." },
+  // Unova
+  defeatist: { name: "Defeatist", desc: "Its Attack and Sp. Atk are halved while it has half of its HP or less." },
+  illusion: { name: "Illusion", desc: "It comes out looking like the last healthy Pokémon of its team, until an attack hits it." },
+  ironbarbs: { name: "Iron Barbs", desc: "Attackers that make contact lose 1/8 of their max HP." },
+  mummy: { name: "Mummy", desc: "The Ability of a Pokémon that makes contact with it becomes Mummy, too." },
+  slushrush: { name: "Slush Rush", desc: "Its Speed is doubled in hail or snow, and hail doesn't hurt it." },
+  teravolt: { name: "Teravolt", desc: "Its moves ignore the foe's defensive abilities." },
+  turboblaze: { name: "Turboblaze", desc: "Its moves ignore the foe's defensive abilities." },
+  victorystar: { name: "Victory Star", desc: "Its moves and its partner's are 10% more accurate." },
+  zenmode: { name: "Zen Mode", desc: "At the end of a turn with half of its HP or less, it changes its form. With more HP, it changes back." },
+  piercingdrill: { name: "Piercing Drill", desc: "Its contact moves get through Protect and the like, with 1/4 of their damage." },
+  eelevate: { name: "Eelevate", desc: "It can't be hit by Ground moves. Each time it knocks out a Pokémon, its highest stat goes up." },
+  unseenfist: { name: "Unseen Fist", desc: "Its contact moves get through Protect and the like, with 1/4 of their damage." },
 };
 
 // Species id → [regular abilities, hidden ability or null, female ratio in eighths (-1 = genderless)].
@@ -314,6 +327,52 @@ const SPECIES_ABILITIES = {
   483: [['pressure'], 'telepathy', -1], 484: [['pressure'], 'telepathy', -1], 485: [['flashfire'], 'flamebody', 4], 486: [['slowstart'], null, -1], 487: [['pressure'], 'telepathy', -1],
   488: [['levitate'], null, 8], 489: [['hydration'], null, -1], 490: [['hydration'], null, -1], 491: [['baddreams'], null, -1], 492: [['naturalcure'], null, -1],
   493: [['multitype'], null, -1],
+  // Unova
+  494: [['victorystar'], null, -1], 495: [['overgrow'], 'contrary', 1], 496: [['overgrow'], 'contrary', 1], 497: [['overgrow'], 'contrary', 1], 498: [['blaze'], 'thickfat', 1],
+  499: [['blaze'], 'thickfat', 1], 500: [['blaze'], 'reckless', 1], 501: [['torrent'], 'shellarmor', 1], 502: [['torrent'], 'shellarmor', 1], 503: [['torrent'], 'shellarmor', 1],
+  504: [['runaway', 'keeneye'], 'analytic', 4], 505: [['illuminate', 'keeneye'], 'analytic', 4], 506: [['vitalspirit', 'pickup'], 'runaway', 4],
+  507: [['intimidate', 'sandrush'], 'scrappy', 4], 508: [['intimidate', 'sandrush'], 'scrappy', 4], 509: [['limber', 'unburden'], 'prankster', 4],
+  510: [['limber', 'unburden'], 'prankster', 4], 511: [['gluttony'], 'overgrow', 1], 512: [['gluttony'], 'overgrow', 1], 513: [['gluttony'], 'blaze', 1],
+  514: [['gluttony'], 'blaze', 1], 515: [['gluttony'], 'torrent', 1], 516: [['gluttony'], 'torrent', 1], 517: [['forewarn', 'synchronize'], 'telepathy', 4],
+  518: [['forewarn', 'synchronize'], 'telepathy', 4], 519: [['bigpecks', 'superluck'], 'rivalry', 4], 520: [['bigpecks', 'superluck'], 'rivalry', 4],
+  521: [['bigpecks', 'superluck'], 'rivalry', 4], 522: [['lightningrod', 'motordrive'], 'sapsipper', 4], 523: [['lightningrod', 'motordrive'], 'sapsipper', 4],
+  524: [['sturdy', 'weakarmor'], 'sandforce', 4], 525: [['sturdy', 'weakarmor'], 'sandforce', 4], 526: [['sturdy', 'sandstream'], 'sandforce', 4],
+  527: [['unaware', 'klutz'], 'simple', 4], 528: [['unaware', 'klutz'], 'simple', 4], 529: [['sandrush', 'sandforce'], 'moldbreaker', 4],
+  530: [['sandrush', 'sandforce'], 'moldbreaker', 4], 531: [['healer', 'regenerator'], 'klutz', 4], 532: [['guts', 'sheerforce'], 'ironfist', 2],
+  533: [['guts', 'sheerforce'], 'ironfist', 2], 534: [['guts', 'sheerforce'], 'ironfist', 2], 535: [['swiftswim', 'hydration'], 'waterabsorb', 4],
+  536: [['swiftswim', 'hydration'], 'waterabsorb', 4], 537: [['swiftswim', 'poisontouch'], 'waterabsorb', 4], 538: [['guts', 'innerfocus'], 'moldbreaker', 0],
+  539: [['sturdy', 'innerfocus'], 'moldbreaker', 0], 540: [['swarm', 'chlorophyll'], 'overcoat', 4], 541: [['leafguard', 'chlorophyll'], 'overcoat', 4],
+  542: [['swarm', 'chlorophyll'], 'overcoat', 4], 543: [['poisonpoint', 'swarm'], 'speedboost', 4], 544: [['poisonpoint', 'swarm'], 'speedboost', 4],
+  545: [['poisonpoint', 'swarm'], 'speedboost', 4], 546: [['prankster', 'infiltrator'], 'chlorophyll', 4], 547: [['prankster', 'infiltrator'], 'chlorophyll', 4],
+  548: [['chlorophyll', 'owntempo'], 'leafguard', 8], 549: [['chlorophyll', 'owntempo'], 'leafguard', 8], 550: [['reckless', 'adaptability'], 'moldbreaker', 4],
+  551: [['intimidate', 'moxie'], 'angerpoint', 4], 552: [['intimidate', 'moxie'], 'angerpoint', 4], 553: [['intimidate', 'moxie'], 'angerpoint', 4],
+  554: [['hustle'], 'innerfocus', 4], 555: [['sheerforce'], 'zenmode', 4], 556: [['waterabsorb', 'chlorophyll'], 'stormdrain', 4], 557: [['sturdy', 'shellarmor'], 'weakarmor', 4],
+  558: [['sturdy', 'shellarmor'], 'weakarmor', 4], 559: [['shedskin', 'moxie'], 'intimidate', 4], 560: [['shedskin', 'moxie'], 'intimidate', 4],
+  561: [['wonderskin', 'magicguard'], 'tintedlens', 4], 562: [['mummy'], null, 4], 563: [['mummy'], null, 4], 564: [['solidrock', 'sturdy'], 'swiftswim', 1],
+  565: [['solidrock', 'sturdy'], 'swiftswim', 1], 566: [['defeatist'], null, 1], 567: [['defeatist'], null, 1], 568: [['stench', 'stickyhold'], 'aftermath', 4],
+  569: [['stench', 'weakarmor'], 'aftermath', 4], 570: [['illusion'], null, 1], 571: [['illusion'], null, 1], 572: [['cutecharm', 'technician'], 'skilllink', 6],
+  573: [['cutecharm', 'technician'], 'skilllink', 6], 574: [['frisk', 'competitive'], 'shadowtag', 6], 575: [['frisk', 'competitive'], 'shadowtag', 6],
+  576: [['frisk', 'competitive'], 'shadowtag', 6], 577: [['overcoat', 'magicguard'], 'regenerator', 4], 578: [['overcoat', 'magicguard'], 'regenerator', 4],
+  579: [['overcoat', 'magicguard'], 'regenerator', 4], 580: [['keeneye', 'bigpecks'], 'hydration', 4], 581: [['keeneye', 'bigpecks'], 'hydration', 4],
+  582: [['icebody', 'snowcloak'], 'weakarmor', 4], 583: [['icebody', 'snowcloak'], 'weakarmor', 4], 584: [['icebody', 'snowwarning'], 'weakarmor', 4],
+  585: [['chlorophyll', 'sapsipper'], 'serenegrace', 4], 586: [['chlorophyll', 'sapsipper'], 'serenegrace', 4], 587: [['static'], 'motordrive', 4],
+  588: [['swarm', 'shedskin'], 'noguard', 4], 589: [['swarm', 'shellarmor'], 'overcoat', 4], 590: [['effectspore'], 'regenerator', 4], 591: [['effectspore'], 'regenerator', 4],
+  592: [['waterabsorb', 'cursedbody'], 'damp', 4], 593: [['waterabsorb', 'cursedbody'], 'damp', 4], 594: [['healer', 'hydration'], 'regenerator', 4],
+  595: [['compoundeyes', 'unnerve'], 'swarm', 4], 596: [['compoundeyes', 'unnerve'], 'swarm', 4], 597: [['ironbarbs'], null, 4], 598: [['ironbarbs'], 'anticipation', 4],
+  599: [['plus', 'minus'], 'clearbody', -1], 600: [['plus', 'minus'], 'clearbody', -1], 601: [['plus', 'minus'], 'clearbody', -1], 602: [['levitate'], null, 4],
+  603: [['levitate'], null, 4], 604: [['levitate'], null, 4], 605: [['telepathy', 'synchronize'], 'analytic', 4], 606: [['telepathy', 'synchronize'], 'analytic', 4],
+  607: [['flashfire', 'flamebody'], 'infiltrator', 4], 608: [['flashfire', 'flamebody'], 'infiltrator', 4], 609: [['flashfire', 'flamebody'], 'infiltrator', 4],
+  610: [['rivalry', 'moldbreaker'], 'unnerve', 4], 611: [['rivalry', 'moldbreaker'], 'unnerve', 4], 612: [['rivalry', 'moldbreaker'], 'unnerve', 4],
+  613: [['snowcloak', 'slushrush'], 'rattled', 4], 614: [['snowcloak', 'slushrush'], 'swiftswim', 4], 615: [['levitate'], null, -1],
+  616: [['hydration', 'shellarmor'], 'overcoat', 4], 617: [['hydration', 'stickyhold'], 'unburden', 4], 618: [['static', 'limber'], 'sandveil', 4],
+  619: [['innerfocus', 'regenerator'], 'reckless', 4], 620: [['innerfocus', 'regenerator'], 'reckless', 4], 621: [['roughskin', 'sheerforce'], 'moldbreaker', 4],
+  622: [['ironfist', 'klutz'], 'noguard', -1], 623: [['ironfist', 'klutz'], 'noguard', -1], 624: [['defiant', 'innerfocus'], 'pressure', 4],
+  625: [['defiant', 'innerfocus'], 'pressure', 4], 626: [['reckless', 'sapsipper'], 'soundproof', 4], 627: [['keeneye', 'sheerforce'], 'hustle', 0],
+  628: [['keeneye', 'sheerforce'], 'defiant', 0], 629: [['bigpecks', 'overcoat'], 'weakarmor', 8], 630: [['bigpecks', 'overcoat'], 'weakarmor', 8],
+  631: [['gluttony', 'flashfire'], 'whitesmoke', 4], 632: [['swarm', 'hustle'], 'truant', 4], 633: [['hustle'], null, 4], 634: [['hustle'], null, 4], 635: [['levitate'], null, 4],
+  636: [['flamebody'], 'swarm', 4], 637: [['flamebody'], 'swarm', 4], 638: [['justified'], null, -1], 639: [['justified'], null, -1], 640: [['justified'], null, -1],
+  641: [['prankster'], 'defiant', 0], 642: [['prankster'], 'defiant', 0], 643: [['turboblaze'], null, -1], 644: [['teravolt'], null, -1], 645: [['sandforce'], 'sheerforce', 0],
+  646: [['pressure'], null, -1], 647: [['justified'], null, -1], 648: [['serenegrace'], null, -1], 649: [['download'], null, -1],
 };
 
 // A Mega form's ability, by PokeAPI form id (see MEGA_FORMS).
@@ -329,6 +388,8 @@ const MEGA_ABILITY = {
   // Sinnoh
   10308: 'contrary', 10088: 'scrappy', 10058: 'sandforce', 10309: 'levitate', 10059: 'adaptability', 10310: 'auraguard', 10060: 'snowwarning', 10068: 'innerfocus', 10285: 'snowwarning',
   10311: 'watercompaction', 10312: 'baddreams',
+  // Unova
+  10286: 'moldbreaker', 10287: 'piercingdrill', 10069: 'healer', 10288: 'shellarmor', 10289: 'intimidate', 10290: 'eelevate', 10291: 'infiltrator', 10313: 'unseenfist',
 };
 
 // Abilities that Mold Breaker ignores (the target's defensive abilities).
@@ -338,11 +399,17 @@ const BREAKABLE = new Set(['battlearmor', 'bigpecks', 'clearbody', 'damp', 'drys
   'soundproof', 'stickyhold', 'sturdy', 'tangledfeet', 'thickfat', 'unaware', 'vitalspirit', 'voltabsorb', 'waterabsorb',
   'waterveil', 'wonderskin', 'contrary', 'lightmetal', 'magmaarmor', 'sapsipper', 'suctioncups', 'telepathy',
   'windrider', 'wonderguard', 'heavymetal', 'simple', 'solidrock', 'whitesmoke', 'stormdrain',
-  'flowergift', 'heatproof', 'motordrive', 'auraguard']);
+  'flowergift', 'heatproof', 'motordrive', 'auraguard', 'eelevate']);
+// Abilities that keep a Pokémon off the ground, and those whose contact moves get through Protect.
+const LEVITATING = new Set(['levitate', 'eelevate']), PIERCING = new Set(['piercingdrill', 'unseenfist']);
 // Abilities Trace can't copy.
-const UNTRACEABLE = new Set(['trace', 'imposter', 'neutralizinggas', 'forecast', 'flowergift', 'multitype']);
+const UNTRACEABLE = new Set(['trace', 'imposter', 'neutralizinggas', 'forecast', 'flowergift', 'multitype', 'illusion', 'zenmode']);
 // Abilities that other moves can't change or take away.
-const FIXED_ABILITIES = new Set(['truant', 'multitype']);
+const FIXED_ABILITIES = new Set(['truant', 'multitype', 'zenmode']);
+// Abilities that nothing can switch off either (Gastro Acid, Neutralizing Gas).
+const LASTING_ABILITIES = new Set(['multitype', 'zenmode']);
+// Attacks of a Pokémon with one of these ignore defensive abilities (BREAKABLE), and what it says when it comes out.
+const MOLD_BREAKERS = { moldbreaker: (n) => T`${n} breaks the mold!`, turboblaze: (n) => T`${n} is radiating a blazing aura!`, teravolt: (n) => T`${n} is radiating a bursting aura!` };
 // Hidden abilities show up in 1 of 50 wild Pokémon.
 const HIDDEN_ABILITY_PCT = 2;
 
@@ -350,7 +417,7 @@ const HIDDEN_ABILITY_PCT = 2;
 function abilityOf(mon) {
   if (mon._mega) return MEGA_ABILITY[MEGA_FORMS[mon._mega].form];
   if (lookData(mon).ability) return lookData(mon).ability; // Giratina's Origin Forme, Shaymin's Sky Forme
-  const [reg, hidden] = SPECIES_ABILITIES[mon.id];
+  const [reg, hidden] = lookData(mon).abilities || SPECIES_ABILITIES[mon.id];
   if (mon.ability === 'H' && hidden) return hidden;
   return reg[mon.ability === 1 && reg[1] ? 1 : 0];
 }
@@ -405,6 +472,21 @@ const BOSS_ABILITY = {
   452: 'sniper', 453: 'dryskin', 454: 'dryskin', 455: 'levitate', 456: 'stormdrain', 457: 'stormdrain', 459: 'snowwarning', 460: 'snowwarning', 461: 'pressure', 462: 'sturdy',
   463: 'cloudnine', 464: 'solidrock', 465: 'regenerator', 466: 'motordrive', 467: 'flamebody', 468: 'serenegrace', 469: 'speedboost', 470: 'chlorophyll', 471: 'icebody',
   472: 'hypercutter', 473: 'thickfat', 474: 'adaptability', 475: 'sharpness', 476: 'sturdy', 477: 'pressure', 478: 'cursedbody', 479: 'levitate',
+  // Unova
+  532: 'guts', 554: 'hustle', 559: 'moxie', 562: 'mummy', 566: 'defeatist', 574: 'competitive', 575: 'competitive', 577: 'magicguard', 578: 'magicguard', 597: 'ironbarbs', 607: 'flashfire', 608: 'flashfire',
+  613: 'slushrush', 619: 'regenerator', 629: 'overcoat',
+  495: 'overgrow', 496: 'overgrow', 497: 'overgrow', 498: 'blaze', 499: 'blaze', 500: 'blaze', 501: 'torrent', 502: 'torrent', 503: 'torrent', 504: 'keeneye',
+  505: 'keeneye', 506: 'vitalspirit', 507: 'intimidate', 508: 'intimidate', 509: 'limber', 510: 'limber', 512: 'gluttony', 514: 'gluttony', 516: 'gluttony', 517: 'synchronize',
+  518: 'synchronize', 519: 'superluck', 520: 'superluck', 521: 'superluck', 522: 'lightningrod', 523: 'lightningrod', 525: 'sturdy', 526: 'sturdy', 527: 'unaware', 528: 'unaware',
+  529: 'moldbreaker', 530: 'moldbreaker', 531: 'regenerator', 533: 'guts', 534: 'guts', 535: 'waterabsorb', 536: 'waterabsorb', 537: 'waterabsorb', 538: 'guts', 539: 'sturdy',
+  540: 'swarm', 541: 'chlorophyll', 542: 'swarm', 543: 'speedboost', 544: 'speedboost', 545: 'speedboost', 547: 'prankster', 549: 'chlorophyll', 550: 'adaptability', 551: 'intimidate',
+  552: 'intimidate', 553: 'intimidate', 555: 'sheerforce', 556: 'waterabsorb', 557: 'sturdy', 558: 'sturdy', 560: 'moxie', 561: 'magicguard', 563: 'mummy', 564: 'solidrock',
+  565: 'solidrock', 567: 'defeatist', 568: 'aftermath', 569: 'aftermath', 571: 'illusion', 572: 'skilllink', 573: 'skilllink', 576: 'competitive', 579: 'magicguard', 580: 'hydration',
+  581: 'hydration', 584: 'snowwarning', 586: 'sapsipper', 587: 'static', 588: 'shedskin', 589: 'shellarmor', 590: 'regenerator', 591: 'regenerator', 592: 'cursedbody', 593: 'cursedbody',
+  594: 'regenerator', 595: 'compoundeyes', 596: 'compoundeyes', 598: 'ironbarbs', 601: 'clearbody', 602: 'levitate', 603: 'levitate', 604: 'levitate', 606: 'analytic', 609: 'flashfire',
+  610: 'moldbreaker', 611: 'moldbreaker', 612: 'moldbreaker', 614: 'slushrush', 615: 'levitate', 616: 'shellarmor', 617: 'unburden', 618: 'static', 620: 'regenerator', 621: 'roughskin',
+  622: 'ironfist', 623: 'ironfist', 624: 'defiant', 625: 'defiant', 626: 'sapsipper', 627: 'sheerforce', 628: 'defiant', 630: 'overcoat', 631: 'flashfire', 632: 'hustle',
+  633: 'hustle', 634: 'hustle', 635: 'levitate', 636: 'flamebody', 637: 'flamebody',
 };
 // Older Pokémon that only have a fixed ability from a later region on, by that region's number. In the list above they would
 // change the bosses and the Tower of the regions before it.
@@ -415,6 +497,8 @@ const LATER_BOSS_ABILITY = { 2: {
   28: 'sandveil', 38: 'drought', 53: 'technician', 66: 'noguard', 85: 'earlybird', 99: 'sheerforce', 160: 'sheerforce', 218: 'flamebody', 224: 'sniper',
 }, 4: {
   67: 'noguard', 75: 'sturdy', 355: 'levitate',
+}, 5: {
+  27: 'sandveil', 41: 'innerfocus', 139: 'swiftswim', 179: 'static', 180: 'static', 304: 'sturdy', 329: 'levitate', 371: 'rockhead', 451: 'sniper',
 } };
 // gen: the region's number (regions.js). null: the ability is rolled like a wild Pokémon's.
 const bossAbility = (id, gen = 1) => BOSS_ABILITY[id] || Object.keys(LATER_BOSS_ABILITY).filter((g) => g <= gen).map((g) => LATER_BOSS_ABILITY[g][id]).find(Boolean) || null;

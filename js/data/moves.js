@@ -20,9 +20,9 @@
 //   selfdestruct  the user faints ('always', 'ifHit')    crash: the user is hurt if it misses
 //   pivot       the user switches out after it ('pass' = Baton Pass)    forceSwitch: drags the target out
 //   bind        traps and hurts the target for 4-5 turns
-//   weather / terrain / field / side   what it sets: field = 'gravity' | 'trickroom' | 'wonderroom' | 'magicroom';
+//   weather / terrain / field / side   what it sets: field = 'gravity' | 'trickroom' | 'wonderroom' | 'magicroom' | 'watersport';
 //               side = 'reflect' | 'lightscreen' | 'safeguard' | 'mist' | 'tailwind' | 'spikes' | 'toxicspikes' |
-//               'stealthrock' | 'stickyweb' | 'quickguard' | 'wideguard'
+//               'stealthrock' | 'stickyweb' | 'quickguard' | 'wideguard' | 'craftyshield'
 //   stall       Protect, Detect and Endure (they fail more often when used in a row)
 //   calls       uses another move (Metronome, Mirror Move, Copycat, Sleep Talk)
 //   ignoreStages  the target's defense and evasion changes don't count (Sacred Sword)
@@ -636,4 +636,38 @@ M('flowershield', 'Flower Shield', 'Fairy', 'X', 0, 0, 10, { target: 'field', no
 // What Strong Jaw and Sharpness make stronger, and what Wind Rider can't be hurt by.
 for (const id of ['bite', 'crunch', 'firefang', 'hyperfang', 'icefang', 'poisonfang', 'psychicfangs', 'thunderfang']) MOVES[id].bite = true;
 for (const id of ['aerialace', 'aircutter', 'airslash', 'crosspoison', 'cut', 'furycutter', 'leafblade', 'nightslash', 'psychocut', 'razorleaf', 'razorshell', 'slash', 'solarblade', 'xscissor']) MOVES[id].slice = true;
-for (const id of ['aeroblast', 'aircutter', 'blizzard', 'fairywind', 'gust', 'heatwave', 'hurricane', 'icywind', 'petalblizzard', 'sandstorm', 'tailwind', 'twister', 'whirlwind']) MOVES[id].wind = true;
+
+// --- Unova
+M('bide', 'Bide', 'Normal', 'P', 0, 0, 10, { prio: 1, contact: true, ignoreImmunity: true, noSleepTalk: true, noMirror: true });
+M('headcharge', 'Head Charge', 'Normal', 'P', 120, 100, 15, { recoil: 0.25, contact: true });
+M('naturalgift', 'Natural Gift', 'Normal', 'P', 0, 100, 15, { zpow: 160, maxpow: 130 });
+M('relicsong', 'Relic Song', 'Normal', 'S', 75, 100, 10, { spread: true, status: { s: 'slp', chance: 10 }, sec: true, sound: true, bypassSub: true, noMetronome: true });
+M('tailslap', 'Tail Slap', 'Normal', 'P', 25, 85, 10, { hits: 5, contact: true, zpow: 140, maxpow: 130 });
+M('technoblast', 'Techno Blast', 'Normal', 'S', 120, 100, 5, { noMetronome: true });
+M('blueflare', 'Blue Flare', 'Fire', 'S', 130, 85, 5, { status: { s: 'brn', chance: 20 }, sec: true });
+M('fierydance', 'Fiery Dance', 'Fire', 'S', 80, 100, 10, { stat: { who: 'self', ch: { spa: 1 }, chance: 50 }, sec: true });
+M('firelash', 'Fire Lash', 'Fire', 'P', 80, 100, 15, { stat: { who: 'foe', ch: { def: -1 }, chance: 100 }, sec: true, contact: true });
+M('fusionflare', 'Fusion Flare', 'Fire', 'S', 100, 100, 5, { defrost: true });
+M('searingshot', 'Searing Shot', 'Fire', 'S', 100, 100, 5, { spread: 'all', status: { s: 'brn', chance: 30 }, sec: true });
+M('vcreate', 'V-create', 'Fire', 'P', 180, 95, 5, { stat: { who: 'self', ch: { def: -1, spd: -1, spe: -1 }, chance: 100 }, contact: true, noMetronome: true, zpow: 220 });
+M('watershuriken', 'Water Shuriken', 'Water', 'S', 15, 100, 20, { prio: 1, hits: 5 });
+M('watersport', 'Water Sport', 'Water', 'X', 0, 0, 15, { target: 'field', field: 'watersport', noMirror: true });
+M('boltstrike', 'Bolt Strike', 'Electric', 'P', 130, 85, 5, { status: { s: 'par', chance: 20 }, sec: true, contact: true });
+M('fusionbolt', 'Fusion Bolt', 'Electric', 'P', 100, 100, 5);
+M('wildboltstorm', 'Wildbolt Storm', 'Electric', 'S', 100, 80, 10, { spread: true, status: { s: 'par', chance: 20 }, sec: true });
+M('hornleech', 'Horn Leech', 'Grass', 'P', 75, 100, 10, { drain: 0.5, contact: true, healMove: true });
+M('glaciate', 'Glaciate', 'Ice', 'S', 65, 95, 10, { spread: true, stat: { who: 'foe', ch: { spe: -1 }, chance: 100 }, sec: true });
+M('freezeshock', 'Freeze Shock', 'Ice', 'P', 140, 90, 5, { charge: true, status: { s: 'par', chance: 30 }, sec: true, noSleepTalk: true, noMetronome: true });
+M('iceburn', 'Ice Burn', 'Ice', 'S', 140, 90, 5, { charge: true, status: { s: 'brn', chance: 30 }, sec: true, noSleepTalk: true, noMetronome: true });
+M('circlethrow', 'Circle Throw', 'Fighting', 'P', 60, 90, 10, { prio: -6, forceSwitch: true, contact: true, noCopycat: true });
+M('secretsword', 'Secret Sword', 'Fighting', 'S', 85, 100, 10, { defStat: 'def', slice: true, noMetronome: true });
+M('rototiller', 'Rototiller', 'Ground', 'X', 0, 0, 10, { target: 'field', noMirror: true });
+M('sandsearstorm', 'Sandsear Storm', 'Ground', 'S', 100, 80, 10, { spread: true, status: { s: 'brn', chance: 20 }, sec: true });
+M('bleakwindstorm', 'Bleakwind Storm', 'Flying', 'S', 100, 80, 10, { spread: true, stat: { who: 'foe', ch: { spe: -1 }, chance: 30 }, sec: true });
+M('nightdaze', 'Night Daze', 'Dark', 'S', 85, 95, 10, { stat: { who: 'foe', ch: { acc: -1 }, chance: 40 }, sec: true });
+M('geargrind', 'Gear Grind', 'Steel', 'P', 50, 85, 15, { hits: 2, contact: true, zpow: 180, maxpow: 130 });
+M('gearup', 'Gear Up', 'Steel', 'X', 0, 0, 20, { target: 'side', noMirror: true });
+M('shiftgear', 'Shift Gear', 'Steel', 'X', 0, 0, 10, { target: 'self', stat: { who: 'self', ch: { atk: 1, spe: 2 }, chance: 100 }, noMirror: true });
+M('craftyshield', 'Crafty Shield', 'Fairy', 'X', 0, 0, 10, { prio: 3, target: 'side', side: 'craftyshield', noMirror: true, noMetronome: true });
+
+for (const id of ['aeroblast', 'aircutter', 'bleakwindstorm', 'blizzard', 'fairywind', 'gust', 'heatwave', 'hurricane', 'icywind', 'petalblizzard', 'sandstorm', 'sandsearstorm', 'tailwind', 'twister', 'whirlwind', 'wildboltstorm']) MOVES[id].wind = true;

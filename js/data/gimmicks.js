@@ -73,6 +73,15 @@ const MEGA_FORMS = {
   froslassite:   { species: 478, name: 'Mega Froslass', types: ['Ice', 'Ghost'], base: [70, 80, 70, 140, 100, 120], form: 10285, weight: 29.6 },
   heatranite:    { species: 485, name: 'Mega Heatran', types: ['Fire', 'Steel'], base: [91, 120, 106, 175, 141, 67], form: 10311, weight: 570 },
   darkranite:    { species: 491, name: 'Mega Darkrai', types: ['Dark'], base: [70, 120, 130, 165, 130, 85], form: 10312, weight: 240 },
+  // Unova
+  emboarite:     { species: 500, name: 'Mega Emboar', types: ['Fire', 'Fighting'], base: [110, 148, 75, 110, 110, 75], form: 10286, weight: 180.3 },
+  excadrite:     { species: 530, name: 'Mega Excadrill', types: ['Ground', 'Steel'], base: [110, 165, 100, 65, 65, 103], form: 10287, weight: 60 },
+  audinite:      { species: 531, name: 'Mega Audino', types: ['Normal', 'Fairy'], base: [103, 60, 126, 80, 126, 50], form: 10069, weight: 32 },
+  scolipite:     { species: 545, name: 'Mega Scolipede', types: ['Bug', 'Poison'], base: [60, 140, 149, 75, 99, 62], form: 10288, weight: 230.5 },
+  scraftinite:   { species: 560, name: 'Mega Scrafty', types: ['Dark', 'Fighting'], base: [65, 130, 135, 55, 135, 68], form: 10289, weight: 31 },
+  eelektrossite: { species: 604, name: 'Mega Eelektross', types: ['Electric'], base: [85, 145, 80, 135, 90, 80], form: 10290, weight: 180 },
+  chandelurite:  { species: 609, name: 'Mega Chandelure', types: ['Ghost', 'Fire'], base: [60, 75, 110, 175, 110, 90], form: 10291, weight: 69.6 },
+  golurkite:     { species: 623, name: 'Mega Golurk', types: ['Ground', 'Ghost'], base: [89, 159, 105, 70, 105, 55], form: 10313, weight: 330 },
 };
 // What a Pokémon Mega Evolves with (a key of MEGA_FORMS), or null. A Z-Crystal keeps Rayquaza from it.
 const megaKey = (mon) => {
@@ -88,9 +97,10 @@ for (const m of Object.values(MEGA_FORMS)) {
   m.base = { hp, atk, def, spa, spd, spe };
 }
 // The stone(s) the second gym gives for each starter: those of its final form. Typhlosion has no Mega form, so Cyndaquil gets Ampharos's.
-// None of Sinnoh's starters has one: they get those of Lopunny, Gardevoir and Staraptor.
+// None of Sinnoh's starters has one: they get those of Lopunny, Gardevoir and Staraptor. Of Unova's only Tepig has one: the others get those of Excadrill and Scolipede.
 const STARTER_STONES = { 1: ['venusaurite'], 4: ['charizarditex', 'charizarditey'], 7: ['blastoisinite'], 152: ['meganiumite'], 155: ['ampharosite'], 158: ['feraligite'], 252: ['sceptilite'], 255: ['blazikenite'], 258: ['swampertite'],
-  387: ['lopunnite'], 390: ['gardevoirite'], 393: ['staraptite'] };
+  387: ['lopunnite'], 390: ['gardevoirite'], 393: ['staraptite'],
+  495: ['excadrite'], 498: ['emboarite'], 501: ['scolipite'] };
 
 // ---------- Z-Moves ----------
 const Z_MOVE_NAMES = {
@@ -180,6 +190,8 @@ const Z_STATUS_EFFECTS = {
   aromaticmist: { stat: { spd: 2 } }, auroraveil: { stat: { spe: 1 } }, confide: { stat: { spd: 1 } }, darkvoid: { reset: true }, defendorder: { stat: { def: 1 } },
   flowershield: { stat: { def: 1 } }, heartswap: { crit2: true }, magiccoat: { stat: { spd: 2 } }, partingshot: { healNext: true }, strengthsap: { stat: { def: 1 } },
   venomdrench: { stat: { def: 1 } },
+  // Unova
+  craftyshield: { stat: { spd: 1 } }, gearup: { stat: { spa: 1 } }, rototiller: { stat: { atk: 1 } }, shiftgear: { reset: true }, watersport: { stat: { spd: 1 } },
 };
 
 // ---------- Dynamax / Max Moves ----------
@@ -236,6 +248,7 @@ const GMAX_FORMS = {
   131: { form: 10204, type: 'Ice', move: { name: 'G-Max Resonance', veil: true } },
   133: { form: 10205, type: 'Normal', move: { name: 'G-Max Cuddle', attract: true } },
   143: { form: 10206, type: 'Normal', move: { name: 'G-Max Replenish', berry: true } },
+  569: { form: 10207, type: 'Poison', move: { name: 'G-Max Malodor', status: ['psn'] } },
 };
 const GMAX_LASH_TURNS = 4;
 // The Gigantamax form a Pokémon takes when it Dynamaxes, or null.

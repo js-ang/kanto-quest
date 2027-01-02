@@ -6,7 +6,7 @@
 // 2. A journey to that made-up region: old saves, what is put away, the locks, the Pokédex pages, and what joins at the end.
 const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto');
 const root = path.join(__dirname, '..'), snapshot = (region) => path.join(__dirname, region + '-snapshot.json');
-const LAST_TM = { kanto: 462, johto: 495, hoenn: 515, sinnoh: 527 }; // the finished regions, and the last TM there was when each was finished
+const LAST_TM = { kanto: 462, johto: 495, hoenn: 515, sinnoh: 527, unova: 534 }; // the finished regions, and the last TM there was when each was finished
 const scripts = [...fs.readFileSync(path.join(root, 'index.html'), 'utf8').matchAll(/<script src="(js\/(?:(?:i18n|data|engine)\/[^?"]+|ui\/(?:common|journey)\.js))/g)]
   .map(([, f]) => new vm.Script(fs.readFileSync(path.join(root, f), 'utf8'), { filename: f }));
 // The game without its screens.
@@ -80,22 +80,24 @@ if (at > 0 && !LAST_TM[write]) {
 } else {
   let failures = 0;
   const check = (ok, msg) => { if (!ok) { failures++; console.log('FAIL:', msg); } };
-  const real = game(), pretend = game(), third = game(), fourth = game(), fifth = game();
+  const real = game(), pretend = game(), third = game(), fourth = game(), fifth = game(), sixth = game();
   pretend(addPretend(25, 42, true)); // Pichu's and Crobat's places
   third(addPretend(209, 206, false)); // a baby for Snubbull, an evolution for Dunsparce
   fourth(addPretend(315, 299, false)); // Budew's and Probopass's places
   fifth(addPretend(441, 455, false)); // a baby for Chatot, an evolution for Carnivine
+  sixth(addPretend(531, 538, false)); // a baby for Audino, an evolution for Throh
   for (const [region, who, run] of [['kanto', 'Kanto', real], ['kanto', 'Kanto next to a new region', pretend], ['kanto', 'Kanto next to a third region', third],
     ['johto', 'Johto', real], ['johto', 'Johto next to a third region', third], ['johto', 'Johto next to a fourth region', fourth],
     ['hoenn', 'Hoenn', real], ['hoenn', 'Hoenn next to a fourth region', fourth],
-    ['sinnoh', 'Sinnoh', real], ['sinnoh', 'Sinnoh next to a fifth region', fifth]]) {
+    ['sinnoh', 'Sinnoh', real], ['sinnoh', 'Sinnoh next to a fifth region', fifth],
+    ['unova', 'Unova', real], ['unova', 'Unova next to a sixth region', sixth]]) {
     const before = JSON.parse(fs.readFileSync(snapshot(region), 'utf8')), hashes = hashesOf(regionNow(run, region));
     for (const s of new Set([...Object.keys(before), ...Object.keys(hashes)])) {
       const a = before[s] || {}, b = hashes[s] || {}, changed = [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => a[k] !== b[k]);
       check(!changed.length, `${who}: ${s} changed: ${changed.slice(0, 12).join(', ')}${changed.length > 12 ? ` and ${changed.length - 12} more` : ''}`);
     }
   }
-  if (!failures) console.log('Kanto, Johto, Hoenn and Sinnoh are unchanged');
+  if (!failures) console.log('Kanto, Johto, Hoenn, Sinnoh and Unova are unchanged');
 
   // ---------- A journey ----------
   const run = pretend, is = (code, want, msg) => { const got = JSON.stringify(run(code)); check(got === JSON.stringify(want), `${msg}: ${got}`); };
@@ -171,6 +173,14 @@ if (at > 0 && !LAST_TM[write]) {
     // A Pokémon that comes along with a legendary (Phione with Manaphy) joins the party or goes to the PC.
     is(`[1, 6].map((n) => { S.party = Array.from({ length: n }, () => createPokemon(25, 50)); S.pc = []; S.dex.caught = {}; fights = []; legendEncounter({ key: 'pair', loc: 'seafoam', id: 131, level: 80, along: 133 });
       fights[0].onEnd('caught'); return [S.party.length, [...S.party, ...S.pc].filter((m) => m.id === 133 && m.level === 80 && progressIn('kanto').dex.caught[133]).length, S.pc.length]; })`, [[2, 1, 0], [6, 1, 1]], 'a Pokémon that comes along');
+    run("LOCATIONS.push({ ...LOCATIONS[0], id: 'giantchasm', name: 'Giant Chasm' }); bossTeam = () => [createPokemon(25, 50)]; lk = { ...LEGENDS.find((x) => x.key === 'lg-kyurem'), id: 131 }"); // the later regions' Pokémon aren't in this test
+    // Kyurem has three Ace Trainers and then N, with his own title, words and prize. Genesect brings all of its items, but only once.
+    is(`(() => { const l = lk, all = []; for (let i = 0; i < 4; i++) { fights = []; legendBattle(l, i); const t = fights[0].trainer; all.push([t.title, !!t.intro, t.reward / 30, fights[0].run].join()); } return all; })()`,
+      ['Ace Trainer Blanche,false,360,true', 'Ace Trainer Cornelius,false,360,true', 'Ace Trainer Drusilla,false,360,true', 'Pokémon Trainer N,true,620,false'], 'N after the Ace Trainers');
+    is(`(() => { const was = S.champion; S.champion = true; S.beaten = {}; S.dex.caught = {}; const l = lk, a = legendLock(l); S.dex.caught = { 643: 1, 644: 1 }; const b = [legendLock(l), legendCard(l).includes('3 Ace Trainers and N')];
+      S.beaten['lg-kyurem'] = 1; b.push(legendCard(l).includes('Beat Pokémon Trainer N again')); const g = LEGENDS.find((x) => x.key === 'lg-genesect'), c = legendLock(g); S.champion = was; return [a, ...b, c]; })()`,
+      ['🔒 Catch Reshiram and Zekrom first', '', true, true, '🔒 Catch the other 155 Pokémon first (2/155)'], "Kyurem's and Genesect's cards");
+    is(`(() => { S.bag = { burndrive: 1 }; S.party = [createPokemon(25, 50)]; fights = []; legendEncounter({ ...LEGENDS.find((x) => x.key === 'lg-genesect'), id: 131, knows: undefined }); fights[0].onEnd('caught'); return ['dousedrive', 'shockdrive', 'burndrive', 'chilldrive'].map((k) => S.bag[k]); })()`, [1, 1, 1, 1], "Genesect's Drives");
     console.log(failures ? failures + ' PROBLEMS' : 'All region checks passed');
     process.exit(failures ? 1 : 0);
   });

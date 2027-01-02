@@ -34,7 +34,7 @@ const towerPoints = (won) => { const r = towerRules(towerSetOf(won)); return isT
 const TOWER_PRIZES = { 7: 'leftovers', 21: 'goldbottlecap', 35: 'masterball', 49: 'abilitypatch' };
 const TOWER_TITLE = 49; // wins in a row that make you a Tower Master
 const TOWER_SHOP = {};  // item → Battle Points
-for (const [k, it] of Object.entries(ITEMS)) if (it.kind === 'vitamin') TOWER_SHOP[k] = 2;
+for (const [k, it] of Object.entries(ITEMS)) if (it.kind === 'vitamin' && it.price) TOWER_SHOP[k] = 2; // not the Wings
 for (const [k, it] of Object.entries(ITEMS)) if (it.kind === 'mint') TOWER_SHOP[k] = 15;
 Object.assign(TOWER_SHOP, { abilitycapsule: 15, bottlecap: 20, abilitypatch: 40, goldbottlecap: 80 });
 for (const k of BATTLE_ITEMS) TOWER_SHOP[k] = 25;
@@ -97,6 +97,20 @@ const TOWER_BOSSES = { kanto: {
   'Flint': { team: [208, 426, 136, 78, 392, 467], gimmick: { type: 'dmax' } }, // Steelix and Drifblim: his team in Diamond and Pearl
   'Lucian': { team: [308, 122, 437, 196, 65, 475], gimmick: { type: 'mega', item: 'galladite' } },
   'Cynthia': { team: [442, 407, 350, 468, 448, 445], gimmick: { type: 'tera', tera: 'Dragon' } },
+}, unova: {
+  'Cheren': { team: [598, 609, 573, 626, 628, 508], gimmick: { type: 'z', item: 'normaliumz' } },
+  'Roxie': { team: [530, 593, 110, 591, 545, 569], gimmick: { type: 'dmax' } },
+  'Burgh': { team: [530, 565, 637, 617, 589, 542], gimmick: { type: 'z', item: 'buginiumz' } },
+  'Elesa': { team: [497, 623, 587, 181, 523, 604], gimmick: { type: 'mega', item: 'eelektrossite' } },
+  'Clay': { team: [598, 609, 553, 537, 450, 530], gimmick: { type: 'mega', item: 'excadrite' } },
+  'Skyla': { team: [604, 530, 528, 227, 628, 581], gimmick: { type: 'z', item: 'flyiniumz' } },
+  'Drayden': { team: [625, 598, 621, 330, 635, 612], gimmick: { type: 'z', item: 'dragoniumz' } },
+  'Marlon': { team: [553, 598, 565, 321, 537, 593], gimmick: { type: 'z', item: 'wateriumz' } },
+  'Shauntal': { team: [553, 478, 563, 426, 623, 609], gimmick: { type: 'mega', item: 'chandelurite' } },
+  'Grimsley': { team: [637, 510, 553, 625, 630, 560], gimmick: { type: 'mega', item: 'scraftinite' } },
+  'Caitlin': { team: [625, 518, 561, 579, 475, 576], gimmick: { type: 'dmax' } },
+  'Marshal': { team: [561, 609, 538, 539, 620, 534], gimmick: { type: 'z', item: 'fightiniumz' } },
+  'Iris': { team: [635, 621, 567, 306, 131, 612], gimmick: { type: 'tera', tera: 'Dragon' } },
 } };
 const TOWER_BERRIES = BERRY_LIST.map(([id]) => id);
 function shuffled(list) {
@@ -182,9 +196,20 @@ function towerItemsFor(id, known) {
 
 // Gives a gym leader's team what fits it: a battle item each, unless it holds one already, planned moves and training.
 function gearTeam(mons, evs) {
-  const taken = new Set(mons.map((m) => m.item));
+  const taken = new Set(mons.map((m) => m.item)), given = new Map();
+  // Everyone gets the first one that suits them and is free. If all of theirs are gone, someone who has one of them takes another.
+  const give = (m, tried) => {
+    const fits = towerItemsFor(m.id), free = fits.find((k) => !taken.has(k));
+    if (free) { m.item = free; taken.add(free); given.set(free, m); return true; }
+    for (const k of fits) {
+      if (!given.has(k) || tried.has(k)) continue;
+      tried.add(k);
+      if (give(given.get(k), tried)) { m.item = k; given.set(k, m); return true; }
+    }
+    return false;
+  };
+  for (const m of mons) if (!m.item) { m.item = null; give(m, new Set()); }
   for (const m of mons) {
-    if (!m.item) { m.item = towerItemsFor(m.id).find((k) => !taken.has(k)) || null; taken.add(m.item); }
     m.moves = plannedMoves(m.id, m.level, !!m.item && !!(ITEMS[m.item].choice || ITEMS[m.item].noStatus), { cover: true, stats: MEGA_FORMS[m.item] && MEGA_FORMS[m.item].base });
     trainBoss(m, evs);
   }

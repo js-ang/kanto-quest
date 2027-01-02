@@ -17,11 +17,12 @@ Object.assign(Battle.prototype, {
       if (!real) continue; // nobody there
       const ivs = {}, evs = {}, ev = Math.min(85, Math.round(real.level * 1.7)); // 510 EVs spread evenly by Lv 50
       for (const k of STAT_KEYS) { ivs[k] = 15; evs[k] = ev; }
-      const est = { ...real, ivs, evs, hyper: null, nature: 'hardy', mint: null, item: null };
+      const g = sp.vol.guise;
+      const est = { ...real, ...(g ? { id: g.id, shape: null, form: null, _form: null, ability: 0 } : {}), ivs, evs, hyper: null, nature: 'hardy', mint: null, item: null };
       est.stats = calcStats(est);
       est.hp = real.hp <= 0 ? 0 : Math.max(1, Math.round((real.hp / real.stats.hp) * est.stats.hp));
       guess[sp.active] = est;
-      if (!this.seen.abilities.has(real.uid)) sp.vol = { ...sp.vol, ability: 'unknown' };
+      if (g || !this.seen.abilities.has(real.uid)) sp.vol = { ...sp.vol, ability: 'unknown' };
     }
     try { return fn(); } finally { out.forEach((sp, i) => { sp.party = party; sp.vol = vols[i]; }); }
   },
@@ -72,6 +73,10 @@ Object.assign(Battle.prototype, {
       case 'futuresight': case 'doomdesire': return !!this.spotCond(def).future;
       case 'healingwish': case 'lunardance': case 'batonpass': return !this.benched(atk).length;
       case 'auroraveil': return !['hail', 'snow'].includes(this.weather());
+      case 'bide': return !v.bide;
+      case 'naturalgift': return !NATURAL_GIFTS[this.held(atk)];
+      case 'gearup': case 'magneticflux': return !this.maxTargets(atk).some((s) => this.up(s) && ['plus', 'minus'].includes(this.ab(s)));
+      case 'rototiller': return !this.tilled().length;
       case 'darkvoid': return (v.tf ? v.tf.id : u.id) !== DARKRAI;
       case 'venomdrench': return t.status !== 'psn' && t.status !== 'tox';
       case 'strengthsap': return tv.stages.atk <= -6;
@@ -90,7 +95,7 @@ Object.assign(Battle.prototype, {
       case 'torment': return tv.torment || !!t._dmax;
       case 'wish': return !!this.spotCond(atk).wish;
       case 'helpinghand': case 'coaching': case 'aromaticmist': case 'dragoncheer': case 'followme': case 'ragepowder':
-      case 'afteryou': case 'allyswitch': case 'magneticflux': case 'quash': return true;
+      case 'afteryou': case 'allyswitch': case 'quash': return true;
     }
     if (WEIGHT_MOVES.has(mv.id) && t._dmax) return true;
     if (this.targetsFoe(mv) && tv.invuln) return true;
@@ -212,6 +217,7 @@ Object.assign(Battle.prototype, {
     }
     if (mv.field) {
       if (mv.field === 'trickroom') return this.field.trickroom ? 0 : this.speed(this.aiMe) < this.speed(this.aiYou) ? 0.3 : 0;
+      if (mv.field === 'watersport') return !this.field.watersport && threat.mv && threat.mv.type === 'Fire' ? 0.25 : 0.01;
       return this.field[mv.field] ? 0 : 0.04;
     }
     if (mv.forceSwitch) return foeBoosts >= 2 && this.benched(this.aiYou).length ? 0.45 : 0.02;
@@ -263,6 +269,9 @@ Object.assign(Battle.prototype, {
       case 'partingshot': return this.benched(this.aiMe).length && pv.stages.atk > -2 && !pc.mist ? 0.3 : 0.03;
       case 'flowershield': return this.types(this.aiMe).includes('Grass') && !this.types(this.aiYou).includes('Grass') && safe && ev.stages.def < 2 ? 0.25 : 0.01;
       case 'magiccoat': return 0.04;
+      case 'gearup': { const k = MOVES[id] && this.rawStats(this.aiMe); return safe && ev.stages[k.atk >= k.spa ? 'atk' : 'spa'] < 2 ? 0.3 : 0.01; }
+      case 'magneticflux': return safe && ev.stages.def < 2 ? 0.25 : 0.01;
+      case 'rototiller': return this.tilled().includes(this.aiMe) && !this.tilled().includes(this.aiYou) && safe && ev.stages.atk < 2 ? 0.3 : 0.01;
       case 'powertrick': { const r = this.rawStats(this.aiMe); return safe && !ev.powerTrick && r.def > r.atk * 1.3 ? 0.3 : 0; }
     }
     let score = 0.05;
@@ -351,7 +360,7 @@ Object.assign(Battle.prototype, {
     this.push({ t: 'refresh' });
   },
   enemySwitch(idx, side = 'e') {
-    this.msg(T`${this.trainer ? this.trainer.title : T('The foe')} withdrew ${monName(this.active(side))}!`);
+    this.msg(T`${this.trainer ? this.trainer.title : T('The foe')} withdrew ${this.shownName(side)}!`);
     this.endDynamax(side, true);
     this.switchOut(side);
     this.push({ t: 'recall', side });
@@ -370,7 +379,7 @@ Object.assign(Battle.prototype, {
     const gimmick = g && this.canGimmick(this.aiMe, g.type) ? g.type : null;
     const switched = this.aiSwitched;
     this.aiSwitched = false;
-    this.moldBreaking = this.ab(this.aiMe) === 'moldbreaker' ? this.aiMe : null;
+    this.moldBreaking = this.breaker(this.aiMe);
     try {
       return this.foeView(() => {
         const threat = this.foeThreat();

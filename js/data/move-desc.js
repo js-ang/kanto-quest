@@ -596,6 +596,38 @@ const MOVE_DESC = {
   partingshot: 'Threatens the target, lowering its Attack and Sp. Atk, then switches out.',
   aromaticmist: 'Raises a partner\'s Sp. Def with a mysterious aroma. It always fails in single battles.',
   flowershield: 'Raises the Defense of all Grass types in battle with a mysterious power.',
+  // Unova
+  bide: 'Stores up energy for 2 turns, then pays the foe back twice the damage taken. Hits any type.',
+  headcharge: 'Charges the target with its big, tough head of hair.',
+  naturalgift: 'Draws power from the user\'s Berry, which decides the type and the power. The Berry is used up.',
+  relicsong: 'Sings an old song that moves the heart. Meloetta changes its form with it.',
+  tailslap: 'Slaps the target with a hard tail.',
+  technoblast: 'Fires a beam of light at the target. Its type is that of the Drive Genesect holds.',
+  blueflare: 'Wraps the target in a beautiful, searing blue flame.',
+  fierydance: 'Dances in flames and beats its wings.',
+  firelash: 'Strikes the target with a burning lash.',
+  fusionflare: 'Brings down a giant flame. Twice as strong right after a Fusion Bolt in the same turn.',
+  searingshot: 'Scorches everything around it in red flames.',
+  vcreate: 'Hurls itself at the target with a hot flame on its forehead.',
+  watershuriken: 'Throws stars made of water.',
+  watersport: 'Soaks the field with water. For 5 turns, Fire moves are only a third as strong.',
+  boltstrike: 'Charges the target wrapped in a huge amount of electricity.',
+  fusionbolt: 'Throws down a giant lightning bolt. Twice as strong right after a Fusion Flare in the same turn.',
+  wildboltstorm: 'Calls up a thunderstorm of wind and lightning. Never misses in rain.',
+  hornleech: 'Stabs the target with its horns and draws out its energy.',
+  glaciate: 'Blows freezing cold air.',
+  freezeshock: 'Cloaks itself in a freezing light, then hits with electrically charged ice.',
+  iceburn: 'Cloaks itself in freezing air, then hits with an ultracold wind.',
+  circlethrow: 'Throws the target. Its trainer\'s next Pokémon is dragged out, and a wild one is driven away.',
+  secretsword: 'Cuts with its long horn. Counts against the target\'s Defense instead of its Sp. Def.',
+  rototiller: 'Tills the soil. Raises the Attack and Sp. Atk of all Grass types on the ground.',
+  sandsearstorm: 'Wraps the foes in fierce winds and searing hot sand. Never misses in rain.',
+  bleakwindstorm: 'Strikes with a cold, savage wind. Never misses in rain.',
+  nightdaze: 'Lets loose a pitch-black shock wave.',
+  geargrind: 'Throws steel gears at the target.',
+  gearup: 'Engages its gears. Raises the Attack and Sp. Atk of its team\'s Pokémon with Plus or Minus.',
+  shiftgear: 'Turns its gears.',
+  craftyshield: 'Protects the user\'s team from status moves this turn. Attacks get through.',
 };
 for (const [id, text] of Object.entries(MOVE_DESC)) MOVES[id].desc = text;
 
@@ -669,6 +701,16 @@ const MOVE_FULL = {
   venomdrench: 'Drenches foes in a strange poison. The Attack, Sp. Atk and Speed of those that are poisoned fall by 1 stage each (×0.67). It fails against others.',
   takeheart: 'Lifts its spirits: cures its own status condition and raises its Sp. Atk and Sp. Def by 1 stage each (×1.5).',
   flowershield: 'Raises the Defense of all Grass types in battle by 1 stage (×1.5), foes included. It fails if there are none.',
+  // Unova
+  bide: 'For 2 turns the user stores up energy, and on the third it pays the last attacker back twice the damage it took in that time. Hits any type. Fails if it took none.',
+  naturalgift: 'Draws power from the user\'s Berry and uses it up. The Berry decides the type and the power: 80 for most, 90 for those that take EVs away and 100 for those that raise a stat. Fails without a Berry.',
+  relicsong: 'Sings an old song that moves the heart. Meloetta changes between its Aria and Pirouette Formes when it hits. It has its normal form again after the battle or when it switches out.',
+  fusionflare: 'Brings down a giant flame. If Fusion Bolt was the last move that hit this turn, its power doubles to 200.',
+  fusionbolt: 'Throws down a giant lightning bolt. If Fusion Flare was the last move that hit this turn, its power doubles to 200.',
+  watersport: 'Soaks the field with water. For 5 turns, the power of Fire moves drops to a third.',
+  rototiller: 'Tills the soil. Raises the Attack and Sp. Atk of all Grass types on the ground by 1 stage (×1.5), foes included. It fails if there are none.',
+  gearup: 'Engages its gears. Raises the Attack and Sp. Atk by 1 stage (×1.5) of the user and its partner, if they have the Ability Plus or Minus. It fails if neither has.',
+  craftyshield: 'Protects the user\'s team this turn from status moves aimed at it. Attacks get through, and so do moves that affect everyone, like Perish Song. It can be used in a row.',
 };
 for (const [id, text] of Object.entries(MOVE_FULL)) MOVES[id].full = text;
 
@@ -709,7 +751,7 @@ function statusSentence(s, chance) {
     return { brn: T('Burns the target.'), par: T('Paralyzes the target.'), slp: T('Puts the target to sleep.'),
       psn: T('Poisons the target.'), tox: T('Badly poisons the target.') }[s];
   }
-  return { brn: T`${chance}% chance to burn the target.`, par: T`${chance}% chance to paralyze the target.`, frz: T`${chance}% chance to freeze the target.`,
+  return { slp: T`${chance}% chance to put the target to sleep.`, brn: T`${chance}% chance to burn the target.`, par: T`${chance}% chance to paralyze the target.`, frz: T`${chance}% chance to freeze the target.`,
     psn: T`${chance}% chance to poison the target.`, tox: T`${chance}% chance to badly poison the target.` }[s];
 }
 // Moves whose own text (not their fields) names these conditions.
@@ -745,7 +787,7 @@ function fieldInfo(key) {
     deltastream: [T('Electric, Ice and Rock attacks are no longer super effective against the Flying type.'), only],
     sun: [T('Fire moves do 50% more damage and Water moves 50% less.'), T('Solar Beam and Solar Blade strike at once, and Synthesis, Moonlight and Morning Sun restore 2/3 of max HP.'),
       T("Thunder and Hurricane are only 50% accurate, and Pokémon can't be frozen."), ball('Fire')],
-    rain: [T('Water moves do 50% more damage and Fire moves 50% less.'), T('Thunder and Hurricane never miss.'), dim, ball('Water')],
+    rain: [T('Water moves do 50% more damage and Fire moves 50% less.'), T('Thunder, Hurricane, Bleakwind Storm, Wildbolt Storm and Sandsear Storm never miss.'), dim, ball('Water')],
     sand: [T('Each turn, all Pokémon except Rock, Ground and Steel types lose 1/16 of their max HP.'), T('Rock types have 50% more Sp. Def.'), dim, ball('Rock')],
     hail: [T('Each turn, all Pokémon except Ice types lose 1/16 of their max HP.'), T('Blizzard never misses.'), dim, ball('Ice')],
     snow: [T('Ice types have 50% more Defense.'), T('Blizzard never misses.'), dim, ball('Ice')],
@@ -760,6 +802,7 @@ function fieldInfo(key) {
     wonderroom: [T("Every Pokémon's Defense and Sp. Def are swapped."), T('Using Wonder Room again ends it.')],
     magicroom: [T('Held items have no effect. Mega Stones and Z-Crystals still work.'), T('Using Magic Room again ends it.')],
     gravity: [T('Accuracy is ×1.67. Ground moves hit Flying types and Pokémon with Levitate.'), T('Nobody can use Fly, Bounce, High Jump Kick, Magnet Rise or Splash.')],
+    watersport: [T('The power of Fire moves drops to a third.')],
     reflect: [T('Halves the damage of physical moves against this side.'), wall],
     lightscreen: [T('Halves the damage of special moves against this side.'), wall],
     auroraveil: [T('Halves the damage of physical and special moves against this side.'), wall],
@@ -824,7 +867,7 @@ function zPowerSentence(fx, full = false) {
 function gmaxSentences(fx, full = false) {
   const out = [], add = (text, note) => out.push(full ? withNote(text, note) : text);
   if (fx.lash) out.push(T`For four turns, a foe that isn't ${typeName(fx.lash)} type loses 1/6 of its max HP each turn.`);
-  if (fx.status) out.push(fx.status.length > 1 ? T('Poisons or paralyzes the foe, or puts it to sleep.') : T('Paralyzes the foe.'));
+  if (fx.status) out.push(fx.status.length > 1 ? T('Poisons or paralyzes the foe, or puts it to sleep.') : fx.status[0] === 'psn' ? T('Poisons the foe.') : T('Paralyzes the foe.'));
   if (fx.confuse) out.push(T('Confuses the foe.'));
   if (fx.coins) add(T('Scatters coins you pick up after the battle, more each time it is used.'), T(" (100 times the user's level, then 200 times, and so on)"));
   if (fx.crit) add(T('Raises the critical-hit ratio.'), T(' (from 4% to 12.5%, then 50%, then 100%)'));

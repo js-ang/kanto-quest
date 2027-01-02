@@ -73,6 +73,9 @@ const STARTER_BLURB = {
   387: 'Its shell is made of earth and gets harder when it drinks water. Calm and sturdy.',
   390: 'The flame on its tail goes out only when it sleeps. Playful and nimble.',
   393: 'It is proud and does not like to take food from people. Brave and a good swimmer.',
+  495: 'It glides along the ground without a sound and turns sunlight into energy. Cool and clever.',
+  498: 'It snorts little flames and always looks for something good to eat. Cheerful and strong.',
+  501: 'The shell on its belly is both its shield and its blade. Earnest and brave.',
 };
 // For a new game, or for a journey to the region in ui.journey.
 function starterScreen() {
@@ -136,10 +139,16 @@ function hubScreen() {
   </div>`;
 }
 
+// How many Pokémon a trainer has, and their levels: "2 Pokémon · Lv 4–5", or "Lv 5" if they're all the same.
+function teamLine(team) {
+  const lv = team.map((x) => x[1]), low = Math.min(...lv), high = Math.max(...lv);
+  return low === high ? T`${team.length} Pokémon · Lv ${low}` : T`${team.length} Pokémon · Lv ${low}–${high}`;
+}
+
 // ----- Explore
 const placeNow = () => here().places.find((l) => l.id === ui.loc) || here().places[0];
 // The page of each region's signature place, by its id (SIGNATURE_PLACES).
-const SIGNATURE_PAGES = { nuggetbridge: () => bridgeDetail(), 'johto-contest': () => contestDetail(), 'hoenn-tent': () => tentDetail(), 'sinnoh-underground': () => digDetail() };
+const SIGNATURE_PAGES = { nuggetbridge: () => bridgeDetail(), 'johto-contest': () => contestDetail(), 'hoenn-tent': () => tentDetail(), 'sinnoh-underground': () => digDetail(), 'unova-tournament': () => pwtDetail() };
 const placeDetail = () => (ui.loc === 'training' ? trainingDetail() : ui.loc === 'battletower' ? towerDetail() : ui.loc === DEN.id ? denDetail()
   : SIGNATURE_PAGES[ui.loc] ? SIGNATURE_PAGES[ui.loc]() : locationDetail(placeNow()));
 function exploreTab() {
@@ -195,7 +204,7 @@ function locationDetail(loc) {
     <div class="trainer-list">${trainers.map((t) => {
       const beat = S.beaten[t.key];
       return `<div class="trainer-card ${beat ? 'beaten' : ''}">
-        <div><b>${trainerName(t)}</b><small>${T`${t.team.length} Pokémon · Lv ${Math.min(...t.team.map((x) => x[1]))}–${Math.max(...t.team.map((x) => x[1]))}`}</small></div>
+        <div><b>${trainerName(t)}</b><small>${teamLine(t.team)}</small></div>
         <button class="btn ${beat ? 'ghost' : 'primary'}" data-act="trainer" data-key="${t.key}">${beat ? T('Rematch') : T('Battle')}</button></div>`;
     }).join('')}</div>
     ${legendsHtml(loc)}
@@ -217,7 +226,8 @@ function trainingDetail() {
 }
 
 // Legendaries (LEGENDS): the trainers to beat before you can meet each one.
-// The mythical ones have one last trainer instead of three Aces, with texts of their own.
+// The mythical ones have one last trainer instead of three Aces, with texts of their own. Kyurem has both: three Aces, then N.
+// team: who is in the run, for the card, if it isn't the last trainer alone.
 const LAST_TRAINER = {
   'lg-mew': (place, lv) => ({
     title: T('Professor Oak'),
@@ -247,24 +257,41 @@ const LAST_TRAINER = {
     intro: T('Galactic Boss Cyrus: "You again. This world is incomplete, and so is the human heart. Show me that I am wrong, if you can."'),
     beaten: T('Cyrus turns away: "Interesting. So that is what you call a bond."'),
   }),
+  'lg-kyurem': (place, lv) => ({
+    title: T`Pokémon Trainer ${personName('N')}`, team: T('3 Ace Trainers and N'),
+    hint: T('Three Ace Trainers battle you one after another, and then N, who can hear the voices of Pokémon. Your team is healed in between. Beat them all to meet this Pokémon and try to catch it.'),
+    where: T`Beat the Ace Trainers and N at ${place} to meet it at Lv ${lv}.`,
+    intro: T('Pokémon Trainer N: "Your Pokémon are talking about you. Let me hear their voices in a battle!"'),
+    beaten: T('N smiles: "Your Pokémon say that they want to stay with you."'),
+  }),
+  'lg-genesect': (place, lv) => ({
+    title: T`Team Plasma ${personName('Ghetsis')}`,
+    hint: T('Ghetsis of Team Plasma still dreams of ruling Unova. Beat him to meet this Pokémon and try to catch it.'),
+    where: T`Beat Ghetsis of Team Plasma at ${place} to meet it at Lv ${lv}.`,
+    intro: T('Team Plasma Ghetsis: "You again! I alone am meant to rule Unova. No one will stand in my way!"'),
+    beaten: T('Ghetsis grits his teeth: "Impossible! How could I lose to you again?"'),
+  }),
 };
 const placeName = (l) => LOCATIONS.find((x) => x.id === l.loc).name;
 const lastTrainer = (l) => (LAST_TRAINER[l.key] ? LAST_TRAINER[l.key](placeName(l), l.level) : null);
-const legendTitle = (l, foe) => (lastTrainer(l) ? lastTrainer(l).title : `${className('Ace Trainer')} ${personName(foe.name)}`);
+const soloTrainer = (l) => (legendFoes(l, S.starter).length === 1 ? lastTrainer(l) : null); // no Ace Trainers before the last one
+const legendTitle = (l, foe) => (lastTrainer(l) && foe.name === legendFoes(l, S.starter).slice(-1)[0].name ? lastTrainer(l).title : `${className('Ace Trainer')} ${personName(foe.name)}`);
 // Why a legendary's trainers can't be challenged yet ('' if they can).
 function legendLock(l) {
   if (!S.champion) return T('🔒 Become the Champion first');
   const left = S.dex.caught[l.id] ? 0 : l.needs.filter((id) => !S.dex.caught[id]).length;
   if (!left) return '';
-  if (lastTrainer(l)) return T`🔒 Catch the other ${l.needs.length} Pokémon first (${l.needs.length - left}/${l.needs.length})`;
+  if (soloTrainer(l)) return T`🔒 Catch the other ${l.needs.length} Pokémon first (${l.needs.length - left}/${l.needs.length})`;
   return { 'lg-mewtwo': T('🔒 Catch the three legendary birds first'), 'lg-hooh': T('🔒 Catch the three legendary beasts first'),
     'lg-rayquaza': T('🔒 Catch Groudon and Kyogre first'), 'lg-deoxys': T('🔒 Catch Rayquaza first'),
     'lg-dialga': T('🔒 Catch Uxie, Mesprit and Azelf first'), 'lg-palkia': T('🔒 Catch Uxie, Mesprit and Azelf first'),
-    'lg-giratina': T('🔒 Catch Dialga and Palkia first'), 'lg-darkrai': T('🔒 Catch Cresselia first') }[l.key];
+    'lg-giratina': T('🔒 Catch Dialga and Palkia first'), 'lg-darkrai': T('🔒 Catch Cresselia first'),
+    'lg-landorus': T('🔒 Catch Tornadus and Thundurus first'), 'lg-kyurem': T('🔒 Catch Reshiram and Zekrom first'),
+    'lg-keldeo': T('🔒 Catch Cobalion, Terrakion and Virizion first') }[l.key];
 }
 function legendsHtml(loc) {
-  // Route 1 is where a new game starts, so Oak only shows up later, and so do Red, Steven and Cyrus.
-  const list = LEGENDS.filter((l) => l.loc === loc.id && (S.champion || !lastTrainer(l)));
+  // Route 1 is where a new game starts, so Oak only shows up later, and so do Red, Steven, Cyrus and Ghetsis.
+  const list = LEGENDS.filter((l) => l.loc === loc.id && (S.champion || !soloTrainer(l)));
   if (!list.length) return '';
   const hints = [...new Set(list.map((l) => (lastTrainer(l) ? lastTrainer(l).hint
     : T('Three Ace Trainers battle you one after another, and your team is healed in between. Beat them all to meet this Pokémon and try to catch it.'))))];
@@ -273,12 +300,12 @@ function legendsHtml(loc) {
     <div class="trainer-list">${list.map(legendCard).join('')}</div>`;
 }
 function legendCard(l) {
-  const solo = lastTrainer(l), foes = legendFoes(l, S.starter), lock = legendLock(l), caught = S.dex.caught[l.id];
+  const last = lastTrainer(l), foes = legendFoes(l, S.starter), lock = legendLock(l), caught = S.dex.caught[l.id];
   const lv = foes.flatMap((f) => f.team.map((x) => x[1])), levels = `Lv ${Math.min(...lv)}–${Math.max(...lv)}`;
   const again = S.beaten[l.key] && !caught;
   return `<div class="trainer-card challenge legend-card ${caught ? 'beaten' : ''}">${speciesIcon(l.id, true)}
       <div><b>${S.dex.seen[l.id] ? POKEMON[l.id].name : '???'} <small>Lv ${l.level}</small></b>
-        <small>${solo ? `${solo.title} · ${levels}` : T`${foes.length} Ace Trainers · ${levels}`}</small>
+        <small>${last ? `${last.team || last.title} · ${levels}` : T`${foes.length} Ace Trainers · ${levels}`}</small>
         ${lock ? `<small>${lock}</small>` : ''}
         ${caught ? `<small class="reward">${T('Caught ✓')}</small>`
           : again ? `<small class="reward">${T`Beat ${legendTitle(l, foes[foes.length - 1])} again for another chance.`}</small>` : ''}</div>
@@ -295,9 +322,8 @@ function challengesHtml(loc) {
     <p class="muted">${T('Tough trainers who each hold a rare item. Beat them once to win it.')}</p>
     <div class="trainer-list">${list.map((c) => {
       const done = S.beaten[c.key], lock = challengeLock(c);
-      const lv = c.team.map((x) => x[1]);
       return `<div class="trainer-card challenge ${done ? 'beaten' : ''}">
-        <div><b>${trainerName(c)}</b><small>${T`${c.team.length} Pokémon · Lv ${Math.min(...lv)}–${Math.max(...lv)}`}</small>
+        <div><b>${trainerName(c)}</b><small>${teamLine(c.team)}</small>
           <small class="reward">${T`Holds: <b>${ITEMS[c.reward].name}</b>`}</small></div>
         ${done ? T('<span class="earned-tag">Won ✓</span>')
           : !lock ? `<button class="btn primary" data-act="challenge" data-key="${c.key}">${T('Challenge')}</button>`
@@ -530,18 +556,22 @@ function dexInfo(id, region = S.region, shiny = false) {
 // Mega tab: what each Mega form looks like, its types, ability and stats next to the normal ones, and where its stone comes from.
 const dexMega = (p, stone, f, region) => dexForm(p, { name: f.name, look: f.form, types: f.types, ability: MEGA_ABILITY[f.form], base: f.base, ...(f.move
   ? { source: T`${p.name} Mega Evolves without a stone. It has to know <b>${MOVES[stone].name}</b> and can't hold a Z-Crystal.` } : { item: stone, source: stoneSource(stone, region) }) });
-// Forms tab: those a key item or a held item gives it, and Wormadam's cloaks.
+// Forms tab: those a key item, a held item or a move gives it, and Wormadam's cloaks.
 function dexForms(id) {
-  const p = POKEMON[id], how = Object.entries(FORM_ITEMS).find(([, f]) => f.id === id), held = HELD_FORMS[id];
+  const p = POKEMON[id], how = Object.entries(FORM_ITEMS).find(([, f]) => f.ids.includes(id)), held = HELD_FORMS[id];
   if (id === ARCEUS) return `<p class="muted">${T('Its type is that of the Plate it holds. Everything else stays the same.')}</p><div class="forme-picks">${Object.entries(held).map(([item, form]) => `<div class="forme">${spriteImg(`${id}-${form}`, { cls: 'med' })}${typeBadges(LOOK_DATA[`${id}-${form}`].types)}<small>${ITEMS[item].name}${ownsItem(item) ? T(' <span class="earned-tag">Owned</span>') : ''}</small></div>`).join('')}</div>`;
-  const one = (name, form, more) => { const look = `${id}-${form}`, d = LOOK_DATA[look]; return dexForm(p, { name: T(name), look, types: d.types, ability: d.ability || SPECIES_ABILITIES[id][0][0], base: d.base, ...more }); };
+  if (id === GENESECT) return `<p class="muted">${T('The Drive it holds gives Techno Blast its type. Everything else stays the same.')}</p><div class="forme-picks">${Object.entries(held).map(([item, form]) => `<div class="forme">${spriteImg(`${id}-${form}`, { cls: 'med' })}${typeBadge(ITEMS[item].drive)}<small>${ITEMS[item].name}${ownsItem(item) ? T(' <span class="earned-tag">Owned</span>') : ''}</small></div>`).join('')}</div>`;
+  const one = (name, form, more) => { const look = `${id}-${form}`, d = LOOK_DATA[look] || p; return dexForm(p, { name: T(name), look, types: d.types, ability: d.ability || SPECIES_ABILITIES[id][0][0], base: d.base, ...more }); };
   if (how) { const item = Object.keys(ITEMS).find((k) => ITEMS[k].use === how[0]); return Object.entries(how[1].forms).slice(1).map(([k, name]) => one(name, k, { item, source: itemDesc(item) + (ROTOM_MOVES[k] && id === ROTOM ? ' ' + T`It knows ${MOVES[ROTOM_MOVES[k]].name} then.` : '') })).join(''); }
   if (held) return Object.entries(held).map(([item, form]) => one('Origin Forme', form, { item, source: itemDesc(item) })).join('');
+  if (id === DARMANITAN) return one('Zen Mode', 'zen', { ability: 'zenmode', source: T('Only in battle.') });
+  if (id === MELOETTA) return one('Pirouette Forme', 'pirouette', { source: T`Only in battle, after it uses ${MOVES.relicsong.name}.` });
+  if (id === KELDEO) return one('Resolute Form', 'resolute', { source: T`It looks like this as long as it knows ${MOVES.secretsword.name}.` });
   return id === 413 ? [['Sandy Cloak', 'sandy'], ['Trash Cloak', 'trash']].map(([name, form]) => one(name, form, { source: T('It keeps the cloak it had as a Burmy.') })).join('') : '';
 }
 // The name of the form it is in, if an item can change that.
 function formName(m) {
-  const f = Object.values(FORM_ITEMS).find((x) => x.id === m.id);
+  const f = Object.values(FORM_ITEMS).find((x) => x.ids.includes(m.id));
   return f ? T(f.forms[m.form] || Object.values(f.forms)[0]) : formOf(m) === 'origin' ? T('Origin Forme') : '';
 }
 // A form next to the normal one. item: what it needs; source: where that comes from, or what else it needs.
@@ -725,13 +755,35 @@ function canUse(id, m) {
     case 'vitamin': return evRoom(m, it.stat) > 0;
     case 'evberry': return evOf(m, it.stat) > 0;
     case 'mint': return (m.mint || m.nature) !== it.nature;
-    case 'key': return !!it.use && FORM_ITEMS[it.use].id === m.id && !(it.use === 'shaymin' && m.status === 'frz');
+    case 'key': return !!it.use && FORM_ITEMS[it.use].ids.includes(m.id) && !(it.use === 'shaymin' && m.status === 'frz') && !(it.use === 'kyurem' && m.hp <= 0);
   }
   return it.kind === 'bottlecap' && m.level >= CAP_LEVEL && STAT_KEYS.some((k) => ivOf(m, k) < MAX_IV); // Bottle Caps
 }
 const usables = (m) => Object.keys(S.bag).filter((k) => S.bag[k] > 0 && canUse(k, m));
 // Who an item is used on: the Pokémon whose card was tapped (on), or one the player picks. Resolves with its place in the party or null.
 const useTarget = (id, on, title, note, info) => (on === undefined ? pickPartyMember(title, (m) => canUse(id, m), note, info) : canUse(id, S.party[on]) ? +on : null);
+// The DNA Splicers: Kyurem takes the Reshiram or Zekrom of the party into itself, or lets it go again.
+async function useSplicers(id, on) {
+  const { ids, forms } = FORM_ITEMS.kyurem, name = ITEMS[id].name;
+  const idx = await useTarget(id, on, T`Use ${name} on…`, T`Only ${POKEMON[ids[0]].name} can be chosen.`);
+  if (idx === null) return;
+  const mon = S.party[idx], now = mon.form || 'normal', keys = Object.keys(forms);
+  const why = (k) => (k === now ? T('Now') : k === 'normal' ? '' : mon.joined ? T('Part them first') : joinPartner(k, S.party) ? '' : T`Needs ${POKEMON[FUSIONS[k].id].name} in your party`);
+  const body = `<div class="forme-picks">${keys.map((k, i) => `<button class="forme" data-mi="${i}" ${why(k) ? 'disabled' : ''}>${spriteImg(k === 'normal' ? mon.id : `${mon.id}-${k}`, { cls: 'med', shiny: mon.shiny })}<b>${T(forms[k])}</b>${why(k) ? `<small class="muted">${why(k)}</small>` : ''}</button>`).join('')}</div>`;
+  const form = await modal({ title: T`Which form should ${monName(mon)} take?`, body, wide: true, buttons: [...keys.map((k) => ({ value: k, inBody: true })), { label: T('Cancel'), value: null, cls: 'ghost' }] });
+  if (!form) return;
+  if (form === 'normal') {
+    const pal = partKyurem(mon), room = S.party.length < 6;
+    (room ? S.party : S.pc).push(pal);
+    toast(room ? T`${monName(mon)} and ${monName(pal)} were parted.` : T`${monName(mon)} and ${monName(pal)} were parted. Your party is full, so ${monName(pal)} was sent to the PC.`);
+  } else {
+    const pal = joinPartner(form, S.party);
+    takeHeld(pal);
+    joinKyurem(mon, form, S.party);
+    toast(T`${monName(mon)} joined with ${monName(pal)}!`);
+  }
+  saveGame(); render();
+}
 let usingOn = null; // the Pokémon ACT.useon's window is for
 const useBody = () => pickBody(usables(usingOn), ui.search.use, T('Use'));
 function giveHeld(mon, id) {
@@ -827,6 +879,7 @@ const ACT = {
   bridge() { if (teamReady()) bridgeBattle(0, bridgeLevel()); },
   contest() { contestEnter(); },
   tent() { tentEnter(); },
+  pwt(d) { pwtEnter(d.id); },
   dig() { digEnter(); },
   digtool(d) { if (digRun && !digRun.over) { digRun.tool = d.tool; for (const b of document.querySelectorAll('[data-tool]')) { const on = b.dataset.tool === d.tool; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } } },
   digstop() { digStop(); },
@@ -887,7 +940,7 @@ const ACT = {
     const from = S.beaten[l.key] && !caught ? last : 0; // it got away: only the last trainer has to be beaten again
     const one = from === last;
     const ok = await confirmModal(one ? T`Battle ${legendTitle(l, foes[last])}?` : T('Challenge the Ace Trainers?'),
-      `${one ? '' : T('<p>You will face three Ace Trainers in a row. Your team is healed between battles, but one loss and you start over.</p>')}
+      `${one ? '' : foes.length > 3 ? T`<p>You will face three Ace Trainers in a row, and then ${personName(foes[last].name)}. Your team is healed between battles, but one loss and you start over.</p>` : T('<p>You will face three Ace Trainers in a row. Your team is healed between battles, but one loss and you start over.</p>')}
       ${caught ? T('<p>You already caught this legendary Pokémon, so this is only for practice.</p>') : T('<p>If you win, your team is fully healed and the legendary Pokémon appears.</p>')}`, T('Let\'s go!'), T('Not yet'));
     if (ok) legendBattle(l, from);
   },
@@ -1091,11 +1144,12 @@ const ACT = {
         <p class="muted">${ABILITIES[abilityOf(mon)].desc}</p>`);
       return;
     }
-    if (it.use) { // the Meteorite, the Rotom Catalog and the Gracidea
-      const { id: who, forms: names } = FORM_ITEMS[it.use], forms = Object.keys(names), first = forms[0];
-      const idx = await useTarget(id, d.on, T`Use ${it.name} on…`, T`Only ${POKEMON[who].name} can be chosen.`);
+    if (it.use === 'kyurem') { await useSplicers(id, d.on); return; }
+    if (it.use) { // the Meteorite, the Rotom Catalog, the Gracidea and the Reveal Glass
+      const { ids, forms: names } = FORM_ITEMS[it.use], forms = Object.keys(names), first = forms[0];
+      const idx = await useTarget(id, d.on, T`Use ${it.name} on…`, T`Only ${ids.map((x) => POKEMON[x].name).join(T(', '))} can be chosen.`);
       if (idx === null) return;
-      const mon = S.party[idx], now = mon.form || first;
+      const mon = S.party[idx], who = mon.id, now = mon.form || first;
       const body = `<div class="forme-picks">${forms.map((k, i) => `<button class="forme" data-mi="${i}" ${k === now ? 'disabled' : ''}>${spriteImg(k === first ? who : `${who}-${k}`, { cls: 'med', shiny: mon.shiny })}<b>${T(names[k])}</b>${k === now ? `<small class="muted">${T('Now')}</small>` : ''}</button>`).join('')}</div>`;
       const form = await modal({ title: T`Which form should ${monName(mon)} take?`, body, wide: true, buttons: [...forms.map((k) => ({ value: k, inBody: true })), { label: T('Cancel'), value: null, cls: 'ghost' }] });
       if (!form) return;
@@ -1194,7 +1248,7 @@ const ACT = {
   },
 };
 
-// Vitamins, EV-lowering berries, Mints and Bottle Caps, used from the Bag or a Party card (on: the Pokémon's place).
+// Vitamins, Wings, EV-lowering berries, Mints and Bottle Caps, used from the Bag or a Party card (on: the Pokémon's place).
 async function trainWith(id, on) {
   const it = ITEMS[id], stat = STAT_NAMES[it.stat];
   const pick = (note, info) => useTarget(id, on, T`Use ${it.name} on…`, note, info);
@@ -1205,13 +1259,13 @@ async function trainWith(id, on) {
       (m) => T`${stat} EVs: ${evOf(m, it.stat)}`);
     if (idx === null) return;
     const mon = S.party[idx], before = evOf(mon, it.stat);
-    const max = Math.min(S.bag[id], Math.ceil(left(mon) / VITAMIN_EVS));
+    const max = Math.min(S.bag[id], Math.ceil(left(mon) / evStep(it)));
     const q = max === 1 ? 1 : await modal({ title: T('Use how many?'),
-      body: `<p>${T`Each one changes the ${stat} EVs of ${monName(mon)} by ${(adds ? '+' : '−') + VITAMIN_EVS}. It has ${before} now.`}</p>`,
+      body: `<p>${T`Each one changes the ${stat} EVs of ${monName(mon)} by ${(adds ? '+' : '−') + evStep(it)}. It has ${before} now.`}</p>`,
       buttons: [...[1, 5, 10].filter((n) => n < max).concat(max).map((n) => ({ label: '×' + n, value: n })), { label: T('Cancel'), value: null, cls: 'ghost' }] });
     if (!q) return;
     S.bag[id] -= q;
-    addEvs(mon, it.stat, VITAMIN_EVS * (adds ? q : -q));
+    addEvs(mon, it.stat, evStep(it) * (adds ? q : -q));
     updateStats(mon);
     toast(T`${monName(mon)}'s ${stat} EVs: ${before} → ${evOf(mon, it.stat)}.`);
   } else if (it.kind === 'mint') {
@@ -1324,21 +1378,20 @@ function leagueBattle(stage) {
 
 // The trainers of a legendary (LEGENDS), from number i on, healed after each one. Then the legendary itself.
 function legendBattle(l, i) {
-  const foes = legendFoes(l, S.starter), foe = foes[i], title = legendTitle(l, foe), solo = lastTrainer(l);
+  const foes = legendFoes(l, S.starter), foe = foes[i], title = legendTitle(l, foe), last = i === foes.length - 1, own = last && lastTrainer(l);
   const caught = S.dex.caught[l.id];
   startBattle({
-    kind: 'trainer', enemy: bossTeam(foe.team, foe.gimmick, true, 8, foe.evs), bg: l.loc, run: i < foes.length - 1,
-    trainer: { title, sprite: trainerSpriteUrl(foe.sprite), reward: Math.max(...foe.team.map((x) => x[1])) * (solo ? 200 : 120),
+    kind: 'trainer', enemy: bossTeam(foe.team, foe.gimmick, true, 8, foe.evs), bg: l.loc, run: !last,
+    trainer: { title, sprite: trainerSpriteUrl(foe.sprite), reward: Math.max(...foe.team.map((x) => x[1])) * (own ? 200 : 120),
       gimmick: foe.gimmick, item: trainerHealItem('league'), smart: true,
-      intro: solo ? solo.intro : undefined },
+      intro: own ? own.intro : undefined },
     async onEnd(result) {
       if (result !== 'win') return false;
-      const last = i === foes.length - 1;
       if (last && !caught) S.beaten[l.key] = 1; // saved now, so leaving the game here also means only the last trainer again
       if (!last || !caught) { S.party.forEach(healMon); saveGame(); }
       ui.screen = 'hub'; render();
       if (last) {
-        await alertModal(T`${title} defeated!`, caught ? `<p>${solo ? solo.beaten : T('You beat all three Ace Trainers!')}</p>`
+        await alertModal(T`${title} defeated!`, caught ? `<p>${own ? own.beaten : T('You beat all three Ace Trainers!')}</p>`
           : `<p>${T('Your team rests and is fully healed.')}</p><p>${T('Something is coming… Get ready to catch it!')}</p>`);
         if (!caught) legendEncounter(l);
       } else {
@@ -1357,11 +1410,12 @@ function legendEncounter(l) {
     async onEnd(result) {
       if (result === 'caught') {
         if (l.along) return legendAlong(l);
-        if (!l.gift || S.bag[l.gift]) return false;
-        S.bag[l.gift] = 1;
+        const gifts = [l.gift || []].flat().filter((k) => !ownsItem(k));
+        if (!gifts.length) return false;
+        for (const k of gifts) S.bag[k] = 1;
         saveGame();
         ui.screen = 'hub'; render();
-        await alertModal(T('You found something!'), `<p>${T`${POKEMON[l.id].name} left this behind:`}</p><ul class="reward-list">${rewardHtml([l.gift])}</ul>`);
+        await alertModal(T('You found something!'), `<p>${T`${POKEMON[l.id].name} left this behind:`}</p><ul class="reward-list">${rewardHtml(gifts)}</ul>`);
         return true;
       }
       const foes = legendFoes(l, S.starter);

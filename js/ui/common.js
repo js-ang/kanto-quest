@@ -24,7 +24,7 @@ function readSave(raw) {
     if (!st.region) Object.assign(st, { region: 'kanto', regions: {}, away: null }); // saves from before there were regions (version 6)
     if (!st.gyms) st.gyms = {};
     for (const m of [...st.party, ...st.pc, ...(st.away ? [...st.away.party, ...st.away.pc] : [])]) {
-      _uid = Math.max(_uid, m.uid);
+      _uid = Math.max(_uid, m.uid, m.joined ? m.joined.uid : 0);
       if (m.item === undefined) m.item = null; // saves from before held items
       if (m.ability === undefined) m.ability = rollAbilitySlot(m.id, 0); // saves from before abilities
       if (m.gender === undefined) m.gender = rollGender(m.id);

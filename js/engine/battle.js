@@ -11,7 +11,7 @@
 // A whole turn is worked out before the UI plays it, so events carry the HP and max HP of that moment: `hp` and
 // `max` on hp, send and dmax events, and { p, e } pairs of both on refresh.
 //   { t: 'hp', side }             animate a side's HP bar to this value
-//   { t: 'send', side, mon }      a new Pokémon comes out
+//   { t: 'send', side, mon }      a new Pokémon comes out (guise: who it looks like with Illusion, see disguise)
 //   { t: 'faint', side }          the active Pokémon faints
 //   { t: 'attack', side, move, scene, name, mtype, mcat, big, weather, result } / { t: 'hit', side, eff, crit, move, mtype, big, sub }
 //                                 animation cues. result: 'hit', 'miss', 'blocked', 'none' (no effect) or 'fail'
@@ -83,6 +83,19 @@ const HIDDEN_TYPES = ['Fighting', 'Flying', 'Poison', 'Ground', 'Rock', 'Bug', '
 const hiddenPowerType = (ivs) => HIDDEN_TYPES[Math.floor((['hp', 'atk', 'def', 'spe', 'spa', 'spd'].reduce((n, k, i) => n + (ivs[k] % 2) * 2 ** i, 0) * 15) / 63)];
 const WEIGHT_MOVES = new Set(['lowkick', 'grassknot', 'heatcrash', 'heavyslam']);
 const SCREEN_BREAKERS = new Set(['brickbreak', 'psychicfangs', 'ragingbull']);
+// Moves that find their type themselves, so Pixilate, Normalize and the like leave them alone.
+const OWN_TYPE = new Set(['hiddenpower', 'weatherball', 'judgment', 'naturalgift', 'technoblast']);
+// Natural Gift's type and power with each Berry.
+const NATURAL_GIFTS = {
+  oranberry: ['Poison', 80], sitrusberry: ['Psychic', 80], cheriberry: ['Fire', 80], chestoberry: ['Water', 80], pechaberry: ['Electric', 80],
+  rawstberry: ['Grass', 80], aspearberry: ['Ice', 80], persimberry: ['Ground', 80], lumberry: ['Flying', 80], liechiberry: ['Grass', 100],
+  ganlonberry: ['Ice', 100], salacberry: ['Fighting', 100], petayaberry: ['Poison', 100], apicotberry: ['Ground', 100], occaberry: ['Fire', 80],
+  passhoberry: ['Water', 80], wacanberry: ['Electric', 80], rindoberry: ['Grass', 80], yacheberry: ['Ice', 80], chopleberry: ['Fighting', 80],
+  kebiaberry: ['Poison', 80], shucaberry: ['Ground', 80], cobaberry: ['Flying', 80], payapaberry: ['Psychic', 80], tangaberry: ['Bug', 80],
+  chartiberry: ['Rock', 80], kasibberry: ['Ghost', 80], habanberry: ['Dragon', 80], colburberry: ['Dark', 80], babiriberry: ['Steel', 80],
+  chilanberry: ['Normal', 80], roseliberry: ['Fairy', 80], pomegberry: ['Ice', 90], kelpsyberry: ['Fighting', 90], qualotberry: ['Poison', 90],
+  hondewberry: ['Ground', 90], grepaberry: ['Flying', 90], tamatoberry: ['Psychic', 90],
+};
 const STALL_MOVES = new Set(['protect', 'detect', 'endure', 'spikyshield', 'quickguard', 'wideguard', 'maxguard']);
 // What Baton Pass hands over to the Pokémon coming in.
 const BATON_KEYS = ['stages', 'confused', 'focusEnergy', 'sub', 'leechSeed', 'curse', 'ingrain', 'aquaRing', 'magnetRise',
@@ -123,11 +136,12 @@ class Battle {
         this.sides[spot] = { party, active: fit(party)[1], vol: this.freshVol(), cond: this.sides[team].cond, spot: this.freshSpot() };
       }
     }
+    for (const s of this.spots) this.disguise(s);
     this.used = { p: false, e: false }; // gimmick used this battle
-    // gravity / trickroom / wonderroom / magicroom: turns left. primal: the ability that keeps up a weather that can't be replaced
-    // ('desolateland': weather 'sun', 'primordialsea': 'rain', 'deltastream': 'wind'). echo: Echoed Voice's chain. lastMove: for Copycat.
-    this.field = { weather: null, weatherTurns: 0, terrain: null, terrainTurns: 0, gravity: 0, trickroom: 0, wonderroom: 0, magicroom: 0, primal: null,
-      echo: { turn: -9, n: 0 }, turn: 0, lastMove: null };
+    // gravity / trickroom / wonderroom / magicroom / watersport: turns left. primal: the ability that keeps up a weather that can't be replaced
+    // ('desolateland': weather 'sun', 'primordialsea': 'rain', 'deltastream': 'wind'). echo: Echoed Voice's chain. lastMove: for Copycat. fusion: the last move that worked and its turn, for Fusion Flare and Fusion Bolt.
+    this.field = { weather: null, weatherTurns: 0, terrain: null, terrainTurns: 0, gravity: 0, trickroom: 0, wonderroom: 0, magicroom: 0, watersport: 0, primal: null,
+      echo: { turn: -9, n: 0 }, turn: 0, lastMove: null, fusion: null };
     this.state = 'choose'; // 'choose' | 'forceSwitch' | 'pivot' | 'offer' | 'over'
     this.result = null; // 'win' | 'lose' | 'run' | 'caught'
     this.runAttempts = 0;
@@ -168,13 +182,13 @@ class Battle {
       rage: false, furyCutter: 0, lastMove: null, lastUsed: null, lastFailed: false, prevMove: null, prevFailed: false,
       hurt: null, hurtThisTurn: false, statsRose: false, statsLowered: false, moveActions: 0, gastroAcid: false,
       imprison: false, endure: false, moves: null, toxCount: 0, focusing: false, choice: null,
-      torment: false, raw: null, powerTrick: false, lighter: 0, lockAt: null, helped: 0, redirect: null, cheer: 0, swapChain: 0, truant: false, slowStart: 0, magicCoat: false, grudge: false, protean: false, since: this.field ? this.field.turn : 0,
+      torment: false, raw: null, powerTrick: false, lighter: 0, lockAt: null, helped: 0, redirect: null, cheer: 0, swapChain: 0, truant: false, slowStart: 0, magicCoat: false, grudge: false, protean: false, bide: null, guise: null, since: this.field ? this.field.turn : 0,
     };
   }
   // Effects on a whole side: screens, hazards, Tailwind...
   freshCond() {
     return { reflect: 0, lightscreen: 0, auroraveil: 0, lash: null, safeguard: 0, mist: 0, tailwind: 0, spikes: 0, toxicspikes: 0, stealthrock: false, stickyweb: false, wish: null,
-      quickguard: false, wideguard: false, healingwish: false, lunardance: false, zheal: false, future: null, faintedTurn: -9 };
+      quickguard: false, wideguard: false, craftyshield: false, healingwish: false, lunardance: false, zheal: false, future: null, faintedTurn: -9 };
   }
   // Effects that wait for whoever is in a spot. For the first spot of a team they are in its cond.
   freshSpot() { return { wish: null, healingwish: false, lunardance: false, zheal: false, future: null }; }
@@ -206,10 +220,12 @@ class Battle {
   }
   msg(text) { this.push({ t: 'msg', text }); }
   label(side) {
-    const name = monName(this.active(side));
+    const name = this.shownName(side);
     if (this.team(side) === 'p') return name;
     return this.kind === 'wild' || this.active(side)._raid ? T`The wild ${name}` : T`The foe's ${name}`;
   }
+  // The name everyone sees: a Pokémon with Illusion goes by the one it looks like.
+  shownName(side) { const g = this.sides[side].vol.guise; return g ? POKEMON[g.id].name : monName(this.active(side)); }
   lower(side) { return this.label(side).replace(/^The/, 'the'); }
   sideName(side) { return this.team(side) === 'p' ? T('your team') : T('the opposing team'); }
   SideName(side) { return this.team(side) === 'p' ? T('Your team') : T('The opposing team'); }
@@ -241,7 +257,7 @@ class Battle {
   }
   ab(side) {
     const a = this.rawAbility(side);
-    if (a === 'multitype') return a; // nothing takes it away
+    if (LASTING_ABILITIES.has(a)) return a; // nothing takes it away
     if (this.sides[side].vol.gastroAcid) return null;
     if (a !== 'neutralizinggas' && this.others(side).some((f) => this.rawAbility(f) === 'neutralizinggas' && !this.sides[f].vol.gastroAcid && this.active(f).hp > 0)) return null;
     return a;
@@ -253,7 +269,31 @@ class Battle {
   showAbility(side, a = this.ab(side)) {
     if (a && this.team(side) === 'p') this.seen.abilities.add(this.active(side).uid);
     if (a && this.team(side) === 'e') this.foeShown.add(`${this.active(side).uid}:${a}`);
-    if (a) this.push({ t: 'ability', side, who: monName(this.active(side)), name: ABILITIES[a].name });
+    if (a) this.push({ t: 'ability', side, who: this.shownName(side), name: ABILITIES[a].name });
+  }
+  // Mold Breaker, Turboblaze or Teravolt: the side whose moves go past defensive abilities now.
+  breaker(side) { return MOLD_BREAKERS[this.ab(side)] ? side : null; }
+  // Illusion: it looks like the last teammate that can fight, one on the bench if there is one.
+  // vol.guise: { id, look, shiny, gender, types } of that one, until an attack hits it or it loses the ability.
+  disguise(side) {
+    const mon = this.active(side), v = this.sides[side].vol;
+    if (mon.hp <= 0 || this.ab(side) !== 'illusion' || (this.kind === 'wild' && this.team(side) === 'e')) return; // wild ones have no team
+    const pal = this.double ? this.sides[SPOT_PARTNER[side]] : null, i = this.benched(side).pop();
+    const as = i != null ? this.sides[side].party[i] : pal && pal.active >= 0 && pal.party[pal.active].hp > 0 ? pal.party[pal.active] : null;
+    if (as && as.id !== mon.id) v.guise = { id: as.id, look: lookOf({ ...as, _form: null }), shiny: !!as.shiny, gender: as.gender, types: speciesTypes({ ...as, _form: null }) };
+  }
+  dropGuise(side) {
+    const v = this.sides[side].vol;
+    if (!v.guise) return;
+    v.guise = null;
+    this.push({ t: 'form', side, look: lookOf(this.active(side)), unmask: true });
+    this.msg(T`${this.label(side)}'s illusion wore off!`);
+    this.push({ t: 'refresh' });
+  }
+  // Runs fn with the types and the ability that the foe's Pokémon seems to have.
+  seemingVol(side) {
+    const v = this.sides[side].vol, g = v.guise;
+    return g ? { ...v, types: v.types || g.types, ability: 'unknown' } : v;
   }
 
   // Abilities that act when a Pokémon comes in (or Mega Evolves).
@@ -311,7 +351,7 @@ class Battle {
       }
       case 'imposter': {
         const f = SPOT_ACROSS[side]; // only the one across from it
-        if (!this.up(f) || this.sides[f].vol.tf || this.sides[f].vol.sub) return;
+        if (!this.up(f) || this.sides[f].vol.tf || this.sides[f].vol.sub || this.sides[f].vol.guise) return;
         this.showAbility(side);
         this.transform(side, f);
         break;
@@ -339,7 +379,7 @@ class Battle {
         this.sides[side].vol.slowStart = FIELD_TURNS;
         this.msg(T`${this.label(side)} can't get it going!`);
         break;
-      case 'moldbreaker': this.showAbility(side); this.msg(T`${this.label(side)} breaks the mold!`); break;
+      case 'moldbreaker': case 'turboblaze': case 'teravolt': this.showAbility(side); this.msg(MOLD_BREAKERS[a](this.label(side))); break;
       case 'unnerve': this.showAbility(side); this.msg(this.team(side) === 'p' ? T('The opposing team is too nervous to eat Berries!') : T('Your team is too nervous to eat Berries!')); break;
       case 'neutralizinggas': this.showAbility(side); this.msg(T('Neutralizing gas filled the area!')); break;
       case 'cloudnine': case 'airlock':
@@ -422,7 +462,7 @@ class Battle {
   grounded(side) {
     if (this.forcedGround(side)) return true;
     if (this.sides[side].vol.magnetRise) return false;
-    return !this.types(side).includes('Flying') && this.ab(side) !== 'levitate';
+    return !this.types(side).includes('Flying') && !LEVITATING.has(this.ab(side));
   }
   movesOf(side) { const v = this.sides[side].vol; return v.tf ? v.tf.moves : v.moves || this.active(side).moves; }
   // The stats before stat changes. Transform replaces them; Guard Split, Power Split and Power Trick change some (vol.raw).
@@ -443,7 +483,7 @@ class Battle {
   speed(side) {
     const a = this.ab(side), w = this.weather(), mon = this.active(side);
     let s = this.stat(side, 'spe');
-    if ((a === 'chlorophyll' && w === 'sun') || (a === 'swiftswim' && w === 'rain') || (a === 'sandrush' && w === 'sand')) s *= 2;
+    if ((a === 'chlorophyll' && w === 'sun') || (a === 'swiftswim' && w === 'rain') || (a === 'sandrush' && w === 'sand') || (a === 'slushrush' && (w === 'hail' || w === 'snow'))) s *= 2;
     if (a === 'quickfeet' && mon.status) s *= 1.5;
     if (a === 'unburden' && this.sides[side].vol.unburden) s *= 2;
     if (this.sides[side].cond.tailwind) s *= 2;
@@ -526,18 +566,20 @@ class Battle {
       if (t) return { ...move, type: t };
     }
     if (move.id === 'judgment') { const it = ITEMS[this.held(side)]; if (it && it.plate) return { ...move, type: it.plate }; }
+    if (move.id === 'technoblast' && this.active(side).id === GENESECT) { const it = ITEMS[this.held(side)]; if (it && it.drive) return { ...move, type: it.drive }; }
+    if (move.id === 'naturalgift') { const g = NATURAL_GIFTS[this.held(side)]; if (g) return { ...move, type: g[0], pow: g[1] }; }
     if (move.id === 'hiddenpower') return { ...move, type: hiddenPowerType(this.active(side).ivs) };
     if (move.id === 'terablast' && this.active(side)._tera) {
       return { ...move, type: this.active(side)._tera, cat: this.stat(side, 'atk') > this.stat(side, 'spa') ? 'P' : 'S' };
     }
     return move;
   }
-  // Aerilate turns Normal moves into Flying moves, Pixilate, Refrigerate and Dragonize into those of their type. Normalize makes
+  // Aerilate turns Normal moves into Flying moves (but not those in OWN_TYPE), Pixilate, Refrigerate and Dragonize into those of their type. Normalize makes
   // every move a Normal one.
   abilityMove(side, move) {
     const a = this.ab(side), type = { aerilate: 'Flying', dragonize: 'Dragon', pixilate: 'Fairy', refrigerate: 'Ice' }[a];
-    if (a === 'normalize' && !move.typeless && !move.z && !move.max && !['hiddenpower', 'weatherball', 'judgment'].includes(move.id) && !(move.id === 'terablast' && this.active(side)._tera)) return { ...move, type: 'Normal', newSkin: true };
-    if (type && move.type === 'Normal' && !move.typeless && !move.z && !move.max) return { ...move, type, newSkin: true };
+    if (a === 'normalize' && !move.typeless && !move.z && !move.max && !OWN_TYPE.has(move.id) && !(move.id === 'terablast' && this.active(side)._tera)) return { ...move, type: 'Normal', newSkin: true };
+    if (type && move.type === 'Normal' && !OWN_TYPE.has(move.id) && !move.typeless && !move.z && !move.max) return { ...move, type, newSkin: true };
     return move;
   }
   movePriority(side, move) {
@@ -667,14 +709,39 @@ class Battle {
   updateForms() {
     for (const side of this.spots) {
       const mon = this.active(side), v = this.sides[side].vol;
+      if (v.guise && this.ab(side) !== 'illusion') this.dropGuise(side); // it was taken away
       if (![CASTFORM, CHERRIM].includes(mon.id) || mon.hp <= 0 || v.tf) continue;
       const form = mon.id === CHERRIM ? (this.ab(side) === 'flowergift' && this.weather() === 'sun' ? 'sunshine' : null)
         : this.ab(side) === 'forecast' ? { sun: 'sunny', rain: 'rainy', hail: 'snowy', snow: 'snowy' }[this.weather()] : null;
       if ((mon._form || null) === (form || null)) continue;
-      if (form) mon._form = form; else delete mon._form;
-      if (mon.id === CASTFORM) v.types = null;
-      this.push({ t: 'form', side, look: lookOf(mon) });
+      this.changeForm(side, form, mon.id === CASTFORM);
       this.msg(T`${this.label(side)} transformed!`);
+      this.push({ t: 'refresh' });
+    }
+  }
+  // A look that lasts only for this battle (mon._form), or null for the normal one. Some have stats of their own.
+  changeForm(side, form, newTypes = true) {
+    const mon = this.active(side);
+    this.setForm(mon, form);
+    if (newTypes) this.sides[side].vol.types = null;
+    this.push({ t: 'form', side, look: lookOf(mon) });
+  }
+  setForm(mon, form) {
+    if (!POKEMON[mon.id]) return; // an empty place in a double battle
+    const before = speciesBase(mon);
+    if (form) mon._form = form; else delete mon._form;
+    if (speciesBase(mon) !== before) mon.stats = calcStats(mon);
+  }
+  // Darmanitan's Zen Mode, at the end of a turn.
+  zenModes() {
+    for (const side of this.spots) {
+      const mon = this.active(side);
+      if (mon.id !== DARMANITAN || mon.hp <= 0 || this.sides[side].vol.tf) continue;
+      const zen = this.ab(side) === 'zenmode' && mon.hp <= mon.stats.hp / 2;
+      if (zen === (mon._form === 'zen')) continue;
+      this.showAbility(side, 'zenmode');
+      this.changeForm(side, zen ? 'zen' : null);
+      this.msg(zen ? T('Zen Mode triggered!') : T('Zen Mode ended!'));
       this.push({ t: 'refresh' });
     }
   }
@@ -710,6 +777,11 @@ class Battle {
       if (f.magicroom) { f.magicroom = 0; this.msg(T('Magic Room wore off, and held items\' effects returned to normal!')); }
       else { f.magicroom = FIELD_TURNS; this.msg(T('It created a bizarre area in which Pokémon\'s held items lose their effects!')); }
     }
+    else if (key === 'watersport') {
+      if (f.watersport) return false;
+      f.watersport = FIELD_TURNS;
+      this.msg(T("Fire's power was weakened!"));
+    }
     return true;
   }
   // Screens, hazards and other side effects. cside: the side that gets it; user: who used the move.
@@ -736,6 +808,11 @@ class Battle {
         this.msg(T`${MOVES[key].name} protected ${team}!`);
         break;
       }
+      case 'craftyshield':
+        if (c.craftyshield || !this.queue.length) return false;
+        c.craftyshield = true;
+        this.msg(T`Crafty Shield protected ${team}!`);
+        break;
       default: return false;
     }
     return true;
@@ -821,6 +898,7 @@ class Battle {
       }
       case 'gyroball': p = Math.min(150, Math.floor((25 * this.speed(defSide)) / Math.max(1, this.speed(atkSide))) + 1); break;
       case 'hardpress': p = Math.floor(Math.floor((100 * (100 * Math.floor((def.hp * 4096) / def.stats.hp)) + 2047) / 4096) / 100) || 1; break;
+      case 'fusionbolt': case 'fusionflare': { const l = this.field.fusion; if (l && l.turn === this.field.turn && l.id !== move.id && ['fusionbolt', 'fusionflare'].includes(l.id)) p *= 2; break; }
       case 'crushgrip': p = Math.floor(Math.floor((120 * (100 * Math.floor((def.hp * 4096) / def.stats.hp)) + 2047) / 4096) / 100) || 1; break;
       case 'hex': if (def.status) p *= 2; break;
       case 'knockoff': if (this.removableItem(defSide) && this.tab(defSide) !== 'stickyhold') p *= 1.5; break;
@@ -856,6 +934,7 @@ class Battle {
       case 'superfang': return Math.max(1, Math.floor(this.raidShare(def, def.hp / 2)));
       case 'endeavor': return Math.max(0, def.hp - atk.hp);
       case 'finalgambit': return atk.hp;
+      case 'bide': return av.bide ? av.bide.dmg * 2 : 0;
       case 'counter': case 'mirrorcoat': return av.hurt ? Math.max(1, av.hurt.dmg * 2) : 0;
       case 'comeuppance': case 'metalburst': return av.hurt ? Math.max(1, Math.floor(av.hurt.dmg * 1.5)) : 0;
     }
@@ -894,6 +973,7 @@ class Battle {
     if (dA === 'dryskin' && move.type === 'Fire') pm *= 1.25;
     if (move.parentalHit) pm *= 0.25;
     if (move.type === 'Electric' && this.sides[atkSide].vol.charge) pm *= 2;
+    if (move.type === 'Fire' && this.field.watersport) pm /= 3;
     if (this.sides[atkSide].vol.helped) pm *= 1.5 ** this.sides[atkSide].vol.helped; // Helping Hand
     pow = Math.max(1, Math.floor(pow * pm));
     // Attack and defense. Body Press uses Defense, Foul Play the target's Attack, Psyshock the target's Defense.
@@ -905,6 +985,7 @@ class Battle {
     if (atkKey === 'atk' && (aA === 'hustle' || (aA === 'guts' && atk.status))) A *= 1.5;
     if (atkKey === 'atk' && (aA === 'hugepower' || aA === 'purepower')) A *= 2;
     if (atkKey === 'atk' && aA === 'slowstart' && this.sides[atkSide].vol.slowStart) A *= 0.5;
+    if (aA === 'defeatist' && atkKey !== 'def' && atk.hp <= atk.stats.hp / 2) A *= 0.5;
     if (atkKey === 'atk' && this.flowerGift(atkSide)) A *= 1.5;
     if (atkKey === 'spa' && aA === 'solarpower' && w === 'sun') A *= 1.5;
     if (atkKey === 'spa' && (aA === 'plus' || aA === 'minus') && this.pairAbility(atkSide, 'plus', 'minus')) A *= 1.5;
@@ -1095,7 +1176,7 @@ class Battle {
       if (mon.hp <= 0 || mon.uid !== q.uid) continue; // fainted, or switched out before its turn
       const mv = this.entryMove(q);
       if (mv && this.targetsFoe(mv) && this.active(this.foe(q.side)).hp <= 0 && !(this.double && q.target === this.ally(q.side) && this.up(q.target))) continue; // nothing to hit
-      this.moldBreaking = this.ab(q.side) === 'moldbreaker' ? q.side : null;
+      this.moldBreaking = this.breaker(q.side);
       const told = this.events.length;
       try { this.useMove(q.side, q); } finally { this.moldBreaking = null; this.flingItem = null; }
       if (this.rules === 'arena') this.arenaNote(q.side, this.events.slice(told));
@@ -1118,6 +1199,7 @@ class Battle {
       const v = this.sides[side].vol;
       if (v.invuln) this.push({ t: 'hide', side, on: false });
       if (v.sub) this.push({ t: 'sub', side, on: false });
+      this.dropGuise(side);
       Object.assign(v, { charging: null, invuln: null, lock: null, recharge: false, sub: 0 });
       this.msg(T`${this.label(side)} fainted!`);
       this.push({ t: 'faint', side });
@@ -1242,7 +1324,7 @@ class Battle {
           if (this.sides[side].vol.invuln === 'dig' || this.sides[side].vol.invuln === 'dive') continue;
           const immune = a === 'overcoat' || (w === 'sand'
             ? types.some((t) => ['Rock', 'Ground', 'Steel'].includes(t)) || ['sandveil', 'sandrush', 'sandforce'].includes(a)
-            : types.includes('Ice') || a === 'icebody' || a === 'snowcloak');
+            : types.includes('Ice') || ['icebody', 'snowcloak', 'slushrush'].includes(a));
           if (immune) continue;
           this.indirect(side, this.active(side).stats.hp / 16, w === 'sand' ? T`${this.label(side)} is buffeted by the sandstorm!` : T`${this.label(side)} is pelted by hail!`);
         }
@@ -1399,14 +1481,16 @@ class Battle {
     for (const side of ['p', 'e']) {
       const c = this.sides[side].cond;
       for (const key of Object.keys(SIDE_END)) if (c[key] && --c[key] <= 0) { c[key] = 0; this.msg(SIDE_END[key](this.SideName(side))); }
-      c.quickguard = false; c.wideguard = false;
+      c.quickguard = false; c.wideguard = false; c.craftyshield = false;
     }
     if (f.gravity && --f.gravity <= 0) { f.gravity = 0; this.msg(T('Gravity returned to normal!')); }
     if (f.trickroom && --f.trickroom <= 0) { f.trickroom = 0; this.msg(T('The twisted dimensions returned to normal!')); }
     if (f.wonderroom && --f.wonderroom <= 0) { f.wonderroom = 0; this.msg(T('Wonder Room wore off, and Defense and Sp. Def stats returned to normal!')); }
     if (f.magicroom && --f.magicroom <= 0) { f.magicroom = 0; this.msg(T('Magic Room wore off, and held items\' effects returned to normal!')); }
+    if (f.watersport && --f.watersport <= 0) { f.watersport = 0; this.msg(T('The effects of Water Sport have faded.')); }
     if (f.terrain && --f.terrainTurns <= 0) { this.msg(TERRAIN[f.terrain].end); f.terrain = null; this.fieldEvent(); }
     for (const side of this.spots) this.sides[side].vol.roost = false;
+    this.zenModes();
   }
   uproarActive() {
     return this.spots.some((s) => this.active(s).hp > 0 && this.sides[s].vol.lock && this.sides[s].vol.lock.kind === 'uproar');
@@ -1477,9 +1561,9 @@ class Battle {
   placeIn(side, idx, carry = null, dragged = false) {
     const s = this.sides[side];
     const hadGas = this.rawAbility(side) === 'neutralizinggas';
-    delete this.active(side)._form;
+    this.setForm(this.active(side), null);
     s.active = idx;
-    delete this.active(side)._form;
+    this.setForm(this.active(side), null);
     s.vol = this.freshVol();
     if (carry) Object.assign(s.vol, carry);
     if (s.vol.powerTrick) { const { atk, def } = this.active(side).stats; s.vol.raw = { atk: def, def: atk }; } // passed on by Baton Pass
@@ -1493,10 +1577,12 @@ class Battle {
       for (const s of this.others(side)) this.onEntry(s);
     }
     if (this.team(side) === 'p') { this.participants.add(mon.uid); this.seen.out.add(mon.uid); }
-    if (dragged) this.msg(T`${monName(mon)} was dragged out!`);
-    else if (this.team(side) === 'p') this.msg(T`Go, ${monName(mon)}!`);
-    else this.msg(T`${this.trainer ? this.trainer.title : T('The foe')} sent out ${monName(mon)}!`);
-    this.push({ t: 'send', side, mon });
+    this.disguise(side);
+    const name = this.shownName(side), { guise } = s.vol;
+    if (dragged) this.msg(T`${name} was dragged out!`);
+    else if (this.team(side) === 'p') this.msg(T`Go, ${name}!`);
+    else this.msg(T`${this.trainer ? this.trainer.title : T('The foe')} sent out ${name}!`);
+    this.push({ t: 'send', side, mon, ...(guise ? { guise } : {}) });
     if (s.vol.sub) this.push({ t: 'sub', side, on: true });
   }
   // Healing Wish, then entry hazards, then abilities and berries.
@@ -1560,8 +1646,8 @@ class Battle {
   }
   // The active Pokémon goes back to its ball.
   leave(side) {
-    if (this.team(side) === 'p') this.msg(T`${monName(this.active(side))}, come back!`);
-    else this.msg(T`${this.trainer ? this.trainer.title : T('The foe')} withdrew ${monName(this.active(side))}!`);
+    if (this.team(side) === 'p') this.msg(T`${this.shownName(side)}, come back!`);
+    else this.msg(T`${this.trainer ? this.trainer.title : T('The foe')} withdrew ${this.shownName(side)}!`);
     this.endDynamax(side, true);
     this.switchOut(side);
     this.push({ t: 'recall', side });
