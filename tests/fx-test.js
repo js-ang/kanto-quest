@@ -113,6 +113,7 @@ test('futuresight-hit', Fx.MOVES['futuresight-hit'], 'psy', [500, 2600]);
 for (const [id, s] of Object.entries(Fx.CHARGE)) test('first turn of ' + id, s, elOf(MOVES[id].type), [400, 1700]);
 const max = Object.entries(Fx.MAX).map(([id, s]) => test(id, s, elOf(id.startsWith('max-') ? id.slice(4) : 'Normal'), [1200, 4600]));
 test('Z-Power', Fx.zpower, 'normal', [1500, 2600]);
+test('a shiny Pokémon', Fx.shiny, 'normal', [900, 1500], false);
 const z = Object.entries(Fx.Z).map(([id, s]) => test(id, s, elOf(id.slice(2)), [4800, 7800]));
 // The rich ones (js/fx/rich.js). Each also has one of the above, for browsers without WebGL 2.
 check(Fx.gpu() === null, 'rich animations need WebGL 2');

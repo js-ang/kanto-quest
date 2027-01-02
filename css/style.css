@@ -798,6 +798,10 @@ canvas:is(.backdrop, .platform) { image-rendering: pixelated; }
 @keyframes abIn { from { translate: calc(-100% + var(--dir, 0) * 200%) 0; } to { translate: 0 0; } }
 @keyframes abOut { to { translate: calc(-100% + var(--dir, 0) * 200%) 0; opacity: 0; } }
 .gender { font-weight: 800; margin-left: .3em; }
+/* The star by a shiny Pokémon's name: a big and a small spark. */
+.shiny-star { display: inline-block; width: .95em; height: .95em; margin: 0 .2em; vertical-align: -.1em; flex: none; filter: drop-shadow(0 0 1px rgba(0,0,0,.75)); }
+.shiny-star::before { content: ''; display: block; width: 100%; height: 100%; background: linear-gradient(135deg, #fff6c0, #ffcf33 55%, #ff9d1f);
+  clip-path: polygon(42% 14%, 51% 48%, 84% 57%, 51% 66%, 42% 100%, 33% 66%, 0 57%, 33% 48%, 42% 14%, 82% 0, 86% 14%, 100% 18%, 86% 22%, 82% 36%, 78% 22%, 64% 18%, 78% 14%, 82% 0, 42% 14%); }
 .gender.g-M { color: #3a7bd5; }
 .gender.g-F { color: #e0457b; }
 .infobox .gender.g-M { color: #8ec8ff; } .infobox .gender.g-F { color: #ff9cc4; }

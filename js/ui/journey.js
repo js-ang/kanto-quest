@@ -21,7 +21,7 @@ function newProgress(starterId) {
   return { starter: starterId, badges: 0, champion: false, dex: { seen: { [starterId]: 1 }, caught: { [starterId]: 1 } }, beaten: {}, gyms: {} };
 }
 function newCarried(starterId) {
-  return { party: [createPokemon(starterId, 5, { strong: true, noHidden: true })], pc: [], bag: { pokeball: 5, potion: 3 }, money: 3000 };
+  return { party: [rollShiny(createPokemon(starterId, 5, { strong: true, noHidden: true }))], pc: [], bag: { pokeball: 5, potion: 3 }, money: 3000 };
 }
 
 // ---------- The Pokédex: one page for each region ----------
@@ -29,9 +29,29 @@ function newCarried(starterId) {
 const openRegions = () => (S.away ? [S.region] : Object.keys(REGIONS).filter((r) => progressIn(r)));
 const pagesWith = (id) => openRegions().filter((r) => belongsTo(id, r));
 function markSeen(id) { for (const r of pagesWith(id)) progressIn(r).dex.seen[id] = 1; }
-function markCaught(id) { markSeen(id); for (const r of pagesWith(id)) progressIn(r).dex.caught[id] = 1; }
+// shiny: it goes in the Shiny Dex too (dex.shiny, which saves from before January 2027 don't have).
+function markCaught(id, shiny) {
+  markSeen(id);
+  for (const r of pagesWith(id)) { const { dex } = progressIn(r); dex.caught[id] = 1; if (shiny) dex.shiny = { ...dex.shiny, [id]: 1 }; }
+}
+const shiniesOf = (region) => progressIn(region).dex.shiny || {};
 // The page that shows a Pokémon: this region's if it belongs there, or else another open one.
 const pageOf = (id, region) => (belongsTo(id, region) ? region : pagesWith(id)[0] || region);
+
+// The Shiny Charm is the reward for a region's Pokédex without a gap. Never during a journey, when such things are put away.
+const charmDue = () => !S.away && !ownsItem('shinycharm') && openRegions().some((r) => regionSpecies(r).every((p) => progressIn(r).dex.caught[p.id]));
+let _charmWaits = false;
+// Gives it, once no other window is open. Called each time the hub shows (render), so older saves get it too.
+async function charmCheck() {
+  if (_charmWaits || !charmDue()) return;
+  _charmWaits = true;
+  while (document.querySelector('.modal-wrap')) await sleep(300);
+  _charmWaits = false;
+  if (!S || ui.screen !== 'hub' || !charmDue()) return;
+  giveItem('shinycharm');
+  saveGame(); render();
+  await alertModal(T('Your Pokédex is complete!'), `<p>${T('You have caught every Pokémon of a region. This is for you:')}</p><ul class="reward-list">${rewardHtml(['shinycharm'])}</ul>`);
+}
 
 // ---------- Journeys ----------
 // The next region to open, or undefined. It can be started by the Champion of the one before it, outside a journey.

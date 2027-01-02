@@ -8,7 +8,8 @@ function render() {
   else if (ui.screen === 'hub') {
     app.innerHTML = hubScreen();
     app.querySelectorAll('[data-strip]').forEach(startStrip);
-    for (const m of S.party) preload(battleSpriteUrl(m.id, true)); // ready before the next battle
+    for (const m of S.party) preload(battleSpriteUrl(m.id, true, null, m.shiny)); // ready before the next battle
+    charmCheck();
   }
 }
 
@@ -127,7 +128,7 @@ function hubScreen() {
     <nav class="tabs">${TABS.map(([k, label, icon]) => `<button class="tab ${ui.tab === k ? 'active' : ''}" data-act="tab" data-tab="${k}"><i class="tab-icon" aria-hidden="true">${icon}</i>${T(label)}${k === 'party' ? ` <small>${S.party.length}/6</small>` : ''}</button>`).join('')}</nav>
     <main class="tab-body">${body}</main>
     <div class="party-strip">${S.party.map((m) => `<div class="strip-mon ${m.hp <= 0 ? 'fainted' : ''}" title="${T`${esc(monName(m))} Lv${m.level}`}">
-      ${partySprite(m, 'mini')}<div class="strip-info"><small>Lv${m.level}</small>${hpBar(m.hp, m.stats.hp)}</div></div>`).join('')}</div>
+      ${partySprite(m, 'mini')}<div class="strip-info"><small>Lv${m.level}${shinyStar(m)}</small>${hpBar(m.hp, m.stats.hp)}</div></div>`).join('')}</div>
   </div>`;
 }
 
@@ -342,7 +343,7 @@ function monCard(m, i, look = false, extra = '') {
   const byHalf = evolutionsOf(m.id).find((e) => e.half === halfOf(m)); // Wurmple
   return `<div class="moncard ${m.hp <= 0 ? 'fainted' : ''} ${PHONE.matches && !look ? 'fold' : ''} ${ui.folds[key] ? 'open' : ''}">
     <div class="mc-head">${PHONE.matches && !look ? foldButton(key, p.name, 'cover') : ''}${partySprite(m, 'med')}
-      <div class="mc-id"><h3>${p.name} ${genderSign(m)} <span class="lv">Lv${m.level}</span></h3>
+      <div class="mc-id"><h3>${p.name} ${genderSign(m)}${shinyStar(m)} <span class="lv">Lv${m.level}</span></h3>
         <div>${typeBadges(p.types)} ${koLabel(m) || statusChip(m.status)}</div>
         <div class="hprow">${hpBar(m.hp, m.stats.hp)}<small>${m.hp}/${m.stats.hp}</small></div>
         <div class="bar xp"><div class="fill" style="width:${(xpFrac(m) * 100).toFixed(1)}%"></div></div><small class="muted">${next}</small>
@@ -396,6 +397,7 @@ function bagBody() {
     + section('key', T('Key items'), key, T('Only one gimmick can be used per battle.'), (k) => row(k, ITEMS[k].toggle
       ? `<button class="btn small ${S[ITEMS[k].toggle] ? 'primary' : 'ghost'}" data-act="toggle" data-item="${k}">${S[ITEMS[k].toggle] ? T('On') : T('Off')}</button>`
       : ITEMS[k].use ? `<button class="btn small" data-act="useitem" data-item="${k}">${T('Use')}</button>`
+      : ITEMS[k].passive ? `<small class="muted">${T('Always works')}</small>`
       : T('<small class="muted">Use in battle</small>')));
 }
 
@@ -408,7 +410,7 @@ function pcParts() {
   const isSel = (from, i) => (free ? from === 'pc' && free.includes(S.pc[i]) : !!sel && sel.from === from && sel.idx === i);
   // While several are being picked for release, the party and the legendaries are only greyed out.
   const slot = (from, m, i) => `<button class="pc-mon ${isSel(from, i) ? 'selected' : ''} ${m.hp <= 0 ? 'fainted' : ''}" data-act="pcpick" data-from="${from}" data-idx="${i}" aria-pressed="${isSel(from, i)}" ${free && (from === 'party' || keptForGood(m)) ? 'aria-disabled="true"' : ''}>
-    <span class="pc-pic">${partySprite(m, from === 'party' ? 'mini' : 'med')}${heldPic(m)}</span><b>${monName(m)}</b><small>Lv${m.level}</small>${from === 'party' ? hpBar(m.hp, m.stats.hp) : ''}${koLabel(m)}</button>`;
+    <span class="pc-pic">${partySprite(m, from === 'party' ? 'mini' : 'med')}${heldPic(m)}</span><b>${shinyStar(m)}${monName(m)}</b><small>Lv${m.level}</small>${from === 'party' ? hpBar(m.hp, m.stats.hp) : ''}${koLabel(m)}</button>`;
   const empty = (from, text, on) => `<button class="pc-mon empty ${on ? 'target' : ''}" data-act="pcpick" data-from="${from}" data-idx="-1" ${on ? '' : 'disabled'}>${text}</button>`;
   return { sel, slot, empty };
 }
@@ -428,6 +430,7 @@ function pcTab() {
     <select data-pick="pcType" aria-label="${T('Type')}"><option value="">${T('All types')}</option>${TYPES.map((t) => `<option value="${t}" ${ui.pcType === t ? 'selected' : ''}>${typeName(t)}</option>`).join('')}</select>
     <select data-pick="pcSort" aria-label="${T('Order')}"><option value="box">${T('Box order')}</option><option value="dex" ${ui.pcSort === 'dex' ? 'selected' : ''}>${T('Pokédex order')}</option></select>
     <button class="btn ${ui.pcHeld ? 'primary' : 'ghost'}" data-act="pcheld" aria-pressed="${ui.pcHeld}">${T('Holding an item')}</button>
+    <button class="btn ${ui.pcShiny ? 'primary' : 'ghost'}" data-act="pcshiny" aria-pressed="${ui.pcShiny}">${T('Shiny')}</button>
     <button class="btn ${free ? 'primary' : 'ghost'}" data-act="freemode" aria-pressed="${!!free}">${T('Release several')}</button></div>` : ''}
   <div class="pc-grid" id="pc-body">${pcBox(slot, empty)}</div>`;
 }
@@ -437,7 +440,7 @@ const keptForGood = (m) => POKEMON[m.id].legendary; // can't be released, becaus
 async function releaseMons(mons) {
   const one = mons.length === 1 && mons[0], held = mons.filter((m) => m.item);
   const back = one && one.item ? T`The ${ITEMS[one.item].name} it's holding will go back to your Bag.` : held.length ? T('The items they are holding will go back to your Bag.') : '';
-  const body = `<div class="free-list">${mons.map((m) => `<div><span class="pc-pic">${partySprite(m, 'mini')}${heldPic(m)}</span><b>${monName(m)}</b><small>Lv${m.level}</small></div>`).join('')}</div>
+  const body = `<div class="free-list">${mons.map((m) => `<div><span class="pc-pic">${partySprite(m, 'mini')}${heldPic(m)}</span><b>${shinyStar(m)}${monName(m)}</b><small>Lv${m.level}</small></div>`).join('')}</div>
     <p>${one ? T('It will be gone for good.') : T('They will be gone for good.')}${back ? ' ' + back : ''}</p>`;
   const go = await modal({ title: one ? T`Release ${monName(one)}?` : T`Release these ${mons.length} Pokémon?`, body, pinned: true, dismissable: true,
     buttons: [{ label: T('Cancel'), value: false }, { label: T('Release'), value: true, cls: 'primary' }] });
@@ -450,10 +453,10 @@ async function releaseMons(mons) {
   toast(one ? T`${monName(one)} was released. Bye-bye, ${monName(one)}!` : T`${gone.length} Pokémon were released. Bye-bye!`);
   return true;
 }
-// The Pokémon in the box that match the search, the type and "Holding an item", in the order you picked. Their numbers in S.pc stay the same.
+// The Pokémon in the box that match the search, the type, "Holding an item" and "Shiny", in the order you picked. Their numbers in S.pc stay the same.
 function pcBox(slot, empty) {
   const q = plain(ui.search.pc), sel = ui.pcSel;
-  const list = S.pc.map((m, i) => [m, i]).filter(([m]) => (!ui.pcType || POKEMON[m.id].types.includes(ui.pcType)) && (!ui.pcHeld || m.item)
+  const list = S.pc.map((m, i) => [m, i]).filter(([m]) => (!ui.pcType || POKEMON[m.id].types.includes(ui.pcType)) && (!ui.pcHeld || m.item) && (!ui.pcShiny || m.shiny)
     && (!q || plain(monName(m)).includes(q) || (/^\d+$/.test(q) && (+q === m.id || String(m.id).padStart(3, '0').startsWith(q)))));
   if (ui.pcSort === 'dex') list.sort(([a], [b]) => a.id - b.id || b.level - a.level);
   return (ui.pcFree ? '' : empty('pc', T('Put in the box'), !!sel && sel.from === 'party')) + list.map(([m, i]) => slot('pc', m, i)).join('')
@@ -462,30 +465,33 @@ function pcBox(slot, empty) {
 
 // ----- Pokédex
 // One page for each region the player can go to. ui.dexRegion: the one on screen, if it isn't the region they're in.
+// ui.dexShiny: the Shiny Dex is open, which shows the shiny Pokémon you have had in color and the others as silhouettes.
 function dexTab() {
-  const region = ui.dexRegion || S.region, pages = openRegions(), { dex } = progressIn(region), n = countOf(region);
-  const tabs = pages.length < 2 ? '' : `<div class="tabs dex-regions">${pages.map((r) => `<button class="tab ${r === region ? 'active' : ''}" data-act="dexregion" data-id="${r}">${REGIONS[r].name} <small>${countOf(r).caught}/${countOf(r).total}</small></button>`).join('')}</div>`;
+  const region = ui.dexRegion || S.region, pages = openRegions(), { dex } = progressIn(region), n = countOf(region), shinyDex = ui.dexShiny;
+  const done = (r) => (shinyDex ? Object.keys(shiniesOf(r)).length : countOf(r).caught), mode = (key, on, label) => `<button class="tab ${on ? 'active' : ''}" data-act="dexmode" data-mode="${key}" aria-pressed="${on}">${label}</button>`;
+  const modes = `<div class="tabs dex-tabs">${mode('all', !shinyDex, T('Pokédex'))}${mode('shiny', shinyDex, T('Shiny Dex'))}</div>`;
+  const tabs = pages.length < 2 ? '' : `<div class="tabs dex-regions">${pages.map((r) => `<button class="tab ${r === region ? 'active' : ''}" data-act="dexregion" data-id="${r}">${REGIONS[r].name} <small>${done(r)}/${countOf(r).total}</small></button>`).join('')}</div>`;
   const cells = regionSpecies(region).map((p) => {
-    const caught = dex.caught[p.id], seen = dex.seen[p.id];
-    return `<button class="dex-cell ${caught ? 'caught' : seen ? 'seen' : 'unseen'}" data-act="dexinfo" data-id="${p.id}" data-region="${region}">
-      <small>#${String(p.id).padStart(3, '0')}</small>
-      ${seen ? spriteImg(p.id, { cls: 'mini', silhouette: !caught }) : '<span class="q">?</span>'}
+    const shiny = shinyDex && shiniesOf(region)[p.id], caught = shinyDex ? shiny : dex.caught[p.id], seen = dex.seen[p.id];
+    return `<button class="dex-cell ${caught ? 'caught' : seen ? 'seen' : 'unseen'}" data-act="dexinfo" data-id="${p.id}" data-region="${region}" ${shiny ? 'data-shiny="1"' : ''}>
+      <small>#${String(p.id).padStart(3, '0')}${shinyStar({ shiny })}</small>
+      ${seen ? spriteImg(p.id, { cls: 'mini', silhouette: !caught, shiny }) : '<span class="q">?</span>'}
       <span class="dex-name">${seen ? p.name : '???'}</span></button>`;
   }).join('');
-  return `${tabs}<p class="muted">${T`Seen ${n.seen} · Caught ${n.caught} of ${n.total}`}</p><div class="dex-grid">${cells}</div>`;
+  return `${modes}${tabs}<p class="muted">${shinyDex ? T`Shiny Pokémon found: ${done(region)} of ${n.total}. One appears here in its shiny colors once you have had it.` : T`Seen ${n.seen} · Caught ${n.caught} of ${n.total}`}</p><div class="dex-grid">${cells}</div>`;
 }
 
 // A Pokédex page. Every Pokémon shows where to get it, also unseen ones ("???"). Seen Pokémon show their stats too, and
 // caught ones also get tabs for their moves and their evolution line.
-// region: whose page it is, which decides the places, the rarity and what you've seen.
-function dexInfo(id, region = S.region) {
+// region: whose page it is, which decides the places, the rarity and what you've seen. shiny: opened from the Shiny Dex, so its picture is the shiny one.
+function dexInfo(id, region = S.region, shiny = false) {
   const p = POKEMON[id], { dex } = progressIn(region);
   const num = `#${String(id).padStart(3, '0')}`;
   if (!dex.seen[id]) { modal({ title: `${num} ???`, wide: true, body: `${T('<p>You haven\'t seen this Pokémon yet.</p>')}<h3>${T('Where to get it')}</h3>${dexHabitat(id, region)}` }); return; }
   const caught = !!dex.caught[id];
   const maxStat = 160;
   const stats = STAT_KEYS.map((k) => `<div class="statbar"><small>${STAT_NAMES[k]}</small><div class="bar"><div class="fill" style="width:${Math.min(100, (p.base[k] / maxStat) * 100)}%"></div></div><b>${p.base[k]}</b></div>`).join('');
-  const info = `<div class="dex-info"><div class="dex-art">${spriteImg(id, { cls: 'big', silhouette: !caught })}</div>
+  const info = `<div class="dex-info"><div class="dex-art">${spriteImg(id, { cls: 'big', silhouette: !caught, shiny })}</div>
       <div><div>${typeBadges(p.types)}</div>
       <p>${T`<b>Rarity:</b> ${rarityTag(rarityOf(p, REGIONS[region].gen))} · <b>Catch rate:</b> ${p.catchRate} · <b>Base total:</b> ${p.bst}`}</p></div></div>
     <div class="statbars">${stats}</div>`;
@@ -718,6 +724,7 @@ const ACT = {
     const isNew = !ui.journey;
     if (ui.journey) startJourney(ui.journey, id); else enterGame(newGameState(id));
     ui.journey = null; visit(S.region); ui.screen = 'hub';
+    if (S.party[0].shiny) markCaught(id, true);
     saveGame(); render();
     const [first] = here().gyms;
     await alertModal(here().professor, `<p>${T`${POKEMON[id].name} is yours! I've also given you <b>5 Poké Balls</b>, <b>3 Potions</b> and <b>₽3,000</b>.`}</p>
@@ -798,7 +805,8 @@ const ACT = {
   },
   account() { openAccount(); },
   guide() { openGuide(); },
-  dexinfo(d) { dexInfo(+d.id, d.region); },
+  dexinfo(d) { dexInfo(+d.id, d.region, !!d.shiny); },
+  dexmode(d) { ui.dexShiny = d.mode === 'shiny'; render(); },
   dexregion(d) { ui.dexRegion = d.id; render(); },
   dexjump(d, el) { el.closest('.modal-wrap').remove(); dexInfo(+d.id, d.region); }, // from one Pokédex page to another
 
@@ -966,6 +974,7 @@ const ACT = {
     saveGame(); render();
   },
   pcheld() { ui.pcHeld = !ui.pcHeld; render(); },
+  pcshiny() { ui.pcShiny = !ui.pcShiny; render(); },
 
   lead(d) { const i = +d.idx; const [m] = S.party.splice(i, 1); S.party.unshift(m); saveGame(); render(); },
   deposit(d) {
@@ -1048,7 +1057,7 @@ const ACT = {
       const idx = await useTarget(id, d.on, T`Use ${it.name} on…`, T('Only Deoxys can be chosen.'));
       if (idx === null) return;
       const mon = S.party[idx], now = mon.form || 'normal', forms = Object.keys(FORME_NAMES);
-      const body = `<div class="forme-picks">${forms.map((k, i) => `<button class="forme" data-mi="${i}" ${k === now ? 'disabled' : ''}>${spriteImg(k === 'normal' ? DEOXYS : `${DEOXYS}-${k}`, { cls: 'med' })}<b>${T(FORME_NAMES[k])}</b>${k === now ? `<small class="muted">${T('Now')}</small>` : ''}</button>`).join('')}</div>`;
+      const body = `<div class="forme-picks">${forms.map((k, i) => `<button class="forme" data-mi="${i}" ${k === now ? 'disabled' : ''}>${spriteImg(k === 'normal' ? DEOXYS : `${DEOXYS}-${k}`, { cls: 'med', shiny: mon.shiny })}<b>${T(FORME_NAMES[k])}</b>${k === now ? `<small class="muted">${T('Now')}</small>` : ''}</button>`).join('')}</div>`;
       const form = await modal({ title: T`Which form should ${monName(mon)} take?`, body, wide: true, buttons: [...forms.map((k) => ({ value: k, inBody: true })), { label: T('Cancel'), value: null, cls: 'ghost' }] });
       if (!form) return;
       if (form === 'normal') delete mon.form; else mon.form = form;
@@ -1066,7 +1075,7 @@ const ACT = {
       S.bag[id]--;
       mon.gmax = true;
       saveGame(); render();
-      await alertModal(it.name, `<p class="gmax-now"><img class="sprite" src="${spriteUrl(GMAX_FORMS[mon.id].form)}" alt=""></p>
+      await alertModal(it.name, `<p class="gmax-now"><img class="sprite" src="${spriteUrl(GMAX_FORMS[mon.id].form, false, mon.shiny)}" alt=""></p>
         <p>${T`${monName(mon)} can now Gigantamax! Choose GIGANTAMAX in battle.`}</p>`);
       return;
     }
@@ -1258,7 +1267,7 @@ function leagueBattle(stage) {
       saveGame();
       ui.screen = 'hub'; render();
       await alertModal(T('Hall of Fame!'), `<p>${T('You are the new Pokémon League Champion!')}</p>
-        <div class="hof">${team.map((m) => `<div>${spriteImg(lookOf(m), { cls: 'med' })}<small>${T`${monName(m)} Lv${m.level}`}</small></div>`).join('')}</div>
+        <div class="hof">${team.map((m) => `<div>${spriteImg(lookOf(m), { cls: 'med', shiny: m.shiny })}<small>${shinyStar(m)}${T`${monName(m)} Lv${m.level}`}</small></div>`).join('')}</div>
         ${first ? `<p>${here().afterwards}</p>` : ''}
         ${journey ? `<p>${T('Everything from before your journey is back: your Pokémon are in the PC, and your items and money in the Bag. You can now travel between your regions with the tabs at the top of Explore.')}</p>` : ''}
         ${next ? `<p>${T`A new region is open to you: <b>${REGIONS[next].name}</b>. You can start your journey there with its tab at the top of Explore.`}</p>` : ''}`);

@@ -136,7 +136,7 @@ const ZH_NAMES = {
   items: {
     pokeball: '精灵球', greatball: '超级球', ultraball: '高级球', masterball: '大师球', potion: '伤药', superpotion: '好伤药', hyperpotion: '厉害伤药', fullheal: '万灵药',
     revive: '活力碎片', firestone: '火之石', waterstone: '水之石', thunderstone: '雷之石', leafstone: '叶之石', moonstone: '月之石', sunstone: '日之石', kingsrock: '王者之证', metalcoat: '金属膜', dragonscale: '龙之鳞片', upgrade: '升级数据', prismscale: '美丽鳞片', deepseatooth: '深海之牙', deepseascale: '深海鳞片', megabracelet: '超级手镯', zring: 'Ｚ手环',
-    dynamaxband: '极巨腕带', teraorb: '太晶珠', expshare: '学习装置', luckyegg: '幸运蛋',
+    dynamaxband: '极巨腕带', teraorb: '太晶珠', expshare: '学习装置', shinycharm: '闪耀护符', luckyegg: '幸运蛋',
     nugget: '金珠', bignugget: '大金珠', parkball: '公园球', everstone: '不变石', lavacookie: '釜炎仙贝', venusaurite: '妙蛙花进化石', charizarditex: '喷火龙进化石Ｘ', charizarditey: '喷火龙进化石Ｙ',
     blastoisinite: '水箭龟进化石', beedrillite: '大针蜂进化石', pidgeotite: '大比鸟进化石', alakazite: '胡地进化石', slowbronite: '呆壳兽进化石', gengarite: '耿鬼进化石',
     kangaskhanite: '袋兽进化石', pinsirite: '凯罗斯进化石', gyaradosite: '暴鲤龙进化石', aerodactylite: '化石翼龙进化石', mewtwonitex: '超梦进化石Ｘ', mewtwonitey: '超梦进化石Ｙ',

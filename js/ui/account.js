@@ -308,7 +308,7 @@ function chooseSave(local, cloud) {
   const card = (title, text) => {
     const st = readSave(text), top = [...st.party, ...st.pc].reduce((a, m) => (m.level > a.level ? m : a));
     const when = st.playedAt ? new Date(st.playedAt).toLocaleString(LANG === 'zh' ? 'zh-CN' : 'en', { dateStyle: 'medium', timeStyle: 'short' }) : T('unknown');
-    return `<div class="save-card"><h3>${title}</h3>${spriteImg(lookOf(top), { cls: 'med' })}<ul>
+    return `<div class="save-card"><h3>${title}</h3>${spriteImg(lookOf(top), { cls: 'med', shiny: top.shiny })}<ul>
       <li>${T`Region: ${`<b>${REGIONS[st.region].name}</b>`}`}</li><li>${T`Badges: ${`<b>${st.badges}/8</b>`}`}${st.champion ? T(' <span class="champ">★ Champion</span>') : ''}</li><li>${T`Pokédex: ${`<b>${Object.keys(st.dex.caught).length}/${regionSpecies(st.region).length}</b>`}`}</li>
       <li>${T`Strongest: ${`<b>${POKEMON[top.id].name} Lv${top.level}</b>`}`}</li><li>${T`Last played: ${`<b>${when}</b>`}`}</li></ul></div>`;
   };

@@ -143,6 +143,8 @@ const ITEMS = {
   zring:        { name: 'Z-Ring', kind: 'key', gimmick: 'z', desc: 'Lets a Pokémon holding a Z-Crystal use a Z-Move.' },
   dynamaxband:  { name: 'Dynamax Band', kind: 'key', gimmick: 'dmax', desc: 'Lets a Pokémon Dynamax for three turns.' },
   teraorb:      { name: 'Tera Orb', kind: 'key', gimmick: 'tera', desc: 'Lets a Pokémon Terastallize into its Tera type.' },
+  // For a complete page of the Pokédex (charmCheck in journey.js).
+  shinycharm:   { name: 'Shiny Charm', kind: 'key', passive: true, unique: true, desc: 'A charm for completing the Pokédex of a region. Wild Pokémon are shiny three times as often.' },
   meteorite:    { name: 'Meteorite', kind: 'key', use: 'deoxys', desc: 'A piece of a meteorite. With it, Deoxys changes between its four forms.' },
   maxsoup:      { name: 'Max Soup', price: 5000, kind: 'maxsoup', badges: 6, desc: 'Lets a Pokémon that has a Gigantamax form Gigantamax from now on.' },
   terashard:    { name: 'Tera Shard', price: 5000, kind: 'terashard', badges: 8, desc: "Changes a Pokémon's Tera type to the type you choose." },

@@ -13,11 +13,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // bag (the Bag for this battle, if not the player's), party (your Pokémon, if not S.party), onEnd(result) => bool (true = it took over) }
 function startBattle(opts) {
   const party = opts.party || S.party;
+  if (!opts.tent) for (const m of opts.enemy) rollShiny(m, opts.kind === 'wild' && S.bag.shinycharm > 0); // the Battle Tent does it itself
   const b = new Battle({ kind: opts.kind, playerParty: party, enemyParty: opts.enemy, trainer: opts.trainer, bag: opts.bag || (opts.tower ? {} : S.bag), keys: opts.tent ? {} : playerKeys(), xp: battleXp(opts), easy: S.easyMode && !opts.rules, double: opts.double, rules: opts.rules,
     catching: { badges: S.badges, caught: Object.keys(S.dex.caught).length } });
   Fx.warmGpu();
-  for (const m of party) preload(battleSpriteUrl(m.id, true));
-  for (const m of opts.enemy) preload(battleSpriteUrl(m.id, false));
+  for (const m of party) preload(battleSpriteUrl(m.id, true, null, m.shiny));
+  for (const m of opts.enemy) preload(battleSpriteUrl(m.id, false, null, m.shiny));
   for (const kind of BALLS) for (const open of [false, true]) preload(ballUrl(kind, open));
   b.keepForms = true; // reverted in finishBattle, after the last messages
   const startLevels = new Map(party.map((m) => [m.uid, m.level]));
@@ -90,7 +91,7 @@ function renderBattle() {
     img.onerror = () => img.classList.add('broken');
     img.addEventListener('load', () => { img.classList.remove('waiting', 'broken'); fitSprite(img); });
   }
-  if (wild) for (const s of b.teamSpots('e')) setSprite($id('spr-' + s), lookOf(b.active(s)), false);
+  if (wild) for (const s of b.teamSpots('e')) setSprite($id('spr-' + s), lookOf(b.active(s)), false, null, b.active(s).shiny);
 }
 
 // The button that turns the sounds of the moves on and off.
@@ -108,7 +109,7 @@ function showSound() {
 // official height, with its bottom on the platform.
 // Your Pokémon is drawn big, like in Black 2, and its cut-off bottom runs past the bottom
 // edge of the scene. On phones (--stand: 1 on .arena) it stands on its platform instead, like the foe.
-function battleSpriteUrl(id, back, form = null) { return spriteUrl(form || id, back); }
+function battleSpriteUrl(id, back, form = null, shiny = false) { return spriteUrl(form || id, back, shiny); }
 
 // How far a floating foe rises, as a share of its sprite's height. One too tall to rise
 // fully rises only as far as the top of the screen allows, so it is never cut off.
@@ -176,11 +177,11 @@ const FLOATING_IDS = new Set([
   269, 278, 279, 284, 291, 292, 313, 314, 329, 330, 333, 334, 337, 338, 343, 344, 351, 353, 354, 355, 358, 362, 374, 375, 380, 381, 384, 385, 386, // hoverers and flyers
 ]);
 // look: its id, or an Unown's look (lookOf). form: a Mega form's PokeAPI id.
-function setSprite(img, look, back, form = null) {
+function setSprite(img, look, back, form = null, shiny = false) {
   const pad = img.closest('.pad');
   if (pad) pad.classList.toggle('floating', FLOATING_IDS.has(parseInt(look)) || FLOATING_IDS.has(form));
-  const url = battleSpriteUrl(look, back, form);
-  img._sprite = { id: form || look, url, head: (back ? HEAD_BACK : HEAD_FRONT)[form || look], scale: battleScale(form || look, back) };
+  const url = battleSpriteUrl(look, back, form, shiny);
+  img._sprite = { id: form || look, shiny, url, head: (back ? HEAD_BACK : HEAD_FRONT)[form || look], scale: battleScale(form || look, back) };
   img.dataset.top = 0; // rows a Tera jewel adds above the Pokémon
   img.classList.add('waiting'); // never shows the last Pokémon's picture while this one loads
   img.src = url;
@@ -205,11 +206,14 @@ async function breakCrystal(side) {
   pad.classList.remove('tera');
   await sleep(500);
 }
+// Does the Pokémon in this spot look shiny? One that used Transform looks like the one it copied. v: its part of ui.battle.view.
+const looksShiny = (v) => !!(v.tfId ? v.tfShiny : v.mon.shiny);
 // Changes a Pokémon to another form (null = its normal one) and waits until it shows.
-function showForm(img, { mon, tfLook }, back, form) {
+function showForm(img, v, back, form) {
+  const { mon, tfLook } = v;
   return new Promise((done) => {
     img.addEventListener('load', done, { once: true });
-    setSprite(img, form ? mon.id : tfLook || lookOf(mon), back, form);
+    setSprite(img, form ? mon.id : tfLook || lookOf(mon), back, form, looksShiny(v));
     setTimeout(done, 1500);
   });
 }
@@ -284,11 +288,11 @@ function updateInfo(side) {
   const exp = isMine(side) ? `<div class="ib-exp"><span class="exp-tag">EXP</span><div class="bar xp"><div class="fill" style="width:${(xpFrac(mon) * 100).toFixed(1)}%"></div></div></div>` : '';
   // Double battles have flatter boxes: the types beside the name, and a status condition and the HP beside the bar.
   if (b.double) el.innerHTML = `
-    <div class="ib-name"><span class="ib-who">${name}${v.tfId ? '' : genderSign(mon)}</span>${caught}<span class="ib-types">${dmax || types}</span><span class="ib-lv">Lv${mon.level}</span></div>
+    <div class="ib-name"><span class="ib-who">${name}${v.tfId ? '' : genderSign(mon)}${shinyStar({ shiny: looksShiny(v) })}</span>${caught}<span class="ib-types">${dmax || types}</span><span class="ib-lv">Lv${mon.level}</span></div>
     <div class="ib-hp">${statusChip(mon.status) || '<span class="hp-tag">HP</span>'}${v.confused ? confusedChip() : ''}<div class="bar hp"><div class="fill"></div></div>${isMine(side) ? '<div class="ib-num"></div>' : ''}</div>
     <div class="ib-stats"></div>${exp}`;
   else el.innerHTML = `
-    <div class="ib-name"><span>${name}${v.tfId ? '' : genderSign(mon)}</span>${caught}<span class="ib-lv">Lv${mon.level}</span></div>
+    <div class="ib-name"><span>${name}${v.tfId ? '' : genderSign(mon)}${shinyStar({ shiny: looksShiny(v) })}</span>${caught}<span class="ib-lv">Lv${mon.level}</span></div>
     <div class="ib-sub">${types} ${dmax} ${statusChip(mon.status)}${v.confused ? confusedChip() : ''}</div>
     <div class="ib-hp"><span class="hp-tag">HP</span><div class="bar hp"><div class="fill"></div></div></div>
     <div class="ib-stats"></div>
@@ -535,15 +539,15 @@ async function catchAnim(caught, shakes, kind = 'pokeball', critical = false, si
 
 async function sendOut(e) {
   const view = ui.battle.view;
-  view[e.side] = { mon: e.mon, hp: e.hp, max: e.max, dmax: e.tfId ? view[e.side].dmax : false, tfId: e.tfId || null, tfLook: e.tfLook || null, confused: e.confused, stages: view[e.side].stages };
+  view[e.side] = { mon: e.mon, hp: e.hp, max: e.max, dmax: e.tfId ? view[e.side].dmax : false, tfId: e.tfId || null, tfLook: e.tfLook || null, tfShiny: !!e.tfShiny, confused: e.confused, stages: view[e.side].stages };
   if (!isMine(e.side)) markSeen(e.mon.id);
   const img = $id('spr-' + e.side);
   if (e.tfId) { // Transform: flash and swap
-    const ready = picture(battleSpriteUrl(e.tfLook, isMine(e.side)));
+    const ready = picture(battleSpriteUrl(e.tfLook, isMine(e.side), null, e.tfShiny));
     restartClass(img, 'flash', 500);
     await sleep(220);
     await ready;
-    setSprite(img, e.tfLook, isMine(e.side));
+    setSprite(img, e.tfLook, isMine(e.side), null, e.tfShiny);
     updateInfo(e.side);
     if (view[e.side].mon._tera) await crystallize(e.side, view[e.side].mon._tera);
     await sleep(300);
@@ -552,8 +556,8 @@ async function sendOut(e) {
   img.classList.remove('faint', 'broken', 'appear', 'recall', 'shadowed', 'offscreen', 'subbed');
   img.classList.add('gone');
   const form = e.mon._mega ? MEGA_FORMS[e.mon._mega].form : null;
-  await picture(battleSpriteUrl(lookOf(e.mon), isMine(e.side), form));
-  setSprite(img, lookOf(e.mon), isMine(e.side), form);
+  await picture(battleSpriteUrl(lookOf(e.mon), isMine(e.side), form, e.mon.shiny));
+  setSprite(img, lookOf(e.mon), isMine(e.side), form, e.mon.shiny);
   syncPad(e.side, e.mon);
   const crystal = e.mon._tera && crystallize(e.side, e.mon._tera);
   await throwBall(e.side, ballOf(e.mon));
@@ -563,6 +567,14 @@ async function sendOut(e) {
   updateInfo(e.side);
   $id('info-' + e.side).classList.remove('hidden');
   await sleep(420);
+  if (e.mon.shiny) await shinyFx(e.side);
+}
+// A shiny Pokémon comes out: stars twinkle around it (Fx.shiny).
+async function shinyFx(side) {
+  const B = ui.battle;
+  if (!B) return;
+  await Fx.perform(Fx.shiny, { user: side, target: across(side), onShow: (show) => { B.skip = () => show.skip(); } });
+  B.skip = null;
 }
 
 // Tera glow stays with a Pokémon for the rest of the battle; Dynamax ends when it leaves.
@@ -691,7 +703,7 @@ async function moveFx(e, o = {}, script = Fx.scriptOf(e)) {
   if (!script) return;
   const B = ui.battle, at = targetsOf(e, Fx.isScene(e, script)), frontSide = [e.side, at.target].find(isMine) || 'p', now = $id('spr-' + frontSide)._sprite;
   await Fx.perform(script, { user: e.side, e, ...o, ...at, frontSide, weather: e.weather || B.view.weather,
-    front: now && spriteUrl(now.id), onShow: (show) => { B.skip = () => show.skip(); } });
+    front: now && spriteUrl(now.id, false, now.shiny), onShow: (show) => { B.skip = () => show.skip(); } });
   B.skip = null;
 }
 
@@ -701,7 +713,7 @@ async function moveFx(e, o = {}, script = Fx.scriptOf(e)) {
 async function formFx(e, next, change, spot) {
   const script = Fx.formOf(e), B = ui.battle, pad = $id('pad-' + e.side), now = $id('spr-' + e.side)._sprite;
   if (!script || !now || !next) return false;
-  await Fx.perform(script, { user: e.side, target: targetsOf(e).target, e: { move: e.t }, looks: [spriteUrl(now.id), next], spot, caughtIn: ballOf(B.view[e.side].mon), onShow: (show) => { B.skip = () => show.skip(); },
+  await Fx.perform(script, { user: e.side, target: targetsOf(e).target, e: { move: e.t }, looks: [spriteUrl(now.id, false, now.shiny), next], spot, caughtIn: ballOf(B.view[e.side].mon), onShow: (show) => { B.skip = () => show.skip(); },
     change: async () => { pad.classList.add('swift'); await change(); await sleep(50); pad.classList.remove('swift'); } });
   B.skip = null;
   return true;
@@ -731,6 +743,7 @@ async function play(events) {
           restartClass($id('spr-' + s), 'cry', 600);
         }
         await sleep(350);
+        for (const s of b.teamSpots('e')) if (b.active(s).shiny) await shinyFx(s);
         break;
       }
       case 'trainerOut': {
@@ -775,20 +788,20 @@ async function play(events) {
         break;
       }
       case 'mega': {
-        const img = $id('spr-' + e.side), mon = view[e.side].mon;
-        if (Fx.formOf(e)) await picture(battleSpriteUrl(e.form, isMine(e.side)));
-        if (await formFx(e, spriteUrl(e.form), () => showForm(img, view[e.side], isMine(e.side), e.form))) break;
+        const img = $id('spr-' + e.side), mon = view[e.side].mon, shiny = looksShiny(view[e.side]);
+        if (Fx.formOf(e)) await picture(battleSpriteUrl(e.form, isMine(e.side), null, shiny));
+        if (await formFx(e, spriteUrl(e.form, false, shiny), () => showForm(img, view[e.side], isMine(e.side), e.form))) break;
         fxBurst(e.side, 'fx-mega', 1300);
         await sleep(650);
         restartClass(img, 'flash', 500);
-        setSprite(img, mon.id, isMine(e.side), e.form);
+        setSprite(img, mon.id, isMine(e.side), e.form, shiny);
         await sleep(600);
         break;
       }
       case 'dmax': {
         const pad = $id('pad-' + e.side), img = $id('spr-' + e.side), now = view[e.side];
         if (e.on) {
-          if (e.form) await picture(battleSpriteUrl(e.form, isMine(e.side)));
+          if (e.form) await picture(battleSpriteUrl(e.form, isMine(e.side), null, looksShiny(now)));
           const grow = async () => {
             if (e.form) await showForm(img, now, isMine(e.side), e.form); // Gigantamax: a form of its own
             pad.style.setProperty('--dscale', dmaxScale(e.side, !!e.form).toFixed(2));
@@ -796,7 +809,7 @@ async function play(events) {
             Object.assign(view[e.side], { hp: e.hp, max: e.max, dmax: true, gmax: !!e.form });
             updateInfo(e.side);
           };
-          if (await formFx(e, spriteUrl(e.form || img._sprite.id), grow)) break;
+          if (await formFx(e, spriteUrl(e.form || img._sprite.id, false, looksShiny(now)), grow)) break;
           fxBurst(e.side, 'fx-dmax', 1000);
           await sleep(300);
           if (e.form) restartClass(img, 'flash', 500);
@@ -813,11 +826,11 @@ async function play(events) {
         break;
       }
       case 'tera': {
-        const pad = $id('pad-' + e.side), { id, url, head } = $id('spr-' + e.side)._sprite;
+        const pad = $id('pad-' + e.side), { id, url, head, shiny } = $id('spr-' + e.side)._sprite;
         pad.style.setProperty('--tc', TYPE_COLORS[e.type]);
         await Promise.race([teraSpriteUrl(url, e.type, head), sleep(5000)]);
         if (Fx.formOf(e)) {
-          const look = await Promise.race([teraSpriteUrl(spriteUrl(id), e.type, HEAD_FRONT[id]), sleep(5000)]);
+          const look = await Promise.race([teraSpriteUrl(spriteUrl(id, false, shiny), e.type, HEAD_FRONT[id]), sleep(5000)]);
           if (await formFx(e, look && look.url, async () => { pad.classList.add('tera'); await crystallize(e.side, e.type); }, look && look.jewel)) break;
         }
         fxBurst(e.side, 'fx-tera', 1100).style.setProperty('--tc', TYPE_COLORS[e.type]);
@@ -834,9 +847,9 @@ async function play(events) {
       case 'field': view.weather = e.weather; showField(e.weather, e.terrain); await sleep(300); break;
       case 'form': { // Castform: a flash, and it looks different
         const img = $id('spr-' + e.side);
-        await picture(battleSpriteUrl(e.look, isMine(e.side)));
+        await picture(battleSpriteUrl(e.look, isMine(e.side), null, looksShiny(view[e.side])));
         restartClass(img, 'flash', 500);
-        setSprite(img, e.look, isMine(e.side));
+        setSprite(img, e.look, isMine(e.side), null, looksShiny(view[e.side]));
         await sleep(450);
         break;
       }
@@ -1077,7 +1090,7 @@ function renderControls() {
       const mon = b.active(s), mine = isMine(s), eff = mine ? null : moveEffect(i, s);
       if (!b.up(s)) return '<span></span>';
       const note = s === spot ? T('Uses the move') : mine ? T('Your partner') : eff ? `<i class="sign" aria-hidden="true">${eff[1]}</i> ${eff[2]}` : '';
-      return `<button class="gba-btn aim-btn ${mine ? 'own' : 'foe'}" data-bact="aim" data-side="${s}" ${can.includes(s) ? '' : 'disabled'}>${partySprite(mon, 'mini')}<span class="aim-text"><b>${monName(mon)}</b><small class="mv-eff ${eff ? eff[0] : ''}">${note}</small></span></button>`;
+      return `<button class="gba-btn aim-btn ${mine ? 'own' : 'foe'}" data-bact="aim" data-side="${s}" ${can.includes(s) ? '' : 'disabled'}>${partySprite(mon, 'mini')}<span class="aim-text"><b>${shinyStar(mon)}${monName(mon)}</b><small class="mv-eff ${eff ? eff[0] : ''}">${note}</small></span></button>`;
     };
     el.innerHTML = `<div class="aim-box">${['e', 'e2', 'p', 'p2'].map(target).join('')}${back}</div>
       <div class="move-info" id="move-info" aria-live="polite">${moveInfoHtml(i)}</div>`;
@@ -1091,7 +1104,7 @@ function renderControls() {
     el.innerHTML = `<div class="list-box party">${b.sides.p.party.map((m, i) => {
       const isActive = isOut(i);
       return `<button class="gba-btn item partyrow ${m.hp <= 0 ? 'fainted' : ''} ${canSend(i) ? '' : 'off'}" data-bact="pick" data-idx="${i}">
-        ${partySprite(m, 'mini')}<span class="pr-main"><span class="pr-text"><b ${monName(m).length > 11 ? 'class="long"' : ''}>${monName(m)}</b><span class="pr-state"><small>Lv${m.level}</small>${koLabel(m) || statusChip(m.status)}${isActive ? T(' <em>in battle</em>') : isComing(i) ? T(' <em>comes in</em>') : ''}</span></span>
+        ${partySprite(m, 'mini')}<span class="pr-main"><span class="pr-text"><b ${monName(m).length > 11 ? 'class="long"' : ''}>${shinyStar(m)}${monName(m)}</b><span class="pr-state"><small>Lv${m.level}</small>${koLabel(m) || statusChip(m.status)}${isActive ? T(' <em>in battle</em>') : isComing(i) ? T(' <em>comes in</em>') : ''}</span></span>
         <span class="pr-hp">${hpBar(m.hp, m.stats.hp)}<small>${m.hp}/${m.stats.hp}</small></span></span></button>`;
     }).join('')}</div>${trapped ? `<div class="list-foot"><p class="trap-note">${trapText(b)}</p>${back}</div>` : forced ? '' : back}`;
   }
@@ -1137,9 +1150,9 @@ document.addEventListener('click', async (e) => {
   if (act === 'gimmick') {
     ui.battle.gimmick = ui.battle.gimmick === btn.dataset.g ? null : btn.dataset.g;
     if (ui.battle.gimmick === 'tera') { // start making its crystal sprite, so it's ready in time
-      const { id, url, head } = $id('spr-' + ui.battle.spot)._sprite, type = teraTypeOf(ui.battle.b.active(ui.battle.spot));
+      const { id, url, head, shiny } = $id('spr-' + ui.battle.spot)._sprite, type = teraTypeOf(ui.battle.b.active(ui.battle.spot));
       teraSpriteUrl(url, type, head);
-      if (Fx.formOf({ t: 'tera', type })) teraSpriteUrl(spriteUrl(id), type, HEAD_FRONT[id]); // from the front, for its scene
+      if (Fx.formOf({ t: 'tera', type })) teraSpriteUrl(spriteUrl(id, false, shiny), type, HEAD_FRONT[id]); // from the front, for its scene
     }
     renderControls();
     return;
@@ -1220,7 +1233,7 @@ async function finishBattle() {
   } else if (result === 'caught') {
     const mon = b.active(b.teamSpots('e').find((s) => b.up(s)) || 'e');
     delete mon._fainted;
-    markCaught(mon.id);
+    markCaught(mon.id, mon.shiny);
     if (S.party.length < 6) { S.party.push(mon); lines.push(T`${monName(mon)} joined your party!`); }
     else { S.pc.push(mon); lines.push(T`Your party is full. ${monName(mon)} was sent to the PC.`); }
     if (S.autoHeal) healMon(mon); // also when it goes to the PC

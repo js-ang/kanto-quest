@@ -110,9 +110,24 @@ Contents:
     - **Flames and lights that swap in place:** Cyndaquil's, Quilava's and Typhlosion's flames changed between a bright and a dark picture up to 20 times a second (front and back). Their body frames are the original ones at the original pace, but each flame picture now stays for 0.3 s from behind and 0.2 s from the front. Lanturn's lights (back) also stay on or off for 0.3 s.
   - **Limit:** no sprite may flash more than 3 times a second over more than 21,824 screen pixels, at the size the game draws it (the web accessibility rule, WCAG 2.3.1). All 386 species, Deoxys's forms, the Mega and Primal forms of Kanto, Johto and Hoenn, Kanto's Gigantamax forms, and the crystal versions were measured. This limit isn't enough for a small, very fast flame, so there's a second one: no more than about 3,000 screen pixels may flash faster than 4.5 times a second in battle, and flames and lights may not swap between two pictures faster than about 2 times a second. Movement like small beating wings is fine. Johto's Megas needed no calmer copies.
   - **Calm crystals** (`CALM_CRYSTALS` in `tera-sprite.js`): the facets of Venomoth (front and back) and of the back sprites of Gengar, Seaking, Typhlosion, Hitmontop, Pupitar, Dustox and Shelgon, and the front ones of Flygon and Glalie, flickered over the limit, so their crystal versions play at half speed. Their normal sprites don't.
+  - **Shiny sprites** are in `img/sprites/shiny` and `img/sprites/back/shiny` with the same names, from the same place at PokeAPI (`spriteUrl(id, back, shiny)`). They were adjusted to fit the normal ones, so sizes and head positions count for both:
+    - where PokeAPI's picture was cropped differently, the Pokémon was moved to the same spot of the same size of picture
+    - every calm sprite has a calm shiny one too: the same pace, the same flames and, for Gigantamax Butterfree, one coloring
+    - those in `SHINY_CALM` flashed more than their normal sprite: the backs of Seaking, Ledian, Gigantamax Pikachu, Mega Victreebel and Mega Skarmory play 1.15 to 1.6 times slower, and Mega Mewtwo Y and the backs of Mega Venusaur, Mega Blastoise and Mega Alakazam have the normal sprite's pace
+    - all 970 and their crystal versions were measured next to the normal ones
   - **Unown's shapes** (`UNOWN_SHAPES`, `mon.shape`): each of the 28 is equally likely when an Unown is made (`createPokemon`). A has no `shape`. They are only looks, with one Pokédex entry, which shows A. `lookOf(mon)` gives the name of a Pokémon's sprite (`201-b`), so use it wherever a Pokémon the player owns or meets is drawn. Transform copies the shape.
 
 ---
+
+### Shiny Pokémon (`rollShiny`, `mon.shiny`, January 2027)
+
+- **Odds:** 1 in 4,096 (`SHINY_ODDS`), as in the real games since Generation 6. Only the colors differ, never the stats.
+- **Who:** every Pokémon you battle, rolled once in `startBattle`: wild ones, the legendaries, those of the Bug-Catching Contest, and trainers' Pokémon, the Tower and the Tera Den included. The Battle Tent rolls in `tentBattle`, so a Pokémon you trade for keeps its colors. Your first Pokémon of a game or journey is rolled in `newCarried`.
+- `createPokemon` never makes one: trainers made from a seed would change.
+- **It stays:** through evolution, for a Shedinja left behind, in the copies for the Tower and the Tent, and in every form (Mega, Gigantamax, Deoxys, Castform, Tera crystal). Transform copies the colors of its target (`looksShiny`).
+- **Shiny Charm** (`shinycharm`, a key item with `passive`): the reward for a region's Pokédex without a gap. It makes the odds three times as good, for wild Pokémon only (the contest and legendaries count as wild). `charmCheck` gives it when the hub shows, also to older saves, but never during a journey. Like all key items it is put away when a journey starts.
+- **Shiny Dex:** the second button at the top of the Pokédex tab (`ui.dexShiny`), with a page for each region. Species you have had as a shiny show in color, other seen ones as silhouettes, unseen ones as "?". `markCaught(id, shiny)` fills `dex.shiny`. A tap opens the normal page, with the shiny picture if you have had it.
+- **On screen:** a star by its name everywhere (`shinyStar`), stars that twinkle around it each time it comes out in battle (`shinyFx`, `Fx.shiny`), and the filter "Shiny" in the PC.
 
 ## 3. Stats, experience and evolution
 
@@ -728,6 +743,7 @@ The Poké Mart sells every item below with a price. An item with a badge count s
   - **The other 454 of Kanto's 462** are in the Mart's TMs section, grouped by price (`tmPrice`). Moves whose power varies (Low Kick, Gyro Ball, Super Fang, Night Shade...) sit in the middle price.
 - **Key items:**
   - Mega Bracelet, Z-Ring, Dynamax Band and Tera Orb come from gyms.
+  - **Shiny Charm** (`passive`): always works, so its row in the Bag has no button (§2).
   - **Meteorite** (`use: 'deoxys'`): the Use button in the Bag changes a Deoxys in the party between its Normal, Attack, Defense and Speed Forme (`mon.form`; the Normal Forme has none). Base stats and look change, moves and ability don't, and its HP stays. The Party card names the form. It can't be used in battle. It comes with Deoxys (§22).
   - The Master Ball comes from the first Champion win, and another one from 35 wins in a row in the Battle Tower.
 - **Money:**
@@ -1465,7 +1481,7 @@ Every trainer except the Training Grounds coach carries one healing item, set fr
   - `away`: during a journey, the `party`, `pc`, `bag` and `money` from before it (`CARRIED`), otherwise null
   - `starter`, `party`, `pc` and `bag`
   - `money`, `badges` (a number, 0–8) and `champion` (true or false)
-  - `dex.seen` and `dex.caught`
+  - `dex.seen`, `dex.caught` and `dex.shiny` (the Shiny Dex; missing until the first shiny)
   - `beaten` (route trainer and challenge keys)
   - `gyms` (rematches won against each leader, by gym index; missing means none)
   - `fastXp`, `easyMode` and `expShare` (switches; missing means off, so older saves need no migration)
@@ -1475,7 +1491,7 @@ Every trainer except the Training Grounds coach carries one healing item, set fr
 - **Each Pokémon stores:**
   - `uid`, `id`, `level`, `xp`, `ivs`, `evs`, `nature`, and optionally `mint` (a nature) and `hyper` (the stats a Bottle Cap was used on)
   - `moves` (with PP), `status`, `slp`
-  - `item`, `ability` (a slot), `gender`, and optionally `teraType` and `gmax` (had Max Soup)
+  - `item`, `ability` (a slot), `gender`, and optionally `teraType`, `gmax` (had Max Soup) and `shiny`
   - Stats are recalculated on load.
 - **Migration on load:**
   - fills in `item`, `ability` (a random regular slot) and `gender` if they're missing
@@ -1717,7 +1733,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/data/regions.js` | `REGIONS`, `addRegion`, `regionOf`, `regionSpecies`, `belongsTo`, `stageKey` |
 | `js/data/johto.js`, `hoenn.js` | Johto and Hoenn: their places, challenges, gyms, Elite Four, Champion, Mart and signature place |
 | `js/data/cloud-config.js` | `FIREBASE`: which project keeps the accounts (§16) |
-| `js/engine/core.js` | `RNG`, `seededRng`, `withRng`, natures, IVs and EVs (`natureEffect`, `ivOf`, `addEvs`, `gainEvs`, `updateStats`, `trainBoss`), `calcStats`, `createPokemon`, XP, evolution, the encounter functions (`locationPool`, `familyPool`, `wildPool`, `wildChances`, `fitLevel`, `rollEncounter`, `MAGNET_TYPE`), `locationTrainers`, `buildTeam`, `tryCatch` |
+| `js/engine/core.js` | `RNG`, `seededRng`, `withRng`, natures, IVs and EVs (`natureEffect`, `ivOf`, `addEvs`, `gainEvs`, `updateStats`, `trainBoss`), `calcStats`, `createPokemon`, `rollShiny`, XP, evolution, the encounter functions (`locationPool`, `familyPool`, `wildPool`, `wildChances`, `fitLevel`, `rollEncounter`, `MAGNET_TYPE`), `locationTrainers`, `buildTeam`, `tryCatch` |
 | `js/engine/battle.js` | `class Battle`: state, turn order, damage and power (`calcDamage`, `movePower`, `fixedDamage`), switching, hazards, end of turn, items, status and stat changes (§9–14) |
 | `js/engine/battle-moves.js` | adds move use to `Battle`: `useMove`, `executeMove`, accuracy, `doDamage`, added effects, `afterDamage` (moves with item and other side effects) and `STATUS_MOVES` (status moves with their own rules) |
 | `js/engine/battle-ai.js` | adds the trainer AI to `Battle` (§15) |
@@ -1728,7 +1744,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/engine/tera-den.js` | the Tera Den (§5): who waits there, and what is special about a raid Pokémon, added to `Battle` |
 | `js/i18n/zh-data.js` | the Chinese descriptions (items, abilities, locations, weather, terrain), and the getters that put Chinese on the data tables. Loads after the data and the engine |
 | `js/ui/common.js` | the save state `S`, save/load and migration, `ownsItem`/`giveItem`, `holdItem`/`swapHeld`/`takeHeld`, `pickupPool`, HTML helpers, modals, the learn-move and evolution flows |
-| `js/ui/journey.js` | regions for the player: `enterGame`, a new game's state, the Pokédex pages, starting and ending a journey, travelling, the region tabs |
+| `js/ui/journey.js` | regions for the player: `enterGame`, a new game's state, the Pokédex pages, the Shiny Dex and Shiny Charm (`charmCheck`), starting and ending a journey, travelling, the region tabs |
 | `js/ui/account.js` | accounts (§16): sign up, log in, `syncSave`, `uploadSave`, `syncPlan`, the account windows |
 | `js/ui/stage-art.js` | the tools that paint pixel art: colors, noise, `Pix`, and skies, trees, rocks, caves, columns, boxes, floors and platforms |
 | `js/ui/stages.js` | `STAGES`: what moves on a stage (`flames`, `misting`, `falling`…), the first four stages, and `mountStage` |
@@ -1761,7 +1777,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/ui/guide.js` | the player guide (§17): its topics, window and button |
 | `js/ui/screens.js` | title, starter and hub tabs, `ACT` (every hub action: explore, trainer, gym, league, challenge, give, use item, teach a TM, buy…), `bossTeam`, `leagueBattle` |
 | `css/style.css` | all styling, including the battle scene, banners and gimmick effects; the night city look for the title and menus is the last block |
-| `img/sprites` | every Pokémon sprite, front and `back/`, named like the PokeAPI files. The calm ones (§2) are changed copies: don't overwrite them |
+| `img/sprites` | every Pokémon sprite, front and `back/`, and `shiny/` in both, named like the PokeAPI files. The calm ones and many shinies (§2) are changed copies: don't overwrite them |
 | `img/balls`, `img/items`, `img/badges`, `img/trainers` | the balls (§17), every item by item id (TMs by type), gym badges, trainer sprites |
 | `tools/stamp-assets.js`, `.githooks/pre-commit` | stamps each CSS/JS link in `index.html` with `?v=` and a short hash of the file, so browsers fetch a changed file instead of an old cached copy. The hook runs it before every commit; a new clone needs `git config core.hooksPath .githooks` once |
 | `tests/engine-test.js` | the data and engine test |
@@ -1808,7 +1824,8 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
   - Gigantamax: all 12 forms, their G-Max Moves and effects, only after Max Soup and only for moves of the form's type
   - Terastallized sprites: a jewel for every type, the GIF reader and writer agree, and the jewel follows the head
   - sizes: every species and Mega form has one, and taller evolutions are never drawn smaller
-  - pictures: every sprite, item, badge, trainer and ball has its file, and Gigantamax Butterfree doesn't strobe
+  - pictures: every sprite (normal and shiny), item, badge, trainer and ball has its file, and Gigantamax Butterfree doesn't strobe
+  - shiny Pokémon: the odds with and without the Shiny Charm, and that evolving, copies and Transform keep the colors. `region-test.js` checks the Shiny Dex and when the Charm is due
   - trainer AI: set situations (switching to a counter, healing, Quick Attack to finish a faster foe, no set-up when about to faint, smart send-outs, ignoring moves it hasn't seen), and trainers must switch and heal in the random battles
   - battle items: what each one does, and when it doesn't work
   - smarter AI: thinking never changes the real battle, hidden information never changes a choice, random battles with every move, item and gimmick, and obvious choices
@@ -1961,6 +1978,7 @@ Go through this list every time a region is added. The user already decided how 
 - [ ] **Sprites:**
   - Check that the animated Black/White path has the new ids, front and back, including any new Mega forms. §22 says what was already checked. If any are missing, ask the user which sprites to use.
   - Copy the new sprites, held items, badges and trainers into `img` (§18).
+  - Do the same for the shiny sprites, and give them the picture size, place and pace of the normal ones (§2).
   - Run `node tools/sprite-sizes.js` after adding species or Mega forms, so they get their size (§2).
   - Watch each new sprite for strobing colors or very fast wing beats, and add a calmer copy to `img/sprites` and `CALM_SPRITES` if it's over the limit in §2.
   - Add hovering and flying species to `FLOATING_IDS`.
@@ -2053,6 +2071,7 @@ The user chose these. Keep to them, and ask before changing one. The numbers are
 - **Every region has one signature place of its own** (December 2026, §5): repeatable, open from the start of the journey, at the party's level, built on what the region is famous for in the real games. It sits in one slot in Explore that shows only the current region's, it pays at most as much as a whole bridge run, and it gives one item only it gives. Kanto's is the Nugget Bridge (with its Nugget), Johto's is the Bug-Catching Contest. The places and items of the regions to come are picked in §5's table, and Sinnoh's dig and Galar's raid are built with their own regions.
 - **The Tera Den** (January 2027, §5): shards of one type from a raid of that type, 1 for each win and 5 for a change. It opens with the Tera Orb, and the raid Pokémon is extra strong because it is one against six. The Mart's Tera Shard stays.
 - **Use item** is on every Pokémon's card on the Party page (January 2027, §8).
+- **Shiny Pokémon** (January 2027, §2): the official 1 in 4,096 for wild Pokémon, starters, legendaries, the contest and trainers' Pokémon. A star by the name, a sparkle in battle, a PC filter, a Shiny Dex inside the Pokédex (instead of a shiny view on each page), and the Shiny Charm for a complete regional Pokédex. Their sprites are the game's own copies.
 - **Selling** (December 2026, §8): in the Mart, for half the price, treasure for all of it. Key items, Mega Stones, Z-Crystals and TMs can't be sold.
 - **Your own Pokémon's weaknesses and resistances** (December 2026, §17) show everywhere in battle: behind your HP box and on the card of every party Pokémon. Not on the Party page.
 - **Johto's Bug-Catching Contest** (December 2026, §5) is the real one: Park Balls, the park's Bug Pokémon, a score from rarity, level and HP left, three rivals to beat, the real prizes (Sun Stone, Everstone, a berry), and you keep your best catch.

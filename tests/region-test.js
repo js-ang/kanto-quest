@@ -137,6 +137,10 @@ if (at > 0 && !LAST_TM[write]) {
   is('(markCaught(41), markCaught(1), [S.dex.caught[41], S.regions.test.dex.caught[41], S.regions.test.dex.caught[1]])', [1, 1, undefined], 'both Pokédex pages');
   is('(S.party.push(S.pc[0]), levelEvolution(S.party[1]) === C)', true, 'the new evolution in Kanto once its region is finished');
   is('(goTo("test"), [S.region, S.starter === B, Object.keys(S.regions)])', ['test', true, ['kanto']], 'and there again');
+  // The Shiny Dex follows the same pages, also in a save from before it. The Shiny Charm is for a complete page, and waits for the end of a journey.
+  is('(() => { const old = shiniesOf("kanto"); markCaught(41); const none = shiniesOf("kanto"); markCaught(41, true); markCaught(1, true); markCaught(41); return [old, none, shiniesOf("kanto"), shiniesOf("test")]; })()', [{}, {}, { 1: 1, 41: 1 }, { 41: 1 }], 'the Shiny Dex');
+  is(`(() => { const saved = JSON.stringify(S), all = [charmDue()]; for (const p of regionSpecies('kanto')) markCaught(p.id); all.push(charmDue()); S.away = {}; all.push(charmDue()); S.away = null; giveItem('shinycharm'); all.push(charmDue(), S.bag.shinycharm);
+    enterGame(JSON.parse(saved)); return all; })()`, [false, true, false, false, 1], 'when the Shiny Charm is due');
   // Double battles: only in a region that has them (doubles), and for a gym that is one.
   run('matchMedia = () => ({ matches: false, addEventListener() {} }); window = globalThis;');
   run(fs.readFileSync(path.join(root, 'js/ui/screens.js'), 'utf8').replace(/applyLang\(\);\s*startAccount\(\);\s*render\(\);\s*$/, '')); // without starting the page

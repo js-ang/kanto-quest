@@ -527,6 +527,8 @@ const CALM_SPRITES = new Set(['10198', 'back/10198', '49', 'back/49', 'back/15',
   '155', 'back/155', '156', 'back/156', '157', 'back/157', 'back/171', 'back/193', 'back/212', 'back/10038', 'back/10041', 'back/10046', '10090',
   // Hoenn
   '267', '269', 'back/284', '291', 'back/291', 'back/330', '362', 'back/362', 'back/10067', '10074', 'back/10074', 'back/10055']);
+// Shinies that flash or play faster than their normal sprite at PokeAPI. Those in CALM_SPRITES have a calmer shiny one too.
+const SHINY_CALM = new Set(['10044', 'back/119', 'back/166', 'back/10033', 'back/10036', 'back/10037', 'back/10199', 'back/10279', 'back/10284']);
 // Unown comes in 28 shapes. They are only looks: mon.shape is one of these, and A has none.
 const UNOWN = 201, UNOWN_SHAPES = [...'bcdefghijklmnopqrstuvwxyz', 'exclamation', 'question'];
 // The name of a Pokémon's sprite: its id, or '201-b' for an Unown shaped like a B.
@@ -539,8 +541,9 @@ const FORME_NAMES = { normal: 'Normal Forme', attack: 'Attack Forme', defense: '
 // The base stats of a Pokémon that isn't in a Mega form (baseOf in core.js looks at that too).
 const speciesBase = (mon) => (mon.form && DEOXYS_FORMS[mon.form]) || POKEMON[mon.id].base;
 const lookOf = (mon) => { const l = mon._form || mon.form || mon.shape; return l ? `${mon.id}-${l}` : mon.id; };
-function spriteUrl(id, back) {
-  return `${CALM_SPRITES.has((back ? 'back/' : '') + id) ? CALM_SPRITE_BASE : SPRITE_BASE}${back ? 'back/' : ''}${id}.gif`;
+function spriteUrl(id, back, shiny) {
+  const name = (back ? 'back/' : '') + id, calm = CALM_SPRITES.has(name) || (shiny && SHINY_CALM.has(name));
+  return `${calm ? CALM_SPRITE_BASE : SPRITE_BASE}${back ? 'back/' : ''}${shiny ? 'shiny/' : ''}${id}.gif`;
 }
 // How big a Pokémon is drawn, from its official height (SPRITE_SIZES, js/data/sprite-sizes.js): 1 for 2 m and taller,
 // less for smaller ones, but never under .35 so they stay easy to see. The square root softens the differences.

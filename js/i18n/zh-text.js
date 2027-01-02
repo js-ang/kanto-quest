@@ -366,6 +366,11 @@ const ZH_TEXT = {
   'Tap every Pokémon in the box that you want to release.': '请点选盒子里所有想放生的宝可梦。', 'It will be gone for good.': '放生后它就再也不会回来了。', 'They will be gone for good.': '放生后它们就再也不会回来了。',
   'The items they are holding will go back to your Bag.': '它们携带的道具会放回包包。', '{0} was released. Bye-bye, {1}!': '放生了{0}。再见了，{1}！', '{0} Pokémon were released. Bye-bye!': '放生了{0}只宝可梦。再见了！',
   "Legendary Pokémon can't be released, because you can only catch them once.": '传说的宝可梦只能捕捉一次，所以不能放生。',
+  // Shiny Pokémon
+  Shiny: '异色', 'Shiny Dex': '异色图鉴', 'Shiny Pokémon found: {0} of {1}. One appears here in its shiny colors once you have had it.': '已获得的异色宝可梦：{0}/{1}。获得过的会以异色的样子显示在这里。',
+  'Always works': '始终有效', 'Your Pokédex is complete!': '图鉴完成了！', 'You have caught every Pokémon of a region. This is for you:': '你捉到了一个地区的所有宝可梦。这是给你的奖励：',
+  'Very rarely, about 1 time in 4,096, a Pokémon is shiny: it has other colors, and a star by its name. Nothing else about it is different.': '极少数的宝可梦（大约4096只中有1只）是异色的：颜色与众不同，名字旁边有一颗星星。其他方面没有任何差别。',
+  'The Shiny Dex, in the Pokédex, shows every shiny Pokémon you have had. Complete the Pokédex of a region to get the Shiny Charm, which makes shiny wild Pokémon three times as likely.': '图鉴里的“异色图鉴”会显示你获得过的所有异色宝可梦。完成一个地区的图鉴后，可以得到闪耀护符，遇到异色野生宝可梦的几率会变成3倍。',
   'Take item': '取下道具', 'Holding an item': '携带道具', 'Now tap where {0} should go. Tap it again to cancel.': '请点选{0}要去的位置。再点它一次可以取消。', Empty: '空位', Box: '盒子', 'Put in the box': '放入盒子',
   'You need at least one healthy Pokémon in your party.': '同行队伍里至少需要一只健康的宝可梦。', '{0} has no other moves to learn yet.': '{0}暂时没有其他可以学习的招式。', 'Move Reminder': '回忆招式',
   'Pick a move for <b>{0}</b> to learn. It can learn any move from its level-up list up to level {1}.': '选择要让<b>{0}</b>学习的招式。可以学习{1}级之前升级学会的所有招式。',

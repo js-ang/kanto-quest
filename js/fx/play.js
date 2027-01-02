@@ -74,5 +74,17 @@ Object.assign(Fx, (() => {
     }
   }
 
-  return { ELEMENT, scriptOf, zpowerOf, isScene, build, perform };
+  // A shiny Pokémon comes out: stars of light twinkle in a ring around it, then fly off.
+  const shiny = (f) => {
+    f.shade('#0a1030', { d: 1150, a: 0.2 });
+    const R = Math.max(12, (f.U.r / f.u) * 1.1);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
+      f.icon(i % 2 ? 'spark' : 'star', { at: 'U', dx: Math.cos(a) * R, dy: Math.sin(a) * R * 0.9, s: i % 2 ? 4.6 : 3.4, e: 'light', t: i * 55, d: 560, move: i % 2 ? 'pop' : 'spin' });
+    }
+    f.burst('U', 'light', { t: 430, n: 24, k: 'spark', sp: 34, s: 2.6, d: 700, g: 6 }).burst('U', 'light', { t: 470, n: 10, k: 'star', sp: 28, s: 2.4, d: 680, g: 10 });
+    f.snd('chime', { p: 1.35 }).snd('chime', { t: 400, p: 1.8 });
+  };
+
+  return { ELEMENT, scriptOf, zpowerOf, isScene, build, perform, shiny };
 })());

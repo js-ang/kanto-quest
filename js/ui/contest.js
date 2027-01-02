@@ -56,7 +56,7 @@ async function contestAfter(result) {
   render();
   const balls = run.bag.parkball || 0, left = CONTEST.rounds - run.round;
   const best = contestBest(run);
-  const caught = result === 'caught' ? `<p class="bridge-prize">${itemPic('parkball')}<b>${T`Caught: ${monName(run.catches[run.catches.length - 1])}`}</b></p>` : '';
+  const caught = result === 'caught' ? `<p class="bridge-prize">${itemPic('parkball')}${shinyStar(run.catches[run.catches.length - 1])}<b>${T`Caught: ${monName(run.catches[run.catches.length - 1])}`}</b></p>` : '';
   if (result === 'lose' || run.lead.hp <= 0) { // both can faint at once: that's a win, but the lead is out
     await alertModal(T('The contest is over for you'), `<p>${T('Your Pokémon fainted, so a judge walked you out of the park.')}</p>`);
     return contestJudge();
@@ -95,7 +95,7 @@ async function contestJudge() {
   const place = board.findIndex((x) => x.me); // 0 is first place
   const prize = CONTEST.prizes[place], cash = place < CONTEST.money.length ? CONTEST.money[place] * run.level : 0;
   if (prize) { S.bag[prize] = (S.bag[prize] || 0) + 1; S.money += cash; }
-  markCaught(best.id);
+  markCaught(best.id, best.shiny);
   const room = S.party.length < 6;
   if (room) S.party.push(best); else S.pc.push(best);
   healMon(best);

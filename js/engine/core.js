@@ -118,6 +118,15 @@ function createPokemon(id, level, opts = {}) {
   return mon;
 }
 
+// Shiny Pokémon only look different (mon.shiny). Each has a chance of 1 in SHINY_ODDS. charm: the Shiny Charm makes it three
+// times as good, for wild ones. Rolled when a battle starts (startBattle) and for your first Pokémon (newCarried), not in
+// createPokemon, so the trainers made from a seed stay the same.
+const SHINY_ODDS = 4096, SHINY_CHARM = 3;
+function rollShiny(mon, charm = false) {
+  if (RNG.int(1, SHINY_ODDS) <= (charm ? SHINY_CHARM : 1)) mon.shiny = true;
+  return mon;
+}
+
 // The ball a Pokémon lives in: the one it was caught with. Your first Pokémon, and those caught before this was kept, have a Poké Ball.
 const ballOf = (mon) => (mon.ball && ITEMS[mon.ball] ? mon.ball : 'pokeball');
 // Trainers use better balls the further you are: badges: how many you need to get to them.
@@ -192,7 +201,7 @@ function shedOf(mon, fromId, party, bag) {
   const e = evolutionsOf(fromId).find((x) => x.extra);
   if (!e || mon.id === fromId || party.length >= 6 || !(bag.pokeball > 0)) return null;
   const m = createPokemon(e.to, mon.level, { noHidden: true });
-  Object.assign(m, { xp: mon.xp, ivs: { ...mon.ivs }, evs: { ...mon.evs }, nature: mon.nature, moves: mon.moves.map((x) => ({ ...x })), ...(mon.hyper ? { hyper: [...mon.hyper] } : {}), ...(mon.mint ? { mint: mon.mint } : {}) });
+  Object.assign(m, { xp: mon.xp, ivs: { ...mon.ivs }, evs: { ...mon.evs }, nature: mon.nature, moves: mon.moves.map((x) => ({ ...x })), ...(mon.hyper ? { hyper: [...mon.hyper] } : {}), ...(mon.mint ? { mint: mon.mint } : {}), ...(mon.shiny ? { shiny: true } : {}) });
   m.stats = calcStats(m);
   m.hp = m.stats.hp;
   return m;

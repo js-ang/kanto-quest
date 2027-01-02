@@ -37,7 +37,7 @@ function towerDetail() {
       <div class="tower-run"><b>${run ? T`Streak: ${won}` : T('No streak yet')}</b> <small class="muted">${T`Set ${towerSetOf(won)}, battle ${at} of ${TOWER_SET}`}</small>
         <div class="tower-dots" aria-hidden="true">${dots}</div></div>
       <small class="muted">${locked ? T('Your team for this set. You can change it after the boss.') : two ? T('You choose 4 Pokémon of your party. They stay the same until the set of 7 is over.') : T('Your party will enter. It stays the same until the set of 7 is over.')}</small>
-      <div class="tower-team">${team.map((m) => `<div>${spriteImg(lookOf(m), { cls: 'mini' })}<small>${monName(m)}</small><small class="muted">${m.item ? ITEMS[m.item].name : T('No item')}</small></div>`).join('')}</div>
+      <div class="tower-team">${team.map((m) => `<div>${spriteImg(lookOf(m), { cls: 'mini', shiny: m.shiny })}<small>${shinyStar(m)}${monName(m)}</small><small class="muted">${m.item ? ITEMS[m.item].name : T('No item')}</small></div>`).join('')}</div>
       ${problems.map((p) => `<p class="tower-no">✕ ${T(TOWER_PROBLEM[p])}</p>`).join('')}
       <button class="btn primary big" data-act="tower" ${problems.length ? 'disabled' : ''}>${label}</button>
     </div>

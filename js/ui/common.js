@@ -3,7 +3,7 @@
 const SAVE_KEY = 'kanto-quest-save-v1';
 const SAVE_VERSION = 6;
 let S = null; // the saved game state; enterGame (journey.js) sets it
-const ui = { screen: 'title', tab: 'explore', loc: 'route1', battle: null, folds: {}, strips: {}, search: { mart: '', pc: '', bag: '', battle: '', give: '', use: '' }, pcType: '', pcSort: 'box', pcHeld: false, mart: 'buy' };
+const ui = { screen: 'title', tab: 'explore', loc: 'route1', battle: null, folds: {}, strips: {}, search: { mart: '', pc: '', bag: '', battle: '', give: '', use: '' }, pcType: '', pcSort: 'box', pcHeld: false, pcShiny: false, dexShiny: false, mart: 'buy' };
 
 function newGameState(starterId) {
   return { version: SAVE_VERSION, region: 'kanto', regions: {}, away: null, ...newProgress(starterId), ...newCarried(starterId), autoHeal: true };
@@ -143,8 +143,8 @@ const confusedChip = () => `<span class="status st-cnf" title="${T('Confused')}"
 
 // Sized by the Pokémon's height (menuScale); `full` fills the box instead.
 // id: a species, or a Pokémon's look (lookOf).
-function spriteImg(id, { back = false, cls = '', silhouette = false, still = false, full = false } = {}) {
-  return `<img class="sprite ${cls}${silhouette ? ' silhouette' : ''}" src="${spriteUrl(id, back)}" alt="${esc(POKEMON[parseInt(id)].name)}" loading="lazy" onerror="this.classList.add('broken')"${full ? '' : ` style="--size:${menuScale(id).toFixed(3)}"`}${still ? ' onload="freezeSprite(this)"' : ''}>`;
+function spriteImg(id, { back = false, shiny = false, cls = '', silhouette = false, still = false, full = false } = {}) {
+  return `<img class="sprite ${cls}${silhouette ? ' silhouette' : ''}" src="${spriteUrl(id, back, shiny)}" alt="${esc(POKEMON[parseInt(id)].name)}" loading="lazy" onerror="this.classList.add('broken')"${full ? '' : ` style="--size:${menuScale(id).toFixed(3)}"`}${still ? ' onload="freezeSprite(this)"' : ''}>`;
 }
 // Swaps an animated sprite for a still picture of it.
 function freezeSprite(img) {
@@ -157,7 +157,9 @@ function freezeSprite(img) {
   img.replaceWith(c);
 }
 // A party member's sprite and label: fainted ones are gray, still and marked "Fainted" (their card gets .fainted).
-const partySprite = (m, cls) => spriteImg(lookOf(m), { cls: cls + (m.hp <= 0 ? ' ko' : ''), still: m.hp <= 0 });
+const partySprite = (m, cls) => spriteImg(lookOf(m), { cls: cls + (m.hp <= 0 ? ' ko' : ''), still: m.hp <= 0, shiny: m.shiny });
+// The star by a shiny Pokémon's name.
+const shinyStar = (m) => (m.shiny ? `<i class="shiny-star" role="img" aria-label="${T('Shiny')}" title="${T('Shiny')}"></i>` : '');
 const koLabel = (m) => (m.hp <= 0 ? `<span class="status st-fnt">${T('Fainted')}</span>` : '');
 // A gym badge in full color, or as a dark silhouette until it's earned.
 function badgeImg(i, earned, cls = '') {
@@ -233,7 +235,7 @@ function pickPartyMember(title, filter, note = '', info = null) {
   const body = `${note ? `<p>${note}</p>` : ''}<div class="pick-list">${S.party.map((m, i) => {
     const ok = filter(m);
     return `<button class="pick ${ok ? '' : 'disabled'} ${m.hp <= 0 ? 'fainted' : ''}" data-pick="${i}" ${ok ? '' : 'disabled'}>
-      ${partySprite(m, 'mini')}<span><b>${monName(m)}</b> Lv${m.level} ${koLabel(m) || statusChip(m.status)}<br>
+      ${partySprite(m, 'mini')}<span>${shinyStar(m)}<b>${monName(m)}</b> Lv${m.level} ${koLabel(m) || statusChip(m.status)}<br>
       <small>${`HP ${m.hp}/${m.stats.hp}`}${info ? ` · ${info(m)}` : ''}</small></span></button>`;
   }).join('')}</div>`;
   return new Promise((resolve) => {
@@ -274,12 +276,12 @@ async function learnMoveFlow(mon, moveId) {
 // ---------- Evolution ----------
 // The Pokémon glows, light swirls in and covers it, then bursts open to show the new one. The timing of each part
 // is in style.css (.evo-scene).
-async function evolutionScene(fromId, toId, name) {
+async function evolutionScene(fromId, toId, name, shiny) {
   const wrap = document.createElement('div');
   wrap.className = 'modal-wrap evo-scene';
   const parts = (n, cls) => Array.from({ length: n }, (_, i) => `<i class="${cls}" style="--a:${Math.round(i * 360 / n)}deg;--d:${(i % 6) * 0.16}s;--r:${95 + (i * 37) % 45}px"></i>`).join('');
   wrap.innerHTML = `<div class="modal" role="dialog" aria-modal="true"><div class="evo-stage">
-      ${spriteImg(fromId, { cls: 'big evo-old' })}${spriteImg(toId, { cls: 'big evo-new' })}
+      ${spriteImg(fromId, { cls: 'big evo-old', shiny })}${spriteImg(toId, { cls: 'big evo-new', shiny })}
       ${parts(24, 'evo-swirl')}<div class="evo-orb"></div><div class="evo-ring"></div>${parts(18, 'evo-spark')}
     </div><p>${T`<b>${name}</b> is evolving!`}</p></div>`;
   document.body.appendChild(wrap);
@@ -290,15 +292,15 @@ async function evolveFlow(mon, toId) {
   const from = monName(mon);
   const go = await modal({
     title: T('What?'),
-    body: `<div class="evo">${spriteImg(mon.id, { cls: 'big pulse' })}</div><p>${T`<b>${from}</b> is evolving!`}</p>`,
+    body: `<div class="evo">${spriteImg(mon.id, { cls: 'big pulse', shiny: mon.shiny })}</div><p>${T`<b>${from}</b> is evolving!`}</p>`,
     buttons: [{ label: T('Let it evolve'), value: true, cls: 'primary' }, { label: T('Stop'), value: false }],
   });
   if (!go) { toast(T`${from} did not evolve.`); return false; }
-  await evolutionScene(mon.id, toId, from);
+  await evolutionScene(mon.id, toId, from, mon.shiny);
   const fromId = mon.id;
   evolve(mon, toId);
-  markCaught(toId);
-  await alertModal(T('Congratulations!'), `<div class="evo">${spriteImg(toId, { cls: 'big' })}</div>
+  markCaught(toId, mon.shiny);
+  await alertModal(T('Congratulations!'), `<div class="evo">${spriteImg(toId, { cls: 'big', shiny: mon.shiny })}</div>
     <p>${T`Your <b>${from}</b> evolved into <b>${POKEMON[toId].name}</b>!`}</p>`);
   // Evolution moves first (like the real games); if the species has none, offer its strongest new move.
   const evoMoves = evolutionMoves(toId).filter((m) => !mon.moves.some((x) => x.id === m));
@@ -309,8 +311,8 @@ async function evolveFlow(mon, toId) {
   if (shed) {
     S.bag.pokeball--;
     S.party.push(shed);
-    markCaught(shed.id);
-    await alertModal(T('Oh?'), `<div class="evo">${spriteImg(shed.id, { cls: 'big' })}</div>
+    markCaught(shed.id, shed.shiny);
+    await alertModal(T('Oh?'), `<div class="evo">${spriteImg(shed.id, { cls: 'big', shiny: shed.shiny })}</div>
     <p>${T`A <b>${monName(shed)}</b> appeared in one of your Poké Balls! It joined your party.`}</p>`);
   }
   return true;

@@ -34,6 +34,8 @@ const guideTopics = () => [
     T('You get no Exp. Points for a catch.'),
     T('When your party is full, new Pokémon go to the PC. You can swap them into your party there at any time.'),
     T('The Pokédex tells you where to find every Pokémon, even those you have never seen.'),
+    T('Very rarely, about 1 time in 4,096, a Pokémon is shiny: it has other colors, and a star by its name. Nothing else about it is different.'),
+    T('The Shiny Dex, in the Pokédex, shows every shiny Pokémon you have had. Complete the Pokédex of a region to get the Shiny Charm, which makes shiny wild Pokémon three times as likely.'),
   ]],
   ['grow', T('Growing stronger'), [
     T("At the level cap, shown at the top of the screen, a Pokémon stops getting Exp. Points until you win the next badge."),

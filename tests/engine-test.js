@@ -309,7 +309,7 @@ const result = run(`(() => {
     // A journey starts from nothing, so Johto itself must give every key item, type crystal, stone of its Pokémon and TM.
     for (const s of j.starters) {
       const has = new Set([...CHALLENGES.filter((c) => isIn(c, 'johto')).map((c) => c.reward), ...[...j.gyms, ...j.four].flatMap((g) => rewardItems(g.rewards, s)), ...shopOrder(s, 'johto')]);
-      const need = Object.keys(ITEMS).filter((k) => { const it = ITEMS[k]; return (it.kind === 'key' && it.use !== 'deoxys') || (it.kind === 'tm' && +k.slice(2) <= LAST_TMS[1]) || (it.kind === 'stone' && POKEMON.some((p) => p && evolutionsOf(p.id, 2).some((e) => e.item && stoneId(e.item) === k))) || (it.kind === 'zcrystal' && (!it.zexclusive || belongsTo(Z_EXCLUSIVE[k].species, 'johto'))) || (it.kind === 'mega' && belongsTo(MEGA_FORMS[k].species, 'johto')); });
+      const need = Object.keys(ITEMS).filter((k) => { const it = ITEMS[k]; return (it.kind === 'key' && it.use !== 'deoxys' && !it.passive) || (it.kind === 'tm' && +k.slice(2) <= LAST_TMS[1]) || (it.kind === 'stone' && POKEMON.some((p) => p && evolutionsOf(p.id, 2).some((e) => e.item && stoneId(e.item) === k))) || (it.kind === 'zcrystal' && (!it.zexclusive || belongsTo(Z_EXCLUSIVE[k].species, 'johto'))) || (it.kind === 'mega' && belongsTo(MEGA_FORMS[k].species, 'johto')); });
       const none = need.filter((k) => !has.has(k)), free = shopOrder(s, 'johto').filter((k) => !ITEMS[k] || !ITEMS[k].price);
       if (none.length || free.length || new Set(j.shop).size !== j.shop.length) out.problems.push('Johto with ' + POKEMON[s].name + ': no source for ' + none + ', no price for ' + free);
       if (STARTER_STONES[s].some((k) => shopOrder(s, 'johto').includes(k))) out.problems.push('the Mart sells the stone of ' + POKEMON[s].name);
@@ -333,7 +333,7 @@ const result = run(`(() => {
     if ([0, 1, 2, 3, 4, 5, 6, 7, 8].map((b) => levelCap(b, false, 252, 'hoenn')).join() !== '15,22,26,31,40,42,49,52,65') out.problems.push('level caps of Hoenn');
     for (const s of h.starters) {
       const has = new Set([...CHALLENGES.filter((c) => isIn(c, 'hoenn')).map((c) => c.reward), ...[...h.gyms, ...h.four].flatMap((g) => rewardItems(g.rewards, s)), ...shopOrder(s, 'hoenn')]);
-      const need = Object.keys(ITEMS).filter((k) => { const it = ITEMS[k]; return (it.kind === 'key' && it.use !== 'deoxys') || (it.kind === 'tm' && +k.slice(2) <= LAST_TMS[2]) || (it.kind === 'stone' && dex.some((p) => evolutionsOf(p.id, 3).some((e) => e.item && stoneId(e.item) === k))) || (it.kind === 'zcrystal' && Object.values(Z_CRYSTAL_OF_TYPE).includes(k)) || (it.kind === 'mega' && MEGA_FORMS[k] && belongsTo(MEGA_FORMS[k].species, 'hoenn')); });
+      const need = Object.keys(ITEMS).filter((k) => { const it = ITEMS[k]; return (it.kind === 'key' && it.use !== 'deoxys' && !it.passive) || (it.kind === 'tm' && +k.slice(2) <= LAST_TMS[2]) || (it.kind === 'stone' && dex.some((p) => evolutionsOf(p.id, 3).some((e) => e.item && stoneId(e.item) === k))) || (it.kind === 'zcrystal' && Object.values(Z_CRYSTAL_OF_TYPE).includes(k)) || (it.kind === 'mega' && MEGA_FORMS[k] && belongsTo(MEGA_FORMS[k].species, 'hoenn')); });
       const none = need.filter((k) => !has.has(k)), free = shopOrder(s, 'hoenn').filter((k) => !ITEMS[k] || !ITEMS[k].price);
       if (none.length || free.length || new Set(h.shop).size !== h.shop.length) out.problems.push('Hoenn with ' + POKEMON[s].name + ': no source for ' + none + ', no price for ' + free);
       if (STARTER_STONES[s].some((k) => shopOrder(s, 'hoenn').includes(k))) out.problems.push('the Mart sells the stone of ' + POKEMON[s].name);
@@ -348,7 +348,7 @@ const result = run(`(() => {
     if (!ITEMS[c.needs]) out.problems.push('challenge needs unknown ' + c.needs);
     for (const [id] of c.team) if (!POKEMON[id]) out.problems.push('challenge bad id ' + id);
   }
-  const rewarded = new Set([...CHALLENGES.map(c => c.reward), ...leaders.flatMap(g => rewardItems(g.rewards, 4)), ...shopOrder(4), ...shopOrder(155, 'johto'), ...STARTER_STONES[155], ...shopOrder(252, 'hoenn'), ...STARTER_STONES[252], ...STARTER_STONES[1], ...STARTER_STONES[7], ...LEGENDS.map((l) => l.gift)]);
+  const rewarded = new Set([...CHALLENGES.map(c => c.reward), ...leaders.flatMap(g => rewardItems(g.rewards, 4)), ...shopOrder(4), ...shopOrder(155, 'johto'), ...STARTER_STONES[155], ...shopOrder(252, 'hoenn'), ...STARTER_STONES[252], ...STARTER_STONES[1], ...STARTER_STONES[7], ...LEGENDS.map((l) => l.gift), 'shinycharm']); // the Shiny Charm is for a complete Pokédex (region-test.js)
   const later = (k) => genOf(MEGA_FORMS[k] ? MEGA_FORMS[k].species : ITEMS[k] && ITEMS[k].use === 'deoxys' ? DEOXYS : 1) > newest; // the stones, and the Meteorite, of a region that isn't in the game yet
   for (const k of Object.keys(ITEMS)) if (!later(k) && ['mega', 'zcrystal', 'key'].includes(ITEMS[k].kind) && !rewarded.has(k)) out.problems.push('no way to get ' + ITEMS[k].name);
   for (const z of Object.values(Z_EXCLUSIVE)) if (!learnsetOf(z.species).some(([, m]) => m === z.from)) out.problems.push(POKEMON[z.species].name + " can't learn " + z.from);
@@ -1548,13 +1548,14 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
 {
   const dir = path.join(__dirname, '..', 'img', 'sprites');
   const urls = JSON.parse(vm.runInContext(`JSON.stringify([
-    ...[...POKEMON.slice(1).map((p) => p.id), ...Object.values(MEGA_FORMS).map((f) => f.form), ...Object.values(GMAX_FORMS).map((f) => f.form), ...UNOWN_SHAPES.map((s) => UNOWN + '-' + s), ...['sunny', 'rainy', 'snowy'].map((s) => '351-' + s), ...Object.keys(DEOXYS_FORMS).map((s) => DEOXYS + '-' + s)].flatMap((id) => [spriteUrl(id), spriteUrl(id, true)]),
+    ...[...POKEMON.slice(1).map((p) => p.id), ...Object.values(MEGA_FORMS).map((f) => f.form), ...Object.values(GMAX_FORMS).map((f) => f.form), ...UNOWN_SHAPES.map((s) => UNOWN + '-' + s), ...['sunny', 'rainy', 'snowy'].map((s) => '351-' + s), ...Object.keys(DEOXYS_FORMS).map((s) => DEOXYS + '-' + s)].flatMap((id) => [spriteUrl(id), spriteUrl(id, true), spriteUrl(id, false, true), spriteUrl(id, true, true)]),
     ...Object.keys(ITEMS).map(itemPicUrl),
     ...Object.values(REGIONS).flatMap((r) => r.gyms.map((g, i) => badgeUrl(i, r.id))), ...Object.keys(TRAINER_SPRITES).map(trainerSpriteUrl)])`, ctx));
   for (const kind of ['pokeball', 'greatball', 'ultraball', 'masterball']) urls.push(`img/balls/${kind}.png`, `img/balls/${kind}-open.png`);
   for (const url of urls) check(fs.existsSync(path.join(__dirname, '..', url)), 'no picture ' + url);
   for (const n of vm.runInContext('[...CALM_SPRITES]', ctx)) check(fs.existsSync(path.join(dir, n + '.gif')), 'no calm sprite ' + n);
-  for (const f of ['10198.gif', 'back/10198.gif']) {
+  for (const n of vm.runInContext('[...CALM_SPRITES, ...SHINY_CALM]', ctx)) check(fs.existsSync(path.join(dir, (n.startsWith('back/') ? 'back/shiny/' + n.slice(5) : 'shiny/' + n) + '.gif')), 'no calm shiny sprite ' + n);
+  for (const f of ['10198.gif', 'back/10198.gif', 'shiny/10198.gif', 'back/shiny/10198.gif']) {
     ctx.calmBytes = new Uint8Array(fs.readFileSync(path.join(dir, f)));
     const light = vm.runInContext(`decodeGif(calmBytes).frames.map(({ px }) => {
       let sum = 0, n = 0;
@@ -1581,6 +1582,32 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
     return bad;
   })()`, ctx);
   for (const p of bad) check(false, p);
+}
+// Shiny Pokémon: 1 in 4,096, three times as often with the Shiny Charm, never from createPokemon itself (trainers made from a
+// seed would change). Evolving, a Shedinja left behind, saving and the Tower's and the Tent's copies keep it, and Transform copies it.
+{
+  const bad = vm.runInContext(`(() => {
+    const bad = [], ok = (v, what) => { if (!v) bad.push(what); }, next = RNG.next;
+    let n = [0, 0], i = 0;
+    RNG.next = () => (i++ + 0.5) / SHINY_ODDS; // every number of the roll once
+    for (const charm of [false, true]) { i = 0; for (let k = 0; k < SHINY_ODDS; k++) if (rollShiny({}, charm).shiny) n[+charm]++; }
+    RNG.next = next;
+    ok(SHINY_ODDS === 4096 && n.join() === '1,3', 'odds ' + n);
+    ok(Array.from({ length: 300 }, () => createPokemon(25, 10)).every((m) => !('shiny' in m)), 'createPokemon makes shinies');
+    const nincada = { ...createPokemon(290, 20), shiny: true }, before = openGen; openGen = 3;
+    evolve(nincada, 291); const shell = shedOf(nincada, 290, [nincada], { pokeball: 1 }); openGen = before;
+    ok(nincada.shiny && shell && shell.id === 292 && shell.shiny, 'evolving');
+    ok([JSON.parse(JSON.stringify(nincada)), towerCopy(nincada), tentCopy(nincada)].every((m) => m.shiny), 'copies');
+    ok(spriteUrl(6, false, true).endsWith('shiny/6.gif') && spriteUrl(6, true, true).endsWith('back/shiny/6.gif') && !spriteUrl(6, true).includes('shiny'), 'its picture');
+    ok(crystalPace(spriteUrl(94, true, true)) === crystalPace(spriteUrl(94, true)) && crystalPace(spriteUrl(94, true)) === 2, 'the pace of its crystal');
+    for (const [me, foe] of [[false, true], [true, false]]) {
+      const b = new Battle({ kind: 'wild', playerParty: [Object.assign(createPokemon(132, 30), me ? { shiny: true } : {})], enemyParty: [Object.assign(createPokemon(25, 5), foe ? { shiny: true } : {})], bag: {} });
+      b.start(); b.events = []; b.transform('p', 'e');
+      ok(b.events.find((e) => e.t === 'send').tfShiny === foe, 'Transform into ' + (foe ? 'a shiny' : 'a normal') + ' Pokémon');
+    }
+    return bad;
+  })()`, ctx);
+  for (const p of bad) check(false, 'shiny: ' + p);
 }
 // Nugget Bridge: five trainers with pictures and Chinese names, a prize that grows with every win in a row, trainers
 // that grow with it up to the level cap, a Nugget for crossing, and teams at the trainer's own level.
@@ -1650,7 +1677,7 @@ let contestCheck;
       const S = { party: [createPokemon(155, 20)], pc: [], bag: { pokeball: 5 }, money: 0 }, ui = {}, runs = [];
       for (let i = 0; i < n % 7 && i < 5; i++) S.party.push(createPokemon(19, 20));
       const T = (s, ...v) => (typeof s === 'string' ? s : String.raw(s, ...v)), size = S.party.length;
-      const money = String, trainerName = (t) => t.name, saveGame = () => {}, render = () => {}, markCaught = () => {}, itemPic = () => '', teamReady = () => true, teamAverage = () => 20, firstAlive = () => 0, alertModal = async () => {};
+      const money = String, trainerName = (t) => t.name, saveGame = () => {}, render = () => {}, markCaught = () => {}, itemPic = () => '', shinyStar = () => '', teamReady = () => true, teamAverage = () => 20, firstAlive = () => 0, alertModal = async () => {};
       const modal = async () => RNG.chance(80);
       const startBattle = (o) => {
         runs.push(o); ok(o.bag !== S.bag && Object.keys(o.bag).join() === 'parkball', 'the battle uses balls that are not only those of the contest');
@@ -1728,7 +1755,7 @@ let tentCheck;
       const S = { party: [252, 255, 258, 261].slice(0, 1 + (n % 4)).map((id) => createPokemon(id, 30)), bag: {}, money: 0 }, ui = {}, runs = [];
       S.party[0].hp = 3;
       const before = JSON.stringify(S.party), T = (s, ...v) => (typeof s === 'string' ? s : String.raw(s, ...v)), money = String, esc = String;
-      const trainerName = (t) => t.name, trainerSpriteUrl = () => '', saveGame = () => {}, render = () => {}, itemPic = () => '', toast = () => {}, partySprite = () => '', typeBadges = () => '', monCard = () => '';
+      const trainerName = (t) => t.name, trainerSpriteUrl = () => '', saveGame = () => {}, render = () => {}, itemPic = () => '', toast = () => {}, partySprite = () => '', shinyStar = () => '', typeBadges = () => '', monCard = () => '';
       const alertModal = async () => {}, confirmModal = async () => true, document = { querySelector: () => ({ addEventListener() {} }) };
       const modal = async (o) => { const can = o.buttons.filter((b) => b.value !== null && (b.value !== 'leave' || RNG.chance(10))); return can.length ? RNG.pick(can).value : null; };
       let done = null;
