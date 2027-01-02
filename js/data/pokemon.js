@@ -1,8 +1,9 @@
-// Every Pokémon, in Pokédex order: Kanto (1-151), Johto (152-251), Hoenn (252-386).
+// Every Pokémon, in Pokédex order: Kanto (1-151), Johto (152-251), Hoenn (252-386), Sinnoh (387-493).
 // [name, types, HP, Atk, Def, SpA, SpD, Spe, evolution]
 // evolution: "targetId@level" or "targetId@Item Name", several separated by commas. "106@20 atk>def": only if its Attack is
 // higher than its Defense (Tyrogue; also < and =). "266@7 half1": only one half of them (Wurmple, see halfOf in core.js).
 // "292@20 extra": not an evolution of its own, but a Pokémon that joins when it evolves (Shedinja).
+// "414@20 male", "475@Dawn Stone male" (or female): only that gender.
 const POKEMON_RAW = [
   null,
   ['Bulbasaur', 'Grass/Poison', 45, 49, 49, 65, 65, 45, '2@16'],
@@ -86,7 +87,7 @@ const POKEMON_RAW = [
   ['Slowpoke', 'Water/Psychic', 90, 65, 65, 40, 40, 15, "80@37,199@King's Rock"],
   ['Slowbro', 'Water/Psychic', 95, 75, 110, 100, 80, 30],
   ['Magnemite', 'Electric/Steel', 25, 35, 70, 95, 55, 45, '82@30'],
-  ['Magneton', 'Electric/Steel', 50, 60, 95, 120, 70, 70],
+  ['Magneton', 'Electric/Steel', 50, 60, 95, 120, 70, 70, '462@Thunder Stone'],
   ["Farfetch'd", 'Normal/Flying', 52, 90, 55, 58, 62, 60],
   ['Doduo', 'Normal/Flying', 35, 85, 45, 35, 35, 75, '85@31'],
   ['Dodrio', 'Normal/Flying', 60, 110, 70, 60, 60, 100],
@@ -112,13 +113,13 @@ const POKEMON_RAW = [
   ['Marowak', 'Ground', 60, 80, 110, 50, 80, 45],
   ['Hitmonlee', 'Fighting', 50, 120, 53, 35, 110, 87],
   ['Hitmonchan', 'Fighting', 50, 105, 79, 35, 110, 76],
-  ['Lickitung', 'Normal', 90, 55, 75, 60, 75, 30],
+  ['Lickitung', 'Normal', 90, 55, 75, 60, 75, 30, '463@33'],
   ['Koffing', 'Poison', 40, 65, 95, 60, 45, 35, '110@35'],
   ['Weezing', 'Poison', 65, 90, 120, 85, 70, 60],
   ['Rhyhorn', 'Ground/Rock', 80, 85, 95, 30, 30, 25, '112@42'],
-  ['Rhydon', 'Ground/Rock', 105, 130, 120, 45, 45, 40],
+  ['Rhydon', 'Ground/Rock', 105, 130, 120, 45, 45, 40, '464@Protector'],
   ['Chansey', 'Normal', 250, 5, 5, 35, 105, 50, '242@42'],
-  ['Tangela', 'Grass', 65, 55, 115, 100, 40, 60],
+  ['Tangela', 'Grass', 65, 55, 115, 100, 40, 60, '465@33'],
   ['Kangaskhan', 'Normal', 105, 95, 80, 40, 80, 90],
   ['Horsea', 'Water', 30, 40, 70, 70, 25, 60, '117@32'],
   ['Seadra', 'Water', 55, 65, 95, 95, 45, 85, '230@Dragon Scale'],
@@ -129,15 +130,15 @@ const POKEMON_RAW = [
   ['Mr. Mime', 'Psychic/Fairy', 40, 45, 65, 100, 120, 90],
   ['Scyther', 'Bug/Flying', 70, 110, 80, 55, 80, 105, '212@Metal Coat'],
   ['Jynx', 'Ice/Psychic', 65, 50, 35, 115, 95, 95],
-  ['Electabuzz', 'Electric', 65, 83, 57, 95, 85, 105],
-  ['Magmar', 'Fire', 65, 95, 57, 100, 85, 93],
+  ['Electabuzz', 'Electric', 65, 83, 57, 95, 85, 105, '466@Electirizer'],
+  ['Magmar', 'Fire', 65, 95, 57, 100, 85, 93, '467@Magmarizer'],
   ['Pinsir', 'Bug', 65, 125, 100, 55, 70, 85],
   ['Tauros', 'Normal', 75, 100, 95, 40, 70, 110],
   ['Magikarp', 'Water', 20, 10, 55, 15, 20, 80, '130@20'],
   ['Gyarados', 'Water/Flying', 95, 125, 79, 60, 100, 81],
   ['Lapras', 'Water/Ice', 130, 85, 80, 85, 95, 60],
   ['Ditto', 'Normal', 48, 48, 48, 48, 48, 48],
-  ['Eevee', 'Normal', 55, 55, 50, 45, 65, 55, '134@Water Stone,135@Thunder Stone,136@Fire Stone,196@Sun Stone,197@Moon Stone'],
+  ['Eevee', 'Normal', 55, 55, 50, 45, 65, 55, '134@Water Stone,135@Thunder Stone,136@Fire Stone,196@Sun Stone,197@Moon Stone,470@Leaf Stone,471@Ice Stone'],
   ['Vaporeon', 'Water', 130, 65, 60, 110, 95, 65],
   ['Jolteon', 'Electric', 65, 65, 60, 110, 95, 130],
   ['Flareon', 'Fire', 65, 130, 60, 95, 110, 65],
@@ -181,7 +182,7 @@ const POKEMON_RAW = [
   ['Cleffa', 'Fairy', 50, 25, 28, 45, 55, 15, '35@15'],
   ['Igglybuff', 'Normal/Fairy', 90, 30, 15, 40, 20, 15, '39@15'],
   ['Togepi', 'Fairy', 35, 20, 65, 40, 65, 20, '176@25'],
-  ['Togetic', 'Fairy/Flying', 55, 40, 85, 80, 105, 40],
+  ['Togetic', 'Fairy/Flying', 55, 40, 85, 80, 105, 40, '468@Shiny Stone'],
   ['Natu', 'Psychic/Flying', 40, 50, 45, 70, 45, 70, '178@25'],
   ['Xatu', 'Psychic/Flying', 65, 75, 70, 95, 70, 95],
   ['Mareep', 'Electric', 55, 40, 40, 65, 45, 35, '180@15'],
@@ -195,24 +196,24 @@ const POKEMON_RAW = [
   ['Hoppip', 'Grass/Flying', 35, 35, 40, 35, 55, 50, '188@18'],
   ['Skiploom', 'Grass/Flying', 55, 45, 50, 45, 65, 80, '189@27'],
   ['Jumpluff', 'Grass/Flying', 75, 55, 70, 55, 95, 110],
-  ['Aipom', 'Normal', 55, 70, 55, 40, 55, 85],
+  ['Aipom', 'Normal', 55, 70, 55, 40, 55, 85, '424@32'],
   ['Sunkern', 'Grass', 30, 30, 30, 30, 30, 30, '192@Sun Stone'],
   ['Sunflora', 'Grass', 75, 75, 55, 105, 85, 30],
-  ['Yanma', 'Bug/Flying', 65, 65, 45, 75, 45, 95],
+  ['Yanma', 'Bug/Flying', 65, 65, 45, 75, 45, 95, '469@33'],
   ['Wooper', 'Water/Ground', 55, 45, 45, 25, 25, 15, '195@20'],
   ['Quagsire', 'Water/Ground', 95, 85, 85, 65, 65, 35],
   ['Espeon', 'Psychic', 65, 65, 60, 130, 95, 110],
   ['Umbreon', 'Dark', 95, 65, 110, 60, 130, 65],
-  ['Murkrow', 'Dark/Flying', 60, 85, 42, 85, 42, 91],
+  ['Murkrow', 'Dark/Flying', 60, 85, 42, 85, 42, 91, '430@Dusk Stone'],
   ['Slowking', 'Water/Psychic', 95, 75, 80, 100, 110, 30],
-  ['Misdreavus', 'Ghost', 60, 60, 60, 85, 85, 85],
+  ['Misdreavus', 'Ghost', 60, 60, 60, 85, 85, 85, '429@Dusk Stone'],
   ['Unown', 'Psychic', 48, 72, 48, 72, 48, 48],
   ['Wobbuffet', 'Psychic', 190, 33, 58, 33, 58, 33],
   ['Girafarig', 'Normal/Psychic', 70, 80, 65, 90, 65, 85],
   ['Pineco', 'Bug', 50, 65, 90, 35, 35, 15, '205@31'],
   ['Forretress', 'Bug/Steel', 75, 90, 140, 60, 60, 40],
   ['Dunsparce', 'Normal', 100, 70, 70, 65, 65, 45],
-  ['Gligar', 'Ground/Flying', 65, 75, 105, 35, 65, 85],
+  ['Gligar', 'Ground/Flying', 65, 75, 105, 35, 65, 85, '472@Razor Fang'],
   ['Steelix', 'Steel/Ground', 75, 85, 200, 55, 65, 30],
   ['Snubbull', 'Fairy', 60, 80, 50, 40, 40, 30, '210@23'],
   ['Granbull', 'Fairy', 90, 120, 75, 60, 60, 45],
@@ -220,13 +221,13 @@ const POKEMON_RAW = [
   ['Scizor', 'Bug/Steel', 70, 130, 100, 55, 80, 65],
   ['Shuckle', 'Bug/Rock', 20, 10, 230, 10, 230, 5],
   ['Heracross', 'Bug/Fighting', 80, 125, 75, 40, 95, 85],
-  ['Sneasel', 'Dark/Ice', 55, 95, 55, 35, 75, 115],
+  ['Sneasel', 'Dark/Ice', 55, 95, 55, 35, 75, 115, '461@Razor Claw'],
   ['Teddiursa', 'Normal', 60, 80, 50, 50, 50, 40, '217@30'],
   ['Ursaring', 'Normal', 90, 130, 75, 75, 75, 55],
   ['Slugma', 'Fire', 40, 40, 40, 70, 40, 20, '219@38'],
   ['Magcargo', 'Fire/Rock', 60, 50, 120, 90, 80, 30],
   ['Swinub', 'Ice/Ground', 50, 50, 40, 30, 30, 50, '221@33'],
-  ['Piloswine', 'Ice/Ground', 100, 100, 80, 60, 60, 50],
+  ['Piloswine', 'Ice/Ground', 100, 100, 80, 60, 60, 50, '473@40'],
   ['Corsola', 'Water/Rock', 65, 55, 95, 65, 95, 35],
   ['Remoraid', 'Water', 35, 65, 35, 65, 35, 65, '224@25'],
   ['Octillery', 'Water', 75, 105, 75, 105, 75, 45],
@@ -238,7 +239,7 @@ const POKEMON_RAW = [
   ['Kingdra', 'Water/Dragon', 75, 95, 95, 95, 95, 85],
   ['Phanpy', 'Ground', 90, 60, 60, 40, 40, 40, '232@25'],
   ['Donphan', 'Ground', 90, 120, 120, 60, 60, 50],
-  ['Porygon2', 'Normal', 85, 80, 90, 105, 95, 60],
+  ['Porygon2', 'Normal', 85, 80, 90, 105, 95, 60, '474@Dubious Disc'],
   ['Stantler', 'Normal', 73, 95, 62, 85, 65, 85],
   ['Smeargle', 'Normal', 55, 20, 35, 20, 45, 75],
   ['Tyrogue', 'Fighting', 35, 35, 35, 35, 35, 35, '106@20 atk>def,107@20 atk<def,237@20 atk=def'],
@@ -286,7 +287,7 @@ const POKEMON_RAW = [
   ['Wingull', 'Water/Flying', 40, 30, 30, 55, 30, 85, '279@25'],
   ['Pelipper', 'Water/Flying', 60, 50, 100, 95, 70, 65],
   ['Ralts', 'Psychic/Fairy', 28, 25, 25, 45, 35, 40, '281@20'],
-  ['Kirlia', 'Psychic/Fairy', 38, 35, 35, 65, 55, 50, '282@30'],
+  ['Kirlia', 'Psychic/Fairy', 38, 35, 35, 65, 55, 50, '282@30,475@Dawn Stone male'],
   ['Gardevoir', 'Psychic/Fairy', 68, 65, 65, 125, 115, 80],
   ['Surskit', 'Bug/Water', 40, 30, 32, 50, 52, 65, '284@22'],
   ['Masquerain', 'Bug/Flying', 70, 60, 62, 100, 82, 80],
@@ -304,7 +305,7 @@ const POKEMON_RAW = [
   ['Makuhita', 'Fighting', 72, 60, 30, 20, 30, 25, '297@24'],
   ['Hariyama', 'Fighting', 144, 120, 60, 40, 60, 50],
   ['Azurill', 'Normal/Fairy', 50, 20, 40, 20, 40, 20, '183@15'],
-  ['Nosepass', 'Rock', 30, 45, 135, 45, 90, 30],
+  ['Nosepass', 'Rock', 30, 45, 135, 45, 90, 30, '476@Thunder Stone'],
   ['Skitty', 'Normal', 50, 45, 45, 35, 35, 50, '301@Moon Stone'],
   ['Delcatty', 'Normal', 70, 65, 65, 55, 55, 90],
   ['Sableye', 'Dark/Ghost', 50, 75, 75, 65, 65, 50],
@@ -320,7 +321,7 @@ const POKEMON_RAW = [
   ['Minun', 'Electric', 60, 40, 50, 75, 85, 95],
   ['Volbeat', 'Bug', 65, 73, 75, 47, 85, 85],
   ['Illumise', 'Bug', 65, 47, 75, 73, 85, 85],
-  ['Roselia', 'Grass/Poison', 50, 60, 45, 100, 80, 65],
+  ['Roselia', 'Grass/Poison', 50, 60, 45, 100, 80, 65, '407@Shiny Stone'],
   ['Gulpin', 'Poison', 70, 43, 53, 43, 53, 40, '317@26'],
   ['Swalot', 'Poison', 100, 73, 83, 73, 83, 55],
   ['Carvanha', 'Water/Dark', 45, 90, 20, 65, 20, 65, '319@30'],
@@ -361,12 +362,12 @@ const POKEMON_RAW = [
   ['Shuppet', 'Ghost', 44, 75, 35, 63, 33, 45, '354@37'],
   ['Banette', 'Ghost', 64, 115, 65, 83, 63, 65],
   ['Duskull', 'Ghost', 20, 40, 90, 30, 90, 25, '356@37'],
-  ['Dusclops', 'Ghost', 40, 70, 130, 60, 130, 25],
+  ['Dusclops', 'Ghost', 40, 70, 130, 60, 130, 25, '477@Reaper Cloth'],
   ['Tropius', 'Grass/Flying', 99, 68, 83, 72, 87, 51],
   ['Chimecho', 'Psychic', 75, 50, 80, 95, 90, 65],
   ['Absol', 'Dark', 65, 130, 60, 75, 60, 75],
   ['Wynaut', 'Psychic', 95, 23, 48, 23, 48, 23, '202@15'],
-  ['Snorunt', 'Ice', 50, 50, 50, 50, 50, 50, '362@42'],
+  ['Snorunt', 'Ice', 50, 50, 50, 50, 50, 50, '362@42,478@Dawn Stone female'],
   ['Glalie', 'Ice', 80, 80, 80, 80, 80, 80],
   ['Spheal', 'Ice/Water', 70, 40, 50, 55, 50, 25, '364@32'],
   ['Sealeo', 'Ice/Water', 90, 60, 70, 75, 70, 45, '365@44'],
@@ -392,22 +393,132 @@ const POKEMON_RAW = [
   ['Rayquaza', 'Dragon/Flying', 105, 150, 90, 150, 90, 95],
   ['Jirachi', 'Steel/Psychic', 100, 100, 100, 100, 100, 100],
   ['Deoxys', 'Psychic', 50, 150, 50, 150, 50, 150],
+  ['Turtwig', 'Grass', 55, 68, 64, 45, 55, 31, '388@18'],
+  ['Grotle', 'Grass', 75, 89, 85, 55, 65, 36, '389@32'],
+  ['Torterra', 'Grass/Ground', 95, 109, 105, 75, 85, 56],
+  ['Chimchar', 'Fire', 44, 58, 44, 58, 44, 61, '391@14'],
+  ['Monferno', 'Fire/Fighting', 64, 78, 52, 78, 52, 81, '392@36'],
+  ['Infernape', 'Fire/Fighting', 76, 104, 71, 104, 71, 108],
+  ['Piplup', 'Water', 53, 51, 53, 61, 56, 40, '394@16'],
+  ['Prinplup', 'Water', 64, 66, 68, 81, 76, 50, '395@36'],
+  ['Empoleon', 'Water/Steel', 84, 86, 88, 111, 101, 60],
+  ['Starly', 'Normal/Flying', 40, 55, 30, 30, 30, 60, '397@14'],
+  ['Staravia', 'Normal/Flying', 55, 75, 50, 40, 40, 80, '398@34'],
+  ['Staraptor', 'Normal/Flying', 85, 120, 70, 50, 60, 100],
+  ['Bidoof', 'Normal', 59, 45, 40, 35, 40, 31, '400@15'],
+  ['Bibarel', 'Normal/Water', 79, 85, 60, 55, 60, 71],
+  ['Kricketot', 'Bug', 37, 25, 41, 25, 41, 25, '402@10'],
+  ['Kricketune', 'Bug', 77, 85, 51, 55, 51, 65],
+  ['Shinx', 'Electric', 45, 65, 34, 40, 34, 45, '404@15'],
+  ['Luxio', 'Electric', 60, 85, 49, 60, 49, 60, '405@30'],
+  ['Luxray', 'Electric', 80, 120, 79, 95, 79, 70],
+  ['Budew', 'Grass/Poison', 40, 30, 35, 50, 70, 55, '315@15'],
+  ['Roserade', 'Grass/Poison', 60, 70, 65, 125, 105, 90],
+  ['Cranidos', 'Rock', 67, 125, 40, 30, 30, 58, '409@30'],
+  ['Rampardos', 'Rock', 97, 165, 60, 65, 50, 58],
+  ['Shieldon', 'Rock/Steel', 30, 42, 118, 42, 88, 30, '411@30'],
+  ['Bastiodon', 'Rock/Steel', 60, 52, 168, 47, 138, 30],
+  ['Burmy', 'Bug', 40, 29, 45, 29, 45, 36, '413@20 female,414@20 male'],
+  ['Wormadam', 'Bug/Grass', 60, 59, 85, 79, 105, 36],
+  ['Mothim', 'Bug/Flying', 70, 94, 50, 94, 50, 66],
+  ['Combee', 'Bug/Flying', 30, 30, 42, 30, 42, 70, '416@21 female'],
+  ['Vespiquen', 'Bug/Flying', 70, 80, 102, 80, 102, 40],
+  ['Pachirisu', 'Electric', 60, 45, 70, 45, 90, 95],
+  ['Buizel', 'Water', 55, 65, 35, 60, 30, 85, '419@26'],
+  ['Floatzel', 'Water', 85, 105, 55, 85, 50, 115],
+  ['Cherubi', 'Grass', 45, 35, 45, 62, 53, 35, '421@25'],
+  ['Cherrim', 'Grass', 70, 60, 70, 87, 78, 85],
+  ['Shellos', 'Water', 76, 48, 48, 57, 62, 34, '423@30'],
+  ['Gastrodon', 'Water/Ground', 111, 83, 68, 92, 82, 39],
+  ['Ambipom', 'Normal', 75, 100, 66, 60, 66, 115],
+  ['Drifloon', 'Ghost/Flying', 90, 50, 34, 60, 44, 70, '426@28'],
+  ['Drifblim', 'Ghost/Flying', 150, 80, 44, 90, 54, 80],
+  ['Buneary', 'Normal', 55, 66, 44, 44, 56, 85, '428@28'],
+  ['Lopunny', 'Normal', 65, 76, 84, 54, 96, 105],
+  ['Mismagius', 'Ghost', 60, 60, 60, 105, 105, 105],
+  ['Honchkrow', 'Dark/Flying', 100, 125, 52, 105, 52, 71],
+  ['Glameow', 'Normal', 49, 55, 42, 42, 37, 85, '432@38'],
+  ['Purugly', 'Normal', 71, 82, 64, 64, 59, 112],
+  ['Chingling', 'Psychic', 45, 30, 50, 65, 50, 45, '358@20'],
+  ['Stunky', 'Poison/Dark', 63, 63, 47, 41, 41, 74, '435@34'],
+  ['Skuntank', 'Poison/Dark', 103, 93, 67, 71, 61, 84],
+  ['Bronzor', 'Steel/Psychic', 57, 24, 86, 24, 86, 23, '437@33'],
+  ['Bronzong', 'Steel/Psychic', 67, 89, 116, 79, 116, 33],
+  ['Bonsly', 'Rock', 50, 80, 95, 10, 45, 10, '185@15'],
+  ['Mime Jr.', 'Psychic/Fairy', 20, 25, 45, 70, 90, 60, '122@18'],
+  ['Happiny', 'Normal', 100, 5, 5, 15, 65, 30, '113@15'],
+  ['Chatot', 'Normal/Flying', 76, 65, 45, 92, 42, 91],
+  ['Spiritomb', 'Ghost/Dark', 50, 92, 108, 92, 108, 35],
+  ['Gible', 'Dragon/Ground', 58, 70, 45, 40, 45, 42, '444@24'],
+  ['Gabite', 'Dragon/Ground', 68, 90, 65, 50, 55, 82, '445@48'],
+  ['Garchomp', 'Dragon/Ground', 108, 130, 95, 80, 85, 102],
+  ['Munchlax', 'Normal', 135, 85, 40, 40, 85, 5, '143@30'],
+  ['Riolu', 'Fighting', 40, 70, 40, 35, 40, 60, '448@28'],
+  ['Lucario', 'Fighting/Steel', 70, 110, 70, 115, 70, 90],
+  ['Hippopotas', 'Ground', 68, 72, 78, 38, 42, 32, '450@34'],
+  ['Hippowdon', 'Ground', 108, 112, 118, 68, 72, 47],
+  ['Skorupi', 'Poison/Bug', 40, 50, 90, 30, 55, 65, '452@40'],
+  ['Drapion', 'Poison/Dark', 70, 90, 110, 60, 75, 95],
+  ['Croagunk', 'Poison/Fighting', 48, 61, 40, 61, 40, 50, '454@37'],
+  ['Toxicroak', 'Poison/Fighting', 83, 106, 65, 86, 65, 85],
+  ['Carnivine', 'Grass', 74, 100, 72, 90, 72, 46],
+  ['Finneon', 'Water', 49, 49, 56, 49, 61, 66, '457@31'],
+  ['Lumineon', 'Water', 69, 69, 76, 69, 86, 91],
+  ['Mantyke', 'Water/Flying', 45, 20, 50, 60, 120, 50, '226@25'],
+  ['Snover', 'Grass/Ice', 60, 62, 50, 62, 60, 40, '460@40'],
+  ['Abomasnow', 'Grass/Ice', 90, 92, 75, 92, 85, 60],
+  ['Weavile', 'Dark/Ice', 70, 120, 65, 45, 85, 125],
+  ['Magnezone', 'Electric/Steel', 70, 70, 115, 130, 90, 60],
+  ['Lickilicky', 'Normal', 110, 85, 95, 80, 95, 50],
+  ['Rhyperior', 'Ground/Rock', 115, 140, 130, 55, 55, 40],
+  ['Tangrowth', 'Grass', 100, 100, 125, 110, 50, 50],
+  ['Electivire', 'Electric', 75, 123, 67, 95, 85, 95],
+  ['Magmortar', 'Fire', 75, 95, 67, 125, 95, 83],
+  ['Togekiss', 'Fairy/Flying', 85, 50, 95, 120, 115, 80],
+  ['Yanmega', 'Bug/Flying', 86, 76, 86, 116, 56, 95],
+  ['Leafeon', 'Grass', 65, 110, 130, 60, 65, 95],
+  ['Glaceon', 'Ice', 65, 60, 110, 130, 95, 65],
+  ['Gliscor', 'Ground/Flying', 75, 95, 125, 45, 75, 95],
+  ['Mamoswine', 'Ice/Ground', 110, 130, 80, 70, 60, 80],
+  ['Porygon-Z', 'Normal', 85, 80, 70, 135, 75, 90],
+  ['Gallade', 'Psychic/Fighting', 68, 125, 65, 65, 115, 80],
+  ['Probopass', 'Rock/Steel', 60, 55, 145, 75, 150, 40],
+  ['Dusknoir', 'Ghost', 45, 100, 135, 65, 135, 45],
+  ['Froslass', 'Ice/Ghost', 70, 80, 70, 80, 70, 110],
+  ['Rotom', 'Electric/Ghost', 50, 50, 77, 95, 77, 91],
+  ['Uxie', 'Psychic', 75, 75, 130, 75, 130, 95],
+  ['Mesprit', 'Psychic', 80, 105, 105, 105, 105, 80],
+  ['Azelf', 'Psychic', 75, 125, 70, 125, 70, 115],
+  ['Dialga', 'Steel/Dragon', 100, 120, 120, 150, 100, 90],
+  ['Palkia', 'Water/Dragon', 90, 120, 100, 150, 120, 100],
+  ['Heatran', 'Fire/Steel', 91, 90, 106, 130, 106, 77],
+  ['Regigigas', 'Normal', 110, 160, 110, 80, 110, 100],
+  ['Giratina', 'Ghost/Dragon', 150, 100, 120, 100, 120, 90],
+  ['Cresselia', 'Psychic', 120, 70, 110, 75, 120, 85],
+  ['Phione', 'Water', 80, 80, 80, 80, 80, 80],
+  ['Manaphy', 'Water', 100, 100, 100, 100, 100, 100],
+  ['Darkrai', 'Dark', 70, 90, 90, 135, 90, 125],
+  ['Shaymin', 'Grass', 100, 100, 100, 100, 100, 100],
+  ['Arceus', 'Normal', 120, 120, 120, 120, 120, 120],
 ];
 
 // The new Pokémon of each region, in the order of the regions: the first and last id. A Pokémon's place in this list is its
 // generation (p.gen): 1 for Kanto. A region uses only Pokémon up to its own generation (js/data/regions.js).
-const REGION_DEX = [[1, 151], [152, 251], [252, 386]];
+const REGION_DEX = [[1, 151], [152, 251], [252, 386], [387, 493]];
 const genOf = (id) => REGION_DEX.findIndex(([a, b]) => id >= a && id <= b) + 1;
 
 const LEGENDARY_IDS = [144, 145, 146, 150, 151, 243, 244, 245, 249, 250, 251,
-  377, 378, 379, 380, 381, 382, 383, 384, 385, 386];
+  377, 378, 379, 380, 381, 382, 383, 384, 385, 386,
+  480, 481, 482, 483, 484, 485, 486, 487, 488, 489, 490, 491, 492, 493];
 // Hard-to-find species get a lower weight in the teams of route trainers (trainerWeight in core.js).
 const RARE_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 83, 106, 107, 108, 113, 115, 122, 123, 124, 125, 126, 127, 128,
   131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 147, 148, 149,
   152, 153, 154, 155, 156, 157, 158, 159, 160, 175, 176, 185, 196, 197, 202, 212, 213, 214, 226, 227, 233, 235, 236, 237, 238, 239, 240, 241,
   242, 246, 247, 248,
   252, 253, 254, 255, 256, 257, 258, 259, 260, 280, 281, 282, 287, 288, 289, 302, 303, 324, 335, 336, 337, 338, 345, 346, 347,
-  348, 349, 350, 351, 352, 357, 358, 359, 366, 367, 368, 369, 371, 372, 373, 374, 375, 376];
+  348, 349, 350, 351, 352, 357, 358, 359, 366, 367, 368, 369, 371, 372, 373, 374, 375, 376,
+  387, 388, 389, 390, 391, 392, 393, 394, 395, 408, 409, 410, 411, 439, 440, 442, 443, 444, 445, 446, 447, 448, 458, 463, 465, 466, 467, 468, 470, 471,
+  474, 475, 479];
 
 const POKEMON = POKEMON_RAW.map((r, id) => {
   if (!r) return null;
@@ -416,8 +527,9 @@ const POKEMON = POKEMON_RAW.map((r, id) => {
   const bst = hp + atk + def + spa + spd + spe;
   const evolutions = evo ? evo.split(',').map((e) => {
     const [to, how] = e.split('@');
-    const byLevel = how.match(/^(\d+)(?: atk([<=>])def| half([12])|( extra))?$/);
-    return byLevel ? { to: +to, level: +byLevel[1], ...(byLevel[2] ? { atkDef: byLevel[2] } : {}), ...(byLevel[3] ? { half: +byLevel[3] } : {}), ...(byLevel[4] ? { extra: true } : {}) } : { to: +to, item: how };
+    const [, way, sex] = how.match(/^(.*?)(?: (male|female))?$/), who = sex ? { gender: sex === 'male' ? 'M' : 'F' } : {};
+    const byLevel = way.match(/^(\d+)(?: atk([<=>])def| half([12])|( extra))?$/);
+    return byLevel ? { to: +to, level: +byLevel[1], ...(byLevel[2] ? { atkDef: byLevel[2] } : {}), ...(byLevel[3] ? { half: +byLevel[3] } : {}), ...(byLevel[4] ? { extra: true } : {}), ...who } : { to: +to, item: way, ...who };
   }) : [];
   return {
     id, name, gen: genOf(id), types: types.split('/'), base, bst, evolutions,
@@ -438,14 +550,17 @@ const evolutionsUpTo = (p, gen) => p.evolutions.filter((e) => POKEMON[e.to].gen 
 
 // How rare each species is in the wild: 0 Common, 1 Uncommon, 2 Rare, 3 and up Very Rare. Evolving moves it one tier up.
 // Others start as Common, or Uncommon from a base stat total of 330. With 520 or more they are at least Rare.
-const VERY_RARE_LINES = [1, 4, 7, 147, 152, 155, 158, 246, 252, 255, 258, 371, 374]; // the starters, Dratini, Larvitar, Bagon and Beldum
+const VERY_RARE_LINES = [1, 4, 7, 147, 152, 155, 158, 246, 252, 255, 258, 371, 374, 387, 390, 393, 443]; // the starters, Dratini, Larvitar, Bagon, Beldum and Gible
 const RARE_LINES = [83, 106, 107, 108, 113, 115, 122, 123, 124, 125, 126, 127, 128, 131, 132, 133, 137, 138, 140, 142, 143,
   175, 185, 202, 213, 214, 226, 227, 235, 236, 238, 239, 240, 241,
-  280, 287, 302, 303, 324, 335, 336, 337, 338, 345, 347, 349, 351, 352, 357, 358, 359, 366, 369];
+  280, 287, 302, 303, 324, 335, 336, 337, 338, 345, 347, 349, 351, 352, 357, 358, 359, 366, 369,
+  408, 410, 439, 440, 442, 446, 447, 458, 479];
+// Rare only from that generation on, because a finished region has them more often.
+const RARE_LATER = { 114: 4 };
 const RARITIES = ['Common', 'Uncommon', 'Rare', 'Very Rare'];
 // It depends on the region: where Pichu lives, Pikachu is one tier rarer than in Kanto. p.tier is the one in its first region.
 const rarityTier = (p, gen = p.gen) => Math.max(p.bst >= 520 ? 2 : 0, preEvoOf(p, gen) ? rarityTier(POKEMON[p.preEvo.id], gen) + 1
-  : VERY_RARE_LINES.includes(p.id) ? 3 : RARE_LINES.includes(p.id) ? 2 : p.bst >= 330 ? 1 : 0);
+  : VERY_RARE_LINES.includes(p.id) ? 3 : RARE_LINES.includes(p.id) || gen >= RARE_LATER[p.id] ? 2 : p.bst >= 330 ? 1 : 0);
 for (const p of POKEMON.slice(1)) p.tier = rarityTier(p);
 
 // The official catch rates (from PokeAPI), in Pokédex order: 255 is the easiest, 3 the hardest.
@@ -468,6 +583,11 @@ const CATCH_RATES = [
   255, 120, 45, 190, 60, 255, 45, 90, 90, 45, 45, 190, 75, 205, 155, 255, 90, 45, 45, 45, 45, 255, 60, 45, 200, 225, 45,
   190, 90, 200, 45, 30, 125, 190, 75, 255, 120, 45, 255, 60, 60, 25, 225, 45, 45, 45, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 45,
   3, 3,
+  // Sinnoh
+  45, 45, 45, 45, 45, 45, 45, 45, 45, 255, 120, 45, 255, 127, 255, 45, 235, 120, 45, 255, 75, 45, 45, 45, 45, 120, 45, 45, 120, 45, 200, 190, 75, 190,
+  75, 190, 75, 45, 125, 60, 190, 60, 45, 30, 190, 75, 120, 225, 60, 255, 90, 255, 145, 130, 30, 100, 45, 45, 45, 50, 75, 45, 140, 60, 120, 45, 140,
+  75, 200, 190, 75, 25, 120, 60, 45, 30, 30, 30, 30, 30, 30, 30, 30, 45, 45, 30, 50, 30, 45, 60, 45, 75, 45, 3, 3, 3, 3, 3, 3, 3, 3, 3, 30, 3, 3, 45,
+  3,
 ];
 POKEMON.forEach((p, id) => { if (p) p.catchRate = CATCH_RATES[id - 1]; });
 
@@ -495,7 +615,12 @@ const EV_YIELDS = `
   hp1 hp2 spa1 atk1/spa1 def2 spd1 spd2 spa1 atk1 atk1/spe1 atk1/spe2 spa1 atk1/spa1 spd1 spd2 atk2 atk1/spa1 spa2 atk2
   hp1 hp2 atk1 atk2 spd1 spd2 spd1 spd2 atk1 atk2 spe1 spd2 hp1 spd1 atk1 atk2 spd1 def1/spd1 hp2 spa1/spd1 atk2 hp1 hp1
   hp2 hp1 hp2 hp3 def1 atk1/def1 spa2 hp1/def1 spe1 atk1 def2 atk3 def1 def2 def3 def3 spd3 def2/spd1 spd3 spa3 spa3
-  atk3 atk2/spa1 hp3 atk1/spa1/spe1`.trim().split(/\s+/);
+  atk3 atk2/spa1 hp3 atk1/spa1/spe1
+  atk1 atk1/def1 atk2/def1 spe1 spa1/spe1 atk1/spa1/spe1 spa1 spa2 spa3 spe1 spe2 atk3 hp1 atk2 def1 atk2 atk1 atk2 atk3 spa1 spa3 atk1 atk2 def1 def2
+  spd1 spd2 atk1/spa1 spe1 def1/spd1 spe1 spe1 spe2 spa1 spa2 hp1 hp2 spe2 hp1 hp2 spe1 spe2 spa1/spd1 atk2 spe1 spe2 spa1 spe1 hp2 def1 def1/spd1
+  def1 spd1 hp1 atk1 def1/spd1 atk1 atk2 atk3 hp1 atk1 atk1/spa1 def1 def2 def1 def2 atk1 atk2 atk2 spe1 spe2 spd1 atk1 atk1/spa1 atk1/spe1 spa3 hp3
+  atk3 def2 atk3 spa3 spa2/spd1 atk2 def2 spa2 def2 atk3 spa3 atk3 def1/spd2 def1/spd2 spe2 spa1/spe1 def2/spd1 atk1/spa1/spd1 atk2/spa1 spa3 spa3
+  spa3 atk3 hp3 spd3 hp1 hp3 spa2/spe1 hp3 hp3`.trim().split(/\s+/);
 POKEMON.forEach((p, id) => {
   if (p) p.evs = Object.fromEntries(EV_YIELDS[id - 1].split('/').map((x) => [x.slice(0, -1), +x.slice(-1)]));
 });
@@ -526,21 +651,38 @@ const CALM_SPRITE_BASE = 'img/sprites/';
 const CALM_SPRITES = new Set(['10198', 'back/10198', '49', 'back/49', 'back/15', 'back/117', 'back/121', 'back/142', 'back/10042', 'back/10280', 'back/250',
   '155', 'back/155', '156', 'back/156', '157', 'back/157', 'back/171', 'back/193', 'back/212', 'back/10038', 'back/10041', 'back/10046', '10090', 'back/10279',
   // Hoenn
-  '267', '269', 'back/284', '291', 'back/291', 'back/330', '362', 'back/362', 'back/10067', '10074', 'back/10074', 'back/10055']);
+  '267', '269', 'back/284', '291', 'back/291', 'back/330', '362', 'back/362', 'back/10067', '10074', 'back/10074', 'back/10055',
+  // Sinnoh
+  'back/469']);
 // Shinies that flash or play faster than their normal sprite at PokeAPI. Those in CALM_SPRITES have a calmer shiny one too.
-const SHINY_CALM = new Set(['10044', 'back/119', 'back/166', 'back/10033', 'back/10036', 'back/10037', 'back/10199', 'back/10284']);
+const SHINY_CALM = new Set(['10044', 'back/119', 'back/166', 'back/10033', 'back/10036', 'back/10037', 'back/10199', 'back/10284', 'back/467']);
 // Unown comes in 28 shapes. They are only looks: mon.shape is one of these, and A has none.
 const UNOWN = 201, UNOWN_SHAPES = [...'bcdefghijklmnopqrstuvwxyz', 'exclamation', 'question'];
-// The name of a Pokémon's sprite: its id, or '201-b' for an Unown shaped like a B.
+// What else is settled when a Pokémon is made and stays (mon.shape): Burmy's and Wormadam's cloak (Plant has none), and the color of
+// Shellos and Gastrodon (West has none).
+const SHAPES = { [UNOWN]: UNOWN_SHAPES, 412: ['sandy', 'trash'], 413: ['sandy', 'trash'], 422: ['east'], 423: ['east'] };
+// Looks with types and base stats of their own, by the name of their sprite (lookOf).
+const LOOK_DATA = {
+  '413-sandy': { types: ['Bug', 'Ground'], base: { hp: 60, atk: 79, def: 105, spa: 59, spd: 85, spe: 36 } },
+  '413-trash': { types: ['Bug', 'Steel'], base: { hp: 60, atk: 69, def: 95, spa: 69, spd: 95, spe: 36 } },
+};
 // Castform's forms and their types. It has one only during a battle, from the weather (mon._form).
+// Cherrim opens in the sun, also only during a battle.
+const CHERRIM = 421;
+const DARKRAI = 491; // the only one that can use Dark Void
 const CASTFORM = 351, CASTFORM_TYPES = { sunny: 'Fire', rainy: 'Water', snowy: 'Ice' };
 // Deoxys's forms, which the Meteorite changes for good: mon.form is one of these, and the Normal Forme has none. The base stats of each.
 const DEOXYS = 386, DEOXYS_FORMS = { attack: [50, 180, 20, 180, 20, 150], defense: [50, 70, 160, 70, 160, 90], speed: [50, 95, 90, 95, 90, 180] };
 for (const [k, [hp, atk, def, spa, spd, spe]] of Object.entries(DEOXYS_FORMS)) DEOXYS_FORMS[k] = { hp, atk, def, spa, spd, spe };
 const FORME_NAMES = { normal: 'Normal Forme', attack: 'Attack Forme', defense: 'Defense Forme', speed: 'Speed Forme' };
 // The base stats of a Pokémon that isn't in a Mega form (baseOf in core.js looks at that too).
-const speciesBase = (mon) => (mon.form && DEOXYS_FORMS[mon.form]) || POKEMON[mon.id].base;
+const speciesBase = (mon) => (mon.form && DEOXYS_FORMS[mon.form]) || (LOOK_DATA[`${mon.id}-${mon.shape}`] || POKEMON[mon.id]).base;
+const speciesTypes = (mon) => (LOOK_DATA[`${mon.id}-${mon.shape}`] || POKEMON[mon.id]).types;
+// The name of a Pokémon's sprite: its id, or '201-b' for an Unown shaped like a B.
 const lookOf = (mon) => { const l = mon._form || mon.form || mon.shape; return l ? `${mon.id}-${l}` : mon.id; };
+// Every look besides the normal ones, by the name of its sprite. They all need sprites and sizes (sprite-sizes.js).
+const LOOKS = [...UNOWN_SHAPES.map((s) => `${UNOWN}-${s}`), ...Object.keys(CASTFORM_TYPES).map((s) => `${CASTFORM}-${s}`), ...Object.keys(DEOXYS_FORMS).map((s) => `${DEOXYS}-${s}`),
+  ...Object.entries(SHAPES).filter(([id]) => +id !== UNOWN).flatMap(([id, list]) => list.map((s) => `${id}-${s}`)), `${CHERRIM}-sunshine`];
 function spriteUrl(id, back, shiny) {
   const name = (back ? 'back/' : '') + id, calm = CALM_SPRITES.has(name) || (shiny && SHINY_CALM.has(name));
   return `${calm ? CALM_SPRITE_BASE : SPRITE_BASE}${back ? 'back/' : ''}${shiny ? 'shiny/' : ''}${id}.gif`;
@@ -589,4 +731,9 @@ const WEIGHTS = [null,
   40.3, 52.5, 168, 154, 1.9, 23.6, 11.5, 32.8, 21.5, 108, 23.8, 60.4, 12.5, 68.2, 7.4, 162, 0.8, 22, 2.3,
   12.5, 15, 30.6, 100, 1, 47, 14, 16.8, 256.5, 39.5, 87.6, 150.6, 52.5, 27, 22.6, 23.4, 8.7, 42.1, 110.5,
   102.6, 95.2, 202.5, 550, 230, 175, 205, 40, 60, 352, 950, 206.5, 1.1, 60.8,
+  // Sinnoh
+  10.2, 97, 310, 6.2, 22, 55, 5.2, 23, 84.5, 2, 15.5, 24.9, 20, 31.5, 2.2, 25.5, 9.5, 30.5, 42, 1.2, 14.5, 31.5, 102.5, 57, 149.5, 3.4, 6.5, 23.3,
+  5.5, 38.5, 3.9, 29.5, 33.5, 3.3, 9.3, 6.3, 29.9, 20.3, 1.2, 15, 5.5, 33.3, 4.4, 27.3, 3.9, 43.8, 0.6, 19.2, 38, 60.5, 187, 15, 13, 24.4, 1.9, 108,
+  20.5, 56, 95, 105, 20.2, 54, 49.5, 300, 12, 61.5, 23, 44.4, 27, 7, 24, 65, 50.5, 135.5, 34, 180, 140, 282.8, 128.6, 138.6, 68, 38, 51.5, 25.5, 25.9,
+  42.5, 291, 34, 52, 340, 106.6, 26.6, 0.3, 0.3, 0.3, 0.3, 683, 336, 430, 420, 750, 85.6, 3.1, 1.4, 50.5, 2.1, 320,
 ];

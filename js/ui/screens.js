@@ -344,7 +344,7 @@ function monCard(m, i, look = false, extra = '') {
   return `<div class="moncard ${m.hp <= 0 ? 'fainted' : ''} ${PHONE.matches && !look ? 'fold' : ''} ${ui.folds[key] ? 'open' : ''}">
     <div class="mc-head">${PHONE.matches && !look ? foldButton(key, p.name, 'cover') : ''}${partySprite(m, 'med')}
       <div class="mc-id"><h3>${p.name} ${genderSign(m)}${shinyStar(m)} <span class="lv">Lv${m.level}</span></h3>
-        <div>${typeBadges(p.types)} ${koLabel(m) || statusChip(m.status)}</div>
+        <div>${typeBadges(speciesTypes(m))} ${koLabel(m) || statusChip(m.status)}</div>
         <div class="hprow">${hpBar(m.hp, m.stats.hp)}<small>${m.hp}/${m.stats.hp}</small></div>
         <div class="bar xp"><div class="fill" style="width:${(xpFrac(m) * 100).toFixed(1)}%"></div></div><small class="muted">${next}</small>
       </div></div>
@@ -456,7 +456,7 @@ async function releaseMons(mons) {
 // The Pokémon in the box that match the search, the type, "Holding an item" and "Shiny", in the order you picked. Their numbers in S.pc stay the same.
 function pcBox(slot, empty) {
   const q = plain(ui.search.pc), sel = ui.pcSel;
-  const list = S.pc.map((m, i) => [m, i]).filter(([m]) => (!ui.pcType || POKEMON[m.id].types.includes(ui.pcType)) && (!ui.pcHeld || m.item) && (!ui.pcShiny || m.shiny)
+  const list = S.pc.map((m, i) => [m, i]).filter(([m]) => (!ui.pcType || speciesTypes(m).includes(ui.pcType)) && (!ui.pcHeld || m.item) && (!ui.pcShiny || m.shiny)
     && (!q || plain(monName(m)).includes(q) || (/^\d+$/.test(q) && (+q === m.id || String(m.id).padStart(3, '0').startsWith(q)))));
   if (ui.pcSort === 'dex') list.sort(([a], [b]) => a.id - b.id || b.level - a.level);
   return (ui.pcFree ? '' : empty('pc', T('Put in the box'), !!sel && sel.from === 'party')) + list.map(([m, i]) => slot('pc', m, i)).join('')
@@ -565,8 +565,10 @@ function dexFrom(id, region) {
   const link = `<button class="dex-link" data-act="dexjump" data-id="${pre.id}" data-region="${region}">${name(pre)}</button>`;
   const how = e.extra ? T`<b>${name(p)}</b> appears when ${link} evolves at Lv ${e.level}. You need a free place in your party and a Poké Ball for it.`
     : e.half ? T`<b>${name(p)}</b> evolves from ${link} at Lv ${e.level}. Only half of them become this one, and its card under Party shows which it will be.`
+    : e.gender && e.level ? (e.gender === 'M' ? T`<b>${name(p)}</b> evolves from a male ${link} at Lv ${e.level}.` : T`<b>${name(p)}</b> evolves from a female ${link} at Lv ${e.level}.`)
+    : e.gender ? (e.gender === 'M' ? T`<b>${name(p)}</b> evolves from a male ${link} with a ${ITEMS[stoneId(e.item)].name}.` : T`<b>${name(p)}</b> evolves from a female ${link} with a ${ITEMS[stoneId(e.item)].name}.`)
     : e.atkDef ? T`<b>${name(p)}</b> evolves from ${link} at Lv ${e.level} (${statCondition(e)}).` : e.level ? T`<b>${name(p)}</b> evolves from ${link} at Lv ${e.level}.`
-    : e.item === 'Up-Grade' ? T`<b>${name(p)}</b> evolves from ${link} with an ${ITEMS.upgrade.name}.` : T`<b>${name(p)}</b> evolves from ${link} with a ${ITEMS[stoneId(e.item)].name}.`;
+    : /^[AEIOU]/.test(e.item) ? T`<b>${name(p)}</b> evolves from ${link} with an ${ITEMS[stoneId(e.item)].name}.` : T`<b>${name(p)}</b> evolves from ${link} with a ${ITEMS[stoneId(e.item)].name}.`;
   return `<li>${how}</li>${dexFrom(pre.id, region)}`;
 }
 // Habitat: where it lives in the wild, how often you meet it there, and what it evolves from.
@@ -603,7 +605,7 @@ function dexEvolution(id, region) {
     const card = `<button class="evo-mon ${sp.id === id ? 'current' : ''}" ${seen && sp.id !== id ? `data-act="dexjump" data-id="${sp.id}" data-region="${page}"` : 'disabled'}>
       ${spriteImg(sp.id, { cls: 'med', silhouette: !caught })}<span>${seen ? sp.name : '???'}</span></button>`;
     if (!evolutions.length) return card;
-    const branches = evolutions.map((e) => `<div class="evo-branch"><div class="evo-step"><span>→</span><small>${e.level ? `Lv ${e.level}` : ITEMS[stoneId(e.item)].name}</small>${e.atkDef ? `<small class="evo-if">${statCondition(e)}</small>` : ''}${e.half ? `<small class="evo-if">${T('One half of them')}</small>` : ''}${e.extra ? `<small class="evo-if">${T('Free place in the party and a Poké Ball')}</small>` : ''}</div>${node(POKEMON[e.to])}</div>`).join('');
+    const branches = evolutions.map((e) => `<div class="evo-branch"><div class="evo-step"><span>→</span><small>${e.level ? `Lv ${e.level}` : ITEMS[stoneId(e.item)].name}</small>${e.atkDef ? `<small class="evo-if">${statCondition(e)}</small>` : ''}${e.gender ? `<small class="evo-if">${e.gender === 'M' ? T('Only males') : T('Only females')}</small>` : ''}${e.half ? `<small class="evo-if">${T('One half of them')}</small>` : ''}${e.extra ? `<small class="evo-if">${T('Free place in the party and a Poké Ball')}</small>` : ''}</div>${node(POKEMON[e.to])}</div>`).join('');
     return `<div class="evo-node">${card}<div class="evo-branches">${branches}</div></div>`;
   };
   if (!evolutionsOf(root.id).length) return `<p>${T`${POKEMON[id].name} doesn't evolve.`}</p><div class="evo-tree">${node(root)}</div>`;

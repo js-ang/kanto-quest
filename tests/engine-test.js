@@ -14,7 +14,7 @@ const check = (ok, msg) => { if (!ok) { failures++; console.log('FAIL:', msg); }
 const result = run(`(() => {
   const out = { problems: [] };
   // 1. Data integrity
-  if (POKEMON.length !== 387) out.problems.push('expected 386 Pokémon, got ' + (POKEMON.length - 1));
+  if (POKEMON.length !== 494) out.problems.push('expected 493 Pokémon, got ' + (POKEMON.length - 1));
   const everyRegion = Object.values(REGIONS), leaders = everyRegion.flatMap((r) => [...r.gyms, ...r.four]);
   const newest = everyRegion.length; // Pokémon of a region that isn't in the game yet have no place to live
   for (const p of POKEMON.slice(1)) {
@@ -1061,12 +1061,61 @@ const result = run(`(() => {
         const shed = shedOf(n, 290, [n], bag); eq([shed && shed.id, shed && shed.stats.hp, shed && shed.hp, shed && shed.uid !== n.uid].join(), '292,1,1,true', 'Shedinja');
         eq([shedOf(n, 290, [n], {}), shedOf(n, 290, Array(6).fill(n), bag), shedOf(createPokemon(291, 30), 291, [n], bag)].join(), ',,', 'no Shedinja without a ball or a place');
         eq([[349, 'prismscale'], [366, 'deepseatooth'], [366, 'deepseascale'], [271, 'waterstone'], [274, 'leafstone'], [300, 'moonstone']].map(([id, item]) => (POKEMON[stoneEvolution(createPokemon(id, 30), item)] || { name: '-' }).name).join(), 'Milotic,Huntail,Gorebyss,Ludicolo,Shiftry,Delcatty', 'the evolution items of Hoenn');
-        openGen = gen3; } }
+        openGen = gen3; }
+      // The moves that came with Sinnoh.
+      r = use('crushgrip'); { const P = (hp) => { const b = fight(mon(486, 50, ['crushgrip']), mon(143, 50, ['splash'])); b.active('e').hp = Math.max(1, Math.floor(b.active('e').stats.hp * hp)); return b.movePower('p', 'e', MOVES.crushgrip); }; eq([P(1), P(0.5) >= 59 && P(0.5) <= 60, P(0)].join(), '120,true,1', 'Crush Grip'); }
+      r = use('strengthsap', { before: (b) => { b.active('p').hp = 1; } }); eq([r.me.hp, r.E.vol.stages.atk].join(), [Math.min(r.me.stats.hp, 1 + r.foe.stats.atk), -1].join(), 'Strength Sap');
+      r = use('strengthsap', { before: (b) => { b.active('p').hp = 1; b.sides.e.vol.stages.atk = -6; } }); eq(r.me.hp, 1, 'Strength Sap fails at -6');
+      r = use('auroraveil'); eq(!!r.P.auroraveil || !!(r.P.cond && r.P.cond.auroraveil), false, 'Aurora Veil needs snow');
+      { const b = fight(mon(460, 50, ['auroraveil']), mon(143, 50, ['splash'])); b.onEntry('p'); eq(b.weather(), 'snow', 'Snow Warning'); mid(() => b.turn({ type: 'move', idx: 0 })); eq(/Aurora Veil/.test(say(b)) && !/failed/.test(say(b)), true, 'Aurora Veil in snow: ' + say(b)); }
+      r = use('venomdrench'); eq(r.E.vol.stages.atk, 0, 'Venom Drench needs poison'); r = use('venomdrench', { before: (b) => { b.active('e').status = 'psn'; } }); eq([r.E.vol.stages.atk, r.E.vol.stages.spa, r.E.vol.stages.spe].join(), '-1,-1,-1', 'Venom Drench');
+      r = use('partingshot', { party: [mon(1, 50, ['tackle'])] }); eq([r.b.state, r.E.vol.stages.atk, r.E.vol.stages.spa].join(), 'pivot,-1,-1', 'Parting Shot');
+      r = use('partingshot', { party: [mon(1, 50, ['tackle'])], before: (b) => { b.sides.e.vol.stages.atk = b.sides.e.vol.stages.spa = -6; } }); eq(r.b.state === 'pivot', false, 'Parting Shot stays when nothing drops');
+      r = use('heartswap', { before: (b) => { b.sides.p.vol.stages.atk = -2; b.sides.e.vol.stages.spe = 3; } }); eq([r.P.vol.stages.atk, r.P.vol.stages.spe, r.E.vol.stages.atk, r.E.vol.stages.spe].join(), '0,3,-2,0', 'Heart Swap');
+      r = use('lunarblessing', { before: (b) => { b.active('p').hp = 1; b.active('p').status = 'par'; } }); eq([r.me.hp, r.me.status || '-'].join(), [1 + Math.floor(r.me.stats.hp / 4), '-'].join(), 'Lunar Blessing');
+      r = use('lunardance'); eq(r.me.hp > 0, true, 'Lunar Dance fails alone');
+      r = use('lunardance', { party: [mon(1, 50, ['tackle'])], before: (b, P) => { P.party[1].hp = 1; P.party[1].status = 'psn'; P.party[1].moves[0].pp = 1; } }); eq(r.me.hp, 0, 'Lunar Dance: its user faints');
+      { r.b.turn({ type: 'switch', idx: 1 }); const n = r.b.active('p'); eq([n.id, n.hp === n.stats.hp, n.status || '-', n.moves[0].pp >= MOVES.tackle.pp].join(), '1,true,-,true', 'Lunar Dance heals the next one and its PP: ' + say(r.b)); }
+      r = use('takeheart', { before: (b) => { b.active('p').status = 'brn'; } }); eq([r.me.status || '-', r.P.vol.stages.spa, r.P.vol.stages.spd].join(), '-,1,1', 'Take Heart');
+      r = use('magiccoat', { reply: 'thunderwave' }); eq([r.me.status || '-', r.foe.status || '-'].join(), '-,par', 'Magic Coat sends Thunder Wave back'); r.b.turn({ type: 'move', idx: 0 });
+      r = use('magiccoat', { reply: 'tackle' }); eq(r.me.hp < r.me.stats.hp, true, "Magic Coat doesn't stop attacks");
+      r = use('flowershield'); eq(r.P.vol.stages.def, 0, 'Flower Shield without a Grass type'); r = use('flowershield', { me: 1, foe: 43 }); eq([r.P.vol.stages.def, r.E.vol.stages.def].join(), '1,1', 'Flower Shield: every Grass type');
+      r = use('darkvoid', { before: set('e', 'owntempo'), at: 0 }); eq(r.foe.status || '-', '-', 'Dark Void: only Darkrai'); r = use('darkvoid', { me: 491, before: set('e', 'owntempo'), at: 0 }); eq(r.foe.status, 'slp', 'Dark Void');
+      r = use('shadowforce'); eq([r.foe.hp === r.foe.stats.hp, r.P.vol.invuln].join(), 'true,phantom', 'Shadow Force vanishes first');
+      r = use('shadowforce', { me: 487, foe: 94, reply: 'protect', after: 1 }); eq(r.foe.hp < r.foe.stats.hp, true, 'Shadow Force gets past Protect: ' + r.text);
+      r = use('rockwrecker'); eq(!!(r.b.forcedAction('p') || {}).recharge, true, 'Rock Wrecker recharges'); r = use('ragingfury'); eq(!!r.P.vol.lock, true, 'Raging Fury goes on');
+      r = use('magmastorm', { at: 0 }); eq(/swirling magma/.test(r.text), true, 'Magma Storm traps: ' + r.text); r = use('chatter', { before: set('e', 'insomnia'), at: 0 }); eq(!!r.E.vol.confused, true, 'Chatter confuses');
+      r = use('defendorder'); eq([r.P.vol.stages.def, r.P.vol.stages.spd].join(), '1,1', 'Defend Order'); r = use('confide'); eq(r.E.vol.stages.spa, -1, 'Confide');
+      { const b = fight(mon(448, 50, ['sacredsword']), mon(143, 50, ['splash'])), d = () => b.calcDamage('p', 'e', MOVES.sacredsword, { roll: 1 }).dmg, plain = d(); b.sides.e.vol.stages.def = 6; eq(d(), plain, 'Sacred Sword ignores Defense changes'); }
+      // The abilities that came with Sinnoh.
+      r = use('thunderbolt', { before: set('e', 'motordrive') }); eq([r.foe.hp === r.foe.stats.hp, r.E.vol.stages.spe].join(), 'true,1', 'Motor Drive');
+      { const b = fight(mon(6, 50, ['fireblast']), mon(143, 50, ['splash'])), d = () => b.calcDamage('p', 'e', MOVES.fireblast, { roll: 1 }).dmg, plain = d(); set('e', 'heatproof')(b); eq(Math.abs(d() / plain - 0.5) < 0.04, true, 'Heatproof'); }
+      r = use('splash', { before: (b) => { set('p', 'heatproof')(b); b.active('p').status = 'brn'; } }); eq(r.me.stats.hp - r.me.hp, Math.floor(r.me.stats.hp / 32), 'Heatproof: burns');
+      { const b = fight(mon(426, 50, ['airslash']), mon(143, 50, ['splash'])), d = () => b.calcDamage('p', 'e', MOVES.airslash, { roll: 1 }).dmg; b.active('p').status = 'brn'; const plain = d(); set('p', 'flareboost')(b); eq(Math.round(d() / plain * 10), 15, 'Flare Boost'); }
+      r = use('splash', { before: (b) => { set('p', 'klutz')(b); b.active('p').item = 'leftovers'; b.active('p').hp = 50; } }); eq(r.me.hp, 50, 'Klutz: Leftovers do nothing');
+      r = use('splash', { before: (b) => { set('p', 'baddreams')(b); b.active('e').status = 'slp'; b.active('e').slp = 3; } }); eq(r.foe.stats.hp - r.foe.hp, Math.floor(r.foe.stats.hp / 8), 'Bad Dreams');
+      r = use('splash', { before: set('p', 'baddreams') }); eq(r.foe.hp, r.foe.stats.hp, 'Bad Dreams leaves those awake alone');
+      { const b = fight(mon(486, 50, ['splash']), mon(143, 50, ['splash'])), full = b.speed('p'); b.onEntry('p'); eq(b.speed('p'), Math.floor(full / 2), 'Slow Start'); for (let i = 0; i < 5; i++) mid(() => b.turn({ type: 'move', idx: 0 })); eq(b.speed('p'), full, 'Slow Start ends after five turns'); }
+      r = use('gastroacid', { foe: 493 }); eq(r.b.ab('e'), 'multitype', "Gastro Acid can't take Multitype"); r = use('worryseed', { foe: 493 }); eq(r.b.ab('e'), 'multitype', "Worry Seed can't change Multitype");
+      { const b = fight(mon(421, 50, ['sunnyday', 'raindance']), mon(143, 50, ['splash'])), a = b.stat('p', 'atk'); b.updateForms(); eq(String(lookOf(b.active('p'))), '421', 'Cherrim is closed'); mid(() => b.turn({ type: 'move', idx: 0 }));
+        eq([lookOf(b.active('p')), b.types('p'), b.flowerGift('p')].join(), '421-sunshine,Grass,true', 'Cherrim opens in the sun'); mid(() => b.turn({ type: 'move', idx: 1 })); eq([lookOf(b.active('p')), b.flowerGift('p')].join(), '421,false', 'Cherrim closes in the rain'); Battle.revert(b.active('p')); eq('_form' in b.active('p'), false, 'no Cherrim form after the battle'); }
+      // Sinnoh's evolutions, and the looks a Pokémon is made with.
+      { const before = openGen; openGen = 4; const made = (id, lv, o) => Object.assign(createPokemon(id, lv), o), name = (id) => (POKEMON[id] || { name: '-' }).name;
+        eq(['M', 'F'].map((gender) => name(levelEvolution(made(412, 20, { gender })))).join(), 'Mothim,Wormadam', 'Burmy by gender'); eq(['M', 'F'].map((gender) => name(levelEvolution(made(415, 21, { gender })))).join(), '-,Vespiquen', 'Combee: only females');
+        eq(['M', 'F'].map((gender) => name(stoneEvolution(made(281, 30, { gender }), 'dawnstone'))).join(), 'Gallade,-', 'Kirlia and the Dawn Stone'); eq(['M', 'F'].map((gender) => name(stoneEvolution(made(361, 30, { gender }), 'dawnstone'))).join(), '-,Froslass', 'Snorunt and the Dawn Stone');
+        eq([[198, 'duskstone'], [200, 'duskstone'], [176, 'shinystone'], [315, 'shinystone'], [112, 'protector'], [125, 'electirizer'], [126, 'magmarizer'], [233, 'dubiousdisc'], [356, 'reapercloth'], [215, 'razorclaw'], [207, 'razorfang'], [133, 'leafstone'], [133, 'icestone']].map(([id, item]) => name(stoneEvolution(createPokemon(id, 40), item))).join(),
+          'Honchkrow,Mismagius,Togekiss,Roserade,Rhyperior,Electivire,Magmortar,Porygon-Z,Dusknoir,Weavile,Gliscor,Leafeon,Glaceon', 'the evolution items of Sinnoh');
+        openGen = 3; eq([stoneEvolution(createPokemon(112, 50), 'protector'), stoneEvolution(createPokemon(133, 40), 'leafstone')].map((x) => x || '-').join(), '-,-', 'no Rhyperior or Leafeon before Sinnoh'); openGen = 4;
+        const w = made(412, 20, { gender: 'F', shape: 'trash' }), m = made(412, 20, { gender: 'M', shape: 'sandy' }); evolve(w, 413); evolve(m, 414);
+        eq([lookOf(w), speciesTypes(w), speciesBase(w).def, learnKey(w), lookOf(m)].join(), '413-trash,Bug,Steel,95,413-trash,414', "Wormadam keeps Burmy's cloak, Mothim drops it");
+        const seen = new Set(Array.from({ length: 200 }, () => [412, 422].map((id) => lookOf(createPokemon(id, 10)))).flat()); eq([...seen].sort().join(), '412,412-sandy,412-trash,422,422-east', 'every cloak and both seas');
+        openGen = before; }
+    }
   }
   // 12. Learnsets, TMs and old saves.
   {
     for (const [n, id] of TM_LIST) if (!MOVES[id] || !ITEMS[tmId(n)]) out.problems.push('TM' + n + ' broken: ' + id);
-    eq(TM_LIST.length, 515, 'number of TMs');
+    eq(TM_LIST.length, 527, 'number of TMs');
     eq(TM_LIST.every(([n], i) => n === i + 1) && new Set(TM_LIST.map(([, m]) => m)).size === TM_LIST.length, true, 'TM numbers in order, each move once');
     for (const id of Object.keys(MOVES)) if (!TM_LIST.some(([, m]) => m === id) && !SIGNATURE_MOVES.includes(id) && !['struggle', 'spiritbreak'].includes(id)) out.problems.push('no TM for ' + id);
     for (const id of SIGNATURE_MOVES) if (!MOVES[id] || TM_LIST.some(([, m]) => m === id)) out.problems.push('a TM for the signature move ' + id);
@@ -1264,7 +1313,7 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
           const lead = p[0];
           lead.ivs = { hp: lead.ivs.hp, atk: 31, def: 0, spa: 31, spd: 0, spe: 31 }; lead.nature = 'timid'; lead.evs = { hp: 0, atk: 252, def: 0, spa: 252, spd: 0, spe: 0 };
           lead.item = 'choicescarf'; lead.moves = ['spore', 'explosion', 'icebeam', 'earthquake'].map((id) => ({ id, pp: 1 })); updateStats(lead); lead.hp = lead.stats.hp;
-          lead.ability = lead.ability === 'H' ? 0 : 'H';
+          if (!['shadowtag', 'arenatrap', 'magnetpull'].includes(abilityOf(lead))) lead.ability = lead.ability === 'H' ? 0 : 'H'; // a trap shows itself: no way out
           for (const i of [1, 2]) p[i] = { ...createPokemon(150, 70), uid: p[i].uid };
         }
         const b = battle(p, e);
@@ -1550,7 +1599,7 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
 {
   const dir = path.join(__dirname, '..', 'img', 'sprites');
   const urls = JSON.parse(vm.runInContext(`JSON.stringify([
-    ...[...POKEMON.slice(1).map((p) => p.id), ...Object.values(MEGA_FORMS).map((f) => f.form), ...Object.values(GMAX_FORMS).map((f) => f.form), ...UNOWN_SHAPES.map((s) => UNOWN + '-' + s), ...['sunny', 'rainy', 'snowy'].map((s) => '351-' + s), ...Object.keys(DEOXYS_FORMS).map((s) => DEOXYS + '-' + s)].flatMap((id) => [spriteUrl(id), spriteUrl(id, true), spriteUrl(id, false, true), spriteUrl(id, true, true)]),
+    ...[...POKEMON.slice(1).map((p) => p.id), ...Object.values(MEGA_FORMS).map((f) => f.form), ...Object.values(GMAX_FORMS).map((f) => f.form), ...LOOKS].flatMap((id) => [spriteUrl(id), spriteUrl(id, true), spriteUrl(id, false, true), spriteUrl(id, true, true)]),
     ...Object.keys(ITEMS).map(itemPicUrl),
     ...Object.values(REGIONS).flatMap((r) => r.gyms.map((g, i) => badgeUrl(i, r.id))), ...Object.keys(TRAINER_SPRITES).map(trainerSpriteUrl)])`, ctx));
   for (const kind of ['pokeball', 'greatball', 'ultraball', 'masterball']) urls.push(`img/balls/${kind}.png`, `img/balls/${kind}-open.png`);
@@ -1996,7 +2045,7 @@ let itemCheck;
     is('Gengar', all(mk(94, ['splash'])).none.map((x) => x[0]).sort(), ['Fighting', 'Normal']);
     is('Gengar against Scrappy', all(mk(94, ['splash']), mk(115, ['splash'], { ab: 'scrappy' })).none, []);
     for (let id = 1; id < POKEMON.length; id++) {
-      const got = all(mk(id, ['splash'])), want = TYPES.map((t) => [t, typeEffectiveness(t, POKEMON[id].types)]), text = (l) => l.map(([t, n]) => t + n).sort();
+      const one = mk(id, ['splash']), got = all(one), want = TYPES.map((t) => [t, typeEffectiveness(t, speciesTypes(one))]), text = (l) => l.map(([t, n]) => t + n).sort();
       is(POKEMON[id].name + ' weak', text(got.weak), text(want.filter((x) => x[1] > 1)));
       is(POKEMON[id].name + ' resists', text(got.resist), text(want.filter((x) => x[1] > 0 && x[1] < 1)));
       is(POKEMON[id].name + ' no effect', text(got.none), text(want.filter((x) => x[1] === 0)));

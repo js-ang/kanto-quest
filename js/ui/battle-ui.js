@@ -175,6 +175,8 @@ const FLOATING_IDS = new Set([
   // Hoenn
   10076, 10089, // Mega Metagross and Mega Salamence, though the species stand
   269, 278, 279, 284, 291, 292, 313, 314, 329, 330, 333, 334, 337, 338, 343, 344, 351, 353, 354, 355, 358, 362, 374, 375, 380, 381, 384, 385, 386, // hoverers and flyers
+  // Sinnoh
+  414, 415, 416, 425, 426, 429, 436, 437, 455, 458, 462, 468, 469, 472, 474, 477, 478, 479, 480, 481, 482, 488, 489, 490, 491, // hoverers and flyers
 ]);
 // look: its id, or an Unown's look (lookOf). form: a Mega form's PokeAPI id.
 function setSprite(img, look, back, form = null, shiny = false) {
@@ -281,10 +283,10 @@ function updateInfo(side) {
   const b = ui.battle.b;
   const live = b.active(side) === mon;
   const name = v.tfId ? POKEMON[v.tfId].name : monName(mon);
-  const types = mon._tera ? teraBadge(mon._tera) : typeBadges(v.tfId ? POKEMON[v.tfId].types : live ? b.baseTypes(side) : POKEMON[mon.id].types);
+  const types = mon._tera ? teraBadge(mon._tera) : typeBadges(v.tfId ? POKEMON[v.tfId].types : live ? b.baseTypes(side) : speciesTypes(mon));
   const dmax = !v.dmax ? '' : v.gmax ? T('<span class="dmax-chip">GIGANTAMAX</span>') : T('<span class="dmax-chip">DYNAMAX</span>');
   const caught = !isMine(side) && ui.battle.opts.kind === 'wild' && S.dex.caught[mon.id] ? `<span class="caught-icon" title="${T('Caught before')}">${ballPic()}</span>` : '';
-  el.style.setProperty('--ty', TYPE_COLORS[mon._tera || (v.tfId ? POKEMON[v.tfId].types : live ? b.baseTypes(side) : POKEMON[mon.id].types)[0]]);
+  el.style.setProperty('--ty', TYPE_COLORS[mon._tera || (v.tfId ? POKEMON[v.tfId].types : live ? b.baseTypes(side) : speciesTypes(mon))[0]]);
   const exp = isMine(side) ? `<div class="ib-exp"><span class="exp-tag">EXP</span><div class="bar xp"><div class="fill" style="width:${(xpFrac(mon) * 100).toFixed(1)}%"></div></div></div>` : '';
   // Double battles have flatter boxes: the types beside the name, and a status condition and the HP beside the bar.
   if (b.double) el.innerHTML = `

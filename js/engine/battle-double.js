@@ -101,7 +101,7 @@ Object.assign(Battle.prototype, {
     const foes = this.foes(side).filter(up), across = this.foe(side);
     if (move.target) {
       if (move.target === 'ally') return [ally];
-      if (move.target === 'foeSide') return [foes.find((s) => this.tab(s) === 'magicbounce') || across];
+      if (move.target === 'foeSide') return [foes.find((s) => this.sides[s].vol.magicCoat || this.tab(s) === 'magicbounce') || across];
       return [base.id === 'acupressure' && chosen === ally && up(ally) ? ally : across];
     }
     if (this.hitsMany(side, move)) {
@@ -257,6 +257,7 @@ Object.assign(Battle.prototype, {
       case 'followme': case 'ragepowder':
         return pal && this.pairThreat(pal).dmg > this.active(pal).hp * 0.5 && threat.dmg < this.active(me).hp ? 0.5 : 0.03;
       case 'coaching': return pal && this.sides[pal].vol.stages.atk < 2 ? 0.3 : 0.01;
+      case 'aromaticmist': return pal && this.sides[pal].vol.stages.spd < 2 ? 0.15 : 0.01;
       case 'dragoncheer': return pal && !this.sides[pal].vol.cheer ? 0.2 : 0;
       case 'magneticflux': return [me, pal].some((s) => s && ['plus', 'minus'].includes(this.ab(s))) ? 0.25 : 0;
       case 'afteryou': case 'quash': case 'allyswitch': return pal ? 0.03 : 0;
@@ -390,6 +391,7 @@ Object.assign(STATUS_MOVES, {
     return true;
   },
   coaching(side, tSide) { return this.changeStats(tSide, { atk: 1, def: 1 }) || 'quiet'; },
+  aromaticmist(side, tSide) { return this.changeStats(tSide, { spd: 1 }) || 'quiet'; },
   dragoncheer(side, tSide) {
     this.sides[tSide].vol.cheer = this.types(tSide).includes('Dragon') ? 2 : 1;
     this.msg(T`${this.label(tSide)} is getting pumped!`);

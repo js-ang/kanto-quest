@@ -84,7 +84,7 @@ const ZH_ITEM_DESC = {
   pokeball: '用来捕捉野生宝可梦的基本款球。', greatball: '比精灵球更容易捕捉宝可梦的球。', ultraball: '性能非常高的球。', masterball: '必定能捕捉到野生宝可梦。',
   potion: '回复20点HP。', superpotion: '回复60点HP。', hyperpotion: '回复200点HP。', fullheal: '治愈所有异常状态。', revive: '让濒死的宝可梦复活，并回复一半HP。',
   firestone: '能让某些宝可梦进化。', waterstone: '能让某些宝可梦进化。', thunderstone: '能让某些宝可梦进化。', leafstone: '能让某些宝可梦进化。', moonstone: '能让某些宝可梦进化。',
-  sunstone: '能让某些宝可梦进化。', kingsrock: '能让某些宝可梦进化。', metalcoat: '能让某些宝可梦进化。', dragonscale: '能让某些宝可梦进化。', upgrade: '能让某些宝可梦进化。', prismscale: '能让某些宝可梦进化。', deepseatooth: '能让某些宝可梦进化。', deepseascale: '能让某些宝可梦进化。',
+  sunstone: '能让某些宝可梦进化。', kingsrock: '能让某些宝可梦进化。', metalcoat: '能让某些宝可梦进化。', dragonscale: '能让某些宝可梦进化。', upgrade: '能让某些宝可梦进化。', prismscale: '能让某些宝可梦进化。', deepseatooth: '能让某些宝可梦进化。', deepseascale: '能让某些宝可梦进化。', shinystone: '能让某些宝可梦进化。', duskstone: '能让某些宝可梦进化。', dawnstone: '能让某些宝可梦进化。', icestone: '能让某些宝可梦进化。', protector: '能让某些宝可梦进化。', electirizer: '能让某些宝可梦进化。', magmarizer: '能让某些宝可梦进化。', dubiousdisc: '能让某些宝可梦进化。', reapercloth: '能让某些宝可梦进化。', razorclaw: '能让某些宝可梦进化。', razorfang: '能让某些宝可梦进化。',
   megabracelet: '让携带对应超级石的宝可梦在对战中超级进化。', zring: '让携带Ｚ纯晶的宝可梦使出Ｚ招式。', dynamaxband: '让宝可梦极巨化，持续3回合。',
   meteorite: '陨石的碎片。可以让代欧奇希斯在四种形态之间变化。',
   teraorb: '让宝可梦太晶化，变成自己的太晶属性。', maxsoup: '让拥有超极巨化样子的宝可梦从此可以超极巨化。', terashard: '将宝可梦的太晶属性改变成你选择的属性。',
@@ -181,6 +181,16 @@ const ZH_ABILITY_DESC = {
   desolateland: '在场时阳光会变得极其强烈，水属性的攻击无法使出。',
   airlock: '在场时，天气的影响会全部消失。',
   deltastream: '在场时会刮起强风，使飞行属性的弱点消失。',
+  // Sinnoh
+  flowergift: '大晴天时，樱花儿会绽放，自己和同伴的攻击与特防提高50%。',
+  flareboost: '处于灼伤状态时，特殊招式的威力提高50%。',
+  klutz: '携带的道具没有效果。超级石和Ｚ纯晶仍然有效。',
+  heatproof: '火属性招式和灼伤造成的伤害减半。',
+  snowwarning: '出场时会下雪。',
+  motordrive: '受到电属性招式时不会受伤，反而会提高速度。',
+  slowstart: '出场后的5回合内，攻击和速度减半。',
+  baddreams: '对手睡眠时，每回合会损失最大HP的1/8。',
+  multitype: '属性会随携带的石板改变。',
 };
 
 const ZH_WEATHER = {

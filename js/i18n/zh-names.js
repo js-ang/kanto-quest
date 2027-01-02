@@ -29,6 +29,13 @@ const ZH_NAMES = {
     '梦歌仙人掌', '青绵鸟', '七夕青鸟', '猫鼬斩', '饭匙蛇', '月石', '太阳岩', '泥泥鳅', '鲶鱼王', '龙虾小兵', '铁螯龙虾', '天秤偶', '念力土偶', '触手百合', '摇篮百合', '太古羽虫', '太古盔甲', '丑丑鱼', '美纳斯',
     '飘浮泡泡', '变隐龙', '怨影娃娃', '诅咒娃娃', '夜巡灵', '彷徨夜灵', '热带龙', '风铃铃', '阿勃梭鲁', '小果然', '雪童子', '冰鬼护', '海豹球', '海魔狮', '帝牙海狮', '珍珠贝', '猎斑鱼', '樱花鱼', '古空棘鱼', '爱心鱼',
     '宝贝龙', '甲壳龙', '暴飞龙', '铁哑铃', '金属怪', '巨金怪', '雷吉洛克', '雷吉艾斯', '雷吉斯奇鲁', '拉帝亚斯', '拉帝欧斯', '盖欧卡', '固拉多', '烈空坐', '基拉祈', '代欧奇希斯',
+    '草苗龟', '树林龟', '土台龟', '小火焰猴', '猛火猴', '烈焰猴', '波加曼', '波皇子', '帝王拿波', '姆克儿', '姆克鸟', '姆克鹰', '大牙狸', '大尾狸', '圆法师', '音箱蟀',
+    '小猫怪', '勒克猫', '伦琴猫', '含羞苞', '罗丝雷朵', '头盖龙', '战槌龙', '盾甲龙', '护城龙', '结草儿', '结草贵妇', '绅士蛾', '三蜜蜂', '蜂女王', '帕奇利兹', '泳圈鼬',
+    '浮潜鼬', '樱花宝', '樱花儿', '无壳海兔', '海兔兽', '双尾怪手', '飘飘球', '随风球', '卷卷耳', '长耳兔', '梦妖魔', '乌鸦头头', '魅力喵', '东施喵', '铃铛响', '臭鼬噗',
+    '坦克臭鼬', '铜镜怪', '青铜钟', '盆才怪', '魔尼尼', '小福蛋', '聒噪鸟', '花岩怪', '圆陆鲨', '尖牙陆鲨', '烈咬陆鲨', '小卡比兽', '利欧路', '路卡利欧', '沙河马', '河马兽',
+    '钳尾蝎', '龙王蝎', '不良蛙', '毒骷蛙', '尖牙笼', '荧光鱼', '霓虹鱼', '小球飞鱼', '雪笠怪', '暴雪王', '玛狃拉', '自爆磁怪', '大舌舔', '超甲狂犀', '巨蔓藤', '电击魔兽',
+    '鸭嘴炎兽', '波克基斯', '远古巨蜓', '叶伊布', '冰伊布', '天蝎王', '象牙猪', '多边兽乙型', '艾路雷朵', '大朝北鼻', '黑夜魔灵', '雪妖女', '洛托姆', '由克希', '艾姆利多',
+    '亚克诺姆', '帝牙卢卡', '帕路奇亚', '席多蓝恩', '雷吉奇卡斯', '骑拉帝纳', '克雷色利亚', '霏欧纳', '玛纳霏', '达克莱伊', '谢米', '阿尔宙斯',
   ],
   types: {
     Normal: '一般', Fire: '火', Water: '水', Electric: '电', Grass: '草', Ice: '冰', Fighting: '格斗', Poison: '毒', Ground: '地面', Flying: '飞行', Psychic: '超能力',
@@ -106,6 +113,11 @@ const ZH_NAMES = {
     boomburst: '爆音波', entrainment: '找伙伴', mindreader: '心之眼', nobleroar: '战吼', shedtail: '断尾', simplebeam: '单纯光束', mysticalfire: '魔法火焰', originpulse: '根源波动', waterspout: '喷水',
     aromatherapy: '芳香治疗', leafage: '树叶', spikyshield: '尖刺防守', frostbreath: '冰息', hail: '冰雹', forcepalm: '发劲', headlongrush: '突飞猛扑', precipiceblades: '断崖之剑', dragonascent: '画龙点睛',
     lusterpurge: '洁净光芒', magicroom: '魔法空间', mistball: '薄雾球', psychoboost: '精神突进', tailglow: '萤火', grudge: '怨念', powertrip: '嚣张', doomdesire: '破灭之愿', metalburst: '金属爆炸',
+    // Sinnoh
+    confide: '密语', ragingfury: '大愤慨', aquacutter: '水波刀', leaftornado: '青草搅拌器', strengthsap: '吸取力量', auroraveil: '极光幕', sacredsword: '圣剑', venomdrench: '毒液陷阱',
+    magiccoat: '魔法反射', partingshot: '抛下狠话', aromaticmist: '芳香薄雾', flowershield: '鲜花防守', chatter: '喋喋不休', attackorder: '攻击指令', defendorder: '防御指令', rockwrecker: '岩石炮',
+    mysticalpower: '神秘之力', roaroftime: '时光咆哮', spacialrend: '亚空裂斩', magmastorm: '熔岩风暴', crushgrip: '捏碎', shadowforce: '暗影潜袭', lunarblessing: '新月祈祷', lunardance: '新月舞',
+    takeheart: '勇气填充', heartswap: '心灵互换', darkvoid: '暗黑洞', seedflare: '种子闪光', judgment: '制裁光砾',
   },
   abilities: {
     adaptability: '适应力', aerilate: '飞行皮肤', aftermath: '诱爆', analytic: '分析', angerpoint: '愤怒穴位', anticipation: '危险预知', arenatrap: '沙穴',
@@ -131,11 +143,13 @@ const ZH_NAMES = {
     windrider: '乘风', pixilate: '妖精皮肤', poisonheal: '毒疗', truant: '懒惰', wonderguard: '神奇守护', normalize: '一般皮肤', stall: '慢出', heavymetal: '重金属', purepower: '瑜伽之力',
     minus: '负电', roughskin: '粗糙皮肤', strongjaw: '强壮之颚', simple: '单纯', solidrock: '坚硬岩石', whitesmoke: '白色烟雾', toxicboost: '中毒激升', stormdrain: '引水', forecast: '阴晴不定',
     colorchange: '变色', protean: '变幻自如', sharpness: '锋锐', refrigerate: '冰冻皮肤', primordialsea: '始源之海', desolateland: '终结之地', airlock: '气闸', deltastream: '德尔塔气流',
+    // Sinnoh
+    flowergift: '花之礼', flareboost: '受热激升', klutz: '笨拙', heatproof: '耐热', snowwarning: '降雪', motordrive: '电气引擎', slowstart: '慢启动', baddreams: '梦魇', multitype: '多属性',
   },
   // The TMs are named after their move (zh-data.js).
   items: {
     pokeball: '精灵球', greatball: '超级球', ultraball: '高级球', masterball: '大师球', potion: '伤药', superpotion: '好伤药', hyperpotion: '厉害伤药', fullheal: '万灵药',
-    revive: '活力碎片', firestone: '火之石', waterstone: '水之石', thunderstone: '雷之石', leafstone: '叶之石', moonstone: '月之石', sunstone: '日之石', kingsrock: '王者之证', metalcoat: '金属膜', dragonscale: '龙之鳞片', upgrade: '升级数据', prismscale: '美丽鳞片', deepseatooth: '深海之牙', deepseascale: '深海鳞片', megabracelet: '超级手镯', zring: 'Ｚ手环',
+    revive: '活力碎片', firestone: '火之石', waterstone: '水之石', thunderstone: '雷之石', leafstone: '叶之石', moonstone: '月之石', sunstone: '日之石', kingsrock: '王者之证', metalcoat: '金属膜', dragonscale: '龙之鳞片', upgrade: '升级数据', prismscale: '美丽鳞片', deepseatooth: '深海之牙', deepseascale: '深海鳞片', shinystone: '光之石', duskstone: '暗之石', dawnstone: '觉醒之石', icestone: '冰之石', protector: '护具', electirizer: '电力增幅器', magmarizer: '熔岩增幅器', dubiousdisc: '可疑补丁', reapercloth: '灵界之布', razorclaw: '锐利之爪', razorfang: '锐利之牙', megabracelet: '超级手镯', zring: 'Ｚ手环',
     dynamaxband: '极巨腕带', teraorb: '太晶珠', expshare: '学习装置', shinycharm: '闪耀护符', luckyegg: '幸运蛋',
     nugget: '金珠', bignugget: '大金珠', parkball: '公园球', everstone: '不变石', lavacookie: '釜炎仙贝', venusaurite: '妙蛙花进化石', charizarditex: '喷火龙进化石Ｘ', charizarditey: '喷火龙进化石Ｙ',
     blastoisinite: '水箭龟进化石', beedrillite: '大针蜂进化石', pidgeotite: '大比鸟进化石', alakazite: '胡地进化石', slowbronite: '呆壳兽进化石', gengarite: '耿鬼进化石',

@@ -171,6 +171,16 @@ const ABILITIES = {
   desolateland: { name: "Desolate Land", desc: "Makes the sunlight extremely harsh while it's in battle. Water attacks don't work in it." },
   airlock: { name: "Air Lock", desc: "While it's out, the weather has no effects." },
   deltastream: { name: "Delta Stream", desc: "Makes strong winds blow while it's in battle. They take away the weaknesses of the Flying type." },
+  // Sinnoh
+  flowergift: { name: "Flower Gift", desc: "In harsh sunlight, Cherrim opens up, and it and its allies have 50% more Attack and Sp. Def." },
+  flareboost: { name: "Flare Boost", desc: "Special moves are 50% stronger while it is burned." },
+  klutz: { name: "Klutz", desc: "Its held item has no effect. Mega Stones and Z-Crystals still work." },
+  heatproof: { name: "Heatproof", desc: "Takes half the damage from Fire moves and from burns." },
+  snowwarning: { name: "Snow Warning", desc: "Makes it snow when it enters battle." },
+  motordrive: { name: "Motor Drive", desc: "Electric moves raise its Speed instead of hurting it." },
+  slowstart: { name: "Slow Start", desc: "Its Attack and Speed are halved for five turns after it enters battle." },
+  baddreams: { name: "Bad Dreams", desc: "Sleeping foes lose 1/8 of their max HP each turn." },
+  multitype: { name: "Multitype", desc: "Its type changes to match the Plate it holds." },
 };
 
 // Species id → [regular abilities, hidden ability or null, female ratio in eighths (-1 = genderless)].
@@ -274,6 +284,34 @@ const SPECIES_ABILITIES = {
   376: [['clearbody'], 'lightmetal', -1], 377: [['clearbody'], 'sturdy', -1], 378: [['clearbody'], 'icebody', -1], 379: [['clearbody'], 'lightmetal', -1],
   380: [['levitate'], null, 8], 381: [['levitate'], null, 0], 382: [['drizzle'], null, -1], 383: [['drought'], null, -1],
   384: [['airlock'], null, -1], 385: [['serenegrace'], null, -1], 386: [['pressure'], null, -1],
+  // Sinnoh
+  387: [['overgrow'], 'shellarmor', 1], 388: [['overgrow'], 'shellarmor', 1], 389: [['overgrow'], 'shellarmor', 1], 390: [['blaze'], 'ironfist', 1], 391: [['blaze'], 'ironfist', 1],
+  392: [['blaze'], 'ironfist', 1], 393: [['torrent'], 'competitive', 1], 394: [['torrent'], 'competitive', 1], 395: [['torrent'], 'competitive', 1], 396: [['keeneye'], 'reckless', 4],
+  397: [['intimidate'], 'reckless', 4], 398: [['intimidate'], 'reckless', 4], 399: [['simple', 'unaware'], 'moody', 4], 400: [['simple', 'unaware'], 'moody', 4],
+  401: [['shedskin'], 'runaway', 4], 402: [['swarm'], 'technician', 4], 403: [['rivalry', 'intimidate'], 'guts', 4], 404: [['rivalry', 'intimidate'], 'guts', 4],
+  405: [['rivalry', 'intimidate'], 'guts', 4], 406: [['naturalcure', 'poisonpoint'], 'leafguard', 4], 407: [['naturalcure', 'poisonpoint'], 'technician', 4],
+  408: [['moldbreaker'], 'sheerforce', 1], 409: [['moldbreaker'], 'sheerforce', 1], 410: [['sturdy'], 'soundproof', 1], 411: [['sturdy'], 'soundproof', 1],
+  412: [['shedskin'], 'overcoat', 4], 413: [['anticipation'], 'overcoat', 8], 414: [['swarm'], 'tintedlens', 0], 415: [['honeygather'], 'hustle', 1], 416: [['pressure'], 'unnerve', 8],
+  417: [['runaway', 'pickup'], 'voltabsorb', 4], 418: [['swiftswim'], 'waterveil', 4], 419: [['swiftswim'], 'waterveil', 4], 420: [['chlorophyll'], null, 4], 421: [['flowergift'], null, 4],
+  422: [['stickyhold', 'stormdrain'], 'sandforce', 4], 423: [['stickyhold', 'stormdrain'], 'sandforce', 4], 424: [['technician', 'pickup'], 'skilllink', 4],
+  425: [['aftermath', 'unburden'], 'flareboost', 4], 426: [['aftermath', 'unburden'], 'flareboost', 4], 427: [['runaway', 'klutz'], 'limber', 4], 428: [['cutecharm', 'klutz'], 'limber', 4],
+  429: [['levitate'], null, 4], 430: [['insomnia', 'superluck'], 'moxie', 4], 431: [['limber', 'owntempo'], 'keeneye', 6], 432: [['thickfat', 'owntempo'], 'defiant', 6],
+  433: [['levitate'], null, 4], 434: [['stench', 'aftermath'], 'keeneye', 4], 435: [['stench', 'aftermath'], 'keeneye', 4], 436: [['levitate', 'heatproof'], 'heavymetal', -1],
+  437: [['levitate', 'heatproof'], 'heavymetal', -1], 438: [['sturdy', 'rockhead'], 'rattled', 4], 439: [['soundproof', 'filter'], 'technician', 4],
+  440: [['naturalcure', 'serenegrace'], 'friendguard', 8], 441: [['keeneye', 'tangledfeet'], 'bigpecks', 4], 442: [['pressure'], 'infiltrator', 4], 443: [['sandveil'], 'roughskin', 4],
+  444: [['sandveil'], 'roughskin', 4], 445: [['sandveil'], 'roughskin', 4], 446: [['pickup', 'thickfat'], 'gluttony', 1], 447: [['steadfast', 'innerfocus'], 'prankster', 1],
+  448: [['steadfast', 'innerfocus'], 'justified', 1], 449: [['sandstream'], 'sandforce', 4], 450: [['sandstream'], 'sandforce', 4], 451: [['battlearmor', 'sniper'], 'keeneye', 4],
+  452: [['battlearmor', 'sniper'], 'keeneye', 4], 453: [['anticipation', 'dryskin'], 'poisontouch', 4], 454: [['anticipation', 'dryskin'], 'poisontouch', 4], 455: [['levitate'], null, 4],
+  456: [['swiftswim', 'stormdrain'], 'waterveil', 4], 457: [['swiftswim', 'stormdrain'], 'waterveil', 4], 458: [['swiftswim', 'waterabsorb'], 'waterveil', 4],
+  459: [['snowwarning'], 'soundproof', 4], 460: [['snowwarning'], 'soundproof', 4], 461: [['pressure'], 'pickpocket', 4], 462: [['magnetpull', 'sturdy'], 'analytic', -1],
+  463: [['owntempo', 'oblivious'], 'cloudnine', 4], 464: [['lightningrod', 'solidrock'], 'reckless', 4], 465: [['chlorophyll', 'leafguard'], 'regenerator', 4],
+  466: [['motordrive'], 'vitalspirit', 2], 467: [['flamebody'], 'vitalspirit', 2], 468: [['hustle', 'serenegrace'], 'superluck', 1], 469: [['speedboost', 'tintedlens'], 'frisk', 4],
+  470: [['leafguard'], 'chlorophyll', 1], 471: [['snowcloak'], 'icebody', 1], 472: [['hypercutter', 'sandveil'], 'poisonheal', 4], 473: [['oblivious', 'snowcloak'], 'thickfat', 4],
+  474: [['adaptability', 'download'], 'analytic', -1], 475: [['steadfast', 'sharpness'], 'justified', 0], 476: [['sturdy', 'magnetpull'], 'sandforce', 4], 477: [['pressure'], 'frisk', 4],
+  478: [['snowcloak'], 'cursedbody', 8], 479: [['levitate'], null, -1], 480: [['levitate'], null, -1], 481: [['levitate'], null, -1], 482: [['levitate'], null, -1],
+  483: [['pressure'], 'telepathy', -1], 484: [['pressure'], 'telepathy', -1], 485: [['flashfire'], 'flamebody', 4], 486: [['slowstart'], null, -1], 487: [['pressure'], 'telepathy', -1],
+  488: [['levitate'], null, 8], 489: [['hydration'], null, -1], 490: [['hydration'], null, -1], 491: [['baddreams'], null, -1], 492: [['naturalcure'], null, -1],
+  493: [['multitype'], null, -1],
 };
 
 // A Mega form's ability, by PokeAPI form id (see MEGA_FORMS).
@@ -294,9 +332,12 @@ const BREAKABLE = new Set(['battlearmor', 'bigpecks', 'clearbody', 'damp', 'drys
   'magicbounce', 'marvelscale', 'multiscale', 'oblivious', 'overcoat', 'owntempo', 'sandveil', 'shellarmor', 'shielddust', 'snowcloak',
   'soundproof', 'stickyhold', 'sturdy', 'tangledfeet', 'thickfat', 'unaware', 'vitalspirit', 'voltabsorb', 'waterabsorb',
   'waterveil', 'wonderskin', 'contrary', 'lightmetal', 'magmaarmor', 'sapsipper', 'suctioncups', 'telepathy',
-  'windrider', 'wonderguard', 'heavymetal', 'simple', 'solidrock', 'whitesmoke', 'stormdrain']);
+  'windrider', 'wonderguard', 'heavymetal', 'simple', 'solidrock', 'whitesmoke', 'stormdrain',
+  'flowergift', 'heatproof', 'motordrive']);
 // Abilities Trace can't copy.
-const UNTRACEABLE = new Set(['trace', 'imposter', 'neutralizinggas', 'forecast']);
+const UNTRACEABLE = new Set(['trace', 'imposter', 'neutralizinggas', 'forecast', 'flowergift', 'multitype']);
+// Abilities that other moves can't change or take away.
+const FIXED_ABILITIES = new Set(['truant', 'multitype']);
 // Hidden abilities show up in 1 of 50 wild Pokémon.
 const HIDDEN_ABILITY_PCT = 2;
 

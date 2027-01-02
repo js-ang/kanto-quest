@@ -7,9 +7,9 @@ const path = require('path');
 const vm = require('vm');
 
 const js = path.join(__dirname, '..', 'js');
-const { decodeGif, REMOTE_SPRITES, POKEMON, MEGA_FORMS, UNOWN, UNOWN_SHAPES, CASTFORM, CASTFORM_TYPES, DEOXYS, DEOXYS_FORMS, CALM_SPRITES } = vm.runInThisContext(
+const { decodeGif, REMOTE_SPRITES, POKEMON, MEGA_FORMS, LOOKS, CALM_SPRITES } = vm.runInThisContext(
   ['data/types.js', 'data/pokemon.js', 'data/gimmicks.js', 'ui/tera-sprite.js'].map((f) => fs.readFileSync(path.join(js, f), 'utf8')).join('\n')
-  + ';({ decodeGif, REMOTE_SPRITES, POKEMON, MEGA_FORMS, UNOWN, UNOWN_SHAPES, CASTFORM, CASTFORM_TYPES, DEOXYS, DEOXYS_FORMS, CALM_SPRITES })');
+  + ';({ decodeGif, REMOTE_SPRITES, POKEMON, MEGA_FORMS, LOOKS, CALM_SPRITES })');
 
 async function get(url) {
   for (let tries = 1; ; tries++) {
@@ -35,7 +35,7 @@ function measure(bytes) {
 (async () => {
   const csv = new TextDecoder().decode(await get('https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/pokemon.csv'));
   const height = Object.fromEntries(csv.split('\n').slice(1).map((l) => l.split(',')).map((c) => [c[0], c[3] / 10]));
-  const ids = [...POKEMON.slice(1).map((p) => p.id), ...Object.values(MEGA_FORMS).map((f) => f.form), ...UNOWN_SHAPES.map((s) => `${UNOWN}-${s}`), ...Object.keys(CASTFORM_TYPES).map((s) => `${CASTFORM}-${s}`), ...Object.keys(DEOXYS_FORMS).map((s) => `${DEOXYS}-${s}`)];
+  const ids = [...POKEMON.slice(1).map((p) => p.id), ...Object.values(MEGA_FORMS).map((f) => f.form), ...LOOKS];
   const rows = Object.fromEntries(ids.map((id) => [id])); // in this order, however the downloads finish
   const queue = [...ids];
   await Promise.all(Array.from({ length: 8 }, async () => {
@@ -49,7 +49,7 @@ function measure(bytes) {
   const lines = [];
   for (let i = 0; i < cells.length; i += 5) lines.push('  ' + cells.slice(i, i + 5).join(', ') + ',');
   fs.writeFileSync(path.join(js, 'data', 'sprite-sizes.js'), `// Made by tools/sprite-sizes.js: don't edit by hand.
-// id (a species, a Mega form's PokeAPI id, or the look of an Unown, a Castform or a Deoxys): [official height in m, then in sprite pixels the longer side of the
+// id (a species, a Mega form's PokeAPI id, or another look, see LOOKS in pokemon.js): [official height in m, then in sprite pixels the longer side of the
 // Pokémon's body in its front sprite, of the whole front picture, and of the body in its back sprite]
 const SPRITE_SIZES = {
 ${lines.join('\n')}

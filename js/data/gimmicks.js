@@ -162,6 +162,10 @@ const Z_STATUS_EFFECTS = {
   aromatherapy: { heal: true }, entrainment: { stat: { spd: 1 } }, grudge: { redirect: true }, hail: { stat: { spe: 1 } }, magicroom: { stat: { spd: 1 } },
   mindreader: { stat: { spa: 1 } }, nobleroar: { stat: { def: 1 } }, shedtail: { reset: true }, simplebeam: { stat: { spa: 1 } }, spikyshield: { stat: { def: 1 } },
   tailglow: { reset: true },
+  // Sinnoh
+  aromaticmist: { stat: { spd: 2 } }, auroraveil: { stat: { spe: 1 } }, confide: { stat: { spd: 1 } }, darkvoid: { reset: true }, defendorder: { stat: { def: 1 } },
+  flowershield: { stat: { def: 1 } }, heartswap: { crit2: true }, magiccoat: { stat: { spd: 2 } }, partingshot: { healNext: true }, strengthsap: { stat: { def: 1 } },
+  venomdrench: { stat: { def: 1 } },
 };
 
 // ---------- Dynamax / Max Moves ----------

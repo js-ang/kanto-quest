@@ -687,4 +687,20 @@ const ZH_TEXT = {
   '{0} is overflowing with Terastal energy!': '{0}身上溢出了太晶能量！', '{0} shook off everything that weakened it!': '{0}解除了所有不利的状态！', "{0}'s stat boosts were wiped away!": '{0}提升的能力被消除了！',
   'It opens in Explore when you get the Tera Orb. Pick a type and battle a strong Pokémon that has Terastallized into it, with your whole party.': '获得太晶珠后，会在“探索”里开放。选择一种属性，用整支队伍挑战太晶化成该属性的强大宝可梦。',
   'Every win gives a Tera Shard of that type, and 5 of a type change the Tera type of one Pokémon to it. You can come back as often as you like.': '每次获胜获得1个该属性的太晶碎块，集齐5个就能把一只宝可梦的太晶属性变成该属性。可以无限次挑战。',
+
+  // ---------- Sinnoh ----------
+  "{0} can't get it going!": '{0}无法拿出平时的水平！',
+  '{0} finally got its act together!': '{0}恢复了平时的水平！',
+  '{0} is tormented!': '{0}被恶梦缠身！',
+  '{0} became cloaked in mystical moonlight!': '{0}被神秘的月光包围了！',
+  '{0} became trapped by swirling magma!': '{0}被困在了熔岩旋涡之中！',
+  "But {0} can't use the move!": '但是{0}无法使用这个招式！',
+  '{0} switched stat changes with its target!': '{0}与目标互换了能力变化！',
+  '{0} shrouded itself with Magic Coat!': '{0}披上了魔法外衣！',
+  'Only males': '仅限雄性',
+  'Only females': '仅限雌性',
+  '<b>{0}</b> evolves from a male {1} at Lv {2}.': '<b>{0}</b>：由雄性{1}在Lv {2}时进化而来。',
+  '<b>{0}</b> evolves from a female {1} at Lv {2}.': '<b>{0}</b>：由雌性{1}在Lv {2}时进化而来。',
+  '<b>{0}</b> evolves from a male {1} with a {2}.': '<b>{0}</b>：由雄性{1}使用{2}进化而来。',
+  '<b>{0}</b> evolves from a female {1} with a {2}.': '<b>{0}</b>：由雌性{1}使用{2}进化而来。',
 };

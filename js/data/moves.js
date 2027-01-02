@@ -25,6 +25,7 @@
 //               'stealthrock' | 'stickyweb' | 'quickguard' | 'wideguard'
 //   stall       Protect, Detect and Endure (they fail more often when used in a row)
 //   calls       uses another move (Metronome, Mirror Move, Copycat, Sleep Talk)
+//   ignoreStages  the target's defense and evasion changes don't count (Sacred Sword)
 //   atkStat 'def' (Body Press) / foeAtk (Foul Play) / defStat 'def' (Psyshock)   which stats it uses
 //   sleepUsable, thaw (thaws the target), defrost (thaws the user), breaksProtect, future (Future Sight),
 //   ignoreImmunity (hits through type immunity)
@@ -600,6 +601,37 @@ M('grudge', 'Grudge', 'Ghost', 'X', 0, 0, 5, { target: 'self', bypassSub: true, 
 M('powertrip', 'Power Trip', 'Dark', 'P', 20, 100, 10, { zpow: 160, maxpow: 130, contact: true });
 M('doomdesire', 'Doom Desire', 'Steel', 'S', 140, 100, 5, { future: true, noProtect: true, noMirror: true });
 M('metalburst', 'Metal Burst', 'Steel', 'P', 0, 100, 10, { zpow: 100, maxpow: 100 });
+
+// ---------- Sinnoh ----------
+M('confide', 'Confide', 'Normal', 'X', 0, 0, 20, { stat: { who: 'foe', ch: { spa: -1 }, chance: 100 }, sound: true, bypassSub: true, bounce: true, noProtect: true });
+M('crushgrip', 'Crush Grip', 'Normal', 'P', 0, 100, 5, { zpow: 190, maxpow: 140, contact: true });
+M('judgment', 'Judgment', 'Normal', 'S', 100, 100, 10);
+M('magmastorm', 'Magma Storm', 'Fire', 'S', 100, 75, 5, { bind: true });
+M('ragingfury', 'Raging Fury', 'Fire', 'P', 120, 100, 10, { lock: 'rampage', noMetronome: true });
+M('aquacutter', 'Aqua Cutter', 'Water', 'P', 70, 100, 20, { crit: 1, slice: true });
+M('leaftornado', 'Leaf Tornado', 'Grass', 'S', 65, 90, 10, { stat: { who: 'foe', ch: { acc: -1 }, chance: 50 }, sec: true });
+M('seedflare', 'Seed Flare', 'Grass', 'S', 120, 85, 5, { stat: { who: 'foe', ch: { spd: -2 }, chance: 40 }, sec: true });
+M('strengthsap', 'Strength Sap', 'Grass', 'X', 0, 100, 10, { healMove: true, bounce: true });
+M('auroraveil', 'Aurora Veil', 'Ice', 'X', 0, 0, 20, { target: 'side', side: 'auroraveil', noMirror: true });
+M('sacredsword', 'Sacred Sword', 'Fighting', 'P', 90, 100, 15, { ignoreStages: true, contact: true, slice: true });
+M('venomdrench', 'Venom Drench', 'Poison', 'X', 0, 100, 20, { spread: true, bounce: true });
+M('chatter', 'Chatter', 'Flying', 'S', 65, 100, 20, { confuse: 100, sec: true, sound: true, bypassSub: true, noSleepTalk: true, noCopycat: true, noMetronome: true });
+M('heartswap', 'Heart Swap', 'Psychic', 'X', 0, 0, 10, { bypassSub: true });
+M('lunarblessing', 'Lunar Blessing', 'Psychic', 'X', 0, 0, 5, { target: 'self', healMove: true, noMirror: true });
+M('lunardance', 'Lunar Dance', 'Psychic', 'X', 0, 0, 10, { target: 'self', selfdestruct: 'ifHit', healMove: true, noMirror: true });
+M('magiccoat', 'Magic Coat', 'Psychic', 'X', 0, 0, 15, { target: 'self', prio: 4, noMirror: true });
+M('mysticalpower', 'Mystical Power', 'Psychic', 'S', 70, 90, 10, { stat: { who: 'self', ch: { spa: 1 }, chance: 100 }, sec: true });
+M('takeheart', 'Take Heart', 'Psychic', 'X', 0, 0, 15, { target: 'self', noMirror: true });
+M('attackorder', 'Attack Order', 'Bug', 'P', 90, 100, 15, { crit: 1 });
+M('defendorder', 'Defend Order', 'Bug', 'X', 0, 0, 10, { target: 'self', stat: { who: 'self', ch: { def: 1, spd: 1 }, chance: 100 }, noMirror: true });
+M('rockwrecker', 'Rock Wrecker', 'Rock', 'P', 150, 90, 5, { recharge: true });
+M('shadowforce', 'Shadow Force', 'Ghost', 'P', 120, 100, 5, { charge: true, breaksProtect: true, contact: true, noSleepTalk: true, noProtect: true });
+M('roaroftime', 'Roar of Time', 'Dragon', 'S', 150, 90, 5, { recharge: true });
+M('spacialrend', 'Spacial Rend', 'Dragon', 'S', 100, 95, 5, { crit: 1 });
+M('darkvoid', 'Dark Void', 'Dark', 'X', 0, 50, 10, { spread: true, status: { s: 'slp', chance: 100 }, bounce: true });
+M('partingshot', 'Parting Shot', 'Dark', 'X', 0, 100, 20, { sound: true, bypassSub: true, bounce: true });
+M('aromaticmist', 'Aromatic Mist', 'Fairy', 'X', 0, 0, 20, { target: 'ally', bypassSub: true, noMirror: true });
+M('flowershield', 'Flower Shield', 'Fairy', 'X', 0, 0, 10, { target: 'field', noMirror: true });
 
 // What Strong Jaw and Sharpness make stronger, and what Wind Rider can't be hurt by.
 for (const id of ['bite', 'crunch', 'firefang', 'hyperfang', 'icefang', 'poisonfang', 'psychicfangs', 'thunderfang']) MOVES[id].bite = true;

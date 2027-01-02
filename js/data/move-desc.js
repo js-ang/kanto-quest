@@ -566,6 +566,36 @@ const MOVE_DESC = {
   powertrip: 'Boasts of its strength. Gets 20 power stronger for every stage the user\'s stats are raised.',
   doomdesire: 'A bundle of light hits the target two turns later.',
   metalburst: 'Pays back 1.5 times the damage of the last hit the user took this turn.',
+  // Sinnoh
+  confide: 'Tells the target a secret, which breaks its concentration.',
+  crushgrip: 'Crushes the target with great force. The more HP the target has left, the stronger, up to 120 power.',
+  judgment: 'Releases countless shots of light. Its type is that of the Plate the user holds.',
+  magmastorm: 'Traps the target in a maelstrom of fire.',
+  ragingfury: 'Rampages around, spewing flames.',
+  aquacutter: 'Cuts the target with pressurized water, like a blade.',
+  leaftornado: 'Encircles the target in sharp leaves.',
+  seedflare: 'Sends a shock wave out of its body.',
+  strengthsap: 'Restores as much HP as the target\'s Attack, then lowers that Attack by 1 stage.',
+  auroraveil: 'Halves the damage your side takes for 5 turns. It only works in hail or snow.',
+  sacredsword: 'Cuts with a long horn. Ignores the target\'s stat changes.',
+  venomdrench: 'Drenches foes in a strange poison. Lowers the Attack, Sp. Atk and Speed of those that are poisoned.',
+  chatter: 'Attacks with the sound waves of deafening chatter.',
+  heartswap: 'Swaps all stat changes with the target.',
+  lunarblessing: 'Restores 1/4 of the max HP of the user and its partner, and cures their status.',
+  lunardance: 'The user faints. The next Pokémon in gets back all its HP and PP and is cured.',
+  magiccoat: 'Goes first. Sends status moves back at the foe this turn.',
+  mysticalpower: 'Attacks by sending out a mysterious power.',
+  takeheart: 'Lifts its spirits: cures its own status and raises its Sp. Atk and Sp. Def.',
+  attackorder: 'Calls out its underlings to pummel the target.',
+  defendorder: 'Calls out its underlings to shield itself.',
+  rockwrecker: 'Launches a huge boulder at the target.',
+  shadowforce: 'Disappears, then strikes. It gets past Protect and similar moves.',
+  roaroftime: 'Blasts the target with power that distorts even time.',
+  spacialrend: 'Tears the target along with the space around it.',
+  darkvoid: 'Drags foes into a world of total darkness. Only Darkrai can use it.',
+  partingshot: 'Threatens the target, lowering its Attack and Sp. Atk, then switches out.',
+  aromaticmist: 'Raises a partner\'s Sp. Def with a mysterious aroma. It always fails in single battles.',
+  flowershield: 'Raises the Defense of all Grass types in battle with a mysterious power.',
 };
 for (const [id, text] of Object.entries(MOVE_DESC)) MOVES[id].desc = text;
 
@@ -632,6 +662,13 @@ const MOVE_FULL = {
   magicroom: 'For 5 turns, held items lose their effects. Mega Stones and Z-Crystals still work. Used again, it ends.',
   waterspout: 'Spouts water at the target. The power is 150 at full HP and falls with the user\'s HP: 75 at half of it.',
   shedtail: 'The user gives up half its max HP and switches out. The Pokémon that comes in gets a substitute with 1/4 of the user\'s max HP. It fails if the user has half its HP or less, or a substitute.',
+  // Sinnoh
+  crushgrip: 'Crushes the target with great force. The power is 120 if the target has full HP and falls with its HP: 60 at half of it.',
+  magiccoat: 'Until the end of the turn, status moves and entry hazards aimed at the user go back at whoever used them. Its priority is +4 (most moves have 0).',
+  partingshot: 'Threatens the target, lowering its Attack and Sp. Atk by 1 stage each (×0.67), then switches out. If neither can be lowered, the user stays.',
+  venomdrench: 'Drenches foes in a strange poison. The Attack, Sp. Atk and Speed of those that are poisoned fall by 1 stage each (×0.67). It fails against others.',
+  takeheart: 'Lifts its spirits: cures its own status condition and raises its Sp. Atk and Sp. Def by 1 stage each (×1.5).',
+  flowershield: 'Raises the Defense of all Grass types in battle by 1 stage (×1.5), foes included. It fails if there are none.',
 };
 for (const [id, text] of Object.entries(MOVE_FULL)) MOVES[id].full = text;
 
