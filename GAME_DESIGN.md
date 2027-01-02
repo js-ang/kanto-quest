@@ -1909,6 +1909,7 @@ Scripts are plain classic `<script>` globals. They load in this order in `index.
 | `js/ui/stages-johto-wild.js`, `stages-johto-gyms.js`, `stages-johto-league.js` | Johto's stages |
 | `js/ui/stages-hoenn-wild.js`, `stages-hoenn-gyms.js`, `stages-hoenn-league.js` | Hoenn's stages and the Battle Tent's |
 | `js/ui/stages-sinnoh-wild.js`, `stages-sinnoh-gyms.js`, `stages-sinnoh-league.js` | Sinnoh's stages and the Underground's |
+| `js/ui/stages-unova-wild.js`, `stages-unova-gyms.js`, `stages-unova-league.js` | Unova's stages and the World Tournament's |
 | `js/ui/tera-sprite.js` | the crystal sprites with a jewel for Terastallized Pokémon (§17): `TERA_JEWEL_ART`, `HEAD_BACK`, `HEAD_FRONT`, reading and writing GIFs, `teraSpriteUrl` |
 | `js/fx/stage.js` | `Fx`: the canvases, `Fx.anchor` (where a Pokémon stands), `Fx.Show` (plays one animation). The files in `js/fx` load in this order |
 | `js/fx/sound.js` | `Snd`: the sounds of the moves and the mute setting |
@@ -2390,7 +2391,7 @@ Put these on the start page, with a suggestion:
 | Johto | `main` | everything | |
 | Hoenn | `main` | everything | |
 | Sinnoh | `main` | everything | |
-| Unova | `region-unova` | 1.–8. Start page to places | 9. Stages |
+| Unova | `region-unova` | 1.–9. Start page to stages | 10. Gyms and League |
 
 #### Johto: progress
 
@@ -2821,7 +2822,7 @@ Branch `region-unova`. Tick a part in the same commit that finishes it.
 - [x] 6. Sprites of the 156 Pokémon, Zen Mode and the Pirouette Forme
 - [x] 7. Megas and other forms: the 8 Megas, Gigantamax Garbodor, Basculin, the seasons of Deerling and Sawsbuck, Therian Formes, Black and White Kyurem, Keldeo, Genesect, and females that look different (Unfezant, Frillish, Jellicent).
 - [x] 8. Places: also the challenges that give the Mega Stones, the teams for rematches, and the World Tournament
-- [ ] 9. Stages
+- [x] 9. Stages
 - [ ] 10. Gyms and League
 - [ ] 11. After the Champion: the key items come as a legendary's `gift`, which may be a list: Landorus the Reveal Glass, Kyurem the DNA Splicers, Genesect the four Drives
 - [ ] 12. Balance
