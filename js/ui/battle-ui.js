@@ -1239,6 +1239,7 @@ async function finishBattle() {
     if (S.party.length < 6) { S.party.push(mon); lines.push(T`${monName(mon)} joined your party!`); }
     else { S.pc.push(mon); lines.push(T`Your party is full. ${monName(mon)} was sent to the PC.`); }
     if (S.autoHeal) healMon(mon); // also when it goes to the PC
+    if (mon.id === ROTOM && !ownsItem('rotomcatalog')) { giveItem('rotomcatalog'); lines.push(T`You also found the ${ITEMS.rotomcatalog.name}!`); }
   } else if (result === 'win' && opts.trainer) {
     S.money += opts.trainer.reward;
     lines.push(opts.raid ? T`You beat the Terastallized ${opts.trainer.title}!` : T`You defeated ${opts.trainer.title}!`);

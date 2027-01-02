@@ -11,6 +11,7 @@ function render() {
     for (const m of S.party) preload(battleSpriteUrl(m.id, true, null, m.shiny)); // ready before the next battle
     charmCheck();
   }
+  else if (ui.screen === 'dig') { app.innerHTML = digScreen(); startDig(); }
 }
 
 // Explore's strips (data-strip): the regions, the places every region has, and the region's own places, which are a list
@@ -69,6 +70,9 @@ const STARTER_BLURB = {
   252: 'It climbs walls with the tiny hooks on its feet and never loses its cool. Quick and calm.',
   255: 'A flame burns deep inside it, so a hug from it is very warm. Lively and brave.',
   258: 'The fin on its head feels the slightest movement of water and air. Strong and dependable.',
+  387: 'Its shell is made of earth and gets harder when it drinks water. Calm and sturdy.',
+  390: 'The flame on its tail goes out only when it sleeps. Playful and nimble.',
+  393: 'It is proud and does not like to take food from people. Brave and a good swimmer.',
 };
 // For a new game, or for a journey to the region in ui.journey.
 function starterScreen() {
@@ -135,7 +139,7 @@ function hubScreen() {
 // ----- Explore
 const placeNow = () => here().places.find((l) => l.id === ui.loc) || here().places[0];
 // The page of each region's signature place, by its id (SIGNATURE_PLACES).
-const SIGNATURE_PAGES = { nuggetbridge: () => bridgeDetail(), 'johto-contest': () => contestDetail(), 'hoenn-tent': () => tentDetail() };
+const SIGNATURE_PAGES = { nuggetbridge: () => bridgeDetail(), 'johto-contest': () => contestDetail(), 'hoenn-tent': () => tentDetail(), 'sinnoh-underground': () => digDetail() };
 const placeDetail = () => (ui.loc === 'training' ? trainingDetail() : ui.loc === 'battletower' ? towerDetail() : ui.loc === DEN.id ? denDetail()
   : SIGNATURE_PAGES[ui.loc] ? SIGNATURE_PAGES[ui.loc]() : locationDetail(placeNow()));
 function exploreTab() {
@@ -809,6 +813,9 @@ const ACT = {
   bridge() { if (teamReady()) bridgeBattle(0, bridgeLevel()); },
   contest() { contestEnter(); },
   tent() { tentEnter(); },
+  dig() { digEnter(); },
+  digtool(d) { if (digRun && !digRun.over) { digRun.tool = d.tool; for (const b of document.querySelectorAll('[data-tool]')) { const on = b.dataset.tool === d.tool; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } } },
+  digstop() { digStop(); },
   dentype(d) { ui.denType = d.type; document.querySelector('.locdetail').innerHTML = placeDetail(); document.querySelector('.den-type.on').focus({ preventScroll: true }); },
   den() { if (denOpen() && teamReady()) denBattle(); },
   denchange() { denChange(denType()); },
@@ -878,7 +885,7 @@ const ACT = {
     const title = trainerName(c);
     startBattle({
       kind: 'trainer', enemy: buildTeam(c.team, true, false, LOCATIONS.find((l) => l.id === c.loc).badges), bg: c.loc,
-      trainer: { title, sprite: trainerSpriteUrl(c.cls), reward: Math.max(...c.team.map((x) => x[1])) * 60,
+      trainer: { title, sprite: trainerSpriteUrl(c.cls) || trainerSpriteUrl(c.name), reward: Math.max(...c.team.map((x) => x[1])) * 60,
         intro: T`${title} wants to battle! They're holding a ${ITEMS[c.reward].name}.`, item: trainerHealItem('route', S.badges) },
       async onEnd(result) {
         if (result !== 'win') return false;
@@ -1089,6 +1096,7 @@ const ACT = {
       saveGame(); render();
       return;
     }
+    if (it.kind === 'fossil') { await reviveFossil(id); return; }
     if (isTraining(it)) { await trainWith(id, d.on); return; }
     if (it.kind === 'maxsoup') {
       const idx = await useTarget(id, d.on, T`Use ${it.name} on…`,
@@ -1254,7 +1262,7 @@ const GIMMICK_HELP = {
 function leagueBattle(stage) {
   const { four, champion } = here(), isChamp = stage === four.length, foe = isChamp ? champion : four[stage];
   const team = S.champion ? leagueRematchTeam(stage, S.starter, S.region) : isChamp ? champion.team(S.starter) : foe.team;
-  const gimmick = { ...foe.gimmick, slot: team.length - 1 }, enemy = bossTeam(team, gimmick, S.champion, 8);
+  const gimmick = S.champion ? { ...foe.gimmick, slot: team.length - 1 } : foe.gimmick, enemy = bossTeam(team, gimmick, S.champion, 8);
   if (S.champion) gearTeam(enemy, bossEvs(8));
   const maxLv = Math.max(...team.map((x) => x[1]));
   startBattle({

@@ -4,7 +4,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ctx = vm.createContext({ console, Math, Date, JSON, Set, Map });
-for (const f of ['i18n/lang.js', 'i18n/zh-text.js', 'i18n/zh-names.js', 'i18n/zh-moves.js', 'data/types.js', 'data/pokemon.js', 'data/sprite-sizes.js', 'data/moves.js', 'data/move-desc.js', 'data/learnsets.js', 'data/gimmicks.js', 'data/abilities.js', 'data/world.js', 'data/regions.js', 'data/johto.js', 'data/hoenn.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'engine/battle-smart.js', 'engine/battle-double.js', 'engine/tower.js', 'engine/tent.js', 'engine/tera-den.js', 'i18n/zh-data.js', 'ui/tera-sprite.js']) {
+for (const f of ['i18n/lang.js', 'i18n/zh-text.js', 'i18n/zh-names.js', 'i18n/zh-moves.js', 'data/types.js', 'data/pokemon.js', 'data/sprite-sizes.js', 'data/moves.js', 'data/move-desc.js', 'data/learnsets.js', 'data/gimmicks.js', 'data/abilities.js', 'data/world.js', 'data/regions.js', 'data/johto.js', 'data/hoenn.js', 'data/sinnoh.js', 'engine/core.js', 'engine/battle.js', 'engine/battle-moves.js', 'engine/battle-ai.js', 'engine/battle-smart.js', 'engine/battle-double.js', 'engine/tower.js', 'engine/tent.js', 'engine/dig.js', 'engine/tera-den.js', 'i18n/zh-data.js', 'ui/tera-sprite.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx, { filename: f });
 }
 const run = (code) => vm.runInContext(code, ctx);
@@ -32,10 +32,12 @@ const result = run(`(() => {
     for (const p of wildPool(l)) { obtainable.add(p.id); if (p.legendary) out.problems.push(p.name + ' lives in the grass at ' + l.name); }
   }
   for (const l of LEGENDS) obtainable.add(l.id);
+  for (const k of DIG.fossils) obtainable.add(ITEMS[k].revives);
   // Evolved ones can be had by evolving. In the wild they're only where a place has "evolved" set, and never the Very Rare ones.
   for (const p of POKEMON.slice(1)) if (p.preEvo && obtainable.has(p.preEvo.id)) obtainable.add(p.id);
-  for (const l of LOCATIONS) for (const p of wildPool(l)) if (preEvoOf(p, regionOf(l).gen) && (!l.evolved || rarityTier(p, regionOf(l).gen) >= 3)) out.problems.push(p.name + ' should not live at ' + l.name);
-  out.missing = POKEMON.slice(1).filter(p => p.gen <= newest && !obtainable.has(p.id)).map(p => p.name);
+  for (const l of LOCATIONS) for (const p of wildPool(l)) if (preEvoOf(p, regionOf(l).gen) && (!l.evolved || (rarityTier(p, regionOf(l).gen) >= 3 && !(l.id === 'route223' && p.id === 226)))) /* Mantine is on Sinnoh's own list */ out.problems.push(p.name + ' should not live at ' + l.name);
+  const coming = LEGENDARY_IDS.filter((id) => genOf(id) === 4); // Sinnoh's get their trainers next (GAME_DESIGN.md §22, part 11)
+  out.missing = POKEMON.slice(1).filter(p => p.gen <= newest && !obtainable.has(p.id) && !coming.includes(p.id)).map(p => p.name);
 
   // 3. Encounter distribution on Route 1 and Cerulean Cave
   const dist = (loc, n) => { const c = {}; for (let i = 0; i < n; i++) { const m = rollEncounter(loc); c[POKEMON[m.id].name] = (c[POKEMON[m.id].name] || 0) + 1; } return Object.entries(c).sort((a,b)=>b[1]-a[1]); };
@@ -65,7 +67,7 @@ const result = run(`(() => {
     }
     if (!solo && (gims.length !== 3 || new Set(gims).size !== 3)) bad('gimmicks: ' + gims.join());
   }
-  if (LEGENDS.map((l) => l.id).sort().join() !== LEGENDARY_IDS.filter((id) => genOf(id) <= newest).join()) out.problems.push('legendaries without a challenge');
+  if (LEGENDS.map((l) => l.id).sort().join() !== LEGENDARY_IDS.filter((id) => genOf(id) <= newest && !coming.includes(id)).join()) out.problems.push('legendaries without a challenge');
   for (const l of LEGENDS) for (const id of [l.id, ...l.needs]) if (!belongsTo(id, regionOf(LOCATIONS.find((x) => x.id === l.loc)).id)) out.problems.push(l.key + ': ' + POKEMON[id].name + ' is from another region');
   if (LEGENDS.map((l) => l.key + ' ' + l.needs.length).filter((x) => !x.endsWith(' 0')).join() !== 'lg-mewtwo 3,lg-mew 150,lg-hooh 3,lg-celebi 130,lg-rayquaza 2,lg-deoxys 1,lg-jirachi 137') out.problems.push('what the legendaries need');
   for (const l of LEGENDS) { const m = legendMon(l); if (m.level !== l.level || m.moves.length !== 4 || (l.knows && !m.moves.some((x) => x.id === l.knows)) || (l.gift && !ITEMS[l.gift])) out.problems.push(l.key + ': the Pokémon itself'); }
@@ -344,14 +346,40 @@ const result = run(`(() => {
     for (const g of [...h.gyms, ...h.four, h.champion]) if (!TRAINER_SPRITES[g.leader] || !ZH_NAMES.people[g.leader] || (g.city && !ZH_NAMES.cities[g.city]) || (g.badge && !ZH_NAMES.badges[g.badge])) out.problems.push('picture or Chinese name of ' + g.leader);
     for (const c of CHALLENGES.filter((x) => isIn(x, 'hoenn'))) if (!TRAINER_SPRITES[c.cls] || !ZH_NAMES.people[c.name] || !ZH_NAMES.classes[c.cls]) out.problems.push('picture or Chinese name of ' + c.name);
   }
+  // Sinnoh: the same for its 151 species. Cranidos and Shieldon come from fossils, Phione with Manaphy.
+  {
+    const h = REGIONS.sinnoh, got = new Set([...h.places.flatMap(wildPool).map((p) => p.id), ...DIG.fossils.map((k) => ITEMS[k].revives)]), dex = regionSpecies('sinnoh');
+    for (let k = 0; k < 3; k++) for (const p of dex) if (preEvoOf(p, 4) && got.has(preEvoOf(p, 4).id)) got.add(p.id);
+    const left = dex.filter((p) => !p.legendary && !got.has(p.id)).map((p) => p.name);
+    if (dex.length !== 151 || h.places.length !== 18 || left.length) out.problems.push('Sinnoh: ' + dex.length + ' species, ' + h.places.length + ' places, missing ' + left);
+    for (const l of h.places) {
+      if (l.wild && wildPool(l).map((p) => p.id).join() !== l.wild.join()) out.problems.push('wild Pokémon of ' + l.name);
+      if (l.wild && !l.evolved && wildPool(l).some((p) => preEvoOf(p, 4) && l.badges < 8)) out.problems.push('evolved Pokémon at ' + l.name);
+      if (Math.abs([...wildChances(l).values()].reduce((a, b) => a + b) - 100) > 0.01) out.problems.push('chances of ' + l.name);
+      for (const t of locationTrainers(l)) for (const [id, lv] of t.team) if (!belongsTo(id, 'sinnoh') || POKEMON[id].legendary || fitLevel(POKEMON[id], lv, 4) !== lv || lv > l.levels[1] + 6) out.problems.push(t.key + ' has ' + POKEMON[id].name + ' ' + lv);
+      if (!l.trainers.every((c) => TRAINER_SPRITES[c] && ZH_NAMES.classes[c])) out.problems.push('trainer classes of ' + l.name);
+    }
+    for (const c of CHALLENGES.filter((x) => isIn(x, 'sinnoh'))) for (const [id, lv] of c.team) if (!belongsTo(id, 'sinnoh') || fitLevel(POKEMON[id], lv, 4) !== lv) out.problems.push(c.key + ' has ' + POKEMON[id].name + ' ' + lv);
+    if ([0, 1, 2, 3, 4, 5, 6, 7, 8].map((b) => levelCap(b, false, 387, 'sinnoh')).join() !== '15,22,26,31,40,42,49,52,65') out.problems.push('level caps of Sinnoh');
+    for (const s of h.starters) {
+      const has = new Set([...CHALLENGES.filter((c) => isIn(c, 'sinnoh')).map((c) => c.reward), ...[...h.gyms, ...h.four].flatMap((g) => rewardItems(g.rewards, s)), ...shopOrder(s, 'sinnoh')]);
+      const need = Object.keys(ITEMS).filter((k) => { const it = ITEMS[k]; return (it.kind === 'key' && !it.use && !it.passive) || (it.kind === 'tm' && +k.slice(2) <= LAST_TMS[3]) || (it.kind === 'stone' && dex.some((p) => evolutionsOf(p.id, 4).some((e) => e.item && stoneId(e.item) === k))) || (it.kind === 'zcrystal' && (!it.zexclusive || belongsTo(Z_EXCLUSIVE[k].species, 'sinnoh'))) || (it.kind === 'mega' && MEGA_FORMS[k] && belongsTo(MEGA_FORMS[k].species, 'sinnoh')); });
+      const none = need.filter((k) => !has.has(k)), free = shopOrder(s, 'sinnoh').filter((k) => !ITEMS[k] || !ITEMS[k].price);
+      if (none.length || free.length || new Set(h.shop).size !== h.shop.length) out.problems.push('Sinnoh with ' + POKEMON[s].name + ': no source for ' + none + ', no price for ' + free);
+      if (STARTER_STONES[s].some((k) => shopOrder(s, 'sinnoh').includes(k))) out.problems.push('the Mart sells the stone of ' + POKEMON[s].name);
+    }
+    h.gyms.forEach((g) => { if (ITEMS[g.rewards[0]].kind !== 'tm' || h.shop.includes(g.rewards[0])) out.problems.push(g.leader + "'s TM"); });
+    for (const g of [...h.gyms, ...h.four, h.champion]) if (!TRAINER_SPRITES[g.leader] || !ZH_NAMES.people[g.leader] || (g.city && !ZH_NAMES.cities[g.city]) || (g.badge && !ZH_NAMES.badges[g.badge])) out.problems.push('picture or Chinese name of ' + g.leader);
+    for (const c of CHALLENGES.filter((x) => isIn(x, 'sinnoh'))) if (!(TRAINER_SPRITES[c.cls] || TRAINER_SPRITES[c.name]) || !ZH_NAMES.people[c.name] || !ZH_NAMES.classes[c.cls]) out.problems.push('picture or Chinese name of ' + c.name);
+  }
   for (const c of CHALLENGES) {
     if (!ITEMS[c.reward]) out.problems.push('challenge reward missing ' + c.reward);
     if (!LOCATIONS.find(l => l.id === c.loc)) out.problems.push('challenge location missing ' + c.loc);
     if (!ITEMS[c.needs]) out.problems.push('challenge needs unknown ' + c.needs);
     for (const [id] of c.team) if (!POKEMON[id]) out.problems.push('challenge bad id ' + id);
   }
-  const rewarded = new Set([...CHALLENGES.map(c => c.reward), ...leaders.flatMap(g => rewardItems(g.rewards, 4)), ...shopOrder(4), ...shopOrder(155, 'johto'), ...STARTER_STONES[155], ...shopOrder(252, 'hoenn'), ...STARTER_STONES[252], ...STARTER_STONES[1], ...STARTER_STONES[7], ...LEGENDS.map((l) => l.gift), 'shinycharm']); // the Shiny Charm is for a complete Pokédex (region-test.js)
-  const later = (k) => genOf(MEGA_FORMS[k] ? MEGA_FORMS[k].species : ITEMS[k] && ITEMS[k].use ? FORM_ITEMS[ITEMS[k].use].id : 1) > newest; // the stones, and the items that change a form, of a region that isn't in the game yet
+  const rewarded = new Set([...CHALLENGES.map(c => c.reward), ...leaders.flatMap(g => rewardItems(g.rewards, 4)), ...shopOrder(4), ...shopOrder(155, 'johto'), ...STARTER_STONES[155], ...shopOrder(252, 'hoenn'), ...STARTER_STONES[252], ...shopOrder(387, 'sinnoh'), ...STARTER_STONES[387], 'rotomcatalog', /* with the first Rotom (battle-ui.js) */ ...STARTER_STONES[1], ...STARTER_STONES[7], ...LEGENDS.map((l) => l.gift), 'shinycharm']); // the Shiny Charm is for a complete Pokédex (region-test.js)
+  const later = (k) => { const who = MEGA_FORMS[k] ? MEGA_FORMS[k].species : ITEMS[k] && ITEMS[k].use ? FORM_ITEMS[ITEMS[k].use].id : 1; return coming.includes(who) || genOf(who) > newest; }; // the stones, and the items that change a form, of a region that isn't in the game yet
   for (const k of Object.keys(ITEMS)) if (!later(k) && ['mega', 'zcrystal', 'key'].includes(ITEMS[k].kind) && !rewarded.has(k)) out.problems.push('no way to get ' + ITEMS[k].name);
   for (const z of Object.values(Z_EXCLUSIVE)) if (!learnsetOf(z.species).some(([, m]) => m === z.from)) out.problems.push(POKEMON[z.species].name + " can't learn " + z.from);
 
@@ -592,7 +620,7 @@ const result = run(`(() => {
     const grown = (id) => { const e = evolutionsUpTo(POKEMON[id], gen); return e.length ? grown(e[0].to) : id; };
     const t = leagueRematchTeam(stage, s, region), ids = t.map((x) => x[0]), types = ids.map((id) => POKEMON[id].types);
     if (new Set(ids).size !== 6 || t.some((x) => x[1] !== 90) || ids.some((id) => grown(id) !== id || POKEMON[id].legendary || POKEMON[id].gen > gen)) bad('is ' + ids);
-    if (f.team.some(([id]) => !ids.includes(grown(id))) || ids[5] !== grown(f.team[f.team.length - 1][0])) bad('lacks someone of the first battle: ' + ids);
+    if (f.team.some(([id]) => !ids.includes(grown(id))) || ids[5] !== grown(f.team[f.gimmick.slot][0])) bad('lacks someone of the first battle: ' + ids);
     if (f.type) for (const w of Object.keys(TYPE_CHART).filter((x) => typeEffectiveness(x, [f.type]) > 1)) if (!types.some((x) => x.some((y) => TYPE_CHART[y].x2.includes(w)))) bad('has nothing against ' + w);
     const team = buildTeam(t, true, true, 8, bossEvs(8), gen);
     if (gim.item) team[5].item = gim.item;
@@ -1842,6 +1870,79 @@ let contestCheck;
   })())`));
   for (const x of bad) check(false, 'Battle Tent: ' + x);
 }
+// The Underground: what a wall holds never goes over the limit, blows do what they should, and a visit gives exactly what was dug out.
+{
+  const bad = JSON.parse(run(`JSON.stringify((() => {
+    const bad = [], ok = (v, what) => { if (!v) bad.push(what); }, { cols, rows } = DIG;
+    ok(signatureOf('sinnoh').id === DIG.id && DIG.pay <= 300, 'the signature place');
+    ok([...DIG.fossils, ...DIG.stones, 'heartscale', 'rarebone', 'starpiece'].every((k) => ITEMS[k]) && DIG.fossils.every((k) => belongsTo(ITEMS[k].revives, 'sinnoh')), 'the finds');
+    const plates = Object.keys(PLATES).map(plateId), kinds = new Set();
+    for (const [lv, badges, own, least, most] of [[5, 0, [], 0.3, 0.55], [25, 3, [], 0.3, 0.55], [60, 8, plates, 0.3, 0.55], [90, 8, plates, 0.28, 0.55]]) {
+      let sum = 0; const runs = 300;
+      for (let n = 0; n < runs; n++) {
+        const dig = digWall(lv, badges, own), worth = (l) => l.reduce((s, f) => s + digWorth(f), 0);
+        ok(dig.finds.length >= 1 && dig.finds.length <= 4 && worth(dig.finds) <= DIG.pay * lv, 'the limit at Lv ' + lv);
+        ok(dig.dirt.length === cols * rows && dig.dirt.every((d) => d >= 1 && d <= 6), 'every square is covered');
+        ok(dig.finds.every((f) => f.x >= 0 && f.y >= 0 && f.x + f.w <= cols && f.y + f.h <= rows), 'finds lie inside the wall');
+        for (const a of dig.finds) { kinds.add(digKind(a.item)); for (const b of dig.finds) ok(a === b || a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, 'finds overlap'); }
+        ok(badges >= 3 || !dig.finds.some((f) => digKind(f.item) === 'stone'), 'stones before the third badge');
+        ok(own.length || !dig.finds.some((f) => digKind(f.item) === 'plate'), 'Plates only for the Champion');
+        // A player who uncovers what they have seen a part of, and otherwise digs where the dirt is thin.
+        while (!digOver(dig)) {
+          const want = dig.dirt.map((d) => (d ? 0.25 + 0.5 / d : 0));
+          for (const f of dig.finds) { const at = []; for (let y = f.y; y < f.y + f.h; y++) for (let x = f.x; x < f.x + f.w; x++) at.push(y * cols + x); if (!f.found && at.some((i) => !dig.dirt[i])) for (const i of at) if (dig.dirt[i]) want[i] = 3; }
+          let best = [-1];
+          for (const t in DIG.tools) for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+            let v = 0;
+            for (const [a, b, k] of DIG.tools[t].hits) if (x + a >= 0 && x + a < cols && y + b >= 0 && y + b < rows) { const i = (y + b) * cols + x + a; v += want[i] * Math.min(k, dig.dirt[i]); }
+            v = (v / DIG.tools[t].cost) * (0.7 + RNG.next() * 0.6);
+            if (v > best[0]) best = [v, t, x, y];
+          }
+          const wall = dig.wall, before = dig.dirt.reduce((a, b) => a + b);
+          const fresh = digHit(dig, ...best.slice(1));
+          ok(dig.wall === Math.max(0, wall - DIG.tools[best[1]].cost) && dig.dirt.reduce((a, b) => a + b) <= before, 'a blow costs strength');
+          ok(fresh.every((f) => f.found), 'what a blow uncovers is found');
+        }
+        for (const f of dig.finds) { let open = true; for (let y = f.y; y < f.y + f.h; y++) for (let x = f.x; x < f.x + f.w; x++) if (dig.dirt[y * cols + x]) open = false; ok(open === f.found, 'found means completely uncovered'); }
+        ok(digHit(dig, 'hammer', 1, 1).length === 0, 'nothing more after the end');
+        sum += worth(dig.finds.filter((f) => f.found)) / (DIG.pay * lv) / runs;
+      }
+      ok(sum > least && sum < most, 'a dig at Lv ' + lv + ' pays ' + sum.toFixed(2) + ' of the most');
+    }
+    ok(['heartscale', 'rarebone', 'starpiece', 'stone', 'fossil', 'plate'].every((k) => kinds.has(k)), 'everything turns up: ' + [...kinds]);
+    return [...new Set(bad)].slice(0, 10);
+  })())`));
+  for (const x of bad) check(false, 'The Underground: ' + x);
+}
+let digCheck;
+// Whole digs and fossils with a stand-in for the screens.
+{
+  const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'ui', 'dig.js'), 'utf8');
+  digCheck = run(`(async () => {
+    const bad = [], ok = (v, what) => { if (!v) bad.push(what); };
+    for (let n = 0; n < 60; n++) {
+      const S = { party: Array.from({ length: 1 + (n % 6) }, () => createPokemon(387, 12 + n)), pc: [], bag: {}, badges: n % 9, champion: n % 9 === 8 }, ui = {}, CALM_STAGE = { matches: true };
+      const before = JSON.stringify(S.party), T = (s, ...v) => (typeof s === 'string' ? s : String.raw(s, ...v)), money = String, teamAverage = () => S.party.reduce((s, m) => s + m.level, 0) / S.party.length;
+      const ownsItem = (k) => S.bag[k] > 0, saveGame = () => {}, render = () => {}, itemPic = () => '', spriteImg = () => '', scrollTo = () => {}, sleep = async () => {}, listText = (l) => l.join(), markCaught = (id) => { S.caught = id; };
+      const el = { style: {}, classList: { add() {} } }, $id = (id) => (id === 'dig-canvas' ? null : el), modal = async () => false, alertModal = async () => {}, confirmModal = async () => true;
+      ${source}
+      digEnter();
+      const dig = digRun.dig;
+      for (let k = 0; digRun && !digRun.over && k < 99; k++) { digRun.tool = RNG.pick(['hammer', 'pickaxe']); if (n % 5 === 4 && k === 6) await digStop(); else digBlow(RNG.int(0, 9), RNG.int(0, 7)); }
+      for (let k = 0; k < 20; k++) await null;
+      const got = {};
+      for (const f of dig.finds) if (f.found) got[f.item] = (got[f.item] || 0) + f.count;
+      ok(digRun === null && ui.screen === 'hub' && JSON.stringify(got) === JSON.stringify(S.bag), 'the Bag gets what was dug out');
+      ok(JSON.stringify(S.party) === before, 'the party stays the same');
+      const fossil = RNG.pick(DIG.fossils), room = S.party.length < 6;
+      S.bag[fossil] = 1;
+      await reviveFossil(fossil);
+      const mon = (room ? S.party : S.pc).slice(-1)[0];
+      ok(mon && mon.id === ITEMS[fossil].revives && mon.level === Math.min(20, 12 + n) && !S.bag[fossil] && S.caught === mon.id, 'a fossil comes back to life');
+    }
+    return JSON.stringify([...new Set(bad)]);
+  })()`);
+}
 let tentCheck;
 // Whole visits with a stand-in for the screens: your own Pokémon stay as they were, and only three wins pay.
 {
@@ -2300,7 +2401,8 @@ let itemCheck;
 }
 check(result.missing.length === 0, 'not obtainable: ' + result.missing.join(', '));
 console.log(JSON.stringify(result, null, 1).slice(0, 4000));
-tentCheck.then((bad) => { for (const x of JSON.parse(bad)) check(false, 'Battle Tent visit: ' + x); }, (e) => check(false, 'Battle Tent visit: ' + e.stack))
+digCheck.then((bad) => { for (const x of JSON.parse(bad)) check(false, 'A dig: ' + x); }, (e) => check(false, 'A dig: ' + e.stack))
+  .then(() => tentCheck).then((bad) => { for (const x of JSON.parse(bad)) check(false, 'Battle Tent visit: ' + x); }, (e) => check(false, 'Battle Tent visit: ' + e.stack))
   .then(() => contestCheck).then((bad) => { for (const x of JSON.parse(bad)) check(false, 'Contest run: ' + x); }, (e) => check(false, 'Contest run: ' + e.stack))
   .then(() => itemCheck).then((bad) => { for (const x of JSON.parse(bad)) check(false, 'Held items: ' + x); }, (e) => check(false, 'Held items: ' + e.stack)).then(() => {
   console.log(failures ? `\n${failures} problem(s)` : '\nAll checks passed');

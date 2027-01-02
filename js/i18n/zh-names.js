@@ -151,7 +151,7 @@ const ZH_NAMES = {
     pokeball: '精灵球', greatball: '超级球', ultraball: '高级球', masterball: '大师球', potion: '伤药', superpotion: '好伤药', hyperpotion: '厉害伤药', fullheal: '万灵药',
     revive: '活力碎片', firestone: '火之石', waterstone: '水之石', thunderstone: '雷之石', leafstone: '叶之石', moonstone: '月之石', sunstone: '日之石', kingsrock: '王者之证', metalcoat: '金属膜', dragonscale: '龙之鳞片', upgrade: '升级数据', prismscale: '美丽鳞片', deepseatooth: '深海之牙', deepseascale: '深海鳞片', shinystone: '光之石', duskstone: '暗之石', dawnstone: '觉醒之石', icestone: '冰之石', protector: '护具', electirizer: '电力增幅器', magmarizer: '熔岩增幅器', dubiousdisc: '可疑补丁', reapercloth: '灵界之布', razorclaw: '锐利之爪', razorfang: '锐利之牙', megabracelet: '超级手镯', zring: 'Ｚ手环',
     dynamaxband: '极巨腕带', teraorb: '太晶珠', expshare: '学习装置', shinycharm: '闪耀护符', luckyegg: '幸运蛋',
-    nugget: '金珠', bignugget: '大金珠', parkball: '公园球', everstone: '不变石', lavacookie: '釜炎仙贝', venusaurite: '妙蛙花进化石', charizarditex: '喷火龙进化石Ｘ', charizarditey: '喷火龙进化石Ｙ',
+    nugget: '金珠', bignugget: '大金珠', parkball: '公园球', everstone: '不变石', lavacookie: '釜炎仙贝', heartscale: '心之鳞片', rarebone: '贵重骨头', starpiece: '星星碎片', skullfossil: '头盖化石', armorfossil: '盾甲化石', venusaurite: '妙蛙花进化石', charizarditex: '喷火龙进化石Ｘ', charizarditey: '喷火龙进化石Ｙ',
     blastoisinite: '水箭龟进化石', beedrillite: '大针蜂进化石', pidgeotite: '大比鸟进化石', alakazite: '胡地进化石', slowbronite: '呆壳兽进化石', gengarite: '耿鬼进化石',
     kangaskhanite: '袋兽进化石', pinsirite: '凯罗斯进化石', gyaradosite: '暴鲤龙进化石', aerodactylite: '化石翼龙进化石', mewtwonitex: '超梦进化石Ｘ', mewtwonitey: '超梦进化石Ｙ',
     raichunitex: '雷丘进化石Ｘ', raichunitey: '雷丘进化石Ｙ', clefablite: '皮可西进化石', victreebelite: '大食花进化石', starminite: '宝石海星进化石', dragoninite: '快龙进化石',
@@ -219,7 +219,7 @@ const ZH_NAMES = {
     Youngster: '短裤小子', Lass: '迷你裙', 'Bug Catcher': '捕虫少年', Hiker: '登山男', 'Super Nerd': '理科男', Camper: '露营少年', Picnicker: '野餐女孩', 'Black Belt': '空手道王',
     Fisherman: '垂钓者', Swimmer: '泳裤小伙子', Sailor: '水手', Gambler: '赌徒', Beauty: '大姐姐', Biker: '飙车族', Psychic: '超能力者', Channeler: '祈祷师',
     'Bird Keeper': '养鸟人', Juggler: '杂耍艺人', 'Cool Trainer': '精英训练家', Rocker: '电气摇滚团', Burglar: '趁火打劫者', Scientist: '研究员', 'Ace Trainer': '精英训练家',
-    'Magma Leader': '熔岩队首领', 'Aqua Leader': '海洋队首领',
+    'Magma Leader': '熔岩队首领', 'Aqua Leader': '海洋队首领', 'Pokémon Trainer': '宝可梦训练家', Gentleman: '绅士',
   },
   people: {
     Brock: '小刚', Misty: '小霞', 'Lt. Surge': '马志士', Erika: '莉佳', Koga: '阿桔', Sabrina: '娜姿', Blaine: '夏伯', Giovanni: '坂木', Lorelei: '科拿', Bruno: '希巴',
@@ -228,6 +228,8 @@ const ZH_NAMES = {
     Falkner: '阿速', Bugsy: '阿笔', Whitney: '小茜', Morty: '松叶', Chuck: '阿四', Jasmine: '阿蜜', Pryce: '柳伯', Clair: '小椿', Will: '一树', Karen: '梨花', Red: '赤红',
     Roxanne: '杜娟', Brawly: '藤树', Wattson: '铁旋', Flannery: '亚莎', Norman: '千里', Winona: '娜琪', 'Tate & Liza': '小枫和小南', Juan: '亚当',
     Sidney: '花月', Phoebe: '芙蓉', Glacia: '波妮', Drake: '源治', Wallace: '米可利', Steven: '大吾', Maxie: '赤焰松', Archie: '水梧桐',
+    Roark: '瓢太', Gardenia: '菜种', Fantina: '梅丽莎', Maylene: '阿李', 'Crasher Wake': '吉宪', Byron: '东瓜', Candice: '小菘', Volkner: '电次', Aaron: '阿柳', Bertha: '菊野', Flint: '大叶',
+    Lucian: '悟松', Cynthia: '竹兰', Cyrus: '赤日', Cheryl: '芽米', Mira: '麦儿', Riley: '亚玄', Marley: '米依', Buck: '麦可', 'Mr. Backlot': '现慕',
     // own
     Cale: '凯尔', Ali: '阿莉', Timmy: '蒂米', Reli: '蕾莉', Ethan: '伊森', 'Coach Rowan': '罗文教练', Joey: '乔伊', Ben: '小本', Iris: '爱丽丝', Rick: '瑞克', Dana: '黛娜', Kent: '肯特', Robin: '罗宾', Sam: '山姆', Tina: '蒂娜', Max: '麦克斯',
     Leah: '莉亚', Owen: '欧文', Nina: '妮娜', Gary: '加里', Ruth: '露丝', Hugo: '雨果', Mia: '米娅', Paul: '保罗', Zoe: '佐伊', Dale: '戴尔', Ivy: '艾薇', Cole: '科尔',
@@ -246,6 +248,8 @@ const ZH_NAMES = {
     Arlo: '阿洛', Tessa: '泰莎', Corwin: '科温', Wanda: '旺达', Orson: '奥森', Celeste: '塞莱斯特', Barney: '巴尼', Rowena: '罗伊娜', Koji: '浩二', Lenore: '勒诺尔',
     Sybil: '西比尔', Magnar: '马格纳', Bertil: '贝蒂尔', Edgar: '埃德加', Drew: '德鲁', Morgana: '莫甘娜', Livia: '莉维娅', Evander: '埃万德', Lyle: '莱尔', Jacob: '雅各布',
     Beau: '博', Sylvie: '西尔维', Marin: '玛琳', Clark: '克拉克',
+    // Sinnoh's challenges
+    Ruben: '鲁本', Sander: '桑德', Ragna: '拉格娜', Yuki: '小雪', Taro: '太郎', Basil: '巴兹尔', Nyx: '妮克丝', Alma: '阿尔玛', Dalton: '道尔顿', Edith: '伊迪丝', Wade: '韦德', Bruce: '布鲁斯',
     // Hoenn's Ace Trainers
     Rosalind: '罗莎琳德', Gideon: '吉迪恩', Percival: '珀西瓦尔', Ansel: '安塞尔', Greta: '格蕾塔', Matilda: '玛蒂尔达', Cedric: '塞德里克', Ophelia: '奥菲莉娅', Roland: '罗兰',
     Viola: '维奥拉', Stellan: '斯特兰', Harriet: '哈丽特', Lucius: '卢修斯', Imogen: '伊莫金', August: '奥古斯特', Delphine: '德尔菲娜', Sterling: '斯特林', Astrid: '阿斯特丽德',
@@ -256,11 +260,13 @@ const ZH_NAMES = {
     'Violet City': '桔梗市', 'Azalea Town': '桧皮镇', 'Goldenrod City': '满金市', 'Ecruteak City': '缘朱市', 'Cianwood City': '湛蓝市', 'Olivine City': '浅葱市',
     'Mahogany Town': '卡吉镇', 'Blackthorn City': '烟墨市',
     'Rustboro City': '卡那兹市', 'Dewford Town': '武斗镇', 'Mauville City': '紫堇市', 'Lavaridge Town': '釜炎镇', 'Petalburg City': '橙华市', 'Fortree City': '茵郁市',
-    'Mossdeep City': '绿岭市', 'Sootopolis City': '琉璃市', 'Slateport City': '凯那市', 'Verdanturf Town': '绿荫镇', 'Fallarbor Town': '秋叶镇' },
+    'Mossdeep City': '绿岭市', 'Sootopolis City': '琉璃市', 'Oreburgh City': '黑金市', 'Eterna City': '百代市', 'Hearthome City': '家缘市', 'Veilstone City': '帷幕市', 'Pastoria City': '野原市', 'Canalave City': '水脉市',
+    'Snowpoint City': '雪峰市', 'Sunyshore City': '滨海市', 'Slateport City': '凯那市', 'Verdanturf Town': '绿荫镇', 'Fallarbor Town': '秋叶镇' },
   badges: { 'Boulder Badge': '灰色徽章', 'Cascade Badge': '蓝色徽章', 'Thunder Badge': '橙色徽章', 'Rainbow Badge': '彩虹徽章',
     'Soul Badge': '粉红徽章', 'Marsh Badge': '金色徽章', 'Volcano Badge': '深红徽章', 'Earth Badge': '绿色徽章',
     'Zephyr Badge': '飞翼徽章', 'Hive Badge': '昆虫徽章', 'Plain Badge': '常规徽章', 'Fog Badge': '幻影徽章', 'Storm Badge': '打击徽章', 'Mineral Badge': '钢铁徽章',
     'Glacier Badge': '冰雪徽章', 'Rising Badge': '升龙徽章',
     'Stone Badge': '岩石徽章', 'Knuckle Badge': '拳击徽章', 'Dynamo Badge': '电力徽章', 'Heat Badge': '高温徽章', 'Balance Badge': '天平徽章', 'Feather Badge': '羽毛徽章',
-    'Mind Badge': '精神徽章', 'Rain Badge': '雨滴徽章' },
+    'Mind Badge': '精神徽章', 'Rain Badge': '雨滴徽章',
+    'Coal Badge': '煤炭徽章', 'Forest Badge': '森林徽章', 'Relic Badge': '遗迹徽章', 'Cobble Badge': '铺石徽章', 'Fen Badge': '湿地徽章', 'Mine Badge': '矿山徽章', 'Icicle Badge': '冰河徽章', 'Beacon Badge': '灯塔徽章' },
 };

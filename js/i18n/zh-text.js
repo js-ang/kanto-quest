@@ -587,7 +587,7 @@ const ZH_TEXT = {
   'You can use a TM as often as you like. Forgotten a move? "Moves" on a Pokémon\'s card under Party brings it back for free.': '招式学习器可以反复使用。忘记了招式也没关系，在“同行”里点击宝可梦卡片上的“招式”，就能免费重新学会。',
   'Money and items': '零花钱和道具',
   'Trainers pay you when you win. You can battle them again, but route trainers then pay half.': '战胜训练家可以获得奖金。你可以和他们再次对战，但路上的训练家只会给一半奖金。',
-  'Every region has a special place for prizes, near the top of Explore: the Nugget Bridge Challenge in Kanto, the Bug-Catching Contest in Johto and the Battle Tent in Hoenn. They are open from the start.': '每个地区都有一个可以赢取奖品的特别地点，就在“探索”的上方：关都是黄金桥挑战，城都是捕虫大赛，丰缘是对战帐篷。它们从一开始就开放。',
+  'Every region has a special place for prizes, near the top of Explore: the Nugget Bridge Challenge in Kanto, the Bug-Catching Contest in Johto, the Battle Tent in Hoenn and the Underground in Sinnoh. They are open from the start.': '每个地区都有一个可以赢取奖品的特别地点，就在“探索”的上方：关都是黄金桥挑战，城都是捕虫大赛，丰缘是对战帐篷，神奥是地下通道。它们从一开始就开放。',
   'Gym leaders you have beaten pay the full prize in every rematch, and their teams grow with you.': '与战胜过的道馆馆主再次对战，每次都能获得全额奖金，他们的队伍也会随你一起变强。',
   'The Mart buys your items for half their price. A Nugget sells for its full value.': '商店会以半价收购你的道具。金珠可以按全价卖出。',
   'A Pokémon can hold one item, which you give it from the Bag or on the Party page. It eats a held berry by itself when it needs it.': '每只宝可梦可以携带一件道具，在包包或“同行”页面交给它即可。携带的树果会在需要时自动食用。',
@@ -641,6 +641,27 @@ const ZH_TEXT = {
   'It climbs walls with the tiny hooks on its feet and never loses its cool. Quick and calm.': '脚上的小刺能让它爬上墙壁，遇到什么都不慌张。敏捷而冷静。',
   'A flame burns deep inside it, so a hug from it is very warm. Lively and brave.': '体内燃烧着火焰，抱起来非常温暖。活泼而勇敢。',
   'The fin on its head feels the slightest movement of water and air. Strong and dependable.': '头上的鳍能感受到水和空气的细微流动。强壮而可靠。',
+
+  'Its shell is made of earth and gets harder when it drinks water. Calm and sturdy.': '背上的壳由泥土形成，喝了水就会变得更坚硬。沉稳而可靠。',
+  'The flame on its tail goes out only when it sleeps. Playful and nimble.': '只有睡觉时，屁股上的火焰才会熄灭。活泼又灵巧。',
+  'It is proud and does not like to take food from people. Brave and a good swimmer.': '自尊心很强，不喜欢接受别人给的食物。勇敢又擅长游泳。',
+
+  // ---------- The Underground (Sinnoh) ----------
+  'The Underground': '地下通道', 'Dig for treasure': '挖掘宝物', 'Start digging': '开始挖掘', 'Stop digging': '停止挖掘', 'Stop digging?': '要停止挖掘吗？', 'Keep digging': '继续挖掘', 'Stop': '停止',
+  'The tunnels under Sinnoh. Break the wall and dig out what is buried in it before everything comes down.': '神奥地下的通道。敲开岩壁，在它坍塌之前挖出埋藏的宝物。',
+  'Treasure worth up to {0} in every wall': '每面岩壁里都埋着最高价值{0}的宝物',
+  'Tap a square to hit it. The pickaxe breaks few squares and shakes the wall a little. The hammer breaks many and shakes it twice as much.': '点击格子进行敲击。镐子敲开的格子少，岩壁晃动也小。锤子敲开的格子多，但晃动是镐子的两倍。',
+  'When the wall has taken too many blows, it falls down and the dig is over. You keep everything that was completely uncovered.': '岩壁承受太多敲击后就会坍塌，挖掘随之结束。完全露出来的东西都归你。',
+  'The higher the level of your party, the better the treasure: Heart Scales, then Rare Bones, then Star Pieces. Sell them from the Bag.': '队伍的等级越高，宝物就越好：先是心之鳞片，然后是贵重骨头，再是星星碎片。可以从包包里卖掉。',
+  'With {0} badges you can find evolution stones too.': '拥有{0}个徽章后，还能挖到进化石。',
+  'Use a fossil from the Bag to bring a Pokémon back to life: Cranidos or Shieldon, at the level of your party but never above Lv 20.': '使用包包里的化石，可以让宝可梦复活：头盖龙或盾甲龙。等级与你的队伍相同，但不会超过Lv 20。',
+  'Once you are the Champion, you can find Plates. Each one turns up only once.': '成为冠军后，可以挖到石板。每种石板只会出现一次。',
+  'There are no battles here and nothing to lose. You can come back as often as you like.': '这里没有对战，也不会失去任何东西。想来几次都可以。',
+  'Pickaxe': '镐子', 'Hammer': '锤子', 'Wall': '岩壁', 'The wall. Move with the arrow keys and hit a square with Enter.': '岩壁。用方向键移动，按回车键敲击格子。',
+  'Something is buried here: {0} in all, {1} dug out.': '这里埋着东西：共{0}件，已挖出{1}件。', 'You dug out: {0}!': '挖出了：{0}！', 'You dug out:': '你挖出了：',
+  'The wall came down!': '岩壁坍塌了！', 'The dig is over': '挖掘结束了', 'Worth {0} in the Poké Mart.': '在宝可梦商店可以卖{0}。', 'You found nothing this time. Try again!': '这次什么也没挖到。再试一次吧！',
+  'Dig again': '再挖一次', 'Done': '完成', 'You keep what you have dug out so far.': '已经挖出来的东西都归你。', 'You have not dug out anything yet.': '你还没有挖出任何东西。',
+  'Use the {0}?': '要使用{0}吗？', '{0} will come back to life at Lv {1}.': '{0}将以Lv {1}复活。', '{0} came back to life!': '{0}复活了！', 'You also found the {0}!': '你还发现了{0}！',
 
   // ---------- Battle Tent (Hoenn) ----------
   'Battle Tent': '对战帐篷', 'Three battles, three rules': '三场对战，三种规则', 'Enter the tent': '进入帐篷', '{0} tent': '{0}的帐篷',

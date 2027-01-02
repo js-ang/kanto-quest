@@ -397,6 +397,14 @@ const BOSS_ABILITY = {
   339: 'oblivious', 340: 'oblivious', 342: 'adaptability', 344: 'levitate', 346: 'stormdrain', 348: 'battlearmor', 350: 'marvelscale', 352: 'protean', 354: 'insomnia',
   356: 'pressure', 357: 'harvest', 358: 'levitate', 359: 'superluck', 361: 'innerfocus', 362: 'innerfocus', 363: 'thickfat', 364: 'thickfat', 365: 'thickfat',
   367: 'swiftswim', 368: 'swiftswim', 369: 'rockhead', 370: 'swiftswim', 372: 'rockhead', 373: 'intimidate', 375: 'clearbody', 376: 'clearbody',
+  // Sinnoh
+  387: 'overgrow', 388: 'overgrow', 389: 'overgrow', 392: 'blaze', 395: 'torrent', 398: 'intimidate', 403: 'intimidate', 404: 'intimidate', 405: 'intimidate',
+  406: 'naturalcure', 407: 'naturalcure', 408: 'moldbreaker', 409: 'moldbreaker', 410: 'sturdy', 411: 'sturdy', 416: 'pressure', 418: 'swiftswim', 419: 'swiftswim',
+  420: 'chlorophyll', 421: 'flowergift', 422: 'stormdrain', 423: 'stormdrain', 424: 'technician', 425: 'aftermath', 426: 'aftermath', 428: 'cutecharm', 429: 'levitate',
+  430: 'moxie', 432: 'thickfat', 435: 'aftermath', 436: 'levitate', 437: 'levitate', 442: 'pressure', 445: 'roughskin', 447: 'innerfocus', 448: 'innerfocus', 450: 'sandstream',
+  452: 'sniper', 453: 'dryskin', 454: 'dryskin', 455: 'levitate', 456: 'stormdrain', 457: 'stormdrain', 459: 'snowwarning', 460: 'snowwarning', 461: 'pressure', 462: 'sturdy',
+  463: 'cloudnine', 464: 'solidrock', 465: 'regenerator', 466: 'motordrive', 467: 'flamebody', 468: 'serenegrace', 469: 'speedboost', 470: 'chlorophyll', 471: 'icebody',
+  472: 'hypercutter', 473: 'thickfat', 474: 'adaptability', 475: 'sharpness', 476: 'sturdy', 477: 'pressure', 478: 'cursedbody', 479: 'levitate',
 };
 // Older Pokémon that only have a fixed ability from a later region on, by that region's number. In the list above they would
 // change the bosses and the Tower of the regions before it.
@@ -405,6 +413,8 @@ const LATER_BOSS_ABILITY = { 2: {
   57: 'defiant', 81: 'sturdy', 82: 'sturdy', 86: 'thickfat', 92: 'levitate', 108: 'cloudnine',
 }, 3: {
   28: 'sandveil', 38: 'drought', 53: 'technician', 66: 'noguard', 85: 'earlybird', 99: 'sheerforce', 160: 'sheerforce', 218: 'flamebody', 224: 'sniper',
+}, 4: {
+  67: 'noguard', 75: 'sturdy', 355: 'levitate',
 } };
 // gen: the region's number (regions.js). null: the ability is rolled like a wild Pokémon's.
 const bossAbility = (id, gen = 1) => BOSS_ABILITY[id] || Object.keys(LATER_BOSS_ABILITY).filter((g) => g <= gen).map((g) => LATER_BOSS_ABILITY[g][id]).find(Boolean) || null;

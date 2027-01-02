@@ -171,6 +171,12 @@ const ITEMS = {
   everstone:    { name: 'Everstone', price: 3000, kind: 'hold', noEvolve: true, desc: 'Held by a Pok\u00e9mon, it stops that Pok\u00e9mon from evolving.' },
   // Hoenn's Battle Tent gives these.
   lavacookie:   { name: 'Lava Cookie', price: 350, kind: 'cure', confusion: true, desc: "Lavaridge Town's famous cookie. Cures any status problem and confusion." },
+  // Sinnoh's Underground (js/engine/dig.js). Nothing else gives these.
+  heartscale:   { name: 'Heart Scale', price: 500, kind: 'treasure', desc: 'A pretty, heart-shaped scale that glows in all colors. Sell it from the Bag for \u20bd500.' },
+  rarebone:     { name: 'Rare Bone', price: 5000, kind: 'treasure', desc: 'A bone of great value to those who study fossils. Sell it from the Bag for \u20bd5,000.' },
+  starpiece:    { name: 'Star Piece', price: 6000, kind: 'treasure', desc: 'A shard of a red gem that sparkles like a star. Sell it from the Bag for \u20bd6,000.' },
+  skullfossil:  { name: 'Skull Fossil', kind: 'fossil', revives: 408, desc: 'The fossil of a Pokémon that lived long ago. Use it to bring a Cranidos back to life.' },
+  armorfossil:  { name: 'Armor Fossil', kind: 'fossil', revives: 410, desc: 'The fossil of a Pokémon that lived long ago. Use it to bring a Shieldon back to life.' },
   // Optional XP boosts.
   expshare:     { name: 'Exp. Share', price: 3000, kind: 'key', toggle: 'expShare', unique: true, desc: 'While it is on, Pokémon that sit out a battle get full Exp. Points instead of half.' },
   luckyegg:     { name: 'Lucky Egg', price: 20000, badges: 2, kind: 'hold', xpBoost: 1.5, desc: 'Held by a Pokémon, it gives that Pokémon 1.5× Exp. Points.' },
@@ -437,7 +443,7 @@ function legendMon(l) {
 }
 
 // Trainer sprites (Pokémon Showdown's sprite set, copied to img/trainers), by trainer class or leader name: Gen 3 for Kanto
-// and Hoenn, HeartGold and SoulSilver for Johto. Who is in both regions has a second one ('Johto Koga', a leader's `sprite` in johto.js).
+// and Hoenn, HeartGold and SoulSilver for Johto, Platinum for Sinnoh. Who is in both regions has a second one ('Johto Koga', a leader's `sprite` in johto.js).
 const TRAINER_SPRITES = {
   'Youngster': 'youngster-gen3', 'Lass': 'lass-gen3', 'Bug Catcher': 'bugcatcher-gen3', 'Hiker': 'hiker-gen3',
   'Super Nerd': 'supernerd-gen3', 'Camper': 'camper-gen3', 'Picnicker': 'picnicker-gen3', 'Black Belt': 'blackbelt-gen3',
@@ -453,6 +459,9 @@ const TRAINER_SPRITES = {
   'Roxanne': 'roxanne-gen3', 'Brawly': 'brawly-gen3', 'Wattson': 'wattson-gen3', 'Flannery': 'flannery-gen3', 'Norman': 'norman-gen3',
   'Winona': 'winona-gen3', 'Tate & Liza': 'tateandliza-gen3', 'Juan': 'juan-gen3', 'Sidney': 'sidney-gen3', 'Phoebe': 'phoebe-gen3', 'Glacia': 'glacia-gen3',
   'Drake': 'drake-gen3', 'Wallace': 'wallace-gen3', 'Steven': 'steven-gen3', 'Magma Leader': 'maxie-gen3', 'Aqua Leader': 'archie-gen3',
+  'Roark': 'roark', 'Gardenia': 'gardenia', 'Fantina': 'fantina', 'Maylene': 'maylene', 'Crasher Wake': 'crasherwake', 'Byron': 'byron', 'Candice': 'candice',
+  'Volkner': 'volkner', 'Aaron': 'aaron', 'Bertha': 'bertha', 'Flint': 'flint', 'Lucian': 'lucian', 'Cynthia': 'cynthia-gen4', 'Cyrus': 'cyrus',
+  'Cheryl': 'cheryl', 'Mira': 'mira', 'Riley': 'riley', 'Marley': 'marley', 'Buck': 'buck', 'Gentleman': 'gentleman-gen4',
 };
 function trainerSpriteUrl(key) {
   const f = TRAINER_SPRITES[key];
