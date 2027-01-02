@@ -690,7 +690,7 @@ An endless streak of battles for the Champion, in sets of 7. The 7th battle of e
   | 8+ | same | +1 per set, up to 60 | 252 | best | battle items | planned | smarter | everyone | everyone in turn | 5 / 25 |
 
 - **Planned moves** (`plannedMoves`): the best attack of each of its types, a status move that suits it, then its other strongest attacks of new types, mostly from its better attacking stat. (Gym leaders' Lv 90 teams also prefer attacks that are super effective against types the others don't hit, with `cover`. The Tower doesn't use it.) Only attacks with a Choice item or Assault Vest.
-- **Bosses** (`TOWER_BOSSES`): their best-known Pokémon plus partners that cover their weakness. There are 13 with Kanto only, 23 with Johto and 36 with Hoenn (`towerBosses`). Who is in several regions is there once, as in the newest finished one: with Johto, Koga is of the Elite Four and Lance a Champion. Blue has his Champion team. The gimmick is always the last Pokémon's. The order is random for each streak, and never the same boss twice in a row.
+- **Bosses** (`TOWER_BOSSES`): their best-known Pokémon plus partners that cover their weakness. There are 13 with Kanto only, 23 with Johto, 36 with Hoenn and 49 with Sinnoh (`towerBosses`). Who is in several regions is there once, as in the newest finished one: with Johto, Koga is of the Elite Four and Lance a Champion. Blue has his Champion team. The gimmick is always the last Pokémon's. The order is random for each streak, and never the same boss twice in a row.
 - **Shop** (`TOWER_SHOP`), paid with Battle Points (BP): vitamins 2, Mints 15, Ability Capsule 15, Bottle Cap 20, each battle item 25, Ability Patch 40, Gold Bottle Cap 80.
 - **Prizes** (`TOWER_PRIZES`), once each, for wins in a row: 7 Leftovers, 21 Gold Bottle Cap, 35 Master Ball, 49 Ability Patch and the title **Tower Master**, which replaces "Champion" in the top bar.
 - **Record:** the best streak and the team that reached it.
@@ -2304,7 +2304,7 @@ Put these on the start page, with a suggestion:
 | Kanto | `main` | everything | |
 | Johto | `main` | everything | |
 | Hoenn | `main` | everything | |
-| Sinnoh | `region-sinnoh` | 1–9 | 10. Gyms and League |
+| Sinnoh | `region-sinnoh` | 1–10 | 11. After the Champion |
 
 #### Johto: progress
 
@@ -2571,7 +2571,7 @@ Branch `region-sinnoh`. Tick a part in the same commit that finishes it.
 - [x] 7. Megas and other forms. Still open: the sources of the Gracidea and the Origin items (part 11)
 - [x] 8. Places, challenges and the Underground. As in Hoenn, the teams, rewards, gimmicks, rematches, boss abilities, badges and trainer pictures are in too. Until part 11, `coming` in `engine-test.js` lists the legendaries without trainers
 - [x] 9. Stages
-- [ ] 10. Gyms and League
+- [x] 10. Gyms and League
 - [ ] 11. After the Champion
 - [ ] 12. Balance
 - [ ] 13. Last check

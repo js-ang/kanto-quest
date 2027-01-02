@@ -598,7 +598,7 @@ const ZH_TEXT = {
   'The level cap is gone, and one more place opens in the region.': '等级上限会解除，该地区还会开放一个新的地点。',
   'Legendary Pokémon can now be earned. For most of them you beat three Ace Trainers in a row, with your team healed in between, and then you get one chance to catch it.': '你可以开始挑战传说的宝可梦了。大多数情况下，需要连续战胜三位精英训练家，每场对战之间队伍会恢复健康，之后会有一次捕捉的机会。',
   'Once you are the Champion of Hoenn, the Battle Tower also has double battles, with a streak and prizes of their own.': '成为丰缘地区的冠军后，对战塔还会开放双打对战，有独立的连胜和奖品。',
-  'From Hoenn on, some battles are two against two: a few in the wild, some trainers and a gym.': '从丰缘地区开始，有些对战是二对二：少数野生宝可梦、一部分训练家，还有一座道馆。',
+  'From Hoenn on, some battles are two against two: a few in the wild, some trainers and one gym in Hoenn.': '从丰缘地区开始，有些对战是二对二：少数野生宝可梦、一部分训练家，还有丰缘地区的一座道馆。',
   'You need two healthy Pokémon for one. The first two in your party start.': '双打对战需要两只健康的宝可梦，由同行队伍里最前面的两只率先上场。',
   'Choose what your first Pokémon does, then your second one. For most attacks you also choose which foe to hit.': '先为第一只宝可梦选择行动，再为第二只选择。使用大多数攻击招式时，还要选择攻击哪个对手。',
   'Some moves hit both foes, and a few, such as Earthquake, hit your own partner too. They do a little less damage then.': '有些招式会同时击中两个对手，还有少数招式（例如地震）连自己的同伴也会击中。这时造成的伤害会略微降低。',

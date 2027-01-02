@@ -20,7 +20,7 @@ const guideTopics = () => [
     T('When you lose, your team is healed but you usually drop some money. You can run from wild Pokémon, but forfeiting a trainer battle counts as a loss.'),
   ]],
   ['double', T('Double battles'), [
-    T('From Hoenn on, some battles are two against two: a few in the wild, some trainers and a gym.'),
+    T('From Hoenn on, some battles are two against two: a few in the wild, some trainers and one gym in Hoenn.'),
     T('You need two healthy Pokémon for one. The first two in your party start.'),
     T('Choose what your first Pokémon does, then your second one. For most attacks you also choose which foe to hit.'),
     T('Some moves hit both foes, and a few, such as Earthquake, hit your own partner too. They do a little less damage then.'),

@@ -1367,9 +1367,9 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
 {
   const bad = run(`(() => {
     const bad = [], ok = (c, m) => { if (!c) bad.push(m); }, dup = (l) => new Set(l).size !== l.length;
-    const met = { 1: new Set(), 2: new Set(), 3: new Set() };
+    const met = { 1: new Set(), 2: new Set(), 3: new Set(), 4: new Set() };
     // size: 6, or 4 for the streak of double battles.
-    for (const [gen, sets, size] of [[1, 22, 6], [2, 32, 6], [3, 45, 6], [3, 45, 4]]) for (let s = 0; s < (gen === 3 ? 4 : 6); s++) for (let won = 0; won < 7 * sets; won++) {
+    for (const [gen, sets, size] of [[1, 22, 6], [2, 32, 6], [3, 45, 6], [3, 45, 4], [4, 60, 6], [4, 60, 4]]) for (let s = 0; s < (gen > 2 ? 4 : 6); s++) for (let won = 0; won < 7 * sets; won++) {
       const foeAt = () => towerFoe(won, 's' + s, [1, 4, 7][s % 3], gen, size), boss = (n) => towerBossName(n, 's' + s, gen);
       const set = towerSetOf(won), r = towerRules(set), f = foeAt(), at = gen + ' regions, ' + size + ' each, seed ' + s + ' battle ' + (won + 1) + ': ';
       if (f.boss) met[gen].add(f.name);
@@ -1393,6 +1393,7 @@ for (const p of result.problems.slice(0, 30)) check(false, p);
     ok(met[2].size === 23, 'bosses with Johto: ' + [...met[2]]);
     ok(met[3].size === 36 && HOENN_GYMS.concat(HOENN_FOUR, { leader: 'Wallace' }).every((x) => met[3].has(x.leader)), 'bosses with Hoenn: ' + [...met[3]]);
     ok(roles(3, 'champion') === 'Lance,Blue,Wallace' || roles(3, 'champion').split(',').sort().join() === 'Blue,Lance,Wallace', 'Champions with Hoenn: ' + roles(3, 'champion'));
+    ok(met[4].size === 49 && SINNOH_GYMS.concat(SINNOH_FOUR, { leader: 'Cynthia' }).every((x) => met[4].has(x.leader)) && roles(4, 'champion').split(',').sort().join() === 'Blue,Cynthia,Lance,Wallace', 'bosses with Sinnoh: ' + [...met[4]]);
     ok(roles(2, 'champion') === 'Lance,Blue' && roles(2, 'four') === 'Koga,Lorelei,Bruno,Agatha,Will,Karen' && roles(2, 'gym').split(',').length === 15, 'who is what with Johto');
     ok([0, 6, 7, 13, 21, 27, 28, 34, 48, 60].map(towerPoints).join() === '1,5,2,10,4,20,5,25,25,5', 'points');
     ok([1, 7, 8, 17, 30].map((s) => towerRules(s).level).join() === '50,50,51,60,60', 'levels');
