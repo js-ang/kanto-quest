@@ -166,9 +166,9 @@ if (at > 0 && !LAST_TM[write]) {
   is('(() => { const ids = (gen) => { const all = new Set(); for (let s = 0; s < 40; s++) for (let w = 7; w < 13; w++) towerFoe(w, "x" + s, 4, gen).team.forEach((m) => all.add(m.id)); return all.has(C); }; return [ids(1), ids(2)]; })()', [false, true], 'Tower opponents');
   run('done').catch((e) => check(false, 'the Ace Trainers: ' + e.stack)).then(() => {
     is('[healed, fights.map((o) => o.kind), S.beaten]', [[true, true, true], ['trainer', 'trainer', 'trainer', 'wild'], { 'lg-zapdos': 1 }], 'healing between the Ace Trainers');
-    // Whoever catches Manaphy gets Phione too, in the party or in the PC.
-    is(`[1, 6].map((n) => { S.party = Array.from({ length: n }, () => createPokemon(25, 50)); S.pc = []; S.dex.caught = {}; alertModal = async () => {}; fights = []; legendEncounter(LEGENDS.find((x) => x.key === 'lg-manaphy'));
-      fights[0].onEnd('caught'); return [S.party.length, [...S.party, ...S.pc].filter((m) => m.id === 489 && m.level === 80).length, S.pc.length]; })`, [[2, 1, 0], [6, 1, 1]], 'Phione comes along with Manaphy');
+    // A Pokémon that comes along with a legendary (Phione with Manaphy) joins the party or goes to the PC.
+    is(`[1, 6].map((n) => { S.party = Array.from({ length: n }, () => createPokemon(25, 50)); S.pc = []; S.dex.caught = {}; fights = []; legendEncounter({ key: 'pair', loc: 'seafoam', id: 131, level: 80, along: 133 });
+      fights[0].onEnd('caught'); return [S.party.length, [...S.party, ...S.pc].filter((m) => m.id === 133 && m.level === 80 && progressIn('kanto').dex.caught[133]).length, S.pc.length]; })`, [[2, 1, 0], [6, 1, 1]], 'a Pokémon that comes along');
     console.log(failures ? failures + ' PROBLEMS' : 'All region checks passed');
     process.exit(failures ? 1 : 0);
   });
