@@ -348,8 +348,9 @@ function* trackHead(frames, w, h, [hx, hy, fx, fy, reach = 5]) {
 
 // ---------- The whole sprite ----------
 // Sprites whose facets flicker too much when they are crystal (GAME_DESIGN.md §2): their crystal plays this much slower.
-const CALM_CRYSTALS = { 49: 2, 'back/49': 2, 'back/94': 2, 'back/119': 2, 'back/157': 2, 'back/237': 2, 'back/247': 2,
-  330: 2, 362: 2, 'back/269': 2, 'back/372': 2 };
+const CALM_CRYSTALS = { 49: 2, 'back/49': 4 / 3, 'back/94': 2, 'back/119': 2, 'back/157': 2, 'back/237': 2, 'back/247': 2,
+  330: 2, 362: 2, 'back/269': 2, 'back/372': 2,
+  10034: 2, 10281: 2, 'back/10279': 1.5, 'back/10284': 2, 'back/10305': 2 };
 const crystalPace = (url) => CALM_CRYSTALS[(/(back\/)?[^/]+(?=\.gif$)/.exec(url.replace('shiny/', '')) || [])[0]] || 1;
 // Turns a sprite's GIF into its Terastallized one. The picture grows upward, and equally to both
 // sides, to fit the jewel, so the Pokémon itself stays where it was; `top` is how many rows were added.
