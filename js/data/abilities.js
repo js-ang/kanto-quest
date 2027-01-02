@@ -498,7 +498,7 @@ const LATER_BOSS_ABILITY = { 2: {
 }, 4: {
   67: 'noguard', 75: 'sturdy', 355: 'levitate',
 }, 5: {
-  27: 'sandveil', 41: 'innerfocus', 179: 'static', 180: 'static', 304: 'sturdy', 329: 'levitate', 371: 'rockhead', 451: 'sniper',
+  27: 'sandveil', 41: 'innerfocus', 139: 'swiftswim', 179: 'static', 180: 'static', 304: 'sturdy', 329: 'levitate', 371: 'rockhead', 451: 'sniper',
 } };
 // gen: the region's number (regions.js). null: the ability is rolled like a wild Pokémon's.
 const bossAbility = (id, gen = 1) => BOSS_ABILITY[id] || Object.keys(LATER_BOSS_ABILITY).filter((g) => g <= gen).map((g) => LATER_BOSS_ABILITY[g][id]).find(Boolean) || null;

@@ -33,7 +33,7 @@ function ensureZAttack(mon, crystal) {
 }
 
 // A copy of the effects on a Pokémon. NESTED: the ones that are more than a number, a word or yes/no (see freshVol).
-const NESTED = ['stages', 'disabled', 'charging', 'lock', 'encore', 'bound', 'stockpile', 'hurt'];
+const NESTED = ['stages', 'disabled', 'charging', 'lock', 'encore', 'bound', 'stockpile', 'hurt', 'bide'];
 function copyVol(x) {
   const o = { ...x, usedMoves: new Set(x.usedMoves) };
   for (const k of NESTED) if (o[k]) o[k] = { ...o[k] };

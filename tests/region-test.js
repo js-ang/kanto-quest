@@ -171,6 +171,14 @@ if (at > 0 && !LAST_TM[write]) {
     // A Pokémon that comes along with a legendary (Phione with Manaphy) joins the party or goes to the PC.
     is(`[1, 6].map((n) => { S.party = Array.from({ length: n }, () => createPokemon(25, 50)); S.pc = []; S.dex.caught = {}; fights = []; legendEncounter({ key: 'pair', loc: 'seafoam', id: 131, level: 80, along: 133 });
       fights[0].onEnd('caught'); return [S.party.length, [...S.party, ...S.pc].filter((m) => m.id === 133 && m.level === 80 && progressIn('kanto').dex.caught[133]).length, S.pc.length]; })`, [[2, 1, 0], [6, 1, 1]], 'a Pokémon that comes along');
+    run("LOCATIONS.push({ ...LOCATIONS[0], id: 'giantchasm', name: 'Giant Chasm' }); bossTeam = () => [createPokemon(25, 50)]; lk = { ...LEGENDS.find((x) => x.key === 'lg-kyurem'), id: 131 }"); // the later regions' Pokémon aren't in this test
+    // Kyurem has three Ace Trainers and then N, with his own title, words and prize. Genesect brings all of its items, but only once.
+    is(`(() => { const l = lk, all = []; for (let i = 0; i < 4; i++) { fights = []; legendBattle(l, i); const t = fights[0].trainer; all.push([t.title, !!t.intro, t.reward / 30, fights[0].run].join()); } return all; })()`,
+      ['Ace Trainer Blanche,false,360,true', 'Ace Trainer Cornelius,false,360,true', 'Ace Trainer Drusilla,false,360,true', 'Pokémon Trainer N,true,620,false'], 'N after the Ace Trainers');
+    is(`(() => { const was = S.champion; S.champion = true; S.beaten = {}; S.dex.caught = {}; const l = lk, a = legendLock(l); S.dex.caught = { 643: 1, 644: 1 }; const b = [legendLock(l), legendCard(l).includes('3 Ace Trainers and N')];
+      S.beaten['lg-kyurem'] = 1; b.push(legendCard(l).includes('Beat Pokémon Trainer N again')); const g = LEGENDS.find((x) => x.key === 'lg-genesect'), c = legendLock(g); S.champion = was; return [a, ...b, c]; })()`,
+      ['🔒 Catch Reshiram and Zekrom first', '', true, true, '🔒 Catch the other 155 Pokémon first (2/155)'], "Kyurem's and Genesect's cards");
+    is(`(() => { S.bag = { burndrive: 1 }; S.party = [createPokemon(25, 50)]; fights = []; legendEncounter({ ...LEGENDS.find((x) => x.key === 'lg-genesect'), id: 131, knows: undefined }); fights[0].onEnd('caught'); return ['dousedrive', 'shockdrive', 'burndrive', 'chilldrive'].map((k) => S.bag[k]); })()`, [1, 1, 1, 1], "Genesect's Drives");
     console.log(failures ? failures + ' PROBLEMS' : 'All region checks passed');
     process.exit(failures ? 1 : 0);
   });

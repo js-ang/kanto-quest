@@ -113,6 +113,77 @@ addRegion('unova', {
   afterwards: 'Professor Juniper gives you a <b>Master Ball</b>. <b>The Nature Preserve</b> is now open, and Ace Trainers are waiting at the places where legendary Pokémon hide.',
 });
 
+// The legendaries and the trainers before them (see LEGENDS in world.js). Landorus comes to who has caught Tornadus and Thundurus,
+// Kyurem to who has caught Reshiram and Zekrom, and Keldeo to who has caught the other three Swords of Justice.
+LEGENDS.push(...[
+  { key: 'lg-cobalion', loc: 'chargestonecave', id: 638, level: 70, needs: [], foes: [
+    ACE('Alaric', 'Ace Trainer', [[601, 88], [591, 88], [426, 89], [584, 89], [321, 90], [500, 90]], { type: 'mega', slot: 5, item: 'emboarite' }),
+    ACE('Bettina', 'Ace Trainer F', [[598, 88], [558, 88], [260, 89], [101, 89], [569, 90], [628, 90]], { type: 'z', slot: 5, item: 'flyiniumz' }),
+    ACE('Caspian', 'Ace Trainer', [[617, 88], [36, 88], [457, 89], [561, 89], [604, 90], [635, 90]], { type: 'tera', slot: 5 }),
+  ] },
+  { key: 'lg-terrakion', loc: 'unovavictoryroad', id: 639, level: 70, needs: [], foes: [
+    ACE('Daphne', 'Ace Trainer F', [[143, 88], [523, 88], [110, 89], [107, 89], [567, 90], [537, 90]], { type: 'z', slot: 5, item: 'wateriumz' }),
+    ACE('Edmund', 'Ace Trainer', [[160, 88], [122, 88], [591, 89], [601, 89], [584, 90], [553, 90]], { type: 'dmax', slot: 5 }),
+    ACE('Felicity', 'Ace Trainer F', [[338, 88], [593, 88], [630, 89], [71, 89], [538, 90], [530, 90]], { type: 'mega', slot: 5, item: 'excadrite' }),
+  ] },
+  { key: 'lg-virizion', loc: 'pinwheelforest', id: 640, level: 70, needs: [], foes: [
+    ACE('Godfrey', 'Ace Trainer', [[514, 88], [537, 88], [68, 89], [115, 89], [579, 90], [596, 90]], { type: 'tera', slot: 5 }),
+    ACE('Hazel', 'Ace Trainer F', [[550, 88], [3, 88], [555, 89], [635, 89], [106, 90], [531, 90]], { type: 'mega', slot: 5, item: 'audinite' }),
+    ACE('Ignatius', 'Ace Trainer', [[429, 88], [232, 88], [606, 89], [630, 89], [539, 90], [526, 90]], { type: 'z', slot: 5, item: 'rockiumz' }),
+  ] },
+  { key: 'lg-tornadus', loc: 'route5', id: 641, level: 70, needs: [], foes: [
+    ACE('Josephine', 'Ace Trainer F', [[526, 88], [598, 88], [128, 89], [80, 89], [229, 90], [545, 90]], { type: 'mega', slot: 5, item: 'scolipite' }),
+    ACE('Kendrick', 'Ace Trainer', [[503, 88], [508, 88], [257, 89], [45, 89], [473, 90], [625, 90]], { type: 'z', slot: 5, item: 'darkiniumz' }),
+    ACE('Leonora', 'Ace Trainer F', [[573, 88], [631, 88], [55, 89], [518, 89], [135, 90], [497, 90]], { type: 'dmax', slot: 5 }),
+  ] },
+  { key: 'lg-thundurus', loc: 'route11', id: 642, level: 70, needs: [], foes: [
+    ACE('Montague', 'Ace Trainer', [[477, 88], [594, 88], [466, 89], [621, 89], [409, 90], [637, 90]], { type: 'z', slot: 5, item: 'buginiumz' }),
+    ACE('Nicolette', 'Ace Trainer F', [[576, 88], [87, 88], [217, 89], [526, 89], [604, 90], [598, 90]], { type: 'tera', slot: 5 }),
+    ACE('Orlando', 'Ace Trainer', [[497, 88], [563, 88], [358, 89], [411, 89], [335, 90], [560, 90]], { type: 'mega', slot: 5, item: 'scraftinite' }),
+  ] },
+  { key: 'lg-victini', loc: 'dreamyard', id: 494, level: 80, needs: [], knows: 'vcreate', foes: [
+    ACE('Priscilla', 'Ace Trainer F', [[620, 88], [596, 88], [357, 89], [442, 89], [196, 90], [503, 90]], { type: 'dmax', slot: 5 }),
+    ACE('Quincy', 'Ace Trainer', [[407, 88], [359, 88], [631, 89], [615, 89], [468, 90], [604, 90]], { type: 'mega', slot: 5, item: 'eelektrossite' }),
+    ACE('Ramona', 'Ace Trainer F', [[424, 88], [469, 88], [565, 89], [625, 89], [623, 90], [579, 90]], { type: 'z', slot: 5, item: 'psychiumz' }),
+  ] },
+  { key: 'lg-reshiram', loc: 'dragonspiral', id: 643, level: 80, needs: [], foes: [
+    ACE('Sebastian', 'Ace Trainer', [[523, 88], [589, 88], [538, 89], [203, 89], [9, 90], [609, 90]], { type: 'mega', slot: 5, item: 'chandelurite' }),
+    ACE('Theodora', 'Ace Trainer F', [[94, 88], [512, 88], [130, 89], [437, 89], [558, 90], [534, 90]], { type: 'z', slot: 5, item: 'fightiniumz' }),
+    ACE('Ulric', 'Ace Trainer', [[565, 88], [547, 88], [573, 89], [34, 89], [471, 90], [576, 90]], { type: 'tera', slot: 5 }),
+  ] },
+  { key: 'lg-zekrom', loc: 'dragonspiral', id: 644, level: 80, needs: [], foes: [
+    ACE('Verity', 'Ace Trainer F', [[586, 88], [612, 88], [340, 89], [435, 89], [632, 90], [584, 90]], { type: 'z', slot: 5, item: 'iciumz' }),
+    ACE('Winston', 'Ace Trainer', [[324, 88], [621, 88], [127, 89], [625, 89], [620, 90], [569, 90]], { type: 'dmax', slot: 5 }),
+    ACE('Xenia', 'Ace Trainer F', [[567, 88], [614, 88], [516, 89], [254, 89], [234, 90], [623, 90]], { type: 'mega', slot: 5, item: 'golurkite' }),
+  ] },
+  { key: 'lg-landorus', loc: 'naturepreserve', id: 645, level: 80, needs: [641, 642], gift: 'revealglass', foes: [
+    ACE('Yorick', 'Ace Trainer', [[472, 88], [275, 88], [241, 89], [615, 89], [555, 90], [620, 90]], { type: 'tera', slot: 5 }),
+    ACE('Zelda', 'Ace Trainer F', [[626, 88], [38, 88], [197, 89], [581, 89], [497, 90], [376, 90]], { type: 'mega', slot: 5, item: 'metagrossite' }),
+    ACE('Ambrose', 'Ace Trainer', [[508, 88], [537, 88], [78, 89], [154, 89], [560, 90], [612, 90]], { type: 'z', slot: 5, item: 'dragoniumz' }),
+  ] },
+  { key: 'lg-kyurem', loc: 'giantchasm', id: 646, level: 80, needs: [643, 644], gift: 'dnasplicers', foes: [
+    ACE('Blanche', 'Ace Trainer F', [[365, 88], [539, 88], [295, 89], [514, 89], [103, 90], [181, 90]], { type: 'mega', slot: 5, item: 'ampharosite' }),
+    ACE('Cornelius', 'Ace Trainer', [[478, 88], [213, 88], [628, 89], [594, 89], [576, 90], [523, 90]], { type: 'z', slot: 5, item: 'electriumz' }),
+    ACE('Drusilla', 'Ace Trainer F', [[623, 88], [589, 88], [18, 89], [518, 89], [139, 90], [555, 90]], { type: 'dmax', slot: 5 }),
+    // N, the fourth and last one: his last team from Black and White, with Sigilyph for his Reshiram or Zekrom.
+    { name: 'N', sprite: 'N', team: [[561, 90], [584, 90], [601, 91], [567, 91], [565, 92], [571, 93]], gimmick: { type: 'z', slot: 5, item: 'darkiniumz' } },
+  ] },
+  { key: 'lg-keldeo', loc: 'icirrusmoor', id: 647, level: 80, needs: [638, 639, 640], foes: [
+    ACE('Eustace', 'Ace Trainer', [[97, 88], [395, 88], [330, 89], [614, 89], [545, 90], [549, 90]], { type: 'z', slot: 5, item: 'grassiumz' }),
+    ACE('Francesca', 'Ace Trainer F', [[461, 88], [475, 88], [632, 89], [612, 89], [89, 90], [567, 90]], { type: 'tera', slot: 5 }),
+    ACE('Gilbert', 'Ace Trainer', [[346, 88], [124, 88], [454, 89], [503, 89], [617, 90], [373, 90]], { type: 'mega', slot: 5, item: 'salamencite' }),
+  ] },
+  { key: 'lg-meloetta', loc: 'lostlornforest', id: 648, level: 80, needs: [], knows: 'relicsong', foes: [
+    ACE('Honoria', 'Ace Trainer F', [[581, 88], [606, 88], [136, 89], [460, 89], [534, 90], [626, 90]], { type: 'dmax', slot: 5 }),
+    ACE('Jasper', 'Ace Trainer', [[512, 88], [419, 88], [57, 89], [462, 89], [609, 90], [248, 90]], { type: 'mega', slot: 5, item: 'tyranitarite' }),
+    ACE('Katarina', 'Ace Trainer F', [[326, 88], [445, 88], [500, 89], [556, 89], [516, 90], [589, 90]], { type: 'z', slot: 5, item: 'steeliumz' }),
+  ] },
+  // Ghetsis waits in the Giant Chasm with his team from Black 2 and White 2. Like Oak, Red, Steven and Cyrus he has full EVs.
+  { key: 'lg-genesect', loc: 'giantchasm', id: 649, level: 80, needs: regionSpecies('unova').map((p) => p.id).filter((id) => id !== 649), knows: 'technoblast', gift: ['dousedrive', 'shockdrive', 'burndrive', 'chilldrive'], foes: [
+    { name: 'Ghetsis', sprite: 'Ghetsis', team: [[563, 93], [537, 94], [604, 95], [452, 96], [454, 97], [635, 98]], gimmick: { type: 'tera', slot: 5, tera: 'Dark' }, evs: 252 },
+  ] },
+]);
+
 // ---------- The Pokémon World Tournament: Unova's signature place (GAME_DESIGN.md section 5) ----------
 // You and seven gym leaders of a region you have finished, in a knockout of three rounds. Your three Pokémon aren't healed in
 // between. The rules are in js/engine/pwt.js, the screen is in js/ui/pwt.js.

@@ -667,12 +667,12 @@ Contents:
 ### Legendaries: the Ace Trainers, Professor Oak and Red (`LEGENDS`, `legendBattle`, `legendEncounter`)
 
 - **Levels:** every Ace Trainer has Pokémon at Lv 88–90 and Oak at Lv 93–98, because there's no level cap anymore by then. The legendaries stay at Lv 70 and 80.
-- **When:** only for the Champion. Mewtwo also needs all three birds caught, and Mew the other 150 species. In Johto, Ho-Oh needs the three beasts, Celebi the other 130, and Lugia only the Champion. In Hoenn, Rayquaza needs Groudon and Kyogre, Deoxys needs Rayquaza, and Jirachi the other 137. In Sinnoh, Dialga and Palkia need Uxie, Mesprit and Azelf, Giratina needs Dialga and Palkia, Darkrai needs Cresselia, and Arceus the other 150. Oak's card on Route 1, Red's in Ilex Forest, Steven's in Meteor Falls and Cyrus's on Mt. Coronet are hidden until you're the Champion; the others show what is missing.
-- **The run:** three Ace Trainers in a row. **The team is fully healed after each one** (HP, PP and status), also with Auto heal off; until December 2026 it wasn't. Losing, forfeiting or leaving the game ends the run, and it starts over. A loss costs the usual money (§1), like any other. If both sides' last Pokémon faint together you win the battle, and the run goes on.
-- **The legendary:** after the last Ace your team is fully healed and the legendary appears, with strong IVs. There is **one chance**: if it faints, you run or you lose, only the last Ace (or Oak) has to be beaten again. `S.beaten[key]` is set just before it appears, so closing the game there counts the same.
+- **When:** only for the Champion. Mewtwo also needs all three birds caught, and Mew the other 150 species. In Johto, Ho-Oh needs the three beasts, Celebi the other 130, and Lugia only the Champion. In Hoenn, Rayquaza needs Groudon and Kyogre, Deoxys needs Rayquaza, and Jirachi the other 137. In Sinnoh, Dialga and Palkia need Uxie, Mesprit and Azelf, Giratina needs Dialga and Palkia, Darkrai needs Cresselia, and Arceus the other 150. In Unova, Landorus needs Tornadus and Thundurus, Kyurem needs Reshiram and Zekrom, Keldeo needs Cobalion, Terrakion and Virizion, and Genesect the other 155. Oak's card on Route 1, Red's in Ilex Forest, Steven's in Meteor Falls, Cyrus's on Mt. Coronet and Ghetsis's in the Giant Chasm are hidden until you're the Champion; the others show what is missing.
+- **The run:** three Ace Trainers in a row (before Kyurem, N comes after them). **The team is fully healed after each one** (HP, PP and status), also with Auto heal off; until December 2026 it wasn't. Losing, forfeiting or leaving the game ends the run, and it starts over. A loss costs the usual money (§1), like any other. If both sides' last Pokémon faint together you win the battle, and the run goes on.
+- **The legendary:** after the last Ace your team is fully healed and the legendary appears, with strong IVs. There is **one chance**: if it faints, you run or you lose, only the last trainer has to be beaten again. `S.beaten[key]` is set just before it appears, so closing the game there counts the same.
 - **After catching it** the whole run can be repeated for practice, with the same rewards, but the legendary doesn't come back. This also goes for legendaries caught in the grass before this system. They stay with the player.
-- **The trainers:** six Pokémon each with strong IVs, abilities from `BOSS_ABILITY`, trained like the League (144 EVs in two stats; Oak, Red, Steven and Cyrus 252), a Full Restore and the smarter AI (§15). No type repeats within an Ace's team, and the three Aces of a legendary each use a different gimmick (always on the last Pokémon). They hold nothing but their Mega Stone or Z-Crystal, and know the last 4 level-up moves, like everyone else. If none of them is an attack of the Z-Crystal's type, the best one they can learn takes the place of the oldest (`ensureZAttack`, as in the Battle Tower): Fenella's Roserade, Ursula's Togekiss and Xavier's Empoleon need that.
-- **Reward money:** `maxLevel × 120` for an Ace, `× 200` for Oak, plus the usual XP and EVs.
+- **The trainers:** six Pokémon each with strong IVs, abilities from `BOSS_ABILITY`, trained like the League (144 EVs in two stats, N too; Oak, Red, Steven, Cyrus and Ghetsis 252), a Full Restore and the smarter AI (§15). No type repeats within an Ace's team, and the three Aces of a legendary each use a different gimmick (always on the last Pokémon). They hold nothing but their Mega Stone or Z-Crystal, and know the last 4 level-up moves, like everyone else. If none of them is an attack of the Z-Crystal's type, the best one they can learn takes the place of the oldest (`ensureZAttack`, as in the Battle Tower): Fenella's Roserade, Ursula's Togekiss, Xavier's Empoleon, Kendrick's Bisharp and Montague's Volcarona need that.
+- **Reward money:** `maxLevel × 120` for an Ace, `× 200` for a last trainer with a name (Oak, Red, Steven, Cyrus, N and Ghetsis), plus the usual XP and EVs.
 
 | Legendary | Ace Trainer | Team | Gimmick |
 |---|---|---|---|
@@ -696,9 +696,12 @@ Contents:
 - **Steven** (Meteor Falls, before **Jirachi** Lv 80): Claydol 93, Skarmory 94, Armaldo 95, Cradily 96, Aggron 97 and Metagross 98 (Mega), with 252 EVs in two stats and Red's money.
 - **Sinnoh's legendaries** (`sinnoh.js`) follow the same rules, with their places, Ace Trainers and teams in §22. Lake Acuity and Iron Island have two each, and Mt. Coronet has Dialga, Palkia and Arceus.
 - **Cyrus** (Mt. Coronet, before **Arceus** Lv 80): Magnezone 93, Houndoom 94, Crobat 95, Gyarados 96, Honchkrow 97 and Weavile 98 (Z-Move, Darkinium Z), with 252 EVs in two stats and Red's money.
+- **Unova's legendaries** (`unova.js`) follow the same rules, with their places, Ace Trainers and teams in §22. Dragonspiral Tower has Reshiram and Zekrom, the Giant Chasm has Kyurem and Genesect.
+- **N** (Giant Chasm, the fourth and last before **Kyurem** Lv 80): Sigilyph 90, Vanilluxe 90, Klinklang 91, Archeops 91, Carracosta 92 and Zoroark 93 (Z-Move, Darkinium Z), with the Aces' 144 EVs and Red's money. The card says "3 Ace Trainers and N" and is shown before you're the Champion, like those of the other Aces.
+- **Ghetsis** (Giant Chasm, before **Genesect** Lv 80): Cofagrigus 93, Seismitoad 94, Eelektross 95, Drapion 96, Toxicroak 97 and Hydreigon 98 (Tera Dark), with 252 EVs in two stats and Red's money.
 - **Phione** has no trainers: it comes along when you catch Manaphy, also at Lv 80 (`along`, `legendAlong`).
-- **Extras of an entry:** `knows` is a move the Pokémon has when you meet it, in place of its oldest (`legendMon`): Rayquaza has Dragon Ascent and Dialga Roar of Time. `along` is another Pokémon that comes with it. `gift` is an item you get with the catch: the Meteorite with Deoxys, the Gracidea with Shaymin, the Adamant Crystal with Dialga, the Lustrous Globe with Palkia and the Griseous Core with Giratina.
-- **Texts of the last trainers** (title, hint, first words, words after a repeated win) are in `LAST_TRAINER` in `screens.js`, by the legendary's key. A `LEGENDS` entry with a single trainer needs one there.
+- **Extras of an entry:** `knows` is a move the Pokémon has when you meet it, in place of its oldest (`legendMon`): Rayquaza has Dragon Ascent, Dialga Roar of Time, Victini V-create, Meloetta Relic Song and Genesect Techno Blast. `along` is another Pokémon that comes with it. `gift` is an item you get with the catch, or a list of them: the Meteorite with Deoxys, the Gracidea with Shaymin, the Adamant Crystal with Dialga, the Lustrous Globe with Palkia the Griseous Core with Giratina, the Reveal Glass with Landorus, the DNA Splicers with Kyurem and the four Drives with Genesect.
+- **Texts of the last trainers** (title, hint, first words, words after a repeated win) are in `LAST_TRAINER` in `screens.js`, by the legendary's key. A `LEGENDS` entry with a single trainer needs one there, and so does one with a named trainer after its Aces (`team` is then what its card says about the whole run).
 
 ### The Battle Tower (`js/engine/tower.js`, `js/ui/tower.js`)
 
@@ -2391,7 +2394,7 @@ Put these on the start page, with a suggestion:
 | Johto | `main` | everything | |
 | Hoenn | `main` | everything | |
 | Sinnoh | `main` | everything | |
-| Unova | `region-unova` | 1.–10. Start page to the League | 11. After the Champion |
+| Unova | `region-unova` | 1.–11. Start page to the legendaries | 12. Balance |
 
 #### Johto: progress
 
@@ -2824,7 +2827,7 @@ Branch `region-unova`. Tick a part in the same commit that finishes it.
 - [x] 8. Places: also the challenges that give the Mega Stones, the teams for rematches, and the World Tournament
 - [x] 9. Stages
 - [x] 10. Gyms and League
-- [ ] 11. After the Champion: the key items come as a legendary's `gift`, which may be a list: Landorus the Reveal Glass, Kyurem the DNA Splicers, Genesect the four Drives
+- [x] 11. After the Champion: the 13 legendaries, their 36 Ace Trainers, N and Ghetsis. The key items come as a legendary's `gift`, which may be a list: Landorus the Reveal Glass, Kyurem the DNA Splicers, Genesect the four Drives
 - [ ] 12. Balance
 - [ ] 13. Last check
 
